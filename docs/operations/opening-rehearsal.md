@@ -28,8 +28,12 @@ person is made up (`example.com`). The browser asks for `https://yulalab.com/...
 answered by the local site, so the forms, the links in the mails and the address check are the real ones. A page that asks
 for any other address is cut off and makes the act red, and so does an error in the site's log that the act did not cause.
 
-The site shows its 3D scene only to a computer with a graphics card. The runner has none: the rehearsal's browser says it
-has one and draws the real scene with the processor. The report says whether the scene was shown; without it the act is red.
+**The 3D scene is not measured on GitHub.** The site shows it only to a computer with a graphics card, and the runner has
+none. There the walk demands the page such a visitor gets, and the report says "3D scene: not measured here", in its first
+line too. On a computer with a graphics card, after the first build above, `run.ts walk --act forms --scene --out <directory>`
+demands the scene itself: the last lines must say `forms: 0 red`. (The whole stays red there, because one act was walked.)
+
+A page that goes wrong leaves its trace beside the report (`.zip`, `pnpm exec playwright show-trace <file>`).
 
 ## The switches, in the order they go on
 
@@ -49,7 +53,7 @@ Each has a database and a day of its own, because the site has daily mail limits
 | Act | What happens | Red when, besides a lost record |
 |---|---|---|
 | `paths` | 3 products x 14 languages: page, form, proof mail, its link, confirmation, note to us, closing the request | see "The 42 paths" |
-| `forms` | from the 3D opening to a sent form, once with "no" to counting and once with "yes"; then seven topics in Turkish, English and Arabic | no number, another number in the note, a visit counted after a "no", nothing counted after a "yes" |
+| `forms` | from the opening page to a sent form, once with "no" to counting and once with "yes"; then seven topics in Turkish, English and Arabic | no number, another number in the note, a visit counted after a "no", nothing counted after a "yes" |
 | `staff` | the mail provider is away and comes back; a request is closed; the mail timer stands still for 40 minutes | a note missing or sent twice, a request closed twice or under another product, no alarm or more than one |
 | `closing` | 20 people send while the version with closed forms takes over, first by switch, then by the resting version; forms filled in before are sent after; the forms open again | an answer that is neither a number nor the honest closed text with a mail address, entries gone from the form, a request from before not finished, a mail repeated |
 | `half-sets` | twelve starts with one switch or setting missing or misspelled, then everything on | the site takes something it cannot finish, or closes although it need not |

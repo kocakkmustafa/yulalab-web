@@ -5,6 +5,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { SETTINGS } from "../scripts/ops/cut-over-list.mjs";
+import { reason } from "../scripts/ops/rehearsal/acts";
 import {
   ACTS, type Count, countRecords, emptyRow, judgeCount, judgePaths, type Kept, OWN_SITE, PATHS, pathsCsv, type PathRow, type Report, resultOf, type Told, toMarkdown, verdict,
 } from "../scripts/ops/rehearsal/record";
@@ -84,13 +85,26 @@ describe("the report", () => {
     acts: ACTS.map((id) => ({ id, title: id, seconds: 1, checks: [{ name: "one", ok: true, says: "yes" }], counts: { end: countRecords([{ key: "a", said: "accepted" }], [{ key: "a", mails: [], missing: [] }], new Map()) }, lines: [] })),
   });
   it("passes only with every act walked, and adds up what was lost", () => {
-    expect(verdict(report())).toEqual({ passed: true, lost: 0, red: [] });
+    expect(verdict(report())).toEqual({ passed: true, lost: 0, red: [], notMeasured: [] });
     const short = report();
     short.acts.pop();
     expect(verdict(short)).toMatchObject({ passed: false, red: ["half-sets: not walked"] });
     const lost = report();
     lost.acts[1].counts.end.lost = 1;
     expect(verdict(lost).lost).toBe(1);
+  });
+  it("says what was not measured, in the first line and by itself, and never as a green check", () => {
+    const made = report();
+    made.acts[1].notMeasured = ["3D scene"];
+    const text = toMarkdown(made);
+    expect(text.split("\n")[0]).toBe("# Opening rehearsal: PASSED, without: 3D scene");
+    expect(text).toContain("- 3D scene: not measured here");
+    expect(text).not.toMatch(/\| ok \|.*3D scene/);
+  });
+  it("names what the browser waited for", () => {
+    expect(reason(new Error("locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('main form button')\u001b[22m\n\u001b[2m  - element is not stable\u001b[22m\n")))
+      .toBe("locator.click: Timeout 30000ms exceeded. > waiting for locator('main form button') > element is not stable");
+    expect(reason("x")).toBe("x");
   });
   it("writes one line per path, and a sign inside a cell does not break the table", () => {
     const made = report();

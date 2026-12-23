@@ -101,15 +101,15 @@ export function judgeCount(at: string, count: Count, { moving = false } = {}): C
   ];
 }
 
-export type Act = { id: string; title: string; seconds: number; checks: Check[]; counts: Record<string, Count>; lines: string[] };
+export type Act = { id: string; title: string; seconds: number; checks: Check[]; counts: Record<string, Count>; lines: string[]; /** What this computer cannot show. It is never green. */ notMeasured?: string[] };
 export const ACTS = ["paths", "forms", "staff", "closing", "half-sets"] as const;
 export type Report = { startedAt: string; commit: string | null; build: string; paths: PathRow[]; acts: Act[] };
 
-export function verdict(report: Report): { passed: boolean; lost: number; red: string[] } {
+export function verdict(report: Report): { passed: boolean; lost: number; red: string[]; notMeasured: string[] } {
   const red = report.acts.flatMap((act) => act.checks.filter(({ ok }) => !ok).map(({ name, says }) => `${act.id}: ${name}: ${says}`));
   for (const id of ACTS) if (!report.acts.some((act) => act.id === id && act.checks.length)) red.push(`${id}: not walked`);
   const lost = report.acts.flatMap((act) => Object.values(act.counts)).reduce((sum, count) => sum + count.lost, 0);
-  return { passed: red.length === 0, lost, red };
+  return { passed: red.length === 0, lost, red, notMeasured: report.acts.flatMap((act) => act.notMeasured ?? []) };
 }
 
 const COLUMNS = ["nr", "product", "locale", "start", "target", "accepted", "number", "mail", "link", "confirmed", "note", "action", "answer", "status"] as const;
@@ -123,11 +123,12 @@ const table = (heads: readonly string[], rows: readonly (readonly string[])[]) =
   [heads, heads.map(() => "---"), ...rows].map((cells) => `| ${cells.map((cell) => cell.replaceAll("|", "\\|").replaceAll("\n", " ") || "-").join(" | ")} |`).join("\n");
 
 export function toMarkdown(report: Report): string {
-  const { passed, lost, red } = verdict(report);
+  const { passed, lost, red, notMeasured } = verdict(report);
   return [
-    `# Opening rehearsal: ${passed ? "PASSED" : "RED"}`,
+    `# Opening rehearsal: ${passed ? "PASSED" : "RED"}${notMeasured.length ? `, without: ${notMeasured.join(", ")}` : ""}`,
     `Commit ${report.commit ?? "not stated"}, ${report.startedAt}, ${report.build}. Lost records: ${lost}. Made-up people, a throwaway database and a pretended mail provider on one computer.`,
     ...(red.length ? ["## Red", red.map((one) => `- ${one}`).join("\n")] : []),
+    ...(notMeasured.length ? ["## Not measured here", notMeasured.map((one) => `- ${one}: not measured here`).join("\n")] : []),
     "## The 42 paths", table(HEADS, report.paths.map(cellsOf)),
     ...report.acts.flatMap((act) => [
       `## ${act.title} (${act.seconds} s)`,

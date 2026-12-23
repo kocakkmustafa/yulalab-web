@@ -28,9 +28,14 @@ export const textsOf = (locale: string): Texts => {
 };
 /** The three languages of the business forms and of closing: Turkish, English, and one written from the right. */
 export const THREE = ["tr", "en", "ar"] as const;
-const reason = (error: unknown) => (error instanceof Error ? error.message : String(error)).split("\n")[0].slice(0, 200);
+/** What went wrong, with the last things the browser waited for: "timeout" alone does not say which button it was. */
+export const reason = (error: unknown) => {
+  // eslint-disable-next-line no-control-regex
+  const lines = (error instanceof Error ? error.message : String(error)).replace(/\u001b\[[0-9;]*m/g, "").split("\n").map((line) => line.replace(/^[\s-]+/, "").trim()).filter((line) => line && !/^=+|^Call log/.test(line));
+  return [...lines.slice(0, 2), ...lines.slice(2).slice(-3)].join(" > ").slice(0, 600);
+};
 
-type Notes = { checks: Check[]; counts: Act["counts"]; lines: string[] };
+type Notes = Pick<Act, "checks" | "counts" | "lines" | "notMeasured">;
 const notes = (): Notes => ({ checks: [], counts: {}, lines: [] });
 async function counted(day: Day, into: Notes, at: string, options?: { moving?: boolean }) {
   const count = await day.count();
@@ -112,6 +117,7 @@ async function walkDeletion(day: Day, browser: Browser, row: PathRow): Promise<v
     want(day.mailTo(email).length === 1, "the person got another mail");
   } catch (error) {
     row.faults.push(reason(error));
+    await person.keep(`path ${row.nr} ${row.start}`);
   } finally {
     await person.close();
   }
@@ -161,9 +167,14 @@ async function leadArrived(day: Day, email: string, receipt: string, topic: stri
   return check("", ok, read);
 }
 
-/** Act 2: from the 3D opening to a form with and without a yes to counting, then every topic in three languages. */
-export async function actForms(day: Day, browser: Browser): Promise<Notes> {
+/**
+ * Act 2: from the opening page to a form with and without a yes to counting, then every topic in three languages.
+ * `scene`: this computer has a graphics card, so the opening must be the 3D scene. Without one the site shows the same page
+ * without it (.github/ci/README.md, "hardware-WebGL"); that is walked, and the scene stands in the report as not measured.
+ */
+export async function actForms(day: Day, browser: Browser, scene: boolean): Promise<Notes> {
   const into = notes();
+  if (!scene) into.notMeasured = ["3D scene"];
   day.front.show((await day.start()).address);
   const number = async (sql: string) => Number((await day.database.admin.query<{ n: string }>(sql)).rows[0].n);
   const visits = () => number("SELECT count(*) AS n FROM attributions");
@@ -171,8 +182,9 @@ export async function actForms(day: Day, browser: Browser): Promise<Notes> {
 
   for (const count of ["no", "yes"] as const) {
     const email = `rehearsal-opening-${count}@example.com`;
-    const name = `from the 3D opening to the contact form, "${count}" to counting`;
-    const person = await openPerson(browser, day, { locale: "en", from: madeUpAddress(200 + (count === "yes" ? 1 : 0)), graphics: true });
+    const name = `from the opening page to the contact form, "${count}" to counting`;
+    const from = performance.now();
+    const person = await openPerson(browser, day, { locale: "en", from: madeUpAddress(200 + (count === "yes" ? 1 : 0)) });
     const { page } = person;
     try {
       const journey = page.locator('[data-yula-experience="true"]');
@@ -180,8 +192,10 @@ export async function actForms(day: Day, browser: Browser): Promise<Notes> {
         await journey.and(page.locator('[data-experience-mounted="true"]')).waitFor({ timeout: 90_000 });
         await journey.and(page.locator('[data-loader-visible="false"]')).waitFor({ timeout: 90_000 });
       });
-      const [ready, flat] = [await journey.getAttribute("data-experience-ready"), await journey.getAttribute("data-experience-fallback")];
-      into.checks.push(check(`"${count}": the opening is the 3D scene`, ready === "true" && flat !== "true" && await journey.locator("canvas").count() > 0, flat === "true" ? "the page without a scene was shown" : `ready ${ready}`));
+      // The scene stands in the layout, not inside the page (SceneHost.tsx).
+      const drawn = await page.locator('[data-scene-host="true"][data-scene-ready="true"] canvas').count() > 0;
+      const flat = await journey.getAttribute("data-experience-fallback") === "true";
+      into.checks.push(check(`"${count}": the opening is ${scene ? "the 3D scene" : "the page for a computer without a graphics card"}`, scene ? drawn && !flat : flat && !drawn, `scene ${drawn ? "drawn" : "not drawn"}, page without a scene ${flat ? "shown" : "not shown"}`));
       const link = page.locator('[data-site-footer="true"] a[href="/en/contact"]:visible').first();
       await link.scrollIntoViewIfNeeded();
       await Promise.all([page.waitForURL(/\/en\/contact$/, { waitUntil: "commit", timeout: 90_000 }), link.click({ noWaitAfter: true })]);
@@ -213,8 +227,10 @@ export async function actForms(day: Day, browser: Browser): Promise<Notes> {
       into.checks.push(check(`"${count}": the pages asked nobody else`, person.elsewhere.length === 0, [...new Set(person.elsewhere)].join(", ") || "nobody"));
     } catch (error) {
       into.checks.push(check(name, false, reason(error)));
+      await person.keep(name);
     } finally {
       await person.close();
+      into.lines.push(`${name}: ${Math.round((performance.now() - from) / 1_000)} s`);
     }
   }
 
@@ -233,6 +249,7 @@ export async function actForms(day: Day, browser: Browser): Promise<Notes> {
       into.checks.push({ name, ok: arrived.ok && right, says: right ? answer.said || arrived.says : "the page is in another language" });
     } catch (error) {
       into.checks.push(check(name, false, reason(error)));
+      await person.keep(name);
     } finally {
       await person.close();
     }
@@ -428,6 +445,7 @@ export async function actClosing(day: Day, browser: Browser | null, resting: rea
           say(`${way.title}: ${pagePath(locale, page)} ${way.page}`, w === 0 ? forms === 1 : forms === 0 && named !== "no mail address", `${new URL(person.page.url()).pathname}: ${forms} forms, ${named}`);
         } catch (error) {
           say(`${way.title}: ${pagePath(locale, page)} ${way.page}`, false, reason(error));
+          await person.keep(`${way.title} ${pagePath(locale, page)}`);
         } finally {
           await person.close();
         }

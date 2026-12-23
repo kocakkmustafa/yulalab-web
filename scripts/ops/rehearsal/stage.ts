@@ -122,9 +122,9 @@ export function bodyOf(kind: Kind, email: string, locale = "en"): Record<string,
     : { ...person, intent: "studio", budgetBand: "unsure", timing: "exploring", decisionRole: "other" };
 }
 
-type DayOptions = { name: string; postgres: string; command?: readonly string[] };
+type DayOptions = { name: string; postgres: string; command?: readonly string[]; /** Where a page that went wrong leaves its trace. */ traces?: string };
 /** One day on a database of its own: the site's daily mail limits hold here as they do outside. */
-export async function openDay({ name, postgres, command }: DayOptions) {
+export async function openDay({ name, postgres, command, traces }: DayOptions) {
   process.env.ATTRIBUTION_TEST_DATABASE_URL = postgres;
   const prefix = `t_open_${name}`;
   const closers: (() => Promise<unknown>)[] = [];
@@ -159,7 +159,7 @@ export async function openDay({ name, postgres, command }: DayOptions) {
     const person = () => `rehearsal-${name.replaceAll("_", "-")}-${stranger += 1}@example.com`;
     const mailRun = () => driver.send("mail-run", "/api/mail", { ...MAIL_RUN, good: () => true });
     const day = {
-      name, database, mails, provider, front, driver, on, told, elsewhere, as, versions,
+      name, database, mails, provider, front, driver, on, told, elsewhere, as, versions, traces,
       /** The step of release-steps.md that is done once before the first request can be closed. */
       storeCompletionKey() {
         const done = spawnSync("psql", [as(database.role.owner), "--no-psqlrc", "--quiet", `--set=schema=${prefix}`, `--set=expires_at=${ends}`, "--file", "db/operations/set-completion-key.sql"], {
@@ -235,8 +235,10 @@ export type Day = Awaited<ReturnType<typeof openDay>>;
 export const linkIn = (mail: Pick<Mail, "text" | "data">) => /https:\/\/[^\s<>"]+#token=[0-9a-f]{64}/.exec(`${mail.text} ${Object.values(mail.data).join(" ")}`)?.[0] ?? "";
 export const tokenIn = (link: string) => link.split("#token=")[1] ?? "";
 
-/** Without a graphics card the scene is drawn by the processor; newer versions want to be asked for that. */
-export const openBrowser = () => chromium.launch({ args: [...LOCAL_ONLY_BROWSER_ARGS, "--enable-unsafe-swiftshader"] });
+/** `scene`: with the graphics card of this computer, for the 3D scene. Without it the browser is what the runner has. */
+export const openBrowser = (scene = false) => chromium.launch({
+  args: [...LOCAL_ONLY_BROWSER_ARGS, ...(scene ? ["--enable-gpu", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] : [])],
+});
 
 type Asked = { method: string; path: string; headers: Record<string, string>; body?: Buffer | null };
 export type Got = { status: number; headers: http.IncomingHttpHeaders; body: Buffer };
@@ -280,7 +282,7 @@ const NOT_PASSED = ["connection", "keep-alive", "transfer-encoding", "content-le
  * A person with a browser of their own. The page is the real address with the real links, so a mail's link is opened as it
  * stands; every request is answered by the front. A request to any other host is dropped and noted.
  */
-export async function openPerson(browser: Browser, day: Pick<Day, "front" | "elsewhere">, { locale, from, graphics }: { locale: string; from: string; graphics?: boolean }) {
+export async function openPerson(browser: Browser, day: Pick<Day, "front" | "elsewhere" | "traces">, { locale, from }: { locale: string; from: string }) {
   const context = await browser.newContext({ locale, serviceWorkers: "block", viewport: { width: 1280, height: 800 } });
   const elsewhere: string[] = [];
   /** Messages of the visit count and the speed measurement that left the page, whatever the site did with them. */
@@ -295,15 +297,6 @@ export async function openPerson(browser: Browser, day: Pick<Day, "front" | "els
       const headers = { "content-type": body instanceof Blob ? body.type : "text/plain;charset=UTF-8" };
       void new Response(body).text().then((text) => fetch(url, { method: "POST", body: text, headers, keepalive: true })).catch(() => {});
       return true;
-    };
-  });
-  // The site shows its scene only to a computer with a graphics card. The runner has none: it draws the same scene with
-  // the processor, slowly, and says it had one.
-  if (graphics) await context.addInitScript(() => {
-    const read = WebGL2RenderingContext.prototype.getParameter;
-    WebGL2RenderingContext.prototype.getParameter = function (name: number) {
-      const value: unknown = read.call(this, name);
-      return typeof value === "string" && /swiftshader|llvmpipe|software/i.test(value) ? "Made-up graphics card" : value;
     };
   });
   await context.route("**/*", async (route) => {
@@ -331,6 +324,7 @@ export async function openPerson(browser: Browser, day: Pick<Day, "front" | "els
       await route.abort().catch(() => {}); // The page went away meanwhile.
     }
   });
+  if (day.traces) await context.tracing.start({ screenshots: true, snapshots: true });
   const page = await context.newPage();
   page.setDefaultTimeout(30_000);
   /** Opens an address. Redirects are followed here: the browser would look the next address up outside. */
@@ -356,6 +350,10 @@ export async function openPerson(browser: Browser, day: Pick<Day, "front" | "els
       await panel.waitFor({ state: "detached" }); // It goes only once the answer is stored.
       const stored = (await context.cookies(SITE)).filter(({ name }) => name.startsWith("yula_count_")).map(({ value }) => value);
       if (stored.length !== 2 || stored.some((value) => value !== count)) throw new Error(`the answer about counting was not kept: ${stored.join() || "nothing"}`);
+    },
+    /** Something went wrong here: what the page showed and did is kept beside the report. */
+    async keep(name: string) {
+      if (day.traces) await context.tracing.stop({ path: path.join(day.traces, `${name.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "")}.zip`) }).catch(() => {});
     },
     close: () => context.close(),
   };
