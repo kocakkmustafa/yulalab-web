@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/cloudflare-static-answers.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "128945b0caf8501fcfb01cf7f63bbdac1353901201cfd00a80c24bb7405fed5f",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-039: robots.txt, sitemap, feeds and version.json are copied as files, guards and checks ask for them"
+}
