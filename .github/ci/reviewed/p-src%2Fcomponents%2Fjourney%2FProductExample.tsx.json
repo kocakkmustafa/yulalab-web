@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/journey/ProductExample.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "e128e7a100f0a7e8113aa1d2baf38d8baae76c702a14956501e292e1b7dbbe46",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-107 (2026-12-23, Yulalab item brief): place for one proven example of use on the product page; none on record, page unchanged"
+}
