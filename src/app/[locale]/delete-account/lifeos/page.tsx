@@ -48,7 +48,7 @@ export default async function LifeosAccountDeletionPage({
             href="/privacy/lifeos"
             className="font-mono text-[11px] tracking-widest uppercase text-ink-300 hover:text-ink-100 link-wipe"
           >
-            ← {text(locale, "LifeOS gizlilik politikası", "LifeOS privacy policy")}
+            <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {text(locale, "LifeOS gizlilik politikası", "LifeOS privacy policy")}
           </Link>
 
           <div className="mt-6"><EyebrowChip>LifeOS · Yula Lab</EyebrowChip></div>
