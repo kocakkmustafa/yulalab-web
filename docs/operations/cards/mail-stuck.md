@@ -66,6 +66,7 @@ timer must not be 401. Then start the workflow "Mail drain (backup, inert until 
 | In the answer | Reason and step |
 |---|---|
 | `storage_unavailable`, `drain_failed`, `aborted` | the database: card [Database away](database-away.md) |
+| the switch says Google ([`mail-google.md`](../mail-google.md)) | read its table of answers first. `skipped`: `MAIL_GOOGLE_KEY` or `MAIL_GOOGLE_USER`. `failed`: `https://www.google.com/appsstatus`, then whether the key and its permission are still there. `delivered` only means that Google took the mail: look for returned mails in the mailbox |
 | `skipped` above 0 | the site has no `SENDGRID_API_KEY` or no valid sender (`missingConfig` names it) |
 | `blocked` above 0 | a mail text or an address is missing: `missingConfig` names it. The founder enters it |
 | `failed` above 0 | SendGrid refuses. `https://status.sendgrid.com`, then its panel: Settings > API Keys (is ours there?), Settings > Sender Authentication (is `yulalab.com`, or the sender `YULA_MAIL_FROM`, verified? If not: verify it there), and the plan (quota left?) |

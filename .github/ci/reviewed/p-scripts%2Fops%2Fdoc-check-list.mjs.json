@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/doc-check-list.mjs",
   "publishedSha256": null,
-  "candidateSha256": "a413d7f04382d70edf844ceb9d51fc8b887bf8eaf47fada42fdfd37ea93e0848",
+  "candidateSha256": "75b00dad6b8edd366ba022b782cb437b673b653e6cf94998cac1ca947474c570",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-083 (2026-12-23): program that compares the names, files, commands, timers, limits and settings in the documents with the code, and one card per incident; no page, route or text of the site changes. YL-083 (2026-12-23): names in plain text, options and line numbers compared too; the list of the day names no legal reader. batch 80r: joined on main 59ccf52e"
+  "reason": "YL-083 (2026-12-23): program that compares the names, files, commands, timers, limits and settings in the documents with the code, and one card per incident; no page, route or text of the site changes. YL-083 (2026-12-23): names in plain text, options and line numbers compared too; the list of the day names no legal reader. batch 80r: joined on main 59ccf52e YL-094: second mail sender (Google Workspace) behind a switch, off; read by two fresh sessions"
 }

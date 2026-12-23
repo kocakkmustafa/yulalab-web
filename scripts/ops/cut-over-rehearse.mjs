@@ -20,6 +20,7 @@ import { SETTINGS, SHEET_PLACES, WORDS } from "./cut-over-list.mjs";
 const SOURCE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SWITCH = "src/data/privacy-notice-switch.ts";
 const FACTS = "src/data/privacy-facts.ts";
+const SENDER = "src/data/mail-provider-switch.ts";
 const PLACES = "src/data/legal-places.ts";
 const FILE = PROFILES.production.file;
 const MAIL_TIMER = "workers/mail-trigger/wrangler.jsonc";
@@ -142,6 +143,8 @@ export const FAULTS = {
   "forms on without the request limit": setting("REQUEST_GATE_ENABLED", "0", /forms on without REQUEST_GATE_ENABLED/),
   "studio on, the other forms off": setting("LEADS_ENABLED", "0", /studio form on while/),
   "forms on without mail": onSheet("site", "SENDGRID_API_KEY", "missing", /forms on without mail/),
+  "mail sent by Google, its key not entered": { ...onSheet("site", "MAIL_GOOGLE_KEY", "missing", /forms on without mail/), file: SENDER, change: swap('MailProvider = "sendgrid";', 'MailProvider = "google";') },
+  "mail sender nobody knows": inFile(SENDER, swap('MailProvider = "sendgrid";', 'MailProvider = "pigeon";'), /switch of the mail sender names none/),
   "visit count on": setting("NEXT_PUBLIC_ATTRIBUTION_ENABLED", "1"),
   "speed measurement on": setting("NEXT_PUBLIC_FIELD_SPEED_ENABLED", "1"),
   "error reports on": setting("ERROR_REPORTS_ENABLED", "1"),

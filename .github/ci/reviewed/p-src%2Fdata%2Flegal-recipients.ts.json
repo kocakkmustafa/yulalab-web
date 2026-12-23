@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/legal-recipients.ts",
   "publishedSha256": null,
-  "candidateSha256": "27e5829681640b76affff4cad6e279d7b3466919cbc31bc460b4016cf6373e79",
+  "candidateSha256": "6ac22ca7215e26d21493a99c83ec4c0435070df6adcd7891094b4c2af661bb56",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-073: wording, recipients and rights of the next legal texts, behind the notice switch; rendered pages unchanged while it is off YL-073: Motion paragraphs of the next legal texts behind the switch, off; published page unchanged"
+  "reason": "YL-073: wording, recipients and rights of the next legal texts, behind the notice switch; rendered pages unchanged while it is off YL-073: Motion paragraphs of the next legal texts behind the switch, off; published page unchanged YL-094: second mail sender (Google Workspace) behind a switch, off; read by two fresh sessions"
 }

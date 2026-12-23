@@ -79,7 +79,7 @@ describe("client bundle", () => {
   });
 
   it("only two modules read the files of the legal texts", () => {
-    const readers = files.filter((file) => /(?:legal|privacy-notice)-text\.json/.test(sources.get(file)!.replace(/\/\*[\s\S]*?\*\//g, "")));
+    const readers = files.filter((file) => /(?:legal-text|privacy-notice-text|mail-sender-google)\.json/.test(sources.get(file)!.replace(/\/\*[\s\S]*?\*\//g, "")));
     expect(readers.map((file) => path.relative(SRC, file)).sort()).toEqual(["data/privacy-notice.ts", "lib/legal-text.ts"]);
   });
 

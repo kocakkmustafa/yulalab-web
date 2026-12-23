@@ -7,7 +7,7 @@ import type { MailTransport } from "@/server/mail-types";
  * is translated by its sender.
  */
 
-/** The variable with the key of the present provider: the general code under `src/server` names it only here. */
+/** The variable with the key of SendGrid: the general code under `src/server` names it only here. Google: mail-google-auth.ts. */
 export const MAIL_PROVIDER_KEY_ENV = "SENDGRID_API_KEY";
 
 export function mailProviderKey(): string | undefined {
