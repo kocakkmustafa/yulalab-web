@@ -19,6 +19,7 @@ import { FORBIDDEN } from "../../../../scripts/forbidden-patterns.mjs";
 import { RAW_RETENTION_DAYS } from "@/lib/analytics/session-hash";
 import type { Locale } from "@/lib/types";
 import { formatNumber } from "@/lib/locale-format";
+import { withShareCard } from "@/lib/share-card";
 
 /**
  * Operating System / how this lab works (roadmap §4.5, §5.6).
@@ -36,14 +37,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const tr = locale === "tr";
-  return {
+  return withShareCard(locale, {
     title: text(locale, "Nasıl çalışıyoruz", "How we work"),
     description: text(locale, "Kanıt seviyeleri, ürün durum makinesi, iddia politikası, AI ile insan arasındaki karar sınırı ve bugünkü kısıtlar.", "Evidence levels, the product state machine, our claim policy, the AI/human decision boundary, and today's limitations."),
     alternates: {
       canonical: tr ? "/operating-system" : `/${locale}/operating-system`,
       languages: localeAlternates("/operating-system"),
     },
-  };
+  });
 }
 
 export default async function OperatingSystemPage({

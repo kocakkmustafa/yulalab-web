@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/backup/proof.mjs",
   "publishedSha256": null,
-  "candidateSha256": "5c7bc7a484be4d5ece56215eab3b644957e0d93badad3dc326c09a95d73f3405",
+  "candidateSha256": "38a963355b3048e05dab5911a9323d981c7bd952e8e13068d2c6cd597bd9182d",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-055: encrypted copies go to a private target, never to a public artifact; restore proven batch 54: joined on main 6430330b batch 60: joined on main f2236fc0"
+  "reason": "YL-055: encrypted copies go to a private target, never to a public artifact; restore proven batch 54: joined on main 6430330b batch 60: joined on main f2236fc0 YL-055b (2026-12-23): backup copies count only after their read-back, an empty database is red, pins and rights of the backup workflows tested; test comments claim no approval by a lawyer."
 }

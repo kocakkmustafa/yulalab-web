@@ -193,10 +193,13 @@ describe("build-time card set (WEB-180-D)", () => {
     expect(redirects.filter((r) => r.source.endsWith("/opengraph-image"))).toHaveLength(1 + getProjectSlugs().length);
   });
 
-  it("the project page points og:image and twitter:image at the static card", () => {
-    const page = readFileSync(join(root, "src/app/[locale]/projects/[slug]/page.tsx"), "utf8");
-    expect(page.match(/\/og\/projects\/\$\{slug\}\.png/g)).toHaveLength(2);
-    expect(page).not.toContain("/opengraph-image");
+  it("the project page points og:image and twitter:image at the static card", async () => {
+    const { generateMetadata } = await import("@/app/[locale]/projects/[slug]/page");
+    for (const slug of getProjectSlugs()) {
+      const metadata = await generateMetadata({ params: Promise.resolve({ locale: "de", slug }) });
+      expect(metadata.openGraph?.images).toEqual([{ url: `/og/projects/${slug}.png`, width: 1200, height: 630 }]);
+      expect(metadata.twitter?.images).toEqual([`/og/projects/${slug}.png`]);
+    }
   });
 
   it.each(["tr", "en", "ja"] as const)("the global 404 page (%s request) points og:image and twitter:image straight at the static Turkish card, not the 308 address (WEB-200, WEB-226)", async (locale) => {

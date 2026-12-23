@@ -62,7 +62,10 @@ answers in 30 seconds were unwanted errors (not while a fault is on).
 - A 429 is never a success. It is an unwanted error everywhere but in the submissions of `capacity` and `one-address`.
 - **"Right legal page"** means: in its language, naming itself as this very page, and word for word the same before and
   under load. Which words are right is held by the tests of the legal texts.
-- **Dynamic calls apart:** a page that was not built beforehand is red; dynamic reads are a class of their own.
+- **Dynamic calls apart:** a page that was not ready is red, one is enough; dynamic reads are a class of their own. Next's
+  `x-nextjs-cache` decides: only `HIT` is ready. The warm-up counts too, because a page that was not built is kept after its
+  first visit and looks ready from then on. The report names address and answer (`raw.pages.which`), the `.csv` every page.
+  `x-nextjs-prerender` is no proof: it stays on a page rendered this moment, and a ready one carries it twice.
 - Every class is judged alone, so that many good pages do not hide a broken form.
 - Memory is JavaScript memory and buffers; what the system gives the whole process is reported beside it, not judged.
 
@@ -97,7 +100,8 @@ pnpm exec tsx scripts/ops/load/run.ts mixed --scale 0.05 --out <directory outsid
 pnpm exec tsx scripts/ops/load/run.ts mixed --out <directory outside the repository>
 ```
 
-One at a time, on a quiet computer. `tests/load-dry-run.test.ts` runs a handful of requests through the same parts on every
+One at a time, on a quiet computer. macOS holds only 128 waiting connections: many visitors who arrive in the same second
+can get `connection` errors there that are the computer's, not the site's. `tests/load-dry-run.test.ts` runs a handful of requests through the same parts on every
 change.
 
 ## What this cannot say

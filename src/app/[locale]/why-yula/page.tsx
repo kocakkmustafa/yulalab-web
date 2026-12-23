@@ -12,6 +12,7 @@ import { publicRegistry } from "@/data/public-registry";
 import { EVIDENCE_LEVELS, evidenceCounts, lifecycleRows } from "@/lib/operating-system";
 import { localized } from "@/lib/localized";
 import type { Locale } from "@/lib/types";
+import { withShareCard } from "@/lib/share-card";
 
 /**
  * "Why YULA" (WEB-P0-09). Short and evidence-led: the portfolio and evidence
@@ -26,14 +27,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "whyYula" });
-  return {
+  return withShareCard(locale, {
     title: t("title"),
     description: t("intro"),
     alternates: {
       canonical: locale === "tr" ? "/why-yula" : `/${locale}/why-yula`,
       languages: localeAlternates("/why-yula"),
     },
-  };
+  });
 }
 
 export default async function WhyYulaPage({

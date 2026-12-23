@@ -3,8 +3,9 @@
  * YL-055: the private place where the encrypted copies lie (any storage that speaks the S3 protocol).
  *
  *   node scripts/backup/private-target.mjs put <yula-backup-...dump.age>      send, fetch back whole, compare
- *   node scripts/backup/private-target.mjs newest [--max-age-hours <n>] [--keep-days <n>]   name and age of the newest copy (default 20);
- *                               with --keep-days also red when a copy is still there that the provider's rule should have removed
+ *   node scripts/backup/private-target.mjs newest [--max-age-hours <n>] [--keep-days <n>] [--max-total-mb <n>]   name and age of the newest copy (default 20);
+ *                               with --keep-days also red when a copy is still there that the provider's rule should have removed,
+ *                               with --max-total-mb when everything together is larger
  *   node scripts/backup/private-target.mjs get <name|newest> <dir> [--sha256 <hex>]   fetch one copy for a restore
  *
  * Inputs (names only, the values come from the caller's environment):
@@ -12,6 +13,9 @@
  *   YULA_BACKUP_TARGET_REGION   region name of the provider (default "auto")
  *   YULA_BACKUP_TARGET_KEY_ID, YULA_BACKUP_TARGET_SECRET   an access for this bucket only, read and write; no delete,
  *                               or a lock on the bucket that refuses it
+ *
+ * After a good read-back `put` leaves a small note beside the copy, `<name>.ok`. A copy without it was cut, changed or never
+ * checked: this tool must not delete it, but `newest` and `get newest` do not count it.
  *
  * Only finished, encrypted copies made by pg-backup.sh are sent. Before anything is sent and again afterwards the target is asked
  * WITHOUT an access: if it answers, it is not private and the run is red. (A second public address that a provider can
@@ -84,8 +88,8 @@ function readTarget(env, throwaway) {
   return { origin: url.origin, bucket, folder: folder.map((f) => `${f}/`).join(""), region, keyId: env.YULA_BACKUP_TARGET_KEY_ID, secret: env.YULA_BACKUP_TARGET_SECRET };
 }
 
-/** One request. `file` is sent as the body; `into` gets the body of a 200 answer; otherwise the start of the text is returned. */
-function once(target, method, key, { query = {}, headers = {}, file, payloadHash = EMPTY, anonymous = false, into } = {}) {
+/** One request. `file` (a path) or `body` (a short text) is sent; `into` gets the body of a 200 answer; otherwise the start of the text is returned. */
+function once(target, method, key, { query = {}, headers = {}, file, body, payloadHash = EMPTY, anonymous = false, into } = {}) {
   const url = new URL(`${target.origin}/${target.bucket}${key ? `/${target.folder}${key}` : ""}`);
   for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
   const signed = anonymous ? headers : sign({ method, url, headers, payloadHash, now: new Date(), ...target });
@@ -111,7 +115,7 @@ function once(target, method, key, { query = {}, headers = {}, file, payloadHash
     const broken = (error) => (file ? setTimeout(reject, 500, error) : reject(error));
     req.on("error", broken);
     if (file) pipeline(createReadStream(file), req).catch(broken);
-    else req.end();
+    else req.end(body);
   });
 }
 
@@ -190,7 +194,7 @@ async function put(target, file) {
   const sha256 = hash.digest("hex");
   await mustBePrivate(target, "", { "list-type": "2", "max-keys": "1", ...(target.folder ? { prefix: target.folder } : {}) });
   // A place can hide its list and still hand out every copy: ask for one that is there, before the new one is sent.
-  const earlier = (await list(target)).at(-1);
+  const earlier = (await list(target)).copies.at(-1);
   if (earlier) await mustBePrivate(target, earlier.name);
   const there = await ask(target, "HEAD", name);
   if (there.status !== 404) {
@@ -205,11 +209,20 @@ async function put(target, file) {
   const back = await fetchCopy(target, name);
   if (back.sha256 !== sha256 || back.bytes !== size) throw new Stop(`what came back is not what was sent (${back.bytes} of ${size} bytes)`);
   await mustBePrivate(target, name);
+  // The note comes last: whatever stops the run before this line leaves a copy that does not count.
+  const note = `${sha256}\n`;
+  const noteHeaders = { "content-type": "text/plain", "content-md5": createHash("md5").update(note).digest("base64") };
+  const noted = await ask(target, "PUT", `${name}.ok`, () => ({ body: note, payloadHash: createHash("sha256").update(note).digest("hex"), headers: noteHeaders }));
+  if (noted.status !== 200 && noted.again && !full(noted)) mustBe(await ask(target, "HEAD", `${name}.ok`), 200, "leaving the note");
+  else mustBe(noted, 200, "leaving the note");
   console.log(`stored and read back: ${name}\nbytes=${size}\nsha256=${sha256}`);
 }
 
+/** Every copy at the target, oldest first; `ok`: its note is there. `bytes` counts the notes too. */
 async function list(target) {
   const found = [];
+  const notes = new Set();
+  let bytes = 0;
   let token;
   do {
     const query = { "list-type": "2", prefix: `${target.folder}yula-backup-`, ...(token ? { "continuation-token": token } : {}) };
@@ -217,29 +230,44 @@ async function list(target) {
     if (!text.includes("<ListBucketResult")) throw new Stop("listing: the answer is not a list");
     for (const [, item] of text.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {
       const name = /<Key>([^<]*)<\/Key>/.exec(item)?.[1].slice(target.folder.length) ?? "";
+      const size = Number(/<Size>(\d+)<\/Size>/.exec(item)?.[1] ?? 0);
       const time = NAME.exec(name);
-      if (time) found.push({ name, size: Number(/<Size>(\d+)<\/Size>/.exec(item)?.[1] ?? 0), at: Date.UTC(time[1], time[2] - 1, time[3], time[4], time[5], time[6]) });
+      bytes += size;
+      if (name.endsWith(".ok")) notes.add(name.slice(0, -3));
+      if (time) found.push({ name, size, at: Date.UTC(time[1], time[2] - 1, time[3], time[4], time[5], time[6]) });
     }
     const more = /<IsTruncated>true<\/IsTruncated>/.test(text);
     const next = /<NextContinuationToken>([^<]+)<\/NextContinuationToken>/.exec(text)?.[1].replace(/&amp;/g, "&");
     if (more && (!next || next === token)) throw new Stop("listing: the list is cut");
     token = more ? next : undefined;
   } while (token);
-  return found.sort((a, b) => a.at - b.at || (a.name < b.name ? -1 : 1));
+  const copies = found.map((copy) => ({ ...copy, ok: notes.has(copy.name) })).sort((a, b) => a.at - b.at || (a.name < b.name ? -1 : 1));
+  return { copies, bytes };
 }
 
-async function newest(target, maxAgeHours, keepDays) {
-  const all = await list(target);
-  const last = all.at(-1);
-  if (!last) throw new Stop("there is no copy at the target");
+function newestGood(copies) {
+  const last = copies.filter((copy) => copy.ok).at(-1);
+  if (!last) throw new Stop(copies.length ? "there is no copy at the target that was read back whole" : "there is no copy at the target");
+  return last;
+}
+
+async function newest(target, maxAgeHours, keepDays, maxTotalMb) {
+  const { copies: all, bytes } = await list(target);
+  const last = newestGood(all);
   const hours = (Date.now() - last.at) / 3_600_000;
   console.log(`newest copy: ${last.name}\nbytes=${last.size}\nage_hours=${hours.toFixed(2)}`);
+  const unchecked = all.filter((copy) => !copy.ok).length;
+  if (unchecked) console.log(`not counted, never read back whole: ${unchecked}`);
   if (last.size === 0) throw new Stop("the newest copy is empty");
   if (hours < -0.1) throw new Stop("the newest copy is dated in the future");
-  if (hours > maxAgeHours) throw new Stop(`the newest copy is older than ${maxAgeHours} hours`);
+  if (hours > maxAgeHours) {
+    const warning = Number.isFinite(keepDays) ? `; the last copy is removed ${keepDays} days after it was made: switch the removal rule off or fetch the copy before that` : "";
+    throw new Stop(`the newest copy is older than ${maxAgeHours} hours${warning}`);
+  }
   // Providers remove within a day after the time is over.
   const late = all.filter((copy) => Date.now() - copy.at > (keepDays + 1) * 86_400_000).length;
   if (late) throw new Stop(`${late} copies are older than ${keepDays} days; the rule that removes them does not work`);
+  if (bytes > maxTotalMb * 1_000_000) throw new Stop(`everything together is more than ${maxTotalMb} MB`);
 }
 
 async function get(target, wanted, dir, expected) {
@@ -247,8 +275,12 @@ async function get(target, wanted, dir, expected) {
   if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new Stop("the directory does not exist", 2);
   const out = realpathSync(dir);
   if (`${out}/`.startsWith(`${root}/`)) throw new Stop("the directory is inside the repository; refused", 2);
-  const name = wanted === "newest" ? (await list(target)).at(-1)?.name : wanted;
-  if (!name) throw new Stop("there is no copy at the target");
+  let name = wanted;
+  if (wanted === "newest") {
+    const { copies } = await list(target);
+    name = newestGood(copies).name;
+    if (copies.at(-1).name !== name) console.log(`a newer copy is there that was never read back whole: ${copies.at(-1).name}`);
+  }
   if (!NAME.test(name)) throw new Stop("not the name of a copy", 2);
   const file = path.join(out, name);
   if (existsSync(file)) throw new Stop("the file is already there; nothing is overwritten", 2);
@@ -272,15 +304,16 @@ async function main(argv, env) {
     const at = args.indexOf(name);
     return at < 0 ? undefined : (args.splice(at, 2)[1] ?? "");
   };
-  const [hours, days, sha256] = [option("--max-age-hours") ?? "20", option("--keep-days"), option("--sha256")];
+  const [hours, days, mb, sha256] = [option("--max-age-hours") ?? "20", option("--keep-days"), option("--max-total-mb"), option("--sha256")];
   const [command, ...rest] = args;
   const count = { put: 1, newest: 0, get: 2 }[command];
-  if (count !== rest.length || !/^\d{1,4}$/.test(hours) || (days !== undefined && !/^\d{1,4}$/.test(days)) || (sha256 !== undefined && !/^[0-9a-f]{64}$/.test(sha256))) {
-    throw new Stop("usage: put <file> | newest [--max-age-hours <n>] [--keep-days <n>] | get <name|newest> <dir> [--sha256 <hex>]", 2);
+  const number = (text) => text === undefined || /^\d{1,6}$/.test(text);
+  if (count !== rest.length || ![hours, days, mb].every(number) || (sha256 !== undefined && !/^[0-9a-f]{64}$/.test(sha256))) {
+    throw new Stop("usage: put <file> | newest [--max-age-hours <n>] [--keep-days <n>] [--max-total-mb <n>] | get <name|newest> <dir> [--sha256 <hex>]", 2);
   }
   const target = readTarget(env, argv.includes("--throwaway-target"));
   if (command === "put") await put(target, rest[0]);
-  else if (command === "newest") await newest(target, Number(hours), Number(days ?? Infinity));
+  else if (command === "newest") await newest(target, Number(hours), Number(days ?? Infinity), Number(mb ?? Infinity));
   else await get(target, rest[0], rest[1], sha256);
 }
 

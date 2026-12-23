@@ -19,7 +19,17 @@ const AGENTS = {
   desktop: "yulalab-load-test/1 (desktop)",
 } as const;
 type Visitor = { from: string; device: keyof typeof AGENTS };
-export type Answer = { status: number; body: string; error?: "timeout" | "connection"; ready?: boolean };
+export type Answer = { status: number; body: string; error?: "timeout" | "connection"; cache?: string };
+
+/**
+ * What Next says about where a page came from: "HIT" only when it was ready. "MISS": rendered for this visitor; "STALE" and
+ * "REVALIDATED": rendered again; "none": a page made for every request. Its `x-nextjs-prerender` cannot tell: it names the
+ * kind of the route, stays on a page rendered this moment, and comes twice ("1, 1") with a ready one.
+ */
+export function cacheAnswer(header: string | string[] | undefined): string {
+  const values = String(header ?? "").split(",").map((value) => value.trim()).filter(Boolean);
+  return values.find((value) => value !== "HIT") ?? values[0] ?? "none";
+}
 
 export const wait = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, Math.max(0, ms)); });
 /** 198.18.0.0/15 is set aside for load tests (RFC 2544): no real person has such an address. */
@@ -35,7 +45,14 @@ export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, ran
   const samples: Sample[] = [];
   const attempts: Attempt[] = [];
   const legal = { answers: 0, wrong: 0 };
-  const pages = { answers: 0, rendered: 0 };
+  /** `firstVisit`: found in the warm-up, afterwards such a page is kept and looks ready. `which`: address and answer. */
+  const pages = { answers: 0, rendered: 0, firstVisit: 0, which: {} as Record<string, number> };
+  const notReady = (page: Page, answer: Answer) => {
+    if (answer.cache === "HIT") return 0;
+    const name = `${page.path} ${answer.cache ?? "none"}`;
+    pages.which[name] = (pages.which[name] ?? 0) + 1;
+    return 1;
+  };
   const right = new Map<string, string>();
   const localesSeen = new Set<string>();
   let stopping = false;
@@ -62,7 +79,7 @@ export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, ran
         response.on("end", () => {
           const raw = Buffer.concat(chunks);
           try {
-            finish({ status: response.statusCode ?? 0, ready: response.headers["x-nextjs-prerender"] === "1", body: (response.headers["content-encoding"] === "gzip" ? gunzipSync(raw) : raw).toString("utf8") });
+            finish({ status: response.statusCode ?? 0, cache: cacheAnswer(response.headers["x-nextjs-cache"]), body: (response.headers["content-encoding"] === "gzip" ? gunzipSync(raw) : raw).toString("utf8") });
           } catch {
             finish({ status: 0, body: "", error: "connection" });
           }
@@ -75,7 +92,7 @@ export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, ran
     });
     const good = options.good ?? ((a: Answer) => a.status === 200);
     samples.push({
-      at: at - started, class: kind, status: answer.status, ms: performance.now() - at,
+      at: at - started, class: kind, path: path.split("?")[0], cache: answer.cache, status: answer.status, ms: performance.now() - at,
       outcome: answer.error ?? (good(answer) ? "ok" : answer.status === 429 ? "refused" : answer.status >= 500 ? "server" : "wrong"),
     });
     return answer;
@@ -86,11 +103,12 @@ export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, ran
    * Before the load, one by one: every page once, and what the legal and support pages say. A page is taken as right when
    * it is in its language and names itself as this very page; its words are held by the tests of the legal texts.
    */
-  async function warmUp(pages: readonly Page[] = ALL_PAGES): Promise<void> {
-    for (const page of pages) {
+  async function warmUp(all: readonly Page[] = ALL_PAGES): Promise<void> {
+    for (const page of all) {
       const answer = await send("page", page.path);
       if (answer.status !== 200 || !new RegExp(`<html[^>]* lang="${page.locale}"`).test(answer.body)) throw new Error(`not ready: ${page.path} answered ${answer.status}`);
       if (page.legal && !answer.body.includes(`<link rel="canonical" href="https://yulalab.com${page.path}"`)) throw new Error(`not ready: ${page.path} is another page`);
+      pages.firstVisit += notReady(page, answer);
       if (page.legal) right.set(page.path, digest(answer.body));
     }
     samples.length = 0;
@@ -101,7 +119,7 @@ export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, ran
     const answer = await send("page", page.path, visitor);
     if (answer.status === 200) {
       pages.answers += 1;
-      if (!answer.ready) pages.rendered += 1;
+      pages.rendered += notReady(page, answer);
     }
     if (page.legal) {
       legal.answers += 1;

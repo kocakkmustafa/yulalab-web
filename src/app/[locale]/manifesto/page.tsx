@@ -11,6 +11,7 @@ import { ValueCard } from "@/components/manifesto/ValueCard";
 import { company } from "@/data/company";
 import type { Locale } from "@/lib/types";
 import { GlassSheen } from "@/components/common/GlassSheen";
+import { withShareCard } from "@/lib/share-card";
 
 export async function generateMetadata({
   params,
@@ -19,14 +20,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "manifesto" });
-  return {
+  return withShareCard(locale, {
     title: t("title"),
     description: t("intro"),
     alternates: {
       canonical: locale === "tr" ? "/manifesto" : `/${locale}/manifesto`,
       languages: localeAlternates("/manifesto"),
     },
-  };
+  });
 }
 
 export default async function ManifestoPage({
