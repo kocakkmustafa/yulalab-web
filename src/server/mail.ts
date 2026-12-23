@@ -73,7 +73,8 @@ export {
   SEND_TIMEOUT_MS,
 } from "@/server/mail-budget";
 export { MailProviderRejectionError, unconfiguredTransport } from "@/server/mail-provider";
-export { mailTransport, sendgridTransport } from "@/server/mail-sendgrid";
+export { sendgridTransport } from "@/server/mail-sendgrid";
+export { mailTransport } from "@/server/mail-transport";
 export {
   dataRequestDeliveryMissingConfig,
   deliverableEventTypes,
