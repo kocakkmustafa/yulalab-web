@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { CANDIDATE_VARS } from "../scripts/cloudflare-profile.mjs";
-import { foreignNames, judgeNames, judgeSearch, publishers, SECRET_NAMES } from "../scripts/cloudflare-proof.mjs";
+import { foreignNames, judgeBuilt, judgeNames, judgeSearch, pressProblem, publishers, SECRET_NAMES } from "../scripts/cloudflare-proof.mjs";
 
 // YL-031b: the judgements of the proof command. The proof itself runs on a finished build:
 // node scripts/cloudflare-proof.mjs preview | production
@@ -49,6 +49,35 @@ describe("judgeNames", () => {
     ["a name that did not arrive", "production", [], ["LEADS_ENABLED"], /^LEADS_ENABLED is in the profile file but not in the Worker/],
   ])("red: %s", (_name, profile, given, inFile, message) => {
     expect(judgeNames(profile, [...file, ...given], [...file, ...inFile])).toContainEqual(expect.stringMatching(message));
+  });
+});
+
+describe("judgeBuilt", () => {
+  const off = { YULA_BUILD_SHA: "a", LIFEOS_DEMO_ENABLED: "1", NEXT_PUBLIC_ATTRIBUTION_ENABLED: "0", NEXT_PUBLIC_FIELD_SPEED_ENABLED: "0" };
+  const on = { ...off, NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1" };
+  it("the count and the speed measurement are off, or as the production profile says", () => {
+    expect(judgeBuilt("preview", off)).toEqual([]);
+    expect(judgeBuilt("production", on, { NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1" })).toEqual([]);
+  });
+  it.each<[string, "preview" | "production", Record<string, string>, Record<string, string>, string]>([
+    ["on in the preview, also when its file says so", "preview", on, { NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1" }, "build value NEXT_PUBLIC_ATTRIBUTION_ENABLED must be 0"],
+    ["on although the production profile does not say so", "production", on, {}, "build value NEXT_PUBLIC_ATTRIBUTION_ENABLED must be 0"],
+    ["off although the production profile says on", "production", off, { NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1" }, "build value NEXT_PUBLIC_ATTRIBUTION_ENABLED must be 1"],
+    ["a name outside the list", "preview", { ...off, NEW_VALUE: "0" }, {}, "build value NEW_VALUE is not on the list"],
+  ])("red: %s", (_name, profile, env, vars, message) => {
+    expect(judgeBuilt(profile, env, vars)).toEqual([message]);
+  });
+});
+
+describe("pressProblem", () => {
+  it("404 while the switch is off, 200 when it is on, and nothing else; other addresses are not its business", () => {
+    for (const url of ["/press", "/en/press", "/pt-BR/press", "/es-419/press", "/zh-Hans/press"]) {
+      expect(pressProblem(url, 404)).toEqual([]);
+      expect(pressProblem(url, 200, { NEXT_PUBLIC_PRESS_PAGE_ENABLED: "1" })).toEqual([]);
+      for (const status of [200, 307, 500]) expect(pressProblem(url, status)).toEqual([`${url}: answers ${status}, the switch of the press page asks for 404`]);
+      expect(pressProblem(url, 404, { NEXT_PUBLIC_PRESS_PAGE_ENABLED: "1" })).toHaveLength(1);
+    }
+    for (const url of ["/", "/en/projects", "/brand/press/a.png", "/press/x"]) expect(pressProblem(url, 404)).toBeNull();
   });
 });
 

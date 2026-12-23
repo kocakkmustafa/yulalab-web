@@ -88,8 +88,8 @@ BEGIN
         RAISE EXCEPTION 'a yulalab.*_role setting does not name the role of 0004 or 0008';
     END IF;
     IF (SELECT rolcanlogin OR rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = view_owner)
-       OR EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.member
-                   WHERE m.roleid = to_regrole(quote_ident(view_owner)) AND (m.inherit_option OR m.member = to_regrole(quote_ident(intake_role)))) THEN
+       OR EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.roleid = to_regrole(quote_ident(view_owner)) AND m.inherit_option)
+       OR EXISTS (SELECT 1 FROM unnest(ARRAY[intake_role, mail_role, purge_role, count_role]) AS login (role) WHERE pg_has_role(login.role, view_owner, 'MEMBER')) THEN
         RAISE EXCEPTION 'the view owner must have no login, no way past row security and no member that acts with its rights';
     END IF;
     IF to_regclass(format('%I.data_request_completion_key', target_schema)) IS NOT NULL

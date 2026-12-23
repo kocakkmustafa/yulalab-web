@@ -23,13 +23,15 @@ name: Purge expired data (manual)
 # the line in place.
 #
 # Counting is a different workflow (purge-count.yml, WEB-108): it reads a view with a role that
-# cannot delete. This file is the DELETING one, so its secret lives only in the `purge-prod`
+# cannot delete. NO NUMBER here either, not in the log, not in the summary (YL-074): the runs of a public repository are public.
+# This job says in words whether it worked; how many rows are due, before and after, says scripts/ops/purge-count-report.ts on an
+# own machine (docs/operations/purge-count.md). This file is the DELETING one, so its secret lives only in the `purge-prod`
 # environment and not in the repository-wide secret store.
 'on':
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Count only. Leave true unless you are deliberately purging.'
+        description: 'Only try it, delete nothing. Leave true unless you are deliberately purging.'
         type: boolean
         default: true
       confirm:
@@ -82,11 +84,34 @@ jobs:
       env:
         # Referenced by NAME only; the value never appears in this repository.
         DATABASE_URL: ${{ secrets.YULA_PURGE_DATABASE_URL }}
+        # Never in plain text, unless the address itself says otherwise.
+        PGSSLMODE: require
         SCHEMA: ${{ steps.gate.outputs.schema }}
       run: |
         set -euo pipefail
-        # Identifier and boolean go in as psql variables (quoted with :"schema" / validated above); no string splicing of inputs into SQL.
-        psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -v schema="$SCHEMA" -v dry="$DRY_RUN" <<'SQL' | tee "$GITHUB_STEP_SUMMARY"
-        \pset format markdown
-        SELECT target, affected FROM :"schema".purge_expired(:dry::boolean);
+        # Identifier and boolean go in as psql variables (quoted, and validated above); no string splicing of inputs into SQL.
+        # The messages of psql stay hidden: they can name the server and the login. The answer is one letter, never a count.
+        status=0
+        answer="$(psql "$DATABASE_URL" -w -X -q -A -t -v ON_ERROR_STOP=1 -v schema="$SCHEMA" -v dry="$DRY_RUN" 2>/dev/null <<'SQL'
+        SELECT count(*) > 0 AND bool_and(affected IS NOT NULL) FROM :"schema".purge_expired(:'dry'::boolean);
         SQL
+        )" || status=$?
+        # 3: the statement itself failed, and with it everything it did. Any other fault can also come after the deletion.
+        if [ "$status" = 3 ]; then
+          echo "::error::purge-db: the database refused (function missing, no right, or a time limit). Nothing was deleted."
+          exit 1
+        fi
+        if [ "$status" != 0 ] || [ "$answer" != t ]; then
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "::error::purge-db got no answer from the database. This is not a zero. It was a dry run: nothing was deleted."
+          else
+            echo "::error::purge-db got no answer from the database. Whether rows were deleted is NOT known: count again with scripts/ops/purge-count-report.ts."
+          fi
+          exit 1
+        fi
+        if [ "$DRY_RUN" = "true" ]; then
+          said="The dry run worked: the database answered for every table. Nothing was deleted."
+        else
+          said="The deletion ran to its end."
+        fi
+        echo "$said The numbers are not shown here: scripts/ops/purge-count-report.ts." | tee -a "$GITHUB_STEP_SUMMARY"

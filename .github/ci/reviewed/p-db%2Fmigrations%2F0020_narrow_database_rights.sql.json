@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "db/migrations/0020_narrow_database_rights.sql",
   "publishedSha256": null,
-  "candidateSha256": "65a351b9ff20859ae75cc4acd41ae4b584d331aa5ac984abb1dd5410772cf86a",
+  "candidateSha256": "323b6c01098d9a8522279fdb9b42256c43bb07ef6537fa5c43439c50d1c2fb8a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-052, YL-054: read-only rights table, order on an empty database, narrow accesses, migration 0020 (narrower role rights); reviewed by two independent read-only agents, tried on PostgreSQL 18"
+  "reason": "YL-052, YL-054: read-only rights table, order on an empty database, narrow accesses, migration 0020 (narrower role rights); reviewed by two independent read-only agents, tried on PostgreSQL 18 YL-074b: no number of a live system in a public run; wrong members of the view owner are refused by 0020 to 0026"
 }
