@@ -86,6 +86,8 @@ at its start while the variable `ERROR_REPORTS_CONTROL_UNTIL` holds a full UTC t
 for example `2026-12-22T19:30:00Z`. Any other value (empty, `1`, a past time, a time further ahead, another time zone, no
 zone) does nothing, and nothing says so. A forgotten value ends by itself. The error holds made-up personal data on
 purpose; it is made and caught in one place and can never stop a server. `ERROR_REPORTS_ENABLED` has to be on as well.
+On a Cloudflare Worker the server part then starts with the first request instead of with the Worker, because a Worker has
+no clock before (`scripts/cloudflare-start.mjs`).
 Proven on a real `next start` by `e2e/error-report-server.spec.ts`, value by value by `tests/error-report.test.ts`.
 
 Steps at the host (the founder's own, no personal data and no secret involved):
