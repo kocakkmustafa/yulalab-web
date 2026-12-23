@@ -653,7 +653,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-027 (2026-12-22): English as last choice on linked pages (96364014… -> c359961f…, `shasum -a 256`); not a founder approval.
     "src/middleware.ts": "c359961f3be5577c8fae562370aae23c6dfcc9c44fcd53a36960ac24d40de612",
     "tailwind.config.ts": "786bf138ffbde52a6b3c184095716a0cb086cac7675529a6abbd15890f7d5eba",
-    "tests/content-locale-wiring.test.tsx": "a69253a8e4d7f1d9164a748778dd6b6466a487e7913392d2b00113e5816913bf",
+    # YL-041 (2026-12-23): the source of a claim is expected in the page data only when it is a public address, else empty; every other check as before
+    # (a69253a8… → cafdea67…, `shasum -a 256`); not a founder approval.
+    "tests/content-locale-wiring.test.tsx": "cafdea67c2eb8e75dcec8de86496046d8689eb05d80a1e993a91e6f7f3ad1676",
     "tests/data-request-verification-page.test.tsx": "5bd26431e0d9d361e421161029c11df24cdafa9339620d66d37ad8d876d56bc3",
     # YL-041 (2026-12-23, night order): the hidden path is read from the register, because the page data no longer carries it; same checks
     # (b36dc467… → 20234a92…, `shasum -a 256`); not a founder approval.
