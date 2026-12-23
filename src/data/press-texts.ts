@@ -1,6 +1,6 @@
 // YL-108: the words of the press page, 14 languages, in this file and not in messages/** (another writer).
 // Names, state, version and dates of the products are NOT here: they come from the one record
-// (src/data/public-registry.ts). Not yet read by a native speaker (YL-029 covers the 14 languages).
+// (src/data/public-registry.ts). Read by an AI session, not by a person: docs/operations/language-reading.md.
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 
 export const PRESS_TEXT_KEYS = [
@@ -121,7 +121,7 @@ const de: PressTexts = {
   founder: "Es wird von seinem Gründer Mustafa Kaan Koçak geführt.",
   researchNote: "Produkte, die noch in der Forschung sind, werden als Forschung gezeigt und haben keinen Store-Eintrag.",
   productsTitle: "Produkte",
-  stLive: "Verfügbar", stBeta: "Beta", stResearch: "Forschung",
+  stLive: "Veröffentlicht", stBeta: "Beta", stResearch: "Forschung",
   noStore: "Kein Store-Eintrag", version: "Version", readOn: "gelesen am", appStore: "App Store",
   filesLede: "Format und Größe stehen neben jeder Datei.",
   download: "Herunterladen", format: "Format", size: "Größe",

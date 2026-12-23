@@ -174,7 +174,7 @@
     "filterLabel": "Nach Status filtern",
     "filterAll": "Alle",
     "showing": "{count} Produkte angezeigt",
-    "summary": "{live} verfügbar · {beta} Beta · {research} in Erforschung",
+    "summary": "{live} veröffentlicht · {beta} Beta · {research} in der Forschung",
     "noMatch": "Kein Produkt entspricht diesem Filter.",
     "panelHeading": "Ausgewähltes Produkt",
     "panelHint": "Wählen Sie ein Produkt, um hier die Details zu sehen.",
@@ -435,7 +435,7 @@
       "pitch2Title": "Gezielt üben statt planlos wiederholen.",
       "pitch2Body": "Folgen Sie der laufenden Tabulatur mit dem Metronom. Stellen Sie das Tempo zwischen 40 % und 120 % ein, wiederholen Sie schwierige Takte in einer Schleife oder lassen Sie die App auf Sie warten. Jede bestandene Lektion schaltet die nächste frei.",
       "pitch3Title": "Gitarre und Gehörbildung: {totalLessons} Lektionen.",
-      "pitch3Body": "Der Gitarrenkurs umfasst {gtrLessons} Lektionen in vier Stufen, die Gehörbildung {earLessons} Lektionen in zwei Stufen. Ein Einrichtungsassistent misst Ihren Raum und die Latenz, der integrierte Stimmer stimmt Ihre Saiten, und Wochenziel und Serie halten Sie am Üben.",
+      "pitch3Body": "Der Gitarrenkurs umfasst {gtrLessons} Lektionen in vier Stufen, die Gehörbildung {earLessons} Lektionen in zwei Stufen. Ein Einrichtungsassistent misst Ihren Raum und die Latenz, mit dem integrierten Stimmgerät stimmen Sie Ihre Saiten, und Wochenziel und Serie halten Sie am Üben.",
       "s1Kicker": "01 — In der App",
       "a1Title": "Gitarre und Gehörbildung in einer App.",
       "a1Body": "Die Gitarre reicht vom ersten Ton bis zum fortgeschrittenen Niveau: {gtrLessons} Lektionen in vier Stufen. Die Gehörbildung hat {earLessons} Lektionen: Übungen auf dem Bildschirm, Klatschen zum Klick und Tests Part für Part.",
@@ -1071,7 +1071,7 @@
         "stage": {
           "title": "Transparente Produktphase",
           "lead": "Die Phase jedes Produkts wird aus seinem Produkteintrag gelesen.",
-          "note": "LifeOS: „Verfügbar“ gilt für iOS; laut einer Notiz im Produkteintrag befindet sich Android im geschlossenen Test. Die Store-Abdeckung anderer Produkte finden Sie auf der jeweiligen Produktseite."
+          "note": "LifeOS: „Veröffentlicht“ gilt für iOS; laut einer Notiz im Produkteintrag befindet sich Android im geschlossenen Test. Die Store-Abdeckung anderer Produkte finden Sie auf der jeweiligen Produktseite."
         }
       }
     },

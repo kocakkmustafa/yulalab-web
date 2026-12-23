@@ -131,7 +131,7 @@ export const MEASUREMENT_TEXTS: Readonly<Record<Locale, MeasurementTexts>> = {
     titleSpeed: "Dürfen wir das Tempo der Seite messen?",
     intro: "Das geschieht nur, wenn Sie Ja sagen. Ihre Wahl wird 12 Monate gespeichert; Sie können sie jederzeit am Ende jeder Seite ändern.",
     visits: "Besuchszählung",
-    visitsText: "Wir zählen, wenn einige Seiten geöffnet, einige Links angeklickt und ein Kontakt- oder Bewerbungsformular begonnen oder gesendet wird. Das Senden einer Nachricht zum Datenschutz wird nicht gezählt. Dafür werden in diesem Tab ein Zufallswert und, falls der Link, über den Sie gekommen sind, welche enthält, dessen Kampagnen-Kennzeichen gespeichert; ein kopierter oder wieder geöffneter Tab kann sie behalten.",
+    visitsText: "Wir zählen, wenn einige Seiten geöffnet, einige Links angeklickt und ein Kontakt- oder Anfrageformular begonnen oder gesendet wird. Das Senden einer Nachricht zum Datenschutz wird nicht gezählt. Dafür werden in diesem Tab ein Zufallswert und, falls der Link, über den Sie gekommen sind, welche enthält, dessen Kampagnen-Kennzeichen gespeichert; ein kopierter oder wieder geöffneter Tab kann sie behalten.",
     speed: "Tempomessung",
     speedText: "Wir messen in gerundeten Werten, wie schnell die Seite erscheint und reagiert. Außer dieser Wahl wird dafür nichts auf Ihrem Gerät gespeichert.",
     no: "Nein",
