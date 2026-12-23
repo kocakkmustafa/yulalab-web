@@ -302,7 +302,7 @@ describe("no bot or schedule can deploy or publish", () => {
   });
   it("scheduled workflows are read-only and never trigger a build", () => {
     const scheduled = files.filter((f) => (parse(read(`.github/workflows/${f}`)) as { on: Record<string, unknown> }).on.schedule);
-    expect(scheduled.sort()).toEqual(["job-heartbeat.yml", "mail-drain.yml"]);
+    expect(scheduled.sort()).toEqual(["job-heartbeat.yml", "mail-drain.yml", "store-readback.yml"]);
     for (const f of scheduled) expect(strip(read(`.github/workflows/${f}`))).not.toMatch(/netlify|wrangler|release:/i);
   });
   it("Netlify builds production only on an explicit release line or tag, so a bot commit cannot publish", () => {

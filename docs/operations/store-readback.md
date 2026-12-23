@@ -84,6 +84,12 @@ put on a list of exceptions to get silence.
 4. `scripts/ops/cut-over-triggers.mjs` and the table in `settings.md`: "prepared timer" instead of "timer" (a test forces it).
 5. The sentences that say it is on: the header of the workflow, the top and this section here, `registry-expiry.md` (clock 2),
    `runbook.md` (section 4) and `docs/security/components-and-exceptions.md` (scheduled workflows).
+6. `tests/components-allowlist.test.ts` (list of scheduled workflows) and `tests/public-run-output.test.ts` (the print of
+   `job-heartbeat.mjs`), then receipts and tree pin (`.github/ci/README.md`).
+
+**After switching it on**, until the first timed run, `job-heartbeat.yml` counts from the later of the two dates GitHub keeps for
+the workflow (created, updated). If both are older than 30 hours it says `never_ran` and is red. That ends with the first timed
+run; a run by hand does not count.
 
 **Who hears of a red run.** GitHub notifies the account that last changed the `cron` line, by mail if that account has mail for
 Actions switched on. Once the alarms of `job-alarms.md` are on, the private alarm tells the responsible person too, when no
