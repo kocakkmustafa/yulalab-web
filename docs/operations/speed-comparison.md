@@ -71,7 +71,7 @@ after each turn (`runs.txt`) and `comparison.json`. They are kept for 90 days.
 - The HTML row is what this server sent: Gzip, with its headers, in KB of 1024 bytes. It keeps its limit of 40, but the limit
   of CI (below) counts other packings; with the opening on, this row can be "NOT MET", and the run red, while CI is met.
 - Old against new has no threshold. "Ranges touch: yes" does not mean "no difference": one slow run is enough for it, so look
-  at the medians too. "no" on the applied rows is weak (three values each; with so many rows some fall apart by chance).
+  at the medians too. "no" on the applied rows is weak (few values each; with so many rows some fall apart by chance).
 - "NOT COMPARABLE" (different or unknown machine) and "INCOMPLETE" (a run is missing) turn the run red; the table is
   still written, and its complete rows can be used. Compare only rows of the same job.
 - "Kept" is the number of new runs within the limit. "Sure" means that the median lies on the same side of the limit with 95 %

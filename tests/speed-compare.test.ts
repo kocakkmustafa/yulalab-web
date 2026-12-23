@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -202,6 +202,7 @@ describe("speed comparison", () => {
       expect(failures(result)).toEqual([]);
       expect(toMarkdown(result)).toMatch(/\| http2 \| mobile \| \/en \| LCP ms \|[^\n]*\| met \| 9 of 11 \| not sure \|/);
       expect(state(judged({ applied: [1900], http2: [2400] }))).toEqual(["/en met, not sure"]);
+      expect(state(judged({ applied: [...Array<number>(9).fill(2471), 2620, 2635], http2: eleven(2100) }))).toEqual(["/en met, not sure"]);
     });
 
     it("changes nothing else: every other number, also of the modelled runs, and the desktop keep their limits and fail", () => {
@@ -216,6 +217,13 @@ describe("speed comparison", () => {
       const taps = (inp: number) => ["old", "new"].map((s) => ({ state: s, kind: "taps", preset: "mobile", asked: "/en", shown: "/en", inp }));
       const tapped = (inp: number) => failures(compare(taps(inp), same, { taps: 1 }, { taps: [{ preset: "mobile", asked: "/en" }] }));
       expect([tapped(200), tapped(208)]).toEqual([[], ["taps mobile /en: Slowest tap or key ms <= 200"]]);
+    });
+
+    it("does not count a run without one of the numbers that have a limit: it is missing, and the run is red", () => {
+      for (const key of ["lcp", "cls", "htmlKb"]) {
+        const reports = ["old", "new"].map((s) => ({ state: s, kind: "applied", ...readReport(report({})), lcp: 2000, ...(s === "new" ? { [key]: null } : {}) }));
+        expect(compare(reports, same, { applied: 1 }, { applied: [{ preset: "mobile", asked: "/en" }] }).missing, key).toEqual(["applied mobile /en new: 0 of 1 runs"]);
+      }
     });
 
     it("judges the new state only: the old one may be over", () => {
@@ -267,7 +275,7 @@ describe("speed comparison", () => {
       mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
       writeFileSync(path.join(dir, file), JSON.stringify(value));
     };
-    const run = (set = "") => spawnSync(process.execPath, [TOOL, "compare", "--root", dir, "--runs", "2", "--applied-runs", "1", "--taps-runs", "1", "--http2-runs", "1"], { encoding: "utf8", env: { ...process.env, SPEED_SET: set } });
+    const run = (set = "", http2 = "1") => spawnSync(process.execPath, [TOOL, "compare", "--root", dir, "--runs", "2", "--applied-runs", "1", "--taps-runs", "1", "--http2-runs", http2], { encoding: "utf8", env: { ...process.env, SPEED_SET: set } });
 
     it("compares the product list with the new look off and on, and is red when a build was the wrong one or is not recorded (YL-104)", () => {
       dir = mkdtempSync(path.join(tmpdir(), "speed-compare-"));
@@ -291,6 +299,14 @@ describe("speed comparison", () => {
       expect(over.stdout).toContain("**NOT MET OR NOT DECIDED** (new state): http2 mobile /en/projects: LCP ms <= 2500");
       expect(over.stdout).not.toMatch(/INCOMPLETE|NOT COMPARABLE/);
       write("new/http2-1/raw/enprojects-mobile-1.json", report({ page: "/en/projects", lcp: 2400 }));
+      // Nobody asked for HTTP/2: no run is missing, and still the run is red.
+      for (const side of ["old", "new"]) renameSync(path.join(dir, side, "http2-1"), path.join(dir, side, "aside"));
+      const undecided = run("projects", "0");
+      for (const side of ["old", "new"]) renameSync(path.join(dir, side, "aside"), path.join(dir, side, "http2-1"));
+      expect(undecided.status).toBe(1);
+      expect(undecided.stdout).toContain("/en/projects: first view not decided");
+      expect(undecided.stdout).not.toMatch(/INCOMPLETE|NOT COMPARABLE/);
+      expect(run("projects").status).toBe(0);
       expect(JSON.parse(readFileSync(path.join(dir, "comparison.json"), "utf8")).firstViews).toHaveLength(3);
       write("new/built.json", switches("0"));
       const wrong = run("projects");
@@ -298,7 +314,7 @@ describe("speed comparison", () => {
       expect(wrong.stdout).toContain("**NOT COMPARABLE**: the two states were not built with the new look off (old) and on (new)");
       rmSync(path.join(dir, "new/built.json"));
       expect(run("projects").status).toBe(1);
-    }, 30_000); // four processes of their own
+    }, 30_000); // six processes of their own
 
     it("reads the folders of the workflow, leaves failed runs and the warm-up out, ends 0 when complete and 1 when a run is missing", () => {
       dir = mkdtempSync(path.join(tmpdir(), "speed-compare-"));

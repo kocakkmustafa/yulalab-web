@@ -9,7 +9,7 @@
  *                                        <dir>/applied-<n> with a modelled-<n> beside it: three modelled phone runs of
  *                                        "/" go there too. lighthouse.mjs only asks for "/tr", which leads to "/" and
  *                                        so costs one more request
- *   http2 --out <dir> [--runs 1]         the modelled phone runs once more, over HTTP/2 as every real host speaks it
+ *   http2 --out <dir> [--runs 1]         the modelled phone runs once more, over HTTP/2, a newer kind of connection
  *                                        (speed-http2.mjs). Rows of their own: they never replace "modelled"
  *   traced --out <dir>                   run inside a built state: one modelled phone run per page with the recording of the
  *                                        browser kept beside it, to look into a surprise. Never part of the numbers
@@ -68,7 +68,8 @@ export const decides = (kind, preset, key) => !(kind === "modelled" && preset ==
 /** The kinds of run that judge the largest paint on the phone, both of them. */
 const FIRST_VIEW = ["applied", "http2"];
 const numbersOf = (kind) => NUMBERS.filter((n) => Boolean(n.taps) === (kind === "taps"));
-const valid = (r) => (r.kind === "taps" ? Number.isFinite(r.inp) : Number.isFinite(r.performance) && Number.isFinite(r.accessibility));
+/** A run counts only with every number that has a limit; otherwise a limit could stay unjudged unseen. */
+const valid = (r) => numbersOf(r.kind).filter((n) => n.min || n.max).every((n) => Number.isFinite(r[n.key]));
 
 export function machineOf({ cpus = os.cpus(), total = os.totalmem(), env = process.env, system = `${os.platform()} ${os.arch()}` } = {}) {
   return {
