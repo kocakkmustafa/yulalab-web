@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/cut-over-triggers.mjs",
   "publishedSha256": null,
-  "candidateSha256": "0c713b0ef693b55b595b7b5280aed06df0ba094189bc8cc39c219ad847c2da31",
+  "candidateSha256": "bdef745abcc0eee972b4631349525254530cf43c8cd49d0f71986ea2a03bf286",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer batch 52: joined on main b526988f batch 54: joined on main b526988f batch 55: joined on main 6430330b YL-074 with YL-063b on main f2236fc0: read-only count of expired rows with ages (0026) after 0023 to 0025"
+  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer batch 52: joined on main b526988f batch 54: joined on main b526988f batch 55: joined on main 6430330b YL-074 with YL-063b on main f2236fc0: read-only count of expired rows with ages (0026) after 0023 to 0025 YL-084: two clean outputs of one commit compared, signed file list, reading list for the last commit; the production build may be made as a copy to compare, deploy guards unchanged. Two independent reviews of the diff."
 }

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/clean-builds.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "a1028508e01197d87e171c0e26586c42f88eb99399d9324d9413fffaa1d7bcd2",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-084: two clean outputs of one commit compared, signed file list, reading list for the last commit; the production build may be made as a copy to compare, deploy guards unchanged. Two independent reviews of the diff."
+}
