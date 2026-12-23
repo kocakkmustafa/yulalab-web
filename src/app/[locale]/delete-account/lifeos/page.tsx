@@ -59,7 +59,7 @@ export default async function LifeosAccountDeletionPage({
             {text(locale, "LifeOS hesabını ve verilerini silme", "Delete your LifeOS account and data")}
           </h1>
           <p className="mt-4 font-mono text-[11px] tracking-widest uppercase text-ink-300">
-            {text(locale, "Son güncelleme", "Last updated")}: {LAST_UPDATED}
+            {text(locale, "Son güncelleme", "Last updated")}: <time dateTime={LAST_UPDATED}>{LAST_UPDATED}</time>
           </p>
 
           <WhatChanged doc="delete-lifeos" />

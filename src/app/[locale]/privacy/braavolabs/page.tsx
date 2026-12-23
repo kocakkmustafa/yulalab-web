@@ -67,7 +67,7 @@ function BraavolabsPrivacy() {
           </h1>
 
           <div className="mt-4 font-mono text-[11px] tracking-widest uppercase text-ink-400">
-            {text(locale, "Son güncelleme", "Last updated")}: {LAST_UPDATED}
+            {text(locale, "Son güncelleme", "Last updated")}: <time dateTime={LAST_UPDATED}>{LAST_UPDATED}</time>
           </div>
 
           <WhatChanged doc="privacy-braavolabs" />
@@ -80,7 +80,7 @@ function BraavolabsPrivacy() {
             </Section>
 
             <Section id="data-we-collect" title={text(locale, "Topladığımız veriler", "Data we collect")}>
-              <ul className="list-disc pl-5 space-y-2">
+              <ul className="list-disc ps-5 space-y-2">
                 <li>
                   <strong className="text-ink-100">{text(locale, "Hesap bilgileri", "Account information")}</strong>:
                   {" "}{text(locale, "E-posta, ad, hashlanmış parola (bcrypt). Üçüncü taraf sağlayıcılarla SSO seçtiğinizde sağlayıcının kimlik tokenı alınır.", "Email, name, hashed password (bcrypt). If you sign in via a third-party SSO provider, we receive that provider's identity token.")}
@@ -105,7 +105,7 @@ function BraavolabsPrivacy() {
             </Section>
 
             <Section id="third-parties" title={text(locale, "Üçüncü taraflar", "Third parties")}>
-              <ul className="list-disc pl-5 space-y-2">
+              <ul className="list-disc ps-5 space-y-2">
                 <li>
                   <strong className="text-ink-100">Apple App Store / Google Play</strong>:
                   {" "}{text(locale, "Yalnızca abonelik ödemelerini işler. Makbuzu doğrulamak için Apple App Store Server API ve Google Play Developer API kullanılır.", "Processes subscription payments. We use Apple's App Store Server API and Google Play Developer API to validate receipts.")}

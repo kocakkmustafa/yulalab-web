@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/rehearsal/switches.ts",
   "publishedSha256": null,
-  "candidateSha256": "72217440c1caa486435c673dc82bb3a8744fb29c783acbc4dee69bfbc6f47fc0",
+  "candidateSha256": "20627088de37aa005bddf305ef69173ac4b9274e8f4688da7d61b37e195b18d6",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-080: the opening rehearsal, a tool for this computer and the runner; made-up people only YL-104: projects list in the new look, behind a switch that is off"
+  "reason": "YL-080: the opening rehearsal, a tool for this computer and the runner; made-up people only YL-104: projects list in the new look, behind a switch that is off YL-106 (2026-12-23, Yulalab item brief): optional scroll scene of the projects list behind NEXT_PUBLIC_JOURNEY_SCENE, off"
 }

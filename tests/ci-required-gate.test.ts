@@ -842,7 +842,7 @@ describe("the unit tests have their own job (YL-081)", () => {
     expect(String((on.env as Record<string, string>).YULA_BUILD_SHA)).toContain("github.sha"); // without it the build measures nothing
     expect(stepsOf(on).map((st) => String(st.run ?? "")).join("\n")).toContain("playwright test --project=measurement-on ");
     // YL-104: the new look is a third switch of the same build, with its own browser project and report.
-    expect(on.env).toMatchObject({ NEXT_PUBLIC_JOURNEY_PAGES: "1" });
+    expect(on.env).toMatchObject({ NEXT_PUBLIC_JOURNEY_PAGES: "1", NEXT_PUBLIC_JOURNEY_SCENE: "1" });
     expect(stepsOf(on).map((st) => String(st.run ?? "")).join("\n")).toContain("playwright test --project=journey-on ");
     expect(stepsOf(on).map((st) => String(st.run ?? "")).join("\n")).toContain('--label "journey e2e" --expect 1 playwright-report journey-results.json');
     for (const key of ["needs", "if", "continue-on-error"]) expect(Object.keys(on)).not.toContain(key); // the required gate waits for it
