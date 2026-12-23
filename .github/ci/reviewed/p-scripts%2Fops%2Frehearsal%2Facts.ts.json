@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/rehearsal/acts.ts",
   "publishedSha256": null,
-  "candidateSha256": "4261a01737bdeab7e63d57929f0683aedf43e487c7087264518eea716d688f08",
+  "candidateSha256": "68de7f0a737a850e7717cc00d1be98c2193cd1f4a8c86e3d608bc2d323f04655",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-080: the opening rehearsal, a tool for this computer and the runner; made-up people only"
+  "reason": "YL-080: the opening rehearsal, a tool for this computer and the runner; made-up people only the browser's way to the site, redirects, a report after every act"
 }
