@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 vi.mock("@/data/mail-provider-switch", () => ({ MAIL_PROVIDER: "google" }));
 
+import { POST } from "@/app/api/data-request/route";
 import { GET } from "@/app/api/mail/route";
 import { DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV } from "@/server/data-request-token";
 import { createDataRequest, verifyDataRequest } from "@/server/data-requests";
@@ -144,6 +145,33 @@ const lead = (count = 1, deferred = false) => admin.query(
 const rows = async () => (await admin.query<{ attempts: number; started: boolean; delivered: boolean }>(
   "SELECT attempts, send_started_at IS NOT NULL AS started, delivered_at IS NOT NULL AS delivered FROM event_outbox ORDER BY created_at, id")).rows;
 const wait = (minutes: number) => admin.query("UPDATE event_outbox SET send_started_at = send_started_at - interval '1 minute' * $1", [minutes]);
+
+describe("the form with Google as the sender", () => {
+  const post = (body: object) => POST(new Request("https://yulalab.com/api/data-request", {
+    method: "POST", headers: { "content-type": "application/json", origin: "https://yulalab.com" }, body: JSON.stringify(body),
+  }));
+  const submission = { email: PERSON, requestType: "delete", product: "lifeos", locale: "en", displayLocale: "de" };
+  beforeEach(() => env({ LEADS_ENABLED: "1", YULA_INTAKE_DATABASE_URL: url(ROLE.intake), ALTCHA_ENABLED: "0", REQUEST_GATE_ENABLED: "0" }));
+  afterEach(() => resetPool("intake"));
+
+  it("a deletion request is taken without a setting of the other sender, its mail leaves and its link works", async () => {
+    vi.stubEnv("SENDGRID_API_KEY", "");
+    const response = await post(submission);
+    expect([response.status, await response.json()]).toEqual([202, { status: "submitted" }]);
+    await drain();
+    await vi.waitFor(() => expect(google.sent).toHaveLength(1));
+    expect(google.sent[0].to).toBe(PERSON);
+    const token = /#token=(\S+)/.exec(google.sent[0].text)![1];
+    expect((await post({ token })).status).toBe(200);
+    expect((await admin.query("SELECT verification_state, product FROM data_requests")).rows).toEqual([{ verification_state: "verified", product: "lifeos" }]);
+  });
+
+  it("without Google's key nothing is taken, although the other sender's key is there", async () => {
+    vi.stubEnv(GOOGLE_MAIL_ENV.key, "");
+    expect((await post(submission)).status).toBe(503);
+    expect((await admin.query("SELECT 1 FROM data_requests")).rowCount).toBe(0);
+  });
+});
 
 describe("a mail that Google accepts", () => {
   it("a person's mail goes once, in the language of the page, and its link works", async () => {

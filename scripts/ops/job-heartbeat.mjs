@@ -47,6 +47,8 @@ export const WATCHED = [
   { workflow: "db-backup.yml", maxGapMinutes: 1200, maxSuccessAgeMinutes: 1200, manualUntilScheduled: true },
   { workflow: "record-dates.yml", maxGapMinutes: 1800, maxSuccessAgeMinutes: 1800 },
   { workflow: "store-readback.yml", maxGapMinutes: 1800, maxSuccessAgeMinutes: 1800, manualUntilScheduled: true },
+  // YL-110: daily; it stays red from the day of the renewal until security.txt is renewed.
+  { workflow: "renewal-watch.yml", maxGapMinutes: 1800, maxSuccessAgeMinutes: 1800 },
 ];
 
 /** This watcher's own file: it is scheduled, but it cannot watch itself. */

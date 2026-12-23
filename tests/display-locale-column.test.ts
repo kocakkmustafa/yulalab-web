@@ -1,3 +1,4 @@
+import "./helpers/sender-sendgrid";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

@@ -36,7 +36,7 @@ export async function POST(request: Request): Promise<Response> {
 
   if (!isDatabaseConfigured("intake")) return answer({ error: "storage_unavailable" }, 503);
   try {
-    return answer(await recordTimerAnswers(getPool("intake"), answers, new Date()), 200);
+    return answer(await recordTimerAnswers(await getPool("intake"), answers, new Date()), 200);
   } catch (error) {
     console.error("timer answers could not be recorded", errorName(error), sqlState(error) ?? "no-code");
     reportError(error, "/api/mail/timers");

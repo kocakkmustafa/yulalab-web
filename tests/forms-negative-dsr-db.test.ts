@@ -1,3 +1,4 @@
+import "./helpers/sender-sendgrid";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Pool } from "pg";
 import { readFileSync } from "node:fs";
@@ -40,8 +41,8 @@ vi.mock("@/server/db", async (importOriginal) => {
   const { poolFailingOn: wrap } = await import("./helpers/forms-db");
   return {
     ...original,
-    getPool: (role: "intake" | "mail" | "purge") => {
-      const real = original.getPool(role);
+    getPool: async (role: "intake" | "mail" | "purge") => {
+      const real = await original.getPool(role);
       return state.failOn ? wrap(real, state.failOn) : real;
     },
   };

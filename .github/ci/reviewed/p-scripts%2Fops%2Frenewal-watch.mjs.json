@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/renewal-watch.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "757b63e0254c4d398d3785155889005d97370aab6fb457f89298bf3eb83186d6",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-110: daily look at the renewal of security.txt; the deletion form may stand on its two ready pages; the staff note belongs to the day of the move YL-110: database steps of the move, one file at a time; the address of the release; findings of two reviews"
+}

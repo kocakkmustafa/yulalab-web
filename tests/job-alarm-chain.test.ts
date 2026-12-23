@@ -115,7 +115,7 @@ afterAll(async () => {
 describe("the ages, read with the login of the mail job", () => {
   const nothing = { waiting: null, summary: null, held: null, lastSent: null };
   beforeEach(clear);
-  const ages = () => readJobAges(getPool("mail"), true);
+  const ages = async () => readJobAges(await getPool("mail"), true);
 
   it("is all null for an empty queue", async () => {
     expect(await ages()).toEqual({ mail: nothing, purge: { on: true, overdue: null } });

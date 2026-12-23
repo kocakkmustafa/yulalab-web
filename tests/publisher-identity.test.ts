@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { company, CONTROLLER_LINE, providerLine } from "@/data/company";
+import { LEGAL_PLACES } from "@/data/legal-places";
+import { PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 
 const root = join(__dirname, "..");
 const read = (rel: string) => readFileSync(join(root, rel), "utf8");
@@ -25,8 +27,10 @@ describe("published publisher / data-controller record (REL-03, founder decision
         : `${company.legalName} — ${company.publisher.controller}`,
     );
     expect(CONTROLLER_LINE).not.toContain(`${company.legalName} — ${company.legalName}`);
-    expect(providerLine("tr")).toBe("Mustafa Kaan Koçak (Yula Lab) — şahıs işletmesi");
-    expect(providerLine("en")).toBe("Mustafa Kaan Koçak (Yula Lab) — sole proprietorship");
+    // With the next texts on, the line of `legal-places.ts` follows; with made-up places: release-day.test.tsx.
+    const more = (locale: "tr" | "en") => (PRIVACY_NOTICE_LIVE ? `. ${LEGAL_PLACES.line1![locale]}` : "");
+    expect(providerLine("tr")).toBe(`Mustafa Kaan Koçak (Yula Lab) — şahıs işletmesi${more("tr")}`);
+    expect(providerLine("en")).toBe(`Mustafa Kaan Koçak (Yula Lab) — sole proprietorship${more("en")}`);
   });
 
   it.each(["braavolabs", "burunfarki", "lifeos", "motion"])("%s privacy names the provider line and no postal address", (slug) => {

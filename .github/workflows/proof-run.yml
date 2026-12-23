@@ -1,0 +1,113 @@
+name: Build and proof of one commit (manual, read-only)
+# YL-110. Builds the Worker output of ONE commit on a runner and runs scripts/cloudflare-proof.mjs on it, for a day on which
+# the Mac has no free slot. It answers with its exit code and the table of the proof; it keeps no output.
+#
+# preview  the build and the proof as docs/operations/production-profile.md writes them, before a push to the preview. The job
+#          "worker-boundary" of ci.yml makes the same build and runs the boundary, header and ready-page checks on it; the
+#          proof is not among them, and none of them is repeated here.
+# trial    the production output with the forms on, from made-up facts of the day (scripts/ops/trial-candidate.mjs). The commit
+#          that is built exists only on the runner. Red on a commit without the repairs of YL-110: the build refuses the forms there.
+#
+# By hand only. No secret, no write permission, no cache, no deploy: wrangler starts locally or as a dry run, without a login.
+# The tool that makes up the facts comes from the commit this run was started on, everything else from the commit asked for.
+'on':
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full 40-character commit (empty = the commit this workflow was started on)
+        required: false
+        default: ''
+        type: string
+      kind:
+        description: preview = the preview build and its proof; trial = a made-up candidate with the forms on
+        required: true
+        default: preview
+        type: choice
+        options: [preview, trial]
+permissions:
+  contents: read
+concurrency:
+  group: proof-run-${{ inputs.kind }}-${{ inputs.commit || github.sha }}
+  cancel-in-progress: false
+jobs:
+  proof:
+    name: Build and proof (${{ inputs.kind }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      # Read while the preview is built, as at Cloudflare. The production build takes no switch from here.
+      BRAAVOLABS_DEMO_ENABLED: '1'
+      LIFEOS_DEMO_ENABLED: '1'
+      OSTINATO_DEMO_ENABLED: '1'
+      COMMIT: ${{ inputs.commit || github.sha }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: site
+    steps:
+    - name: The input is a full commit name
+      working-directory: .
+      run: |
+        [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::a full lowercase 40-character commit is needed"; exit 1; }
+    - name: Checkout exactly this commit
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 0 # the proof and the guard read refs/remotes/origin/main and its line of commits
+        persist-credentials: false
+        ref: ${{ env.COMMIT }}
+        path: site
+    - name: It is the commit that was asked for
+      run: test "$(git rev-parse HEAD)" = "$COMMIT"
+    - name: Set up pinned pnpm
+      uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+      with:
+        version: 10.33.0
+    - name: Set up pinned Node
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 26.9.0
+    - name: Install frozen product dependencies
+      run: pnpm install --frozen-lockfile
+
+    - name: Preview, build
+      if: ${{ inputs.kind == 'preview' }}
+      run: YULA_BUILD_SHA="$COMMIT" pnpm cf:build
+    - name: Preview, proof
+      if: ${{ inputs.kind == 'preview' }}
+      run: node scripts/cloudflare-proof.mjs preview | tee "$RUNNER_TEMP/proof.txt"
+
+    - name: Trial, take the tool that makes up the facts
+      if: ${{ inputs.kind == 'trial' }}
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+        path: tools
+    - name: Trial, fill in made-up facts and commit them on this machine
+      if: ${{ inputs.kind == 'trial' }}
+      run: node ../tools/scripts/ops/trial-candidate.mjs .
+    - name: Trial, build the production output (a copy, never deployed)
+      id: built
+      if: ${{ inputs.kind == 'trial' }}
+      run: node scripts/ops/clean-builds.mjs build
+    - name: Trial, candidate check
+      if: ${{ inputs.kind == 'trial' }}
+      run: node scripts/ops/cut-over-check.mjs candidate --expect-sha "$(git rev-parse HEAD)"
+    # Also after a red candidate check, so that one run tells everything; the job stays red then.
+    - name: Trial, proof
+      if: ${{ !cancelled() && steps.built.outcome == 'success' }}
+      run: node scripts/cloudflare-proof.mjs production | tee "$RUNNER_TEMP/proof.txt"
+
+    - name: The table on the page of this run
+      if: ${{ !cancelled() }}
+      working-directory: .
+      env:
+        KIND: ${{ inputs.kind }}
+      run: |
+        {
+          echo "### $KIND · $COMMIT"
+          echo '```'
+          if [ -s "$RUNNER_TEMP/proof.txt" ]; then cat "$RUNNER_TEMP/proof.txt"; else echo "no proof was run: read the first red step"; fi
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"

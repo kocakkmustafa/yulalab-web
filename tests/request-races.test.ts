@@ -1,3 +1,4 @@
+import "./helpers/sender-sendgrid";
 import { describe, expect, it, vi } from "vitest";
 import { type Answer, changed, clockAt, json, linkToken, raceDatabase, rowLock } from "./helpers/request-races";
 

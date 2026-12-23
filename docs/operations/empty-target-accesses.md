@@ -18,14 +18,34 @@ V="--set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> --set=intake_
 | # | Command | Good |
 | --- | --- | --- |
 | 1 | `psql "$A" --no-psqlrc $V --file db/operations/prepare-empty-target.sql` | exit 0: six roles without a password, the empty schema |
-| 2 | `psql "$A" --no-psqlrc $V --file db/operations/apply-empty-target.sql` | word for word the lines of `empty-target-state.txt` (before the first and after each migration), then `done` |
+| 2 | `psql "$A" --no-psqlrc $V --file db/operations/apply-empty-target.sql` | word for word the lines of `docs/operations/empty-target-state.txt` (before the first and after each migration), then `done` |
 | 3 | the plan access (section 3), then as that role `PGOPTIONS='-c search_path=<s>' psql "<plan address>" --no-psqlrc --file db/operations/read-live-state.sql` | every file `uygulanmış`; `0004_studio_qualified_event.sql` `belirsiz` (it leaves no trace of its own) |
 | 4 | `psql "<plan address>" --no-psqlrc $V --set=plan_role=<r> --set=admin_role=<admin> --file db/operations/read-effective-rights.sql` | `GREEN`, exit 0 |
 | 5 | only now a password for the logins the site uses: `\password <intake>` and `\password <mail>` in a `psql "$A"` session. The purge login gets one only with the decision to delete, the owner none | nothing is printed |
+| 6 | the key for closing data requests ([`data-request-completion.md`](data-request-completion.md)). The owner has no password, so the admin takes that role for this one step, in the shell that holds `DATA_REQUEST_COMPLETION_SECRET`: `psql "$A" --no-psqlrc --set=schema=<s> --set=expires_at=<UTC instant> -c 'GRANT <owner> TO CURRENT_USER WITH INHERIT FALSE, SET TRUE' -c 'SET ROLE <owner>' -f db/operations/set-completion-key.sql -c 'RESET ROLE' -c 'REVOKE <owner> FROM CURRENT_USER'` | `stored: the completion key ends ...`, last line `REVOKE ROLE`; step 4 again says `GREEN`. **After any error** psql stops before the last two commands: run `REVOKE <owner> FROM CURRENT_USER` by hand, then step 4 |
+| 7 | the first encrypted copy needs one row, an empty database is refused ([`backup-restore.md`](backup-restore.md)). A counter without a person is enough, as the mail login: `INSERT INTO <s>.mail_quota_hours (hour) VALUES (date_trunc('hour', now(), 'UTC'))` | `INSERT 0 1` |
 
 If step 2 stops: the file that failed left nothing, the ones before it stay. Read the error, then section 4. If it stopped before the first
 table, step 2 can simply be run again. `scripts/db/migrate.mjs` gives the same schema, plus its own ledger table; that table is absent here,
 so its `plan` calls every file `pending`: after this way `read-live-state.sql` is the answer.
+
+### One file alone: a later migration, or the way back of one
+
+The owner has no password, so "log in as the migration role" is not possible on this database. The admin runs one file as the owner:
+
+```
+psql "$A" --no-psqlrc $V --set=file=../migrations/<name>.sql --file db/operations/apply-one-file.sql
+```
+
+Good: a line of state before and one after, then `done`; then lines 3 and 4 of the table above. Everything is one transaction: after an error or a
+lost connection nothing has changed, and the same line can run again. A busy table stops it after 5 seconds.
+Before it: a fresh encrypted copy, and `read-live-state.sql` says that exactly this file is missing. After a file that adds a table: `access-backup.sql` and
+`access-plan.sql` again. The way back of a file stands in its header: write those lines into a file (a migration that has to run again as
+`\ir '<full path>'`) and give its full path as `file`. `0005` has no way back in its header, because the words it changes in old rows are gone.
+Of `0001` to `0004` never one alone: `0004_access_boundary.sql` would leave out the row `read-live-state.sql` looks for.
+
+`tests/move-rehearsal.test.ts` goes this way from an empty database to the newest file: each step with its line, its row in the plan and, for `0005` to `0015`,
+its way back; a whole run and a single file that break in the middle; then the accesses, one mail, the count and the deletion, with nothing and with made-up rows.
 
 **After a new migration** in `migration-order.json`: decide its rights in `tests/helpers/db-role-matrix.ts` and add its trace to
 `db/operations/read-live-state.sql`; then `node scripts/db/empty-target.mjs write` and `pnpm exec vitest run tests/db-effective-rights.test.ts -u`,
