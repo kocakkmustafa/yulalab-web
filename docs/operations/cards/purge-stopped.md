@@ -11,7 +11,8 @@ The alarm says that rows are more than 36 hours past their date, or the run of t
 
 ## First look
 
-1. **Is it meant to be open?** `scripts/ops/cut-over-list.mjs`, row `purge YULA_PURGE_ENABLED`: `on` = the founder opened it; `off` = it was never opened.
+1. **Is it meant to be open?** `grep -n 'row("purge", "switch"' scripts/ops/cut-over-list.mjs` prints one line: `"on"` = the founder opened it; `"off"` = it
+   was never opened. That is what is wanted. What is: panel, Workers & Pages > `yulalab-purge` > Settings, `YULA_PURGE_ENABLED`.
 2. What does the last run say? Panel: Workers & Pages > `yulalab-purge` > Logs, at 01:00 UTC. Or at that time
    `pnpm exec wrangler tail yulalab-purge --format pretty`.
 3. How old are the rows? (`overdue`, whole minutes past their date, `null` = none; mails and data requests only, not the contact forms.)
@@ -24,12 +25,15 @@ The alarm says that rows are more than 36 hours past their date, or the run of t
    printf 'header = "Authorization: Bearer %s"\n' "$HS" | curl -sS -K - $H/api/health/jobs
    ```
 
+   `"on": false` beside it is the switch of the site itself, which stays off. It says nothing about the timer.
+
 | Log | The list says | Meaning | Do |
 |---|---|---|---|
 | `purge skipped: purge disabled` | `off` | as planned | nothing. Tell the founder that rows wait for the word |
 | `purge skipped: purge disabled` | `on` | somebody closed it | A |
 | no line at 01:00 UTC | `on` | the timer is not deployed or has no schedule | B |
 | `purge: 503` | `on` | a step failed; the line before it names the step | C |
+| any other error, or a crash | `on` | the Worker itself is broken, not the data. Its last deploy: `pnpm exec wrangler deployments list --name yulalab-purge` | roll back as in card [Wrong deploy](wrong-deploy.md), A, with this name |
 | `purge: 200` | `on` | it ran. Look at `overdue` again after a minute | nothing, if it is `null` |
 
 ## Do
@@ -49,23 +53,26 @@ steps have run. The word behind the name is the kind of error:
   if it was not locked because of a leak, `ALTER ROLE <purge> LOGIN;`
 - one step: a right or a table is missing for it. The table of rights names it, in red:
   `psql "<admin address>" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> --set=admin_role=<admin> --file db/operations/read-effective-rights.sql`
-  Give back exactly the right it names, nothing more.
+  `<admin address>` is `host=<h> port=<p> dbname=<d> user=<admin> sslmode=verify-full sslrootcert=system`; the founder names the roles. Give back exactly the right it
+  names, nothing more, as the admin, for example `GRANT DELETE ON <s>.event_outbox TO <purge>;`, and let the table run again: no red line
 
 **Then:** the timer runs again at the next 01:00 UTC. Do not delete by hand with SQL, and do not open `/api/purge` on the site: both go around the checks. To run it
 sooner: GitHub Actions, "Purge expired data (manual)", with `dry_run` switched off and `confirm` = `purge-expired`; it waits for the founder's approval. With
-`dry_run` on it only counts and is green all the same: do that first and look at the numbers.
+`dry_run` on it only counts: do that first and look at the numbers. It is green even when the right to delete is missing. A manual run makes `overdue` `null`
+as well, also while the timer is still broken: the card ends only with a run of the timer.
 
 ## Stop when
 
 - the list says `off`. Do not open it.
 - there is no fresh backup.
-- far more rows are due than one day brings: a wrong clock or a wrong date would delete too much. Close it (`YULA_PURGE_ENABLED`=`0`) and ask the founder.
+- the count of the dry run is far above what the days of standstill explain (rows of one usual day, times the days), or rows are due that are younger than
+  their time in [`data-recipients-and-periods.md`](../data-recipients-and-periods.md): a wrong clock or a wrong date would delete too much. Close it (`YULA_PURGE_ENABLED`=`0`) and ask the founder.
 
 ## Done when
 
 - The log of a timed run says `purge: 200`, and the line `request gate purge:` before it.
-- `overdue` is `null`.
-- Written down: since when it stood, why, and when it ran again.
+- `overdue` is `null`, and a dry run after it counts 0 in every table (`overdue` leaves out the contact forms).
+- Written down in the note of the incident, outside this repository: since when it stood, why, and when it ran again.
 
 ## Only the founder
 
