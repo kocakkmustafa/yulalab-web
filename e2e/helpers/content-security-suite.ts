@@ -5,7 +5,7 @@ import { expectSiteRule, scrollThrough, tryForbidden, watchPolicy } from "./cont
 // YL-102: every kind of page, used like a visitor does, without one thing stopped by the content security
 // rule; and the things the rule exists for are stopped. Same suite on both builds (3D opening off and on).
 // Read in a Node process of its own: Playwright loads .mjs files as CommonJS, where `import.meta` fails.
-// The 3D opening needs a looser style line, so each suite asks for the rule of its own build.
+// The 3D opening names its own two <style> elements, so each suite asks for the rule of its own build.
 const policyOf = (opening3d: boolean) => execFileSync(
   process.execPath,
   ["--input-type=module", "-e", `import { contentSecurityPolicy } from "./next.config.mjs"; process.stdout.write(contentSecurityPolicy({ dev: false, opening3d: ${opening3d} }))`],
@@ -67,9 +67,9 @@ export function defineContentSecuritySuite(mode: "3D on" | "3D off") {
     test("injected handlers, styles, workers, blob pictures and a base address are stopped", async ({ page }) => {
       const stopped = await watchPolicy(page);
       await page.goto("/en/privacy");
-      expect(await tryForbidden(page)).toEqual(mode === "3D on" ? ["style element"] : []);
+      expect(await tryForbidden(page)).toEqual([]);
       const lines = (await stopped()).join("\n");
-      for (const directive of ["script-src-attr", "worker-src", "img-src", "base-uri", ...(mode === "3D on" ? [] : ["style-src-elem"])]) {
+      for (const directive of ["script-src-attr", "worker-src", "img-src", "base-uri", "style-src-elem"]) {
         expect(lines).toContain(directive);
       }
     });

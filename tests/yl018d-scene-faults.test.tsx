@@ -92,17 +92,28 @@ describe("PortfolioField: ready when the cards load one after another", () => {
   });
 });
 
-describe("ValuesScreen: the picture does not load", () => {
-  it("keeps the screen's own colour bands instead of an empty dark picture, and asks for a new frame", async () => {
+describe("ValuesScreen: no picture yet, or none at all", () => {
+  it("shows its own colour bands while the picture is on its way, then the picture, in a new frame", async () => {
     const m = await mountR3f(<ValuesScreen frame={evaluateTimeline(0.88, "desktop")} mode="desktop" />);
     const invalidate = vi.fn();
     await act(async () => { m.store.setState({ invalidate }); });
     const uniforms = (meshes(m.scene())[1].material as ShaderMaterial).uniforms;
+    await m.frames(2);
+    expect(uniforms.uMix.value).toBe(0); // 0 = colour bands only
+    expect(uniforms.uOpacity.value).toBe(1);
+    invalidate.mockClear();
+    await act(async () => requests.at(-1)!.ok(picture()));
+    expect(invalidate).toHaveBeenCalled();
     await m.frames(1);
     expect(uniforms.uMix.value).toBe(1); // 1 = picture only
-    invalidate.mockClear();
+    await m.unmount();
+  });
+
+  it("keeps the screen's own colour bands instead of an empty dark picture", async () => {
+    const m = await mountR3f(<ValuesScreen frame={evaluateTimeline(0.88, "desktop")} mode="desktop" />);
+    const uniforms = (meshes(m.scene())[1].material as ShaderMaterial).uniforms;
+    await m.frames(1);
     await act(async () => requests.at(-1)!.fail());
-    expect(invalidate).toHaveBeenCalled();
     await m.frames(1);
     expect(uniforms.uMix.value).toBe(0); // 0 = colour bands only
     expect(uniforms.uOpacity.value).toBe(1);
