@@ -583,7 +583,7 @@ for (const viewport of [
 
 test("linear-view control exposes the complete document on demand", async ({ page }) => {
   await openCapture(page, 0);
-  await page.getByRole("button", { name: /linear experience|doğrusal deneyim/i }).click();
+  await page.getByRole("button", { name: /^2D — / }).click();
   await expect(page.locator('[data-experience-static="true"]')).toBeAttached();
   await expect(page.locator("canvas")).toHaveCount(0);
   for (const slug of PRODUCT_ORDER) {
@@ -620,7 +620,7 @@ test("no-JS response is the complete linear document and labels publication hist
 test("mobile header keeps the journey navigation reachable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openCapture(page, 0);
-  const menu = page.locator('summary[aria-label="Projeler"], summary[aria-label="Projects"]');
+  const menu = page.locator('header[role="banner"] summary');
   await menu.click();
   // The footer (now at the end of the home page) also carries a Manifesto link; the menu is the header's.
   await expect(page.locator("header").getByRole("link", { name: "Manifesto", exact: true })).toBeVisible();

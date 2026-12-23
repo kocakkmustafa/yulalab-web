@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
 import NextLink from "next/link";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { track } from "@/lib/analytics/client";
 import { Link } from "@/i18n/navigation";
 import { LocaleSwitcher } from "@/components/layout/LocaleSwitcher";
@@ -20,7 +21,7 @@ import styles from "./Experience.module.css";
 import { scrollProgressForTimeline } from "./storyboard";
 import { ThemeControl } from "@/components/theme/ThemeControl";
 import { StageWord } from "./StageWord";
-import { resolveExperiencePalette } from "./theme";
+import { resolveOverlaySurface } from "./theme";
 import { ExperienceInstruments } from "./ExperienceInstruments";
 import { StellaContent } from "./StellaContent";
 
@@ -56,6 +57,8 @@ type OverlayStyle = CSSProperties & {
   "--experience-fg": string;
   "--experience-muted": string;
   "--experience-line": string;
+  "--experience-ground": string;
+  "--yula-focus": string;
   "--white-mix": number;
 };
 
@@ -63,15 +66,18 @@ function stageStyle(opacity: number): StageStyle {
   return { "--stage-opacity": opacity };
 }
 
-function overlayStyle(whiteMix: number): OverlayStyle {
+function overlayStyle(frame: TimelineFrame): OverlayStyle {
   // W1D S1: on the light vision/mission rooms the whole chrome (logo, menu,
-  // controls, captions) switches to #000; the dark rooms keep the theme's white.
-  const lightRoom = resolveExperiencePalette(whiteMix).surface === "light";
+  // controls, captions) switches to #000; on a dark ground it is white in both themes (YL-043).
+  const lightRoom = resolveOverlaySurface(frame) === "light";
   return {
-    "--experience-fg": lightRoom ? "#000000" : "var(--yula-exp-fg)",
-    "--experience-muted": lightRoom ? "rgb(0 0 0 / .72)" : "var(--yula-exp-muted)",
-    "--experience-line": lightRoom ? "rgb(0 0 0 / .45)" : "var(--yula-exp-line)",
-    "--white-mix": whiteMix,
+    "--experience-fg": lightRoom ? "#000000" : "#ffffff",
+    "--experience-muted": lightRoom ? "rgb(0 0 0 / .72)" : "#ded8e8",
+    "--experience-line": lightRoom ? "rgb(0 0 0 / .45)" : "#b9acc4",
+    "--experience-ground": lightRoom ? "230 238 240" : "0 0 0",
+    // The focus ring follows the room as the text does: the two --yula-focus colours of globals.css.
+    "--yula-focus": lightRoom ? "#6d36ac" : "#d7ff00",
+    "--white-mix": Math.max(frame.world.themeMix, frame.world.whiteMix),
   };
 }
 
@@ -154,6 +160,7 @@ export function ExperienceHeader({
   onSoundToggle,
   onLinearView,
 }: ExperienceHeaderProps) {
+  const t = useTranslations("header");
   const closeMobileMenu = (menu: HTMLDetailsElement | null, link?: HTMLAnchorElement | null) => {
     if (!menu) return;
     menu.open = false;
@@ -172,7 +179,7 @@ export function ExperienceHeader({
   };
 
   return (
-    <header className={styles.experienceHeader}>
+    <header role="banner" className={styles.experienceHeader}>
       <NextLink
         className={styles.experienceBrand}
         href="#experience-hero"
@@ -181,49 +188,20 @@ export function ExperienceHeader({
         <span>Yula Lab</span>
       </NextLink>
 
-      <nav className={styles.experienceNavigation} aria-label={copy.navigation.home} onClick={focusChosenSection}>
+      <nav className={styles.experienceNavigation} aria-label={t("mainNavigation")} onClick={focusChosenSection}>
         <Link href="/consulting">{copy.navigation.consulting}</Link>
         <NextLink href="#experience-portfolio">{copy.navigation.projects}</NextLink>
         <NextLink href="#experience-manifesto">{copy.navigation.manifesto}</NextLink>
         <NextLink href="#experience-proof">{copy.navigation.transparency}</NextLink>
       </nav>
 
-      <details
-        className={styles.mobileNavigation}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.preventDefault();
-            closeMobileMenu(event.currentTarget);
-          }
-        }}
-      >
-        <summary aria-label={copy.navigation.projects}>
-          <span aria-hidden="true"><i /><i /><i /></span>
-        </summary>
-        <nav
-          aria-label={copy.navigation.home}
-          onClick={(event) => closeMobileMenu(
-            event.currentTarget.closest("details"),
-            // A modified click opens the link elsewhere; this page keeps no chosen target.
-            event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
-              ? null
-              : event.target instanceof Element ? event.target.closest("a") : null,
-          )}
-        >
-          <Link href="/consulting">{copy.navigation.consulting}</Link>
-        <NextLink href="#experience-portfolio">{copy.navigation.projects}</NextLink>
-          <NextLink href="#experience-manifesto">{copy.navigation.manifesto}</NextLink>
-          <NextLink href="#experience-proof">{copy.navigation.transparency}</NextLink>
-        </nav>
-      </details>
-
       <div className={styles.experienceControls}>
         {onLinearView ? (
           <button
             type="button"
             className={styles.linearButton}
-            aria-label={`2D — ${copy.fallback.label}`}
-            title={copy.fallback.label}
+            aria-label={`2D — ${copy.ui.plainPage}`}
+            title={copy.ui.plainPage}
             onClick={onLinearView}
           >
             2D
@@ -246,7 +224,61 @@ export function ExperienceHeader({
           {soundEnabled ? copy.navigation.soundOff : copy.navigation.soundOn}
         </button>
       </div>
+
+      {/* Drawn last in the line of a phone, so it comes last for the keyboard too. */}
+      <details
+        className={styles.mobileNavigation}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            closeMobileMenu(event.currentTarget);
+          }
+        }}
+      >
+        <summary aria-label={t("menuOpen")}>
+          <span aria-hidden="true"><i /><i /><i /></span>
+        </summary>
+        <nav
+          aria-label={t("mainNavigation")}
+          onClick={(event) => closeMobileMenu(
+            event.currentTarget.closest("details"),
+            // A modified click opens the link elsewhere; this page keeps no chosen target.
+            event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+              ? null
+              : event.target instanceof Element ? event.target.closest("a") : null,
+          )}
+        >
+          <Link href="/consulting">{copy.navigation.consulting}</Link>
+        <NextLink href="#experience-portfolio">{copy.navigation.projects}</NextLink>
+          <NextLink href="#experience-manifesto">{copy.navigation.manifesto}</NextLink>
+          <NextLink href="#experience-proof">{copy.navigation.transparency}</NextLink>
+        </nav>
+      </details>
     </header>
+  );
+}
+
+/**
+ * Where the content begins. The header stands inside <main>, which the page's skip link leads to: from there the focus is
+ * taken on to this place, past the header. In the journey its first stop is the way to the page without movement.
+ */
+export function AfterHeader({ copy, onLinearView }: Pick<ExperienceHeaderProps, "copy" | "onLinearView">) {
+  const content = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const skip = (event: MouseEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest('a[href="#main-content"]')) return;
+      requestAnimationFrame(() => content.current?.focus({ preventScroll: true }));
+    };
+    document.addEventListener("click", skip);
+    return () => document.removeEventListener("click", skip);
+  }, []);
+
+  return (
+    <div ref={content} tabIndex={-1} className={styles.afterHeader}>
+      {onLinearView ? (
+        <button type="button" className={styles.plainPage} onClick={onLinearView}>{copy.ui.plainPage}</button>
+      ) : null}
+    </div>
   );
 }
 
@@ -347,7 +379,7 @@ export function ExperienceClosingContent({ copy, headingId }: ExperienceClosingC
           <Link href="/support">{copy.closing.support}</Link>
         </nav>
         <div className={styles.legalLine}>
-          <span>© {new Date().getFullYear()} Yula Lab</span>
+          <span>© {siteDate(new Date()).slice(0, 4)} Yula Lab</span>
           <span>{copy.closing.rights}</span>
         </div>
       </div>
@@ -540,13 +572,14 @@ export function ExperienceOverlay({
     : proofScaled - proofProductIndex;
 
   return (
-    <div className={styles.overlay} style={overlayStyle(Math.max(frame.world.themeMix, frame.world.whiteMix))}>
+    <div className={styles.overlay} style={overlayStyle(frame)}>
       <ExperienceHeader
         copy={copy}
         soundEnabled={soundEnabled}
         onSoundToggle={onSoundToggle}
         onLinearView={onLinearView}
       />
+      <AfterHeader copy={copy} onLinearView={onLinearView} />
 
       <StageWord frame={frame} copy={copy.instruments} />
       <ExperienceInstruments frame={frame} glyphRotation={glyphRotation} copy={copy.instruments} onRotate={onGlyphRotate} />

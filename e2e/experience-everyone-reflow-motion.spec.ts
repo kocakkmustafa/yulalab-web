@@ -84,6 +84,17 @@ for (const { name, viewport, deviceScaleFactor } of SIZES) {
   });
 }
 
+test("a low, wide window (a phone held sideways) gets the plain page, also where the scene could be drawn", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await prepare(page);
+  await page.goto(`${at(LOCALES[1], "/")}?capture=1&progress=0.5225&tier=low`);
+  await settle(page);
+  await expect(page.locator("[data-experience-static]")).toBeVisible();
+  await expect(page.locator("[data-experience-stage]")).toHaveCount(0);
+  await expect(page.locator("[data-yula-loader]")).toHaveCount(0);
+  expect(await cutOff(page)).toEqual([]);
+});
+
 test.describe("reduced motion: nothing moves by itself, nothing is missing", () => {
   test.use({ viewport: PHONE });
 

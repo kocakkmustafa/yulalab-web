@@ -38,6 +38,12 @@ import { useTheme } from "@/components/theme/ThemeProvider";
 import { applyExperienceTheme } from "./theme";
 
 const STAGE_ORDER = Object.keys(STAGES) as ExperienceStage[];
+/** The names on the ruler; the stage of one product is called by that product's name. */
+const STAGE_LABEL = {
+  hero: "top", portfolio: "works", proof: "proof", crossing: "crossing", mission: "mission", vision: "vision",
+  values: "values", stella: null, closing: "contact",
+} as const satisfies Record<ExperienceStage, keyof ExperienceCopy["instruments"] | null>;
+const STAGE_REST_MS = 700;
 
 type YulaExperienceProps = {
   products: ExperienceProduct[];
@@ -67,12 +73,12 @@ html{scrollbar-gutter:stable}
 [data-first-view] .${styles.loaderLine}{visibility:hidden}
 [data-first-view] .${styles.loaderSkip}{--yula-focus:#d7ff00;top:calc(clamp(16px,2.4vh,32px) + var(--safe-top));bottom:auto}
 ${CARD} .${styles.viewport}{--yula-focus:#d7ff00;--yula-exp-fg:#fff;--yula-exp-muted:#ded8e8;--yula-exp-line:#b9acc4;--yula-exp-rgb:9 6 14;z-index:101;color:#fff;background:none!important;visibility:hidden;pointer-events:none}
-${CARD} .${styles.overlay}{--experience-fg:#fff!important;--experience-muted:#ded8e8!important;--experience-line:#b9acc4!important}
+${CARD} .${styles.overlay}{--yula-focus:#d7ff00!important;--experience-fg:#fff!important;--experience-muted:#ded8e8!important;--experience-line:#b9acc4!important}
 ${CARD} .${styles.viewport} .${styles.heroStage}{visibility:visible}
 ${CARD} .${styles.heroCopy}{pointer-events:auto}
 ${CARD} .${styles.heroCopy}>*,${CARD} .${styles.scrollCue}{opacity:1!important;transform:none!important}
 ${CARD} .${styles.productLink}:not(:hover){border-color:rgba(255,255,255,.5)!important}
-@media (prefers-reduced-motion:no-preference) and (min-width:768px),(prefers-reduced-motion:no-preference) and (min-height:601px){
+@media (prefers-reduced-motion:no-preference) and (min-width:768px) and (min-height:560px),(prefers-reduced-motion:no-preference) and (min-height:601px){
 ${SERVER} [data-yula-static]{--yula-focus:#d7ff00;--yula-exp-fg:#fff;--yula-exp-muted:#ded8e8;--yula-exp-line:#b9acc4;--yula-exp-rgb:9 6 14;z-index:101;color:#fff;background:none!important;position:fixed;inset:0;height:100dvh;overflow:hidden;pointer-events:none}
 ${SERVER} [data-experience-static]{min-height:0;background:none}
 ${SERVER} [data-experience-static]>:not(#experience-hero),${HERO}>:not(.${styles.kicker},h1,.${styles.staticLede},.${styles.staticNotice},a){display:none}
@@ -88,11 +94,12 @@ ${CUE}{background:none!important;position:fixed;left:calc(clamp(28px,5vw,90px) +
 ${CUE}>span{display:none}
 ${CUE}::after{position:static;display:block;width:58px;transform:none}
 }
-@media (prefers-reduced-motion:no-preference) and (min-width:768px) and (max-width:900px){
+@media (prefers-reduced-motion:no-preference) and (min-width:768px) and (max-width:900px) and (min-height:560px){
 ${HERO}{right:48px;bottom:48px;width:340px}
 ${HERO} .${styles.staticNotice}{display:table;max-width:100%}
 }
-@media (prefers-reduced-motion:no-preference) and (min-width:901px) and (max-height:640px){${HERO}{bottom:28px}}
+@media (prefers-reduced-motion:no-preference) and (min-width:901px) and (min-height:560px){html[dir="rtl"] ${CUE}{right:calc(clamp(28px,3.5vw,56px) + min(330px,25vw) + 40px + var(--safe-right));left:auto}}
+@media (prefers-reduced-motion:no-preference) and (min-width:901px) and (min-height:560px) and (max-height:640px){${HERO}{bottom:28px}}
 @media (prefers-reduced-motion:no-preference) and (max-width:767px) and (min-height:601px){
 ${HERO}{right:calc(66px + var(--safe-right));bottom:calc(78px + var(--safe-bottom));left:calc(20px + var(--safe-left));width:auto}
 ${HERO} .${styles.kicker}{margin-bottom:8px;font-size:8px}
@@ -102,6 +109,8 @@ ${HERO} a{margin-top:6px;font-size:9px}
 ${HERO} .${styles.staticNotice}{font-size:7px;line-height:1.5}
 ${CUE}{right:calc(8px + var(--safe-right));bottom:calc(24px + var(--safe-bottom));left:auto;width:44px;min-height:160px;margin:0;justify-content:center;writing-mode:vertical-rl;font-size:8px}
 ${CUE}::after{display:none}
+html[dir="rtl"] ${HERO}{padding-left:36px}
+html[dir="rtl"] ${CUE}{right:auto;left:calc(8px + var(--safe-left))}
 }`;
 
 // A soft navigation fires popstate only on history traversal (Back/Forward); a fresh link or the site logo never does.
@@ -147,6 +156,8 @@ function writeLinearScroll(y: number, href: string): void {
   }
 }
 
+// The same limits stand in FIRST_VIEW_CSS and twice in Experience.module.css.
+const COMPACT_QUERY = "(max-width: 767px) and (max-height: 600px), (max-height: 559.98px)";
 const MOBILE_SCENE_QUERY = "(max-width: 767px)";
 const PHONE_SCENE_DELAY_MS = 0;
 const LOADER_DRAW_DURATION_MS = 3_200;
@@ -287,7 +298,8 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
     if (params.get("capture") === "1" && params.get("progress") !== null) setMobile3d(true);
   }, []);
   const mobileStatic = latchedMobile && !mobile3d;
-  const compactViewport = useMediaQuery("(max-width: 767px) and (max-height: 600px)");
+  // A small phone, and any low window (a phone held sideways): the scene would cut its own texts there.
+  const compactViewport = useMediaQuery(COMPACT_QUERY);
   const sceneHostAvailable = useSceneHostAvailable();
   const [webgl, setWebgl] = useState<WebGLState>("checking");
   const [canvasFailed, setCanvasFailed] = useState(false);
@@ -337,6 +349,13 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
       event.preventDefault();
       return;
     }
+  };
+  // Shift+Tab from the page below: that page still covers the opening, and the browser does not scroll to something
+  // that is fixed in the window. So the opening is shown to its end.
+  const showCovered = (target: HTMLElement) => {
+    if (!timelineEnabled || target === rootRef.current || !target.matches(":focus-visible")) return;
+    const covered = window.innerHeight - rootRef.current!.getBoundingClientRect().bottom;
+    if (covered > 1) window.scrollBy({ top: -covered, behavior: "instant" });
   };
   // The element that has the keyboard focus. React is silent while it replaces a tree, so a removed element stays here.
   const focused = useRef<HTMLElement | null>(null);
@@ -760,6 +779,24 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
     if (!previous || previous === frame.stage || !soundEnabled || capture.enabled) return;
     audio.current?.cue(STAGE_ORDER.indexOf(frame.stage));
   }, [frame.stage, soundEnabled, capture.enabled]);
+  // Only the stage that is shown is in the accessibility tree: say its name once the visitor has come to rest in it.
+  const [spokenStage, setSpokenStage] = useState("");
+  const heardStage = useRef<ExperienceStage | null>(null);
+  const stageLabel = STAGE_LABEL[frame.stage];
+  const stageName = stageLabel ? copy.instruments[stageLabel] : products.find(({ slug }) => slug === "lifeos")?.name ?? "";
+  useEffect(() => {
+    if (!timelineEnabled || capture.enabled || loaderVisible) {
+      heardStage.current = null;
+      return;
+    }
+    heardStage.current ??= frame.stage;
+    if (heardStage.current === frame.stage) return;
+    const timer = window.setTimeout(() => {
+      heardStage.current = frame.stage;
+      setSpokenStage(stageName);
+    }, STAGE_REST_MS);
+    return () => window.clearTimeout(timer);
+  }, [capture.enabled, frame.stage, loaderVisible, stageName, timelineEnabled]);
   const activeProduct = products[frame.productIndex] ?? products[0];
   useLayoutEffect(() => {
     if (!forceStatic || !linearTarget.current) return;
@@ -866,7 +903,10 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
       className={`${styles.journey} ${useStatic ? styles.staticJourney : ""}`}
       ref={rootRef}
       tabIndex={-1}
-      onFocus={(event) => { focused.current = event.target; }}
+      onFocus={(event) => {
+        focused.current = event.target;
+        showCovered(event.target);
+      }}
       onBlur={() => { focused.current = null; }}
       onKeyDown={tabIntoStage}
       data-yula-experience="true"
@@ -892,6 +932,9 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
         data-open3d-status="true"
       >
         {open3dAnnouncement}
+      </div>
+      <div className={styles.srOnly} aria-live="polite" aria-atomic="true" data-stage-status="true">
+        {spokenStage}
       </div>
       <noscript>
         <style>{
@@ -952,7 +995,11 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
                 type="button"
                 className={styles.glyphReset}
                 data-yula-glyph-reset="true"
-                onClick={() => setGlyphRotation([0, 0, 0])}
+                onClick={() => {
+                  // This button leaves the page with the reset: the focus goes to the emblem.
+                  rootRef.current?.querySelector<HTMLElement>("[data-yula-glyph-control]")?.focus({ preventScroll: true });
+                  setGlyphRotation([0, 0, 0]);
+                }}
               >
                 <span aria-hidden="true">↺</span> {copy.instruments.reset}
               </button>

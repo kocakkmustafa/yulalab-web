@@ -670,6 +670,7 @@
     "open3d": "Abrir a experiência 3D",
     "open3dOpened": "Experiência 3D aberta",
     "open3dFailed": "Não foi possível abrir o 3D; mostrando a visão linear.",
+    "plainPage": "Parar o movimento e abrir a página simples",
     "fallback": {
       "label": "Experiência linear",
       "reason": "Quando o movimento ou a camada 3D não estão disponíveis, os mesmos produtos, evidências e links continuam completos nesta visualização."
