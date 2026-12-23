@@ -21,7 +21,7 @@ const preview = (key) => (text) => JSON.parse(text).preview?.[key];
 
 /**
  * `file` + `read`: where the build writes the value; it is then taken out wherever it stands. `form`: what it must look like, so
- * that a short or empty value can never blank out something else. `only`: a time, taken out in this one file and once.
+ * that a short or empty value can never blank out something else. `only`: a time, taken out only in these files and once in each.
  */
 export const NAMED = Object.freeze([
   { id: "build id", cause: "Next draws a new name for every build; it stands in folder names and in every page", file: `${NEXT}/BUILD_ID`, read: (t) => t.trim(), form: /^[\w-]{21}$/ },
@@ -30,7 +30,7 @@ export const NAMED = Object.freeze([
   { id: "preview encryption key", cause: "the same", file: `${NEXT}/prerender-manifest.json`, read: preview("previewModeEncryptionKey"), form: /^[0-9a-f]{64}$/ },
   { id: "action key", cause: "Next draws a new key for server actions, of which the site has none", file: `${NEXT}/server/server-reference-manifest.json`, read: (t) => JSON.parse(t).encryptionKey, form: /^[A-Za-z0-9+/]{43}=$/ },
   { id: "build time of the Worker", cause: "OpenNext writes the time of the build", only: /^cloudflare\/init\.js$/, time: /(__BUILD_TIMESTAMP_MS__: ?)(\d{13})(?!\d)/g },
-  { id: "build time in /version.json", cause: "`builtAt`, our own statement of when the build was made", only: /^cache\/<build id>\/route-cache\/APP_ROUTE\/[0-9a-f]{64}\/\$\/version\.json\.cache$/, time: /(\\"builtAt\\":\\")(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z)(?=\\")/g },
+  { id: "build time in /version.json", cause: "`builtAt`, our own statement of when the build was made", only: /^(?:cache\/<build id>\/route-cache\/APP_ROUTE\/[0-9a-f]{64}\/\$\/version\.json\.cache|assets\/version\.json)$/, time: /(\\?"builtAt\\?":\\?")(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z)(?=\\?")/g },
 ]);
 
 const mark = (id) => `<${id}>`;
