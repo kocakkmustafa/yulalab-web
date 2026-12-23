@@ -294,6 +294,10 @@ describe("rate limiting", () => {
     expect(await flood(60, { ip: "203.0.113.9", rotateSession: true })).toBeGreaterThan(0);
   });
 
+  it("stops a flood without an address too, whatever session it sends (YL-090, 29)", async () => {
+    expect(await flood(60, { rotateSession: true })).toBeGreaterThan(0);
+  });
+
   it("still limits when the session is held constant", async () => {
     expect(await flood(60, { ip: "203.0.113.9", rotateSession: false })).toBeGreaterThan(0);
   });

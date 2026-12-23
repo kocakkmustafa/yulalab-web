@@ -215,12 +215,34 @@ export async function currentStop(page: Page): Promise<Stop | null> {
 }
 
 /**
+ * Native radio buttons of one name are one stop for Tab; the arrow keys go on inside the group. Walks once around the
+ * group from the focused option, back to where it began, and returns the keys of the options that got the focus and
+ * could be seen with it. An arrow key chooses the option it reaches: that is what the browser does for a person too.
+ */
+async function walkRadios(page: Page): Promise<string[]> {
+  const others = await page.evaluate(() => {
+    const el = document.activeElement;
+    if (!(el instanceof HTMLInputElement) || el.type !== "radio" || !el.name) return 0;
+    return [...document.querySelectorAll<HTMLInputElement>('input[type="radio"][data-everyone-key]')]
+      .filter((radio) => radio !== el && radio.name === el.name && radio.form === el.form).length;
+  });
+  const reached: string[] = [];
+  for (let step = 0; others > 0 && step <= others; step += 1) {
+    await page.keyboard.press("ArrowDown");
+    const option = await currentStop(page);
+    if (option?.key && !option.hidden) reached.push(option.key);
+  }
+  return reached;
+}
+
+/**
  * Tab from the top until the focus leaves the page: that it does leave is the proof that nothing holds it.
  * `each` runs at every stop, before the next Tab. With `within` only that part is walked, and leaving it is the end.
  */
 export async function walk(page: Page, each?: (stop: Stop) => Promise<void>, within = "html") {
   const expected = await numberControls(page, within);
   const stops: Stop[] = [];
+  const reached = new Set<string>();
   let left = false;
   for (let step = 0; step < STEP_LIMIT; step += 1) {
     await page.keyboard.press("Tab");
@@ -236,12 +258,13 @@ export async function walk(page: Page, each?: (stop: Stop) => Promise<void>, wit
       break;
     }
     stops.push(stop);
+    reached.add(stop.key);
     await each?.(stop);
+    for (const key of await walkRadios(page)) reached.add(key);
   }
-  const reached = new Set(stops.map((stop) => stop.key));
   const missed = await page.evaluate((keys) => keys.map((key) => {
     const el = document.querySelector<HTMLElement>(`[data-everyone-key="${key}"]`);
-    return el ? `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}"` : `gone ${key}`;
+    return el ? `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") ?? (el as HTMLInputElement).labels?.[0]?.textContent ?? el.textContent ?? "").trim().slice(0, 40)}"` : `gone ${key}`;
   }), expected.filter((key) => !reached.has(key)));
   return { stops, left, missed };
 }

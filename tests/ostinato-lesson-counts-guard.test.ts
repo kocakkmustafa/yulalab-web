@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { OSTINATO_COUNTS, fillOstinatoCounts, fillOstinatoCountsFor } from "@/data/ostinato-counts";
+import { productShowcase } from "@/data/product-showcase";
 import { ostinato } from "@/data/projects/ostinato";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { text } from "@/lib/localized";
@@ -21,8 +22,10 @@ const copy = JSON.parse(copyBytes.toString("utf8")) as {
 };
 
 const C = OSTINATO_COUNTS;
-// Numbers the copy does not carry and that stay hand-written: free lessons per course.
-const HAND_WRITTEN_OK = new Set([39, 24]);
+// The copy does not carry the free lessons per course: their one source is the provenance record beside it. The texts
+// write them as digits; the last block of this file compares every one of them with that record.
+const FREE = (JSON.parse(readFileSync(SOURCE_PATH, "utf8")) as { freeLessons: Record<"gtr" | "ear", number> }).freeLessons;
+const HAND_WRITTEN_OK = new Set([FREE.gtr, FREE.ear]);
 const DERIVED = new Set<number>([C.gtrLessons, C.earLessons, C.totalLessons]);
 // WEB-173: the hand-typed check no longer compares with today's counts (a refreshed copy would
 // let the old number pass). Any number in count-bearing copy must be a placeholder, a free-lesson
@@ -162,6 +165,35 @@ describe("Ostinato lesson counts: no hand-typed counts in the 14 catalogues (b)"
       for (const n of [...numbersIn(key), ...numbersIn(value)]) {
         expect(isHandTypedCount(n), `${locale}: hand-typed ${n} in "${key.slice(0, 50)}"`).toBe(false);
       }
+    }
+  });
+});
+
+// YL-090, 32: "Guitar level 1 (39 lessons) ... ear training level 1 (24 lessons)". Every text names guitar first.
+describe("Ostinato free lessons: every text states the numbers of the one source (d)", () => {
+  const stated = (value: string): number[] => [...value.matchAll(/[(（](\d+)[^)）]*[)）]/g)].map((m) => Number(m[1]));
+  /** Every { tr, en } pair with such a number, wherever it stands in the two data files. */
+  const pairs: { tr: string; en: string }[] = [];
+  const collect = (node: unknown): void => {
+    if (!node || typeof node !== "object") return;
+    const { tr, en } = node as { tr?: unknown; en?: unknown };
+    if (typeof tr === "string" && typeof en === "string") {
+      if (/\(\d+ lessons\)/.test(en)) pairs.push({ tr, en });
+    } else for (const child of Object.values(node)) collect(child);
+  };
+  collect(ostinato);
+  collect(productShowcase.ostinato);
+
+  it("finds the texts", () => {
+    expect(pairs.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it.each([...SUPPORTED_LOCALES])("%s", (locale) => {
+    const o = uiOstinato(locale);
+    for (const key of ["a2Body", "r1v"]) expect(stated(o[key]), key).toEqual([FREE.gtr, FREE.ear]);
+    for (const { tr, en } of pairs) {
+      const wanted = /ear training level 1/i.test(en) ? [FREE.gtr, FREE.ear] : [FREE.gtr];
+      expect(stated(locale === "tr" ? tr : locale === "en" ? en : (content(locale)[en] ?? "")), en.slice(0, 60)).toEqual(wanted);
     }
   });
 });
