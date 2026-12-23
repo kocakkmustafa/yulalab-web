@@ -37,12 +37,12 @@ for (const width of WIDTHS) {
 
 // YL-043h: on a tablet the first cards of the home page are at their narrowest, and the longest words decide. German stood
 // 37 px out of the window at 768 px, Italian 9 px, Spanish, French and Portuguese 2 px; the list above reads Turkish and
-// English only.
+// English only. YL-043k: on the smallest phone German stood 16 px out, by the same cards.
 for (const locale of SUPPORTED_LOCALES) {
-  test(`no horizontal overflow of the home page on a tablet: ${locale}`, async ({ page }) => {
+  test(`no horizontal overflow of the home page on the smallest phone and a tablet: ${locale}`, async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto(locale === "tr" ? "/" : `/${locale}`);
-    for (const width of [768, 800, 820, 1023]) {
+    for (const width of [320, 359, 768, 800, 820, 1023]) {
       await page.setViewportSize({ width, height: 1024 });
       const { client, scroll } = await page.evaluate(() => ({
         client: document.documentElement.clientWidth,
