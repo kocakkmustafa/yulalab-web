@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { previewRobots } from "@/lib/preview-robots";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "../scripts/cloudflare-turkish-pages.mjs";
 import { WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
+import { STATIC_ANSWERS } from "../scripts/cloudflare-static-answers.mjs";
 import { buildRecord, CANDIDATE_VARS, checkConfig, clearBuildOutput, guard, productionBuildEnv, PROFILES, readProfile, RECORD, SIGNED_LIST } from "../scripts/cloudflare-profile.mjs";
 import { makeList, PURPOSE, SIGNER, SIGNERS } from "../scripts/ops/release-list.mjs";
 
@@ -56,7 +57,7 @@ function writeBuild(profile: Profile) {
   write(`${NEXT}/routes-manifest.json`, JSON.stringify({
     headers: [...(noindex ? [{ source: "/:path*", headers: robotsHeader }] : []), { source: "/:path*", headers: [{ key: "X-A", value: "1" }] }],
   }));
-  write(".open-next/assets/_headers", `/*\n  X-A: 1\n${noindex ? "/*\n  X-Robots-Tag: noindex, nofollow\n" : ""}`);
+  write(".open-next/assets/_headers", `/*\n  X-A: 1\n${STATIC_ANSWERS.map((url) => `${url}\n  Content-Type: x\n`).join("")}${noindex ? "/*\n  X-Robots-Tag: noindex, nofollow\n" : ""}`);
   write(".open-next/assets/en.html", html);
   for (const url of Object.keys(TURKISH_STATIC_PAGES)) write(`${READY}${url}.html`, html);
   write(HOME, JSON.stringify({ type: "app", html }));
@@ -64,9 +65,9 @@ function writeBuild(profile: Profile) {
   write(".open-next/site-worker.js", "export default {};\n");
   write(".open-next/answer-rules.mjs", readFileSync(path.join(root, "scripts/cloudflare-answer-rules.mjs"), "utf8"));
   write(DOTENV, "export const production = {};\nexport const development = {};\nexport const test = {};\n");
-  write(ROBOTS, JSON.stringify({
-    type: "route", body: "User-Agent: *\nAllow: /\nDisallow: /api/\n\nHost: https://yulalab.com\nSitemap: https://yulalab.com/sitemap.xml\n",
-  }));
+  const robots = "User-Agent: *\nAllow: /\nDisallow: /api/\n\nHost: https://yulalab.com\nSitemap: https://yulalab.com/sitemap.xml\n";
+  write(ROBOTS, JSON.stringify({ type: "route", body: robots }));
+  for (const url of STATIC_ANSWERS) write(`.open-next/assets${url}`, url === "/robots.txt" ? robots : "x");
   write(".open-next/assets/cdn-cgi/_next_cache/b1/route-cache/APP_PAGE/h1/$/tr.cache", "{}");
 }
 
@@ -123,6 +124,20 @@ describe("production guard", () => {
   ])("refuses a robots.txt that %s", (_name, change) => {
     edit(ROBOTS, change);
     expect(run()).toEqual([expect.stringMatching(/robots\.txt/)]);
+    writeBuild("production");
+    edit(".open-next/assets/robots.txt", change); // the file a search engine reads (YL-039)
+    expect(run()).toEqual([expect.stringMatching(/robots\.txt/)]);
+  });
+
+  it.each(STATIC_ANSWERS)("refuses a build in which the Worker would have to answer %s (YL-039)", (url) => {
+    rmSync(path.join(dir, `.open-next/assets${url}`));
+    expect(run()).toEqual([`build: no ready file for ${url}, so the Worker would answer (YL-039)`]);
+    writeBuild("production");
+    edit(".open-next/assets/_headers", (s) => s.replace(`\n${url}\n  Content-Type: x`, ""));
+    expect(run()).toEqual([expect.stringContaining(`_headers gives ${url} no type`)]);
+    writeBuild("preview");
+    rmSync(path.join(dir, `.open-next/assets${url}`));
+    expect(guard("preview", dir, {})).toEqual([`build: no ready file for ${url}, so the Worker would answer (YL-039)`]);
   });
 
   it("refuses a Worker without the answer rules (YL-033), and one that adds noindex", () => {
@@ -473,7 +488,7 @@ describe("nothing deploys production by itself", () => {
   it("a refused build-production leaves no artifact that could be deployed later", () => {
     mkdirSync(path.join(dir, "scripts"));
     mkdirSync(path.join(dir, "scripts/ops"));
-    for (const f of ["cloudflare-profile", "cloudflare-turkish-pages", "cloudflare-answer-rules", "ops/release-list", "ops/output-files"].map((n) => `scripts/${n}.mjs`)) copyFileSync(path.join(root, f), path.join(dir, f));
+    for (const f of ["cloudflare-profile", "cloudflare-turkish-pages", "cloudflare-answer-rules", "cloudflare-static-answers", "ops/release-list", "ops/output-files"].map((n) => `scripts/${n}.mjs`)) copyFileSync(path.join(root, f), path.join(dir, f));
     rmSync(path.join(dir, "node_modules"), { recursive: true });
     symlinkSync(path.join(root, "node_modules"), path.join(dir, "node_modules"));
     writeBuild("production");

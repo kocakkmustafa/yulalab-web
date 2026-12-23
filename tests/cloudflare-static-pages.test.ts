@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -13,8 +13,11 @@ import {
   redirectPatterns,
   STATIC_PAGE_WORKER_ONLY,
 } from "../scripts/cloudflare-static-config.mjs";
+import { FEED_LOCALES } from "../src/app/rss/feed";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales";
 import { routing } from "../src/i18n/routing";
+import { copyStaticAnswers, listStaticAnswers, STATIC_ANSWERS } from "../scripts/cloudflare-static-answers.mjs";
+import { cloudflareHeaderValues } from "./helpers/cloudflare-headers-model";
 import { goodTurkishPage, writeTurkishPage, writeTurkishPages } from "./helpers/turkish-pages";
 
 // YENI-17 static locales: `cf:build` copies the prerendered HTML of the 13 prefixed locales into the
@@ -42,7 +45,7 @@ function fixture(extra: string[] = [], omit: string[] = [], metas: Record<string
   const dir = mkdtempSync(path.join(tmpdir(), "cf-static-app-"));
   const files = [
     "index.html", "_not-found.html", "_global-error.html", "tr.html", "tr/projects.html",
-    "robots.txt.body", "sitemap.xml.body", "en.rsc", "en.meta",
+    "en.rsc", "en.meta",
     ...locales.flatMap((l) => [
       `${l}.html`,
       `${l}/projects.html`,
@@ -75,8 +78,70 @@ function fixture(extra: string[] = [], omit: string[] = [], metas: Record<string
     const meta = base in metas ? metas[base] : studio;
     if (meta !== null) writeFileSync(path.join(dir, `${base}.meta`), meta);
   }
+  for (const url of STATIC_ANSWERS) writeAnswer(dir, url);
   return dir;
 }
+
+// The `.meta` of each answer as Next 16.5.2 writes it (read from a real build, 2026-12-23).
+const FEED = { "cache-control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400", "content-type": "application/rss+xml; charset=utf-8" };
+const ANSWER_HEADERS: Record<string, Record<string, string>> = {
+  "/robots.txt": { "cache-control": "public, max-age=0, must-revalidate", "content-type": "text/plain" },
+  "/rss.xml": FEED,
+  "/rss/en.xml": FEED,
+  "/sitemap.xml": { "cache-control": "public, max-age=0, must-revalidate", "content-type": "application/xml" },
+  "/version.json": { "content-type": "application/json" },
+};
+function writeAnswer(dir: string, url: string, meta: object = { status: 200, headers: { ...ANSWER_HEADERS[url], "x-next-cache-tags": "_N_T_/x" } }) {
+  mkdirSync(path.dirname(path.join(dir, url)), { recursive: true });
+  writeFileSync(path.join(dir, `${url}.body`), `body of ${url} \u015f\n`);
+  writeFileSync(path.join(dir, `${url}.meta`), JSON.stringify(meta));
+}
+
+describe("answers that are fixed at build time (YL-039)", () => {
+  it("names every feed, and robots.txt, the sitemap and the version", () => {
+    const feeds = FEED_LOCALES.map((l) => (l === "tr" ? "/rss.xml" : `/rss/${l}.xml`));
+    expect([...STATIC_ANSWERS]).toEqual([...feeds, "/robots.txt", "/sitemap.xml", "/version.json"].sort());
+  });
+
+  it("copies byte for byte and refuses to overwrite an existing asset", () => {
+    const app = fixture();
+    const out = mkdtempSync(path.join(tmpdir(), "cf-answers-"));
+    const answers = listStaticAnswers(app);
+    copyStaticAnswers(answers, out);
+    for (const url of STATIC_ANSWERS) expect(readFileSync(path.join(out, url))).toEqual(readFileSync(path.join(app, `${url}.body`)));
+    expect(() => copyStaticAnswers(answers, out)).toThrow(/overwrite an existing asset: \/robots\.txt/);
+  });
+
+  it("stops the build when an answer is no longer finished, changed its kind, or is not named", () => {
+    const broken = (change: (app: string) => void) => {
+      const app = fixture();
+      change(app);
+      return () => listStaticAnswers(app);
+    };
+    expect(broken((app) => rmSync(path.join(app, "sitemap.xml.body")))).toThrow(/\/sitemap\.xml: the build has no finished answer/);
+    expect(broken((app) => rmSync(path.join(app, "robots.txt.meta")))).toThrow(/\/robots\.txt: the build has no finished answer/);
+    expect(broken((app) => writeAnswer(app, "/version.json", { status: 404, headers: ANSWER_HEADERS["/version.json"] }))).toThrow(/\/version\.json: not a plain 200/);
+    expect(broken((app) => writeAnswer(app, "/rss.xml", { status: 200, headers: { ...FEED, "set-cookie": "a=1" } }))).toThrow(/\/rss\.xml: not a plain 200.*set-cookie/);
+    expect(broken((app) => writeAnswer(app, "/rss.xml", { status: 200, headers: {} }))).toThrow(/\/rss\.xml: not a plain 200/);
+    expect(broken((app) => writeAnswer(app, "/rss/de.xml", { status: 200, headers: FEED }))).toThrow(/\/rss\/de\.xml: a finished answer that STATIC_ANSWERS does not name/);
+  });
+
+  it("gives each file the type and cache time of the answer, and all other headers of a file", () => {
+    const out = mkdtempSync(path.join(tmpdir(), "cf-answers-"));
+    const r = spawnSync(process.execPath, [script, "--out", out, "--preview", "--static-pages", writeTurkishPages(fixture())], { encoding: "utf8" });
+    expect(r.status, r.stderr).toBe(0);
+    const headers = readFileSync(path.join(out, "_headers"), "utf8");
+    for (const url of STATIC_ANSWERS) {
+      const got = cloudflareHeaderValues(headers, url);
+      expect(got["content-type"], url).toEqual([ANSWER_HEADERS[url]["content-type"]]);
+      expect(got["cache-control"], url).toEqual([ANSWER_HEADERS[url]["cache-control"] ?? "public, max-age=0, must-revalidate"]);
+      expect(got["x-content-type-options"], url).toEqual(["nosniff"]);
+      expect(got["x-robots-tag"], url).toEqual(["noindex, nofollow"]);
+      expect(got["cross-origin-resource-policy"], url).toBeUndefined();
+      expect(existsSync(path.join(out, url)), url).toBe(true);
+    }
+  });
+});
 
 describe("listStaticPages", () => {
   it("keeps the default locale the script assumes", () => {
