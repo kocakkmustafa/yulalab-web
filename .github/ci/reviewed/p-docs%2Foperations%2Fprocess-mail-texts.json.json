@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "docs/operations/process-mail-texts.json",
   "publishedSha256": null,
-  "candidateSha256": "7aefa6a73da64fd4866f4c79c40277df0828e98c52f71c9fbb14b5de5318000f",
+  "candidateSha256": "d1b36c470678cbafef3740e8a865a95a23be6dbdafa0107c6d70f84d8e425b45",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-067a: mails to people outside pass one safe template (mail-render.ts, process-mails.ts); the Turkish link names its language; own text only behind MAIL_SITE_TEXT_ENABLED, off YL-067a review: language and direction repeated inside the mail, stateless link rule, one renderer per mail to a person YL-067b: mail to a person in eight languages, page language passed in later; switch stays off YL-068a: own mail text in ar, ja, ko, id, hi, zh-Hans, the published page sentences; switch stays off YL-067: sender name Yula Lab in code, settings example and tests; three approved sentences of the data request mail in 14 languages, own text still off"
+  "reason": "YL-067a: mails to people outside pass one safe template (mail-render.ts, process-mails.ts); the Turkish link names its language; own text only behind MAIL_SITE_TEXT_ENABLED, off YL-067a review: language and direction repeated inside the mail, stateless link rule, one renderer per mail to a person YL-067b: mail to a person in eight languages, page language passed in later; switch stays off YL-068a: own mail text in ar, ja, ko, id, hi, zh-Hans, the published page sentences; switch stays off YL-067: sender name Yula Lab in code, settings example and tests; three approved sentences of the data request mail in 14 languages, own text still off YL-029 (2026-12-23): visitor texts of the 14 languages read by an AI session and corrected; tests, record and mails follow"
 }

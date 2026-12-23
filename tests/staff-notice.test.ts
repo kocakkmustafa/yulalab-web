@@ -14,6 +14,7 @@ vi.mock("next/server", async (original) => ({
   },
 }));
 
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { POST as verifyRoute } from "@/app/api/data-request/route";
 import { POST as eventsRoute } from "@/app/api/mail/events/route";
 import { GET as mailRoute } from "@/app/api/mail/route";
@@ -201,6 +202,22 @@ describe("who gets it", () => {
       { now: new Date(), env: { DATA_REQUEST_COMPLETION_SECRET: "made-up", DATA_REQUEST_COMPLETION_EXPIRES_AT: "2099-01-01T00:00:00Z" } })).toBe(true);
   });
 
+  it("leaves for every language of the site, and without the line for one the site does not have", async () => {
+    on();
+    for (const displayLocale of [...SUPPORTED_LOCALES, "xx"]) {
+      provider.mails = [];
+      resetRateLimit();
+      await admin.query("TRUNCATE event_outbox, data_requests CASCADE");
+      const { id } = await verified({ product: "motion" });
+      await admin.query("UPDATE data_requests SET display_locale = $2 WHERE id = $1", [id, displayLocale]);
+      await afterTheAnswer();
+      expect(provider.mails, displayLocale).toHaveLength(1);
+      const text = provider.mails[0].content![0].value;
+      if (displayLocale === "xx") expect(text).not.toContain("Sayfa dili");
+      else expect(text).toContain(`Sayfa dili: ${displayLocale}\n`);
+    }
+  });
+
   it.each([
     ["no recipient", { [E.fallback]: "" }, E.fallback],
     ["a list instead of one address", { [E.fallback]: `${TO.fallback},${TO.lifeos}` }, `INVALID_${E.fallback}`],
@@ -236,6 +253,18 @@ describe("without waiting, and once", () => {
     on();
     expect(await (await post("f".repeat(64))).json()).toEqual({ verified: false });
     expect(later.tasks).toHaveLength(0);
+  });
+
+  it("a note about a request that nobody verified stays where it is", async () => {
+    on();
+    await createDataRequest(admin, { email: PERSON, requestType: "delete", locale: "tr" }, { now: new Date() });
+    await admin.query("DELETE FROM event_outbox");
+    await admin.query(`INSERT INTO event_outbox (event_type, aggregate_id, payload_json)
+      SELECT 'data_request_staff_notice', id, '{"product":null}' FROM data_requests WHERE verification_state = 'pending'`);
+    expect(await notices()).toHaveLength(1);
+    expect(await drain()).toMatchObject({ status: 200, body: { delivered: 0 } });
+    expect(provider.mails).toEqual([]);
+    expect(await notices()).toMatchObject([{ attempts: 0, started: false, delivered: false }]);
   });
 
   it("two runs at once send it once", async () => {
@@ -321,6 +350,14 @@ function said(events: unknown, options: { key?: typeof keys.privateKey; body?: s
 const event = (id: string, kind: string, mail = provider.mails.length - 1) => ({
   email: TO.fallback, event: kind, timestamp: Math.floor(Date.now() / 1000), reason: `no such user ${TO.fallback}`,
   ...provider.mails[mail].personalizations[0].custom_args, yulalab_outbox_id: id,
+});
+
+describe("the door for the provider's word", () => {
+  it("a signed bundle over the size limit is refused, one below it is read", async () => {
+    on({ [E.eventsKey]: PUBLIC_KEY });
+    expect((await said([{ event: "delivered", pad: "x".repeat(1_000_000) }])).status).toBe(413);
+    expect((await said([{ event: "delivered", pad: "x".repeat(900_000) }])).status).toBe(200);
+  });
 });
 
 describe("proof that it arrived", () => {

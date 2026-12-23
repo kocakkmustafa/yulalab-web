@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/[locale]/motion/consent/route.ts",
   "publishedSha256": null,
-  "candidateSha256": "cbf3e2e0518fabdac3229064e0badb52dcd230d1e46d78f4e625bc0b62a549bb",
+  "candidateSha256": "967c527eadc8bd44b1b0dd24148ed6cab650d4fbf1b76f8495ca6e4446b6f5e9",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YUL-04 Motion parental-consent capability page (/[locale]/motion/consent): nonce CSP with connect-src limited to the configured Motion Core function, no-store, no-referrer, noindex; middleware canonicalization and config-header exclusion mirror data-request/verify. Core endpoint unset (unavailable state) until Ekip-2 publishes it with CORS. YENI-7: marka yazimi YULA LAB -> Yula Lab (consulting.eyebrow, 404 ve dogrulama sayfasi metni); EXPECTED ozetleri Orchestration biletiyle onayli"
+  "reason": "YUL-04 Motion parental-consent capability page (/[locale]/motion/consent): nonce CSP with connect-src limited to the configured Motion Core function, no-store, no-referrer, noindex; middleware canonicalization and config-header exclusion mirror data-request/verify. Core endpoint unset (unavailable state) until Ekip-2 publishes it with CORS. YENI-7: marka yazimi YULA LAB -> Yula Lab (consulting.eyebrow, 404 ve dogrulama sayfasi metni); EXPECTED ozetleri Orchestration biletiyle onayli YL-067e: the parent's page shows an approval or withdrawal and can take an approval back; the refusal text follows the function"
 }

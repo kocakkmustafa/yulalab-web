@@ -68,6 +68,7 @@ try {
   };
   const [recipient] = [publicKey("right"), publicKey("wrong")];
   cluster.site("proof_src", SCHEMA);
+  cluster.sql("postgres", "CREATE DATABASE proof_new TEMPLATE proof_src"); // migrated, nobody has been there yet
   const addPeople = (n) => cluster.sql("proof_src", `INSERT INTO ${SCHEMA}.leads (name, email, intent, message, locale, dedupe_key)
     SELECT 'Ada', '${MARK}', 'studio', (SELECT string_agg(md5(random()::text || g || i), '') FROM generate_series(1, 25) i), 'tr', md5(random()::text || g) || md5(g::text) FROM generate_series(1, ${n}) g`);
   addPeople(rows);
@@ -299,6 +300,8 @@ perl -e '$|=1; binmode STDIN; binmode STDOUT; my $n=0; while (sysread(STDIN, my 
       const sent = await store("put", /^file=(.*)$/m.exec(made.out)[1]);
       target.setFault("");
       want(sent.status === 1 && sent.err.includes(message), `status ${sent.status}: ${sent.err}`);
+      const last = await store("newest", "--max-age-hours", "1");
+      want(last.status === 0 && !last.out.includes(path.basename(/^file=(.*)$/m.exec(made.out)[1])), "a copy that failed its check counts as the newest");
       for (const k of target.copies.keys()) if (!before.has(k)) target.copies.delete(k);
       await fetchBack(first.name, first.sha256);
       return sent.err.trim();
@@ -311,6 +314,16 @@ perl -e '$|=1; binmode STDIN; binmode STDOUT; my $n=0; while (sysread(STDIN, my 
     cluster.sql("proof_src", "CREATE SCHEMA nothing_here");
     for (const s of ["nothing_here", "not_there"]) want((await copy(newOut(), { YULA_BACKUP_SCHEMA: s })).status === 1, s);
     want(readdirSync(at("copier", `out${outs}`)).length === 0, "a file was left");
+  });
+
+  await check("a new, migrated database without a visitor is red; one row makes it green", async () => {
+    const url = cluster.url("proof_new", BACKUP_ROLE);
+    cluster.sql("proof_new", `INSERT INTO ${SCHEMA}.data_request_completion_key (proof_sha256, expires_at) VALUES (repeat('c', 64), now() + interval '1 day')`); // set-up, no visitor
+    const none = await copy(newOut(), { YULA_BACKUP_DATABASE_URL: url });
+    want(none.status === 1 && none.err.includes("not one row") && readdirSync(at("copier", `out${outs}`)).length === 0, `empty: ${none.status} ${none.err}`);
+    cluster.sql("proof_new", `INSERT INTO ${SCHEMA}.attributions (event_version, session_id_hash, event_name, locale, page_path) VALUES (1, repeat('a', 64), 'home_view', 'tr', '/tr')`);
+    const one = await copy(newOut(), { YULA_BACKUP_DATABASE_URL: url });
+    want(one.status === 0, `one row: ${one.err}`);
   });
 
   await check("a copy of the schema public alone, and one of a whole database, are restored too", async () => {

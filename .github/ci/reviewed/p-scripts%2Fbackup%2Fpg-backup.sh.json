@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/backup/pg-backup.sh",
   "publishedSha256": null,
-  "candidateSha256": "49db66075b04fbd3d770bb6281ac52d5f5ac53762e47eaa0e6eda99603a6caa5",
+  "candidateSha256": "df5a45d1d8e66632c9ff8fe710a47100167547010565b28b264f1199e1106ca8",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-189: new backup and restore-drill scripts, ops doc and guard test (not shipped content) WEB-189 review fix: fail-closed local target gate, connection URLs passed as libpq env not argv (not shipped content) WEB-199: backup scripts scrub child environment, keep PGSSLMODE, suppress pg_restore stderr, escape table names in JSON YENI-27: pg-backup.sh file name carries the process id so two backups in the same second do not collide (not shipped content) YL-055: encrypted copies go to a private target, never to a public artifact; restore proven"
+  "reason": "WEB-189: new backup and restore-drill scripts, ops doc and guard test (not shipped content) WEB-189 review fix: fail-closed local target gate, connection URLs passed as libpq env not argv (not shipped content) WEB-199: backup scripts scrub child environment, keep PGSSLMODE, suppress pg_restore stderr, escape table names in JSON YENI-27: pg-backup.sh file name carries the process id so two backups in the same second do not collide (not shipped content) YL-055: encrypted copies go to a private target, never to a public artifact; restore proven YL-055b (2026-12-23): backup copies count only after their read-back, an empty database is red, pins and rights of the backup workflows tested; test comments claim no approval by a lawyer."
 }

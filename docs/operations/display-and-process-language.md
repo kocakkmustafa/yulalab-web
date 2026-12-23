@@ -79,7 +79,7 @@ Contact, consulting and studio use two forms, `LeadForm` and `StudioApplicationF
   on the start side (with `left` the Arabic page became 9999 px wide), the mail field stays left to right, receipt numbers
   are isolated.
 - **Before `LEADS_ENABLED` is switched on:** migration `0019`, the approved privacy text (last section), the form texts read
-  by a native reader. Way back: switch off and build again; stored rows stay readable.
+  in every language (done by an AI session, 2026-12-23, `language-reading.md`; the founder chose on that day to have no outside reader). Way back: switch off and build again; stored rows stay readable.
 - Tests: `tests/forms-page-languages.test.tsx` (each form, language and answer), `tests/locale-pages.test.tsx` (switch on and
   off), `e2e/contact.spec.ts` (de, ar, ja at 320 and 390 px) and
   `e2e/consulting.spec.ts`, in the CI job with the switch on. That job reports and does not block, and it does not switch the
@@ -136,5 +136,5 @@ printed; an empty or unknown value sends the note without it. The mail role may 
 
 ### Before `LEADS_ENABLED` is switched on
 
-The privacy page has to describe both columns, the page language and the language of the record, in 14 languages (YL-073,
-text owner). `tests/privacy-lead-anchor.test.ts` lists `display_locale` as waiting for its wording: empty that list with the text.
+`PRIVACY_NOTICE_LIVE` is on. The wording of both columns, the page language and the language of the record, in 14 languages
+is checked in `tests/privacy-lead-anchor.test.ts`.

@@ -71,10 +71,10 @@
   },
   "assets": [
     {
-      "path": "next/font/google Hanken Grotesk",
+      "path": "public/brand/fonts/hanken-grotesk-*.woff2 (Hanken Grotesk)",
       "license": "OFL-1.1",
       "status": "needs-notice",
-      "note": "site typeface, self-served at build; NOTICE item 3b"
+      "note": "site typeface, unchanged Google Fonts subset files; NOTICE item 3b and public/brand/fonts/OFL.txt"
     },
     {
       "path": "next/font/google IBM Plex Mono",

@@ -213,7 +213,7 @@
       "braavolabs": {
         "label": "Costo transparente",
         "title": "Cada agente, cada token, cada segundo.",
-        "claim": "Cada ejecución de una pipeline muestra qué agente llamó a qué herramienta, cuántos tokens gastó y a qué decisión correspondió el costo, a plena vista. El registro de costos te ayuda a seguir el uso; los cargos reales dependen de tu proveedor.",
+        "claim": "Cada ejecución de un flujo muestra qué agente llamó a qué herramienta, cuántos tokens gastó y a qué decisión correspondió el costo, a plena vista. El registro de costos te ayuda a seguir el uso; los cargos reales dependen de tu proveedor.",
         "proof": "→ Primitivas · proveedores · evidencia fechada en la página del producto",
         "detailLabel": "Registro de auditoría",
         "detailBody": "Cada llamada a una herramienta y cada decisión es un registro separado; las acciones que involucran dinero requieren aprobación humana explícita. Exporta la ejecución completa como CSV / JSON y concíliala con tu propia contabilidad."
@@ -578,8 +578,7 @@
       "name": "Indica un nombre.",
       "generic": "No se pudo enviar. Inténtalo de nuevo o escríbenos por correo electrónico:",
       "uncertain": "No pudimos confirmar el resultado; es posible que tu mensaje haya quedado registrado. Conservamos lo que escribiste y puedes enviar el mismo contenido otra vez. O escríbenos por correo electrónico:"
-    },
-    "sentBodyMailed": "Tu mensaje quedó registrado. Te enviamos una copia por correo con la referencia que aparece abajo."
+    }
   },
   "accountDeletion": {
     "heading": "Solicita la eliminación en línea",
@@ -1049,7 +1048,7 @@
           "title": "Protección de datos",
           "lead": "El destino de los datos depende del producto y de la función, por eso cada línea nombra un producto.",
           "lines": {
-            "lifeos": "Los registros se quedan en tu dispositivo y no se necesita cuenta; algunas funciones requieren una suscripción de la App Store. Los datos de salud que permites se leen de Apple Health o Health Connect y se procesan en el dispositivo; no se envían a un servidor. Los datos de la cuenta, de las compras y de los informes de fallos siguen otras rutas, que la política de privacidad enumera.",
+            "lifeos": "Los registros se quedan en tu dispositivo y no se necesita cuenta; algunas funciones requieren una suscripción del App Store. Los datos de salud que permites se leen de Apple Health o Health Connect y se procesan en el dispositivo; no se envían a un servidor. Los datos de la cuenta, de las compras y de los informes de fallas siguen otras rutas, que la política de privacidad enumera.",
             "braavolabs": "En la app móvil de Braavolabs, los datos se manejan en servidores: los datos de la cuenta, los flujos de trabajo, los resultados de las ejecuciones y las decisiones de aprobación se guardan en tu espacio de trabajo, y las solicitudes de IA van a un proveedor de modelos que la política de privacidad nombra. El registro del producto también describe agentes que se ejecutan en tu computadora; esta política de privacidad cubre solo la app móvil, por lo que aquí no se describe ningún flujo de datos para esos agentes.",
             "ostinato": "En el primer lanzamiento, el micrófono del curso de guitarra es opcional. Según la página de privacidad, el audio se procesa en la memoria del dispositivo y no se sube; solo si activas el ajuste opcional «Escuchar mi propia grabación» (desactivado de forma predeterminada) se guarda un archivo de audio temporal en el dispositivo, y nunca se sube.",
             "others": "No se han lanzado y sus registros no describen ningún flujo de datos, así que aquí no se describe ninguno. La página de privacidad de Motion cubre a la familia."
@@ -1106,7 +1105,7 @@
             "hint": "Niveles de evidencia, estados de los productos y política de afirmaciones."
           },
           "contact": {
-            "label": "Ponerte en contacto con el equipo",
+            "label": "Contactar al equipo",
             "hint": "Dirección general para soporte, consultas técnicas y prensa."
           }
         }
@@ -1204,7 +1203,7 @@
     "badge": "Ejemplo sintético",
     "panelLabel": "Prueba de {product}",
     "lifeos": "Elige una tarjeta de decisión y previsualiza cuándo llegaría su recordatorio.",
-    "ostinato": "Toca al ritmo del pulso y mira qué tal cae tu sincronía.",
+    "ostinato": "Toca al ritmo del pulso y mira qué tan preciso es tu ritmo.",
     "error": "No se pudo cargar la prueba. Revisa tu conexión e inténtalo de nuevo.",
     "retry": "Reintentar",
     "braavolabs": "Recorre una ejecución sintética de un agente y aprueba o rechaza su compuerta."
@@ -1212,7 +1211,7 @@
   "braavolabsRunDemo": {
     "kicker": "Traza sintética de la ejecución de un agente",
     "title": "Recorre una ejecución de agente paso a paso.",
-    "intro": "Una ejecución inventada de un agente de IA, presentada como pista de auditoría: cada paso con su estado, tiempo y costo. Abre un paso para ver el detalle. Un paso espera la aprobación de una persona.",
+    "intro": "Una ejecución inventada de un agente de IA, presentada como registro de auditoría: cada paso con su estado, tiempo y costo. Abre un paso para ver el detalle. Un paso espera la aprobación de una persona.",
     "note": "Una prueba pequeña, no la pantalla real de Braavolabs. La ejecución, las llamadas a herramientas y todas las cifras son inventadas. Aquí nada llama a un modelo, a un sistema de clientes ni a la red, y los costos no dicen nada sobre precios o velocidad reales.",
     "badge": "Ejemplo sintético",
     "timelineLabel": "Pasos de la ejecución",
@@ -1292,8 +1291,8 @@
         "name": "Guardar y terminar",
         "summary": {
           "queued": "En cola hasta que se apruebe la compuerta.",
-          "running": "Guardando la ejecución en la pista de auditoría y marcando los borradores como enviados (simulado).",
-          "completed": "Ejecución guardada en la pista de auditoría. Borradores marcados como enviados (simulado, no se envió nada).",
+          "running": "Guardando la ejecución en el registro de auditoría y marcando los borradores como enviados (simulado).",
+          "completed": "Ejecución guardada en el registro de auditoría. Borradores marcados como enviados (simulado, no se envió nada).",
           "skipped": "Omitido porque se rechazó la compuerta. No se guarda ni se envía nada."
         },
         "tool": "1 llamada: escritura en el registro de auditoría (herramienta inventada)",

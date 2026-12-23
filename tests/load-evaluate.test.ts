@@ -15,7 +15,7 @@ const mixed = (): RawReport => ({
   scenario: "mixed", scale: 1, stopped: null,
   sessions: { peak: 1_100, heldSeconds: 300, quietSeconds: 0, perSecond: 100, locales: 14 },
   figures: { page: figures({ p95Ms: 500 }), file: figures(), read: figures({ p95Ms: 500 }), write: figures({ requests: 110, ok: 110, p95Ms: 1_000 }) },
-  legal: { answers: 200, wrong: 0 }, pages: { answers: 900, rendered: 0 },
+  legal: { answers: 200, wrong: 0 }, pages: { answers: 900, rendered: 0, firstVisit: 0 },
   records: records({ offered: 110, expected: 110, accepted: 110, found: 110 }),
   mails: { accepted: 80, twice: 0, waiting: 0, unknown: 0, summary: 30, lost: 0 },
   separate: { queryMs: figures(), waitMs: figures(), queue: { longest: 9, oldestSeconds: 12 } },
@@ -46,6 +46,7 @@ describe("limits of roadmap 6.2", () => {
   it.each<[string, string, (raw: RawReport) => void]>([
     ["mixed", "page p95 (ms)", (r) => { r.figures!.page!.p95Ms = 500.1; }],
     ["mixed", "ready pages rendered on demand", (r) => { r.pages!.rendered = 1; }],
+    ["mixed", "ready pages rendered at the first visit", (r) => { r.pages!.firstVisit = 1; }],
     ["mixed", "mails marked delivered that never arrived", (r) => { r.mails!.lost = 1; }],
     ["mixed", "read p95 (ms)", (r) => { r.figures!.read!.p95Ms = 500.1; }],
     ["mixed", "write p95 (ms)", (r) => { r.figures!.write!.p95Ms = 1_000.1; }],

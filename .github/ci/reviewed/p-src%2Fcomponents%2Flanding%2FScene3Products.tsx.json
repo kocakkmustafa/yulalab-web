@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/landing/Scene3Products.tsx",
   "publishedSha256": null,
-  "candidateSha256": "bb7fd61fcaf4e330bd8a485e09ed28213443dae0a0ae3231ea1fead20ac636d0",
+  "candidateSha256": "4aecb215f89fa4418031b5a1edc62ffa089d13d0e3bea957a97008551770b608",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-180-B: timed claim text and figures removed from static output WEB-180-B: homepage transparency link 44px target (a11y), same file already changed by this PR YL-024b3: Braavolabs lede/pitch3Body wording (14 locales), Scene3Products cards in page language"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-180-B: timed claim text and figures removed from static output WEB-180-B: homepage transparency link 44px target (a11y), same file already changed by this PR YL-024b3: Braavolabs lede/pitch3Body wording (14 locales), Scene3Products cards in page language YL-041 (2026-12-23): what the home page carries only once, message parser off the browser files, lower script limits"
 }

@@ -13,6 +13,7 @@ import { portfolioCounts } from "@/lib/operating-system";
 import type { Locale } from "@/lib/types";
 import { enabledLabDemoIds } from "@/server/lab-demo-flags";
 import { LabDemoGrid } from "@/components/lab/LabDemoGrid";
+import { withShareCard } from "@/lib/share-card";
 
 /**
  * Lab hub (WEB-UX-05e, 04-design §E6). It only points at records that exist:
@@ -23,7 +24,7 @@ import { LabDemoGrid } from "@/components/lab/LabDemoGrid";
 
 const TITLE = { tr: "Laboratuvar", en: "Lab" } as const;
 const LEDE = {
-  tr: "Notlar ve kayıtlar gerçek karar ve kaynaklardandır; demolar, gösterildiği yerde, sentetik veriyle çalışır.",
+  tr: "Notlar ve kayıtlar gerçek karar ve kaynaklardandır; demolar, gösterildiği yerde, uydurma veriyle çalışır.",
   en: "Notes and records come from real decisions and sources; demos, where shown, use synthetic data.",
 } as const;
 
@@ -33,14 +34,14 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  return {
+  return withShareCard(locale, {
     title: text(locale, TITLE.tr, TITLE.en),
     description: text(locale, LEDE.tr, LEDE.en),
     alternates: {
       canonical: locale === "tr" ? "/lab" : `/${locale}/lab`,
       languages: localeAlternates("/lab"),
     },
-  };
+  });
 }
 
 export default async function LabPage({

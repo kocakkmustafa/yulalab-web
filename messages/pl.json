@@ -215,7 +215,7 @@
         "title": "Każdy agent, każdy token, każda sekunda.",
         "claim": "Każde uruchomienie procesu jawnie pokazuje, który agent wywołał jakie narzędzie, ile zużył tokenów i jaki był koszt decyzji. Rejestr kosztów pomaga śledzić użycie; rzeczywiste opłaty zależą od dostawcy.",
         "proof": "→ Elementy składowe · dostawcy · datowane dowody na stronie produktu",
-        "detailLabel": "Ślad audytowy",
+        "detailLabel": "Ścieżka audytu",
         "detailBody": "Każde wywołanie narzędzia i każda decyzja to osobny wiersz; działania finansowe wymagają wyraźnej zgody człowieka. Wyeksportuj cały przebieg jako CSV / JSON i uzgodnij go z własną księgowością."
       },
       "lifeos": {
@@ -428,11 +428,11 @@
     },
     "ostinato": {
       "eyebrow": "Produkt {n} · Ćwiczenia muzyczne",
-      "lede": "Ucz się gry na gitarze od pierwszego dźwięku, we własnym tempie, z ćwiczeniami z planem, a słuch kształć zadaniami i klaskaniem. Twoje postępy w lekcjach zostają na Twoim urządzeniu.",
+      "lede": "Ucz się gry na gitarze od pierwszego dźwięku, we własnym tempie, dzięki mierzonym ćwiczeniom, a słuch kształć zadaniami i klaskaniem. Twoje postępy w lekcjach zostają na Twoim urządzeniu.",
       "pitchTitle": "Trener ćwiczeń, który słyszy każdą zagraną przez Ciebie nutę.",
       "pitch1Title": "Dobrze zagrane? Teraz to wiesz.",
       "pitch1Body": "Włącz mikrofon i graj; Ostinato oznacza każdą nutę jako poprawną, inną nutę albo niesłyszaną. Gdy nie ma pewności, nie zgaduje. Według tekstu samej aplikacji dźwięk jest przetwarzany na Twoim urządzeniu i nie jest wysyłany.",
-      "pitch2Title": "Ćwiczenie z planem, nie przypadkowe powtórki.",
+      "pitch2Title": "Mierzone ćwiczenia, nie przypadkowe powtórki.",
       "pitch2Body": "Śledź przewijaną tabulaturę z metronomem. Ustaw tempo w zakresie od 40% do 120%, zapętl trudne takty albo pozwól aplikacji na Ciebie poczekać. Każda zaliczona lekcja odblokowuje następną.",
       "pitch3Title": "Gitara i trening słuchu: {totalLessons, plural, one {# lekcja} few {# lekcje} many {# lekcji} other {# lekcji}}.",
       "pitch3Body": "Kurs gitary obejmuje {gtrLessons, plural, one {# lekcję} few {# lekcje} many {# lekcji} other {# lekcji}} na czterech poziomach, a trening słuchu {earLessons, plural, one {# lekcję} few {# lekcje} many {# lekcji} other {# lekcji}} na dwóch. Kreator konfiguracji mierzy pomieszczenie i opóźnienie, wbudowany stroik przygotowuje struny, a tygodniowy cel i seria dni pomagają Ci ćwiczyć.",
@@ -440,10 +440,10 @@
       "a1Title": "Gitara i trening słuchu w jednej aplikacji.",
       "a1Body": "Gitara prowadzi od pierwszego dźwięku do poziomu zaawansowanego: {gtrLessons, plural, one {# lekcję} few {# lekcje} many {# lekcji} other {# lekcji}} na czterech poziomach. Trening słuchu ma {earLessons, plural, one {# lekcję} few {# lekcje} many {# lekcji} other {# lekcji}}: ćwiczenia na ekranie, klaskanie w rytm metronomu i testy część po części.",
       "a2Title": "Poziom 1 każdego kursu jest bezpłatny.",
-      "a2Body": "Poziom 1 gitary (39 lekcji) i poziom 1 kształcenia słuchu (24 lekcje) są bezpłatne i działają bez konta. Kolejne poziomy odblokowuje członkostwo Ostinato.",
+      "a2Body": "Poziom 1 gitary (39 lekcji) i poziom 1 treningu słuchu (24 lekcje) są bezpłatne i działają bez konta. Kolejne poziomy odblokowuje członkostwo Ostinato.",
       "s2Kicker": "02 — Dostęp",
       "r1k": "Bezpłatnie",
-      "r1v": "Gitara, poziom 1 (39 lekcji) · kształcenie słuchu, poziom 1 (24 lekcje) · bez konta",
+      "r1v": "Gitara, poziom 1 (39 lekcji) · trening słuchu, poziom 1 (24 lekcje) · bez konta",
       "r2k": "Subskrypcja",
       "r2v": "Członkostwo Ostinato",
       "r3k": "Okres próbny",
@@ -578,8 +578,7 @@
       "name": "Podaj imię i nazwisko.",
       "generic": "Nie udało się wysłać. Spróbuj ponownie lub napisz do nas e-mailem:",
       "uncertain": "Nie udało się potwierdzić wyniku; wiadomość mogła zostać zapisana. Wpisane dane są zachowane, a ponowne wysłanie tej samej treści nie szkodzi. Albo napisz do nas e-mailem:"
-    },
-    "sentBodyMailed": "Wiadomość została zapisana. Wysłaliśmy e-mailem jej kopię wraz z poniższym identyfikatorem."
+    }
   },
   "accountDeletion": {
     "heading": "Poproś o usunięcie online",
@@ -1050,7 +1049,7 @@
           "lead": "To, dokąd trafiają dane, zależy od produktu i funkcji, więc każdy wiersz wymienia jeden produkt.",
           "lines": {
             "lifeos": "Zapisy zostają na Twoim urządzeniu i konto nie jest potrzebne; niektóre funkcje wymagają subskrypcji w App Store. Dane o zdrowiu, na które zezwolisz, są odczytywane z Apple Health lub Health Connect i przetwarzane na urządzeniu; nie są wysyłane na serwer. Dane konta, zakupów i raportów o awariach idą innymi ścieżkami, które wymienia polityka prywatności.",
-            "braavolabs": "W aplikacji mobilnej Braavolabs dane są przetwarzane na serwerach: dane konta, przepływy pracy, wyniki uruchomień i decyzje o zatwierdzeniu są przechowywane w Twojej przestrzeni roboczej, a zapytania AI trafiają do dostawcy modelu wskazanego w polityce prywatności. Zapis produktu opisuje też agentów działających na Twoim komputerze; ta polityka prywatności dotyczy tylko aplikacji mobilnej, więc nie opisano tu przepływu danych dla tych agentów.",
+            "braavolabs": "W aplikacji mobilnej Braavolabs dane są przetwarzane na serwerach: dane konta, przepływy pracy, wyniki uruchomień i decyzje o zatwierdzeniu są przechowywane w Twoim obszarze roboczym, a zapytania AI trafiają do dostawcy modelu wskazanego w polityce prywatności. Zapis produktu opisuje też agentów działających na Twoim komputerze; ta polityka prywatności dotyczy tylko aplikacji mobilnej, więc nie opisano tu przepływu danych dla tych agentów.",
             "ostinato": "W pierwszym wydaniu mikrofon w kursie gitary jest opcjonalny. Według strony o prywatności dźwięk jest przetwarzany w pamięci urządzenia i nie jest wysyłany; tylko jeśli włączysz opcjonalne ustawienie „Odsłuchaj własne nagranie” (domyślnie wyłączone), na urządzeniu przechowywany jest tymczasowy plik audio, który nigdy nie jest wysyłany.",
             "others": "Niewydane, a ich zapisy nie opisują żadnego przepływu danych, więc żadnego tu nie opisujemy. Strona o prywatności Motion obejmuje całą rodzinę."
           }
@@ -1060,7 +1059,7 @@
           "lead": "Co zapisy mówią o tym, kto decyduje.",
           "lines": {
             "braavolabs": "Kroki wiążące się z wydatkami czekają na wyraźne zatwierdzenie przez człowieka, a każdy krok jest widoczny w ścieżce audytu. Role, uprawnienia i twarde limity budżetu.",
-            "lifeos": "Dane o zdrowiu są odczytywane tylko za Twoją zgodą. AI online jest opcjonalne: gdy aplikacja je oferuje i zdecydujesz się z niego skorzystać, zatwierdzony przez Ciebie tekst widoczny na ekranie jest wysyłany do przetworzenia, jak opisuje polityka prywatności."
+            "lifeos": "Dane o zdrowiu są odczytywane tylko za Twoją zgodą. AI online jest opcjonalna: gdy aplikacja ją oferuje i zdecydujesz się z niej skorzystać, zatwierdzony przez Ciebie tekst widoczny na ekranie jest wysyłany do przetworzenia, jak opisuje polityka prywatności."
           }
         },
         "result": {
@@ -1145,7 +1144,7 @@
   },
   "ostinatoDemo": {
     "kicker": "Próba wyczucia rytmu",
-    "title": "Wystukuj rytm razem z metrum.",
+    "title": "Stukaj w rytm.",
     "intro": "Naciśnij start, posłuchaj rytmu, a potem stukaj spacją, Enterem, kliknięciem lub dotknięciem. Każde stuknięcie dostaje ocenę wyczucia czasu, a na końcu widzisz sumę.",
     "note": "Mała próba na tej stronie. To nie jest aplikacja ani pomiar czegokolwiek. Nic nie opuszcza Twojej przeglądarki i nic nie jest zapisywane.",
     "start": "Uruchom rytm",
@@ -1166,7 +1165,7 @@
     "restart": "Spróbuj ponownie",
     "micLabel": "Słuchaj też mikrofonem (opcjonalnie)",
     "micOn": "Mikrofon jest włączony. Klaśnij albo stuknij w powierzchnię.",
-    "micNote": "Mikrofon nigdy nie jest wymagany. Dźwięk zostaje na Twoim urządzeniu; nie jest nagrywany ani nigdzie wysyłany. Słuchawki chronią rytm przed mikrofonem."
+    "micNote": "Mikrofon nigdy nie jest wymagany. Dźwięk zostaje na Twoim urządzeniu; nie jest nagrywany ani nigdzie wysyłany. Dzięki słuchawkom rytm nie trafia do mikrofonu."
   },
   "lifeosDemo": {
     "kicker": "Syntetyczna próba decyzji i przypomnienia",
@@ -1204,7 +1203,7 @@
     "badge": "Przykład syntetyczny",
     "panelLabel": "Próbka {product}",
     "lifeos": "Wybierz kartę decyzji i zobacz, kiedy przyszłoby przypomnienie.",
-    "ostinato": "Stukaj w rytm i zobacz, jak wypadł Twój timing.",
+    "ostinato": "Stukaj w rytm i zobacz, jak wypadło Twoje wyczucie czasu.",
     "error": "Nie udało się wczytać próbki. Sprawdź połączenie i spróbuj ponownie.",
     "retry": "Spróbuj ponownie",
     "braavolabs": "Przejdź przez syntetyczne uruchomienie agenta i zatwierdź lub odrzuć jego bramkę."
@@ -1219,7 +1218,7 @@
     "metaHeading": "Metadane uruchomienia",
     "statusLabel": "Status",
     "runIdLabel": "ID uruchomienia",
-    "pipelineLabel": "Potok",
+    "pipelineLabel": "Przepływ",
     "pipelineValue": "Monitowanie zaległych płatności",
     "stepsLabel": "Kroki",
     "durationLabel": "Czas",
@@ -1296,7 +1295,7 @@
           "completed": "Uruchomienie zapisane w ścieżce audytu. Szkice oznaczone jako wysłane (symulacja, nic nie wysłano).",
           "skipped": "Pominięto, bo bramka została odrzucona. Nic nie jest zapisywane ani wysyłane."
         },
-        "tool": "1 wywołanie: zapis do dziennika audytu (zmyślone narzędzie)",
+        "tool": "1 wywołanie: zapis do ścieżki audytu (zmyślone narzędzie)",
         "input": "uruchomienie: demo-run-0001",
         "output": {
           "queued": "nie rozpoczęto",

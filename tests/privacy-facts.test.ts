@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { MOTION_CONSENT_ENDPOINT } from "@/data/motion-consent-config";
-import { PRIVACY_PERIODS, PRIVACY_RECIPIENTS } from "@/data/privacy-facts";
+import { NEXT_RECIPIENTS, PRIVACY_PERIODS, PRIVACY_RECIPIENTS, PUBLISHED_RECIPIENTS } from "@/data/privacy-facts";
+import { PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import {
   DATA_REQUEST_RETENTION_DAYS,
   VERIFICATION_QUEUE_RETENTION_DAYS,
@@ -80,37 +81,51 @@ describe("the periods a notice names are the periods of the code", () => {
 
 describe("the recipients a notice names are the recipients of the code", () => {
   it("the sender of mail", () => {
-    expect(PRIVACY_RECIPIENTS.mailSender).toBe("Twilio SendGrid");
+    for (const recipients of [PUBLISHED_RECIPIENTS, NEXT_RECIPIENTS]) expect(recipients.mailSender).toBe("Twilio SendGrid");
     const hosts = [...read("src/server/mail-sendgrid.ts").matchAll(/fetchImpl\("https:\/\/([^/"]+)/g)].map((match) => match[1]);
     expect(hosts).toEqual(["api.sendgrid.com"]);
   });
 
+  it("one switch picks the list", () => {
+    expect(PRIVACY_RECIPIENTS).toBe(PRIVACY_NOTICE_LIVE ? NEXT_RECIPIENTS : PUBLISHED_RECIPIENTS);
+  });
+
   it("the host", () => {
-    expect(PRIVACY_RECIPIENTS.host).toBe("Netlify");
+    expect(PUBLISHED_RECIPIENTS.host).toBe("Netlify");
     expect(read("netlify.toml")).toContain("[build]");
+    expect(NEXT_RECIPIENTS.host).toBe("Cloudflare");
+    expect(read("workers/purge/wrangler.jsonc")).toContain('"crons"');
   });
 
   it("the mailbox of our own domain", () => {
-    expect(PRIVACY_RECIPIENTS.mailbox).toBe("Google Workspace");
+    for (const recipients of [PUBLISHED_RECIPIENTS, NEXT_RECIPIENTS]) expect(recipients.mailbox).toBe("Google Workspace");
     expect(JSON.stringify(APPROVED_MAIL_IDENTITY)).toContain("@yulalab.com");
   });
 
   it("the service behind the parental consent page", () => {
-    expect(PRIVACY_RECIPIENTS.consentService).toBe("Supabase");
+    for (const recipients of [PUBLISHED_RECIPIENTS, NEXT_RECIPIENTS]) expect(recipients.consentService).toBe("Supabase");
     expect(MOTION_CONSENT_ENDPOINT).toMatch(/^https:\/\/[a-z0-9]+\.supabase\.co\//);
   });
 
   it("the place of the backup, encrypted before it is written", () => {
-    // YL-055: the private target is not chosen, so no notice can go live before it is named here. Never GitHub: a public repository.
-    expect(PRIVACY_RECIPIENTS.backup).toBeNull();
+    // Never GitHub: a public repository.
+    expect(PUBLISHED_RECIPIENTS.backup).toBeNull();
+    expect(NEXT_RECIPIENTS.backup).toBe("Cloudflare");
     const workflow = read(".github/workflows/db-backup.yml");
     expect(workflow).not.toContain("upload-artifact");
     expect(workflow).toContain("private-target.mjs put");
+    // One schema is copied when the variable is set; the document must not promise the whole database.
+    expect(workflow).toContain("YULA_BACKUP_SCHEMA: ${{ vars.YULA_DATABASE_SCHEMA }}");
+    const row = read(DOCUMENT).split("\n").filter((l) => l.startsWith("| Backup (`.github/workflows/db-backup.yml`)"));
+    expect(row).toHaveLength(1);
+    expect(row[0]).toContain("the schema named in `YULA_DATABASE_SCHEMA`");
+    expect(row[0]).not.toContain("| the whole database");
     expect(workflow).toContain("age-encryption.org/v1");
   });
 
   it("the database is an address in the environment, so the code names nobody", () => {
-    expect(PRIVACY_RECIPIENTS.database).toBeNull();
+    expect(PUBLISHED_RECIPIENTS.database).toBeNull();
+    expect(NEXT_RECIPIENTS.database).toBe("Supabase");
     expect(read("src/server/db.ts")).not.toMatch(/supabase\.co|neon\.tech|amazonaws|azure/i);
   });
 });

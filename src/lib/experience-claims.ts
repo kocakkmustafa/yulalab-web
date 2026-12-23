@@ -5,6 +5,9 @@ import { isClaimPresentable } from "@/lib/public-registry";
 import { presentClaims } from "@/lib/proof";
 import type { Locale, ProductPublicRecord } from "@/lib/types";
 
+/** The journey shows a source only when it is a public address; anything else is not sent to the browser. */
+const isPublicSource = (source: string) => /^https?:\/\//.test(source);
+
 /**
  * Registry claims as the home experience receives them (SEC-WEB-01).
  *
@@ -33,7 +36,7 @@ export function toExperienceClaims(
       statement: presentable ? text(locale, claim.statementTr, claim.statementEn) : "",
       evidenceKind: claim.evidenceKind,
       evidenceLabel: evidenceKindLabel(claim.evidenceKind, locale),
-      source: presentable ? claim.source : "",
+      source: presentable && isPublicSource(claim.source) ? claim.source : "",
       scope: presentable ? text(locale, claim.scopeTr, claim.scopeEn) : "",
       verifiedAt: claim.verifiedAt,
       expiresAt: claim.expiresAt,

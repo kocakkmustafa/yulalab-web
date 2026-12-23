@@ -10,6 +10,7 @@ import { notes } from "@/data/notes";
 import { feedPath } from "@/app/rss/feed";
 import type { Locale } from "@/lib/types";
 import { GlassSheen } from "@/components/common/GlassSheen";
+import { withShareCard } from "@/lib/share-card";
 
 export async function generateMetadata({
   params,
@@ -18,7 +19,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "notes" });
-  return {
+  return withShareCard(locale, {
     title: t("title"),
     description: t("intro"),
     alternates: {
@@ -27,7 +28,7 @@ export async function generateMetadata({
       // Notes exist in Turkish and English only; every other language reads the English text.
       types: { "application/rss+xml": feedPath(locale === "tr" ? "tr" : "en") },
     },
-  };
+  });
 }
 
 export default async function NotesPage({

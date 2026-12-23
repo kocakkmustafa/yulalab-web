@@ -6,15 +6,16 @@ import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { WhatChanged } from "@/components/legal/WhatChanged";
-import { lastUpdated } from "@/data/legal-versions";
+import { accountName, accountSubject, lastUpdated, nextText } from "@/lib/legal-text";
 import { company } from "@/data/company";
 import { AccountDeletionRequestForm } from "@/components/legal/AccountDeletionRequestForm";
 import { leadsEnabled } from "@/server/lead-surface";
+import { withShareCard } from "@/lib/share-card";
 
 const LAST_UPDATED = lastUpdated("delete-motion");
 const REQUEST_EMAIL = "support@yulalab.com";
 // Same subject as the request link on privacy/motion#motion-account-deletion.
-const REQUEST_HREF = `mailto:${REQUEST_EMAIL}?subject=Motion%20account%20deletion`;
+const REQUEST_HREF = `mailto:${REQUEST_EMAIL}?subject=${encodeURIComponent(accountSubject("Motion account deletion"))}`;
 
 export async function generateMetadata({
   params,
@@ -23,14 +24,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const isTR = locale === "tr";
-  return {
-    title: text(locale, "Motion hesap ve veri silme", "Motion account and data deletion"),
-    description: text(locale, "Choreia, Lissom, Gravita, JabLab ve Ostinato'nun ortak Motion hesabını ve verilerini uygulama içinden ya da uygulamaya erişmeden nasıl sileceğinizi öğrenin.", "How to delete the shared Motion account and its data for Choreia, Lissom, Gravita, JabLab and Ostinato, in the app or without access to it."),
+  return withShareCard(locale, {
+    title: accountName(locale, text(locale, "Motion hesap ve veri silme", "Motion account and data deletion")),
+    description: accountName(locale, text(locale, "Choreia, Lissom, Gravita, JabLab ve Ostinato'nun ortak Motion hesabını ve verilerini uygulama içinden ya da uygulamaya erişmeden nasıl sileceğinizi öğrenin.", "How to delete the shared Motion account and its data for Choreia, Lissom, Gravita, JabLab and Ostinato, in the app or without access to it.")),
     alternates: {
       canonical: isTR ? "/delete-account/motion" : `/${locale}/delete-account/motion`,
       languages: localeAlternates("/delete-account/motion"),
     },
-  };
+  });
 }
 
 // One web page for the account deletion URL of the Motion store listings (Google Play
@@ -52,12 +53,12 @@ export default async function MotionAccountDeletionPage({
             href="/privacy/motion"
             className="font-mono text-[11px] tracking-widest uppercase text-ink-300 hover:text-ink-100 link-wipe"
           >
-            ← {text(locale, "Motion gizlilik bilgileri", "Motion privacy information")}
+            <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {text(locale, "Motion gizlilik bilgileri", "Motion privacy information")}
           </Link>
 
           <div className="mt-6"><EyebrowChip>Motion · {company.legalName}</EyebrowChip></div>
           <h1 className="mt-6 font-display font-extrabold text-ink-50 leading-[0.96] tracking-tightest text-[40px] sm:text-[52px] md:text-[60px]">
-            {text(locale, "Motion hesabını ve verilerini silme", "Delete a Motion account and its data")}
+            {accountName(locale, text(locale, "Motion hesabını ve verilerini silme", "Delete a Motion account and its data"))}
           </h1>
           <p className="mt-4 font-mono text-[11px] tracking-widest uppercase text-ink-300">
             {text(locale, "Son güncelleme", "Last updated")}: {LAST_UPDATED}
@@ -66,7 +67,7 @@ export default async function MotionAccountDeletionPage({
           <WhatChanged doc="delete-motion" />
 
           <p className="mt-6 text-[15.5px] leading-[1.75] text-ink-200">
-            {text(locale, "Bu sayfa, {publisher} tarafından geliştirilen ve tek bir Motion hesabını paylaşan Motion uygulamalarını kapsar:", "This page covers the Motion apps developed by {publisher}, which share one Motion account:", { publisher: company.legalName })}
+            {accountName(locale, text(locale, "Bu sayfa, {publisher} tarafından geliştirilen ve tek bir Motion hesabını paylaşan Motion uygulamalarını kapsar:", "This page covers the Motion apps developed by {publisher}, which share one Motion account:", { publisher: company.legalName }))}
           </p>
           <ul className="mt-3 space-y-1 text-[15.5px] leading-[1.75] text-ink-200" data-motion-deletion-apps>
             {MOTION_STORE_NAMES[locale as Locale].map((app) => (
@@ -80,7 +81,7 @@ export default async function MotionAccountDeletionPage({
           <div className="mt-10 text-[15.5px] leading-[1.75] text-ink-200 space-y-9">
             <Section title={text(locale, "Uygulama olmadan silme talebi", "Request deletion without the app")}>
               <ol className="list-decimal pl-5 space-y-2" data-motion-deletion-steps>
-                <li>{text(locale, "support@yulalab.com adresine “Motion account deletion” konulu bir e-posta gönderin; aşağıdaki bağlantı e-postayı hazırlar.", "Email support@yulalab.com with the subject “Motion account deletion”; the link below prepares the email.")}</li>
+                <li>{accountName(locale, text(locale, "support@yulalab.com adresine “Motion account deletion” konulu bir e-posta gönderin; aşağıdaki bağlantı e-postayı hazırlar.", "Email support@yulalab.com with the subject “Motion account deletion”; the link below prepares the email."))}</li>
                 <li>{text(locale, "Hesabınızın e-posta adresini ve kullandığınız Motion uygulamasını yazın; mümkünse e-postayı bu adresten gönderin. Parolanızı göndermeyin.", "Include your account email address and the Motion app you used, and send from that address if you can. Do not send your password.")}</li>
                 <li>{text(locale, "Hesabın size ait olduğunu doğrulamak için hesap e-postanıza yazabiliriz. Ardından hesap ve sunucudaki verileri silinir ve size bildirilir. Silme talebinizi en geç 30 gün içinde işler ve size bildiririz. Uygulama içindeki Hesabı sil yolu ise hesabı anında siler.", "We may write to your account email to confirm that the account is yours. The account and its server data are then deleted, and we let you know. We process deletion requests within 30 days at the latest and let you know. The in-app Delete account option deletes the account immediately.")}</li>
               </ol>
@@ -97,22 +98,22 @@ export default async function MotionAccountDeletionPage({
 
             <Section title={text(locale, "Uygulama içinden", "In the app")}>
               <p>
-                {text(locale, "Herhangi bir Motion uygulamasında Hesap > Hesabı sil yolunu kullanabilirsiniz. Bu işlem ortak hesabı, profili ve sunucudaki abonelik erişim kayıtlarını siler; kullandığınız uygulamanın o hesaba ait yerel geçmişini temizler. Diğer Motion uygulamaları açılıp çevrimiçi silme kaydını denetlediklerinde kendi yerel hesap geçmişlerini temizler. Misafir kayıtları ayrı kalır.", "Use Account > Delete account in any Motion app. This deletes the shared account, profile and server-side entitlement records, then clears that account's local history in the app you used. Other Motion apps clear their own local account history when next opened and able to check the online deletion receipt. Guest records remain separate.")}{" "}
-                {text(locale, "Tek Motion hesabı tüm Motion uygulamalarında ortaktır; silme hepsini birden etkiler. Çevrimdışı bir cihaz, internete bağlanıp uygulamayı açana kadar o hesabın yerel geçmişini tutar ve silme kaydını gördüğünde temizler; silme kanıtı yoksa yerel veriyi silmez.", "One Motion account is shared by all Motion apps, so deletion affects all of them. An offline device keeps that account's local history until it is online and the app is opened; it then clears the history after seeing the deletion receipt and never deletes local data without that proof.")}
+                {nextText("deletion.inApp", locale, text(locale, "Herhangi bir Motion uygulamasında Hesap > Hesabı sil yolunu kullanabilirsiniz. Bu işlem ortak hesabı, profili ve sunucudaki abonelik erişim kayıtlarını siler; kullandığınız uygulamanın o hesaba ait yerel geçmişini temizler. Diğer Motion uygulamaları açılıp çevrimiçi silme kaydını denetlediklerinde kendi yerel hesap geçmişlerini temizler. Misafir kayıtları ayrı kalır.", "Use Account > Delete account in any Motion app. This deletes the shared account, profile and server-side entitlement records, then clears that account's local history in the app you used. Other Motion apps clear their own local account history when next opened and able to check the online deletion receipt. Guest records remain separate."))}{" "}
+                {accountName(locale, text(locale, "Tek Motion hesabı tüm Motion uygulamalarında ortaktır; silme hepsini birden etkiler. Çevrimdışı bir cihaz, internete bağlanıp uygulamayı açana kadar o hesabın yerel geçmişini tutar ve silme kaydını gördüğünde temizler; silme kanıtı yoksa yerel veriyi silmez.", "One Motion account is shared by all Motion apps, so deletion affects all of them. An offline device keeps that account's local history until it is online and the app is opened; it then clears the history after seeing the deletion receipt and never deletes local data without that proof."))}
               </p>
             </Section>
 
             <Section title={text(locale, "Silinen veriler", "Data that is deleted")}>
-              <p>{text(locale, "Silme; ortak Motion hesabını, e-posta adresini ve parola özetini, görünen adı, doğum ayı ve yılını, ülkeyi, abonelik hakkı kayıtlarını, Motion+ deneme kaydını ve veli onayı kaydını (veli e-postasının tek yönlü özeti, durum ve tarihler) kapsar.", "Deletion covers the shared Motion account, its email address and password hash, the display name, birth month and year, country, subscription entitlement records, the Motion+ trial record and the parental-approval record (one-way digest of the parent's email, status and dates).")}</p>
+              <p>{nextText("deletion.data", locale, text(locale, "Silme; ortak Motion hesabını, e-posta adresini ve parola özetini, görünen adı, doğum ayı ve yılını, ülkeyi, abonelik hakkı kayıtlarını, Motion+ deneme kaydını ve veli onayı kaydını (veli e-postasının tek yönlü özeti, durum ve tarihler) kapsar.", "Deletion covers the shared Motion account, its email address and password hash, the display name, birth month and year, country, subscription entitlement records, the Motion+ trial record and the parental-approval record (one-way digest of the parent's email, status and dates)."))}</p>
               <p className="mt-4">{text(locale, "Kurs ilerlemesi ve çalışma geçmişi yalnız cihazda tutulur. Hesaba bağlı yerel geçmiş yukarıda anlatıldığı gibi temizlenir; misafir kayıtlarını silmek için uygulamanın verilerini cihaz ayarlarından silin veya uygulamayı kaldırın.", "Course progress and practice history are kept only on the device. Account-linked local history is cleared as described above; to delete guest records, clear the app's data in your device settings or uninstall the app.")}</p>
             </Section>
 
             <Section title={text(locale, "Saklanan kayıtlar ve süreleri", "Records that are kept, and for how long")}>
-              <p>{text(locale, "Hesap silindiğinde sunucudaki ürün verileri hemen silinir. Yedekler sağlayıcımızın yedekleme düzenine göre kısa süreyle tutulur; bir yedekten geri dönülürse, o tarihten sonra silinen hesapları yeniden silmeyi amaçlarız.", "When an account is deleted, its product data on the server is deleted immediately. Backups are kept for a short period under our provider's backup schedule; if a backup is ever restored, we aim to delete again the accounts deleted after that point.")}</p>
+              <p>{nextText("motion.backups", locale, text(locale, "Hesap silindiğinde sunucudaki ürün verileri hemen silinir. Yedekler sağlayıcımızın yedekleme düzenine göre kısa süreyle tutulur; bir yedekten geri dönülürse, o tarihten sonra silinen hesapları yeniden silmeyi amaçlarız.", "When an account is deleted, its product data on the server is deleted immediately. Backups are kept for a short period under our provider's backup schedule; if a backup is ever restored, we aim to delete again the accounts deleted after that point."))}</p>
               <ul className="mt-4 space-y-2">
-                <li>· {text(locale, "Silme kaydı (hesap kimliğinin tek yönlü özeti): diğer cihazların silmeyi tanıması için 3 yıl.", "Deletion receipt (one-way digest of the account ID): kept for 3 years so other devices can recognise the deletion.")}</li>
+                <li>· {nextText("motion.receipt", locale, text(locale, "Silme kaydı (hesap kimliğinin tek yönlü özeti): diğer cihazların silmeyi tanıması için 3 yıl.", "Deletion receipt (one-way digest of the account ID): kept for 3 years so other devices can recognise the deletion."))}</li>
                 <li>· {text(locale, "Sağlayıcı günlükleri: ilgili sağlayıcının kendi saklama süresine göre.", "Provider logs: according to each provider's own retention period.")}</li>
-                <li>· {text(locale, "Destek yazışmaları: talebinizi yanıtlamak ve sonuçlandırmak için gerektiği sürece saklanır; silinmesini support@yulalab.com adresinden isteyebilirsiniz, talebi en geç 30 gün içinde sonuçlandırırız.", "Support conversations: kept for as long as needed to answer and resolve your request; you can ask for them to be deleted at support@yulalab.com, and we complete the request within 30 days at the latest.")} {text(locale, "Silme talebi e-postanız da bir destek yazışmasıdır ve aynı şekilde saklanır.", "Your deletion request email is also a support conversation and is kept in the same way.")}</li>
+                <li>· {nextText("motion.support", locale, text(locale, "Destek yazışmaları: talebinizi yanıtlamak ve sonuçlandırmak için gerektiği sürece saklanır; silinmesini support@yulalab.com adresinden isteyebilirsiniz, talebi en geç 30 gün içinde sonuçlandırırız.", "Support conversations: kept for as long as needed to answer and resolve your request; you can ask for them to be deleted at support@yulalab.com, and we complete the request within 30 days at the latest."))} {text(locale, "Silme talebi e-postanız da bir destek yazışmasıdır ve aynı şekilde saklanır.", "Your deletion request email is also a support conversation and is kept in the same way.")}</li>
                 <li>· {text(locale, "Apple ve Google, ödeme ve fatura kayıtlarını kendi politikalarına göre yasal süre boyunca tutar.", "Apple and Google keep payment and invoice records for the legally required period under their own policies.")}</li>
               </ul>
             </Section>

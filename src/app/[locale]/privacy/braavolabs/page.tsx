@@ -9,7 +9,8 @@ import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { WhatChanged } from "@/components/legal/WhatChanged";
-import { lastUpdated } from "@/data/legal-versions";
+import { lastUpdated, nextText } from "@/lib/legal-text";
+import { withShareCard } from "@/lib/share-card";
 
 const LAST_UPDATED = lastUpdated("privacy-braavolabs");
 
@@ -20,14 +21,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const isTR = locale === "tr";
-  return {
+  return withShareCard(locale, {
     title: text(locale, "Gizlilik · Braavolabs", "Privacy · Braavolabs"),
     description: text(locale, "Braavolabs uygulaması için gizlilik politikası.", "Privacy policy for the Braavolabs application."),
     alternates: {
       canonical: isTR ? "/privacy/braavolabs" : `/${locale}/privacy/braavolabs`,
       languages: localeAlternates("/privacy/braavolabs"),
     },
-  };
+  });
 }
 
 export default async function BraavolabsPrivacyPage({
@@ -51,7 +52,7 @@ function BraavolabsPrivacy() {
             href="/privacy"
             className="font-mono text-[11px] tracking-widest uppercase text-ink-400 hover:text-ink-200 link-wipe"
           >
-            ← {text(locale, "Gizlilik", "Privacy")}
+            <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {text(locale, "Gizlilik", "Privacy")}
           </Link>
 
           <div className="mt-6">
@@ -140,9 +141,9 @@ function BraavolabsPrivacy() {
               </p>
             </Section>
 
-            <Section title={text(locale, "Çocuklar", "Children")}>
+            <Section title={nextText("braavolabs.ageTitle", locale, text(locale, "Çocuklar", "Children"))}>
               <p>
-                {CHILD_DATA_CONTACT[locale as Locale]}
+                {nextText("braavolabs.age", locale, CHILD_DATA_CONTACT[locale as Locale])}
               </p>
             </Section>
 

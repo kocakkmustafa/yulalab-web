@@ -282,7 +282,7 @@ describe("YL-108b: second browser look", () => {
       expect(shown, locale).toBe(firstOf(full));
       expect(full.startsWith(shown!), locale).toBe(true);
     }
-    expect(dd(html("tr"), "Tek cümle")).toBe("Yula Lab, yapay zeka ve veri odaklı, insanın hayatını sadeleştiren ürünler tasarlayan bağımsız bir ürün laboratuvarıdır.");
+    expect(dd(html("tr"), "Tek cümle")).toBe("Yula Lab, yapay zekâ ve veri odaklı, insanın hayatını sadeleştiren ürünler tasarlayan bağımsız bir ürün laboratuvarıdır.");
   });
 
   it("the Short and Long lines still carry the full short description", () => {

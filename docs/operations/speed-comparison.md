@@ -17,10 +17,10 @@ asks for the 3D file. The scene needs a run on a machine with a graphics card.
 ## What is measured
 | Name in the table | Tool | Pages |
 |---|---|---|
-| modelled | `scripts/lighthouse.mjs` unchanged, three times per state with its three runs each, 9 values | its own list, phone and desktop |
+| modelled | `scripts/lighthouse.mjs` unchanged, three times per state with its three runs each, 9 values | its own list, phone and desktop; `/` in Turkish on the phone comes from `scripts/speed-compare.mjs`, same settings |
 | applied | the same Lighthouse version with the slow line and processor really applied, 3 values | `/` in Turkish, `/tr`, `/en`, `/en/lab`, phone |
 
-`/tr` leads to `/`, so its time holds one more request; that is why `/` has its own row. Both tools come from the new commit
+`/tr` leads to `/`, so its time holds one more request; that is why `/` has its own rows. In the run of 2026-12-22 that request cost about 180 ms modelled and 530 ms applied. Both tools come from the new commit
 and measure both states; `tool.txt` shows whether the old state held the same `lighthouse.mjs`.
 
 ## Read the result

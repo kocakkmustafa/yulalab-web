@@ -291,7 +291,9 @@ def validate(root, *, functions_dist=None, edge_functions_dist=None, publish_swa
         "Access-Control-Allow-Origin": "https://links.yulalab.com",
         "Access-Control-Allow-Methods": "GET",
         "Cache-Control": "public, max-age=300, must-revalidate",
-    }}], "registry headers mismatch")
+    }}, {"for": "/brand/fonts/*", "values": {
+        "Cache-Control": "public, max-age=31536000, immutable",
+    }}], "static file headers mismatch")
 
     build_id = read(f"{build_directory}/BUILD_ID").decode().strip()
     require(len(build_id) > 5, "missing build identity")

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/analytics-track.test.ts",
   "publishedSha256": "ce8be26e3037494d43d2183ba8fc63391a9112972e2963388e923d048522e267",
-  "candidateSha256": "65577e9e0da68566e424a4a60238ed418983e16c08ebbd0ca8b9e0482dbc1680",
+  "candidateSha256": "3cf35d2f3003db49a5811a0c38e548624d21102fbad3f44d6adc5b60e3ff78ea",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. main birlestirme sonrasi CI pin yenileme (PR 91) YL-079: visit count with closed lists, refusal, own-visit opt-out and report YL-079b, YL-103: the choice about visit count and speed measurement"
+  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. main birlestirme sonrasi CI pin yenileme (PR 91) YL-079: visit count with closed lists, refusal, own-visit opt-out and report YL-079b, YL-103: the choice about visit count and speed measurement YL-079c: the old refusal counts as a no, only open purposes are asked, the choice is asked for before anything else"
 }

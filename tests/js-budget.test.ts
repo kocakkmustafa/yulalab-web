@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -48,6 +49,29 @@ describe("js-budget script", () => {
     expect(result.stdout).toMatch(/AŞILDI \/ ilk yük/);
     expect(result.stdout).toMatch(/ok\s+\/projects/);
     expect(result.stderr).toContain("bütçesi aşıldı");
+  });
+
+  it("stops the first load of either page at its own limit, which is never above the first one (YL-041)", () => {
+    const limits = [...run().stdout.matchAll(/ilk yük JS .*? \/ (\d+) B/g)].map((m) => Number(m[1]));
+    expect(limits).toHaveLength(2);
+    expect(limits[0]).toBeLessThanOrEqual(172_000);
+    expect(limits[1]).toBeLessThanOrEqual(182_000);
+    const heavy = mkdtempSync(path.join(tmpdir(), "js-budget-heavy-"));
+    try {
+      mkdirSync(path.join(heavy, "static/chunks"), { recursive: true });
+      mkdirSync(path.join(heavy, "server/app/en"), { recursive: true });
+      // 177 KB that do not compress: under the limit of /projects, over the limit of the home page.
+      writeFileSync(path.join(heavy, "static/chunks/big.js"), randomBytes(177_000));
+      const page = '<html><head><script src="/_next/static/chunks/big.js"></script></head></html>';
+      writeFileSync(path.join(heavy, "server/app/en.html"), page);
+      writeFileSync(path.join(heavy, "server/app/en/projects.html"), page);
+      const result = spawnSync("node", [script, "--root", heavy], { encoding: "utf8" });
+      expect(result.status).toBe(1);
+      expect(result.stdout).toMatch(/AŞILDI \/ ilk yük/);
+      expect(result.stdout).toMatch(/ok\s+\/projects/);
+    } finally {
+      rmSync(heavy, { recursive: true, force: true });
+    }
   });
 
   it("fails when the total chunks budget is cut", () => {

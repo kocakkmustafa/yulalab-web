@@ -6,6 +6,9 @@
  *   machine --out <file>                 writes what this machine is (processor, cores, memory, image)
  *   applied --out <dir> [--runs 1]       run inside a built state: phone runs with the slow line and processor really
  *                                        applied (lighthouse.mjs only models them); "/" is asked for in Turkish
+ *                                        <dir>/applied-<n> with a modelled-<n> beside it: three modelled phone runs of
+ *                                        "/" go there too. lighthouse.mjs only asks for "/tr", which leads to "/" and
+ *                                        so costs one more request
  *   compare --root <dir> [--runs 9] [--applied-runs 3] [--opening on|off] [--out <dir>]
  *       <root>/<old|new>/machine.json, <root>/<old|new>/<modelled|applied>-<n>/raw/*.json
  *
@@ -24,7 +27,7 @@ export const STATES = ["old", "new"];
 /** What has to be measured: a page that failed in BOTH states leaves no report and must still be missed. */
 const pages = (preset, routes) => routes.map((asked) => ({ preset, asked }));
 export const PAGES = {
-  modelled: [...pages("mobile", ["/tr", "/en", "/en/lab"]), ...pages("desktop", ["/tr", "/en", "/en/lab"])],
+  modelled: [...pages("mobile", ["/", "/tr", "/en", "/en/lab"]), ...pages("desktop", ["/tr", "/en", "/en/lab"])],
   applied: pages("mobile", ["/", "/tr", "/en", "/en/lab"]),
 };
 const MACHINE_KEYS = ["processor", "cores", "memoryMiB", "system", "image", "imageVersion"];
@@ -158,8 +161,8 @@ export function loadReports(root) {
       const raw = path.join(dir, set, "raw");
       if (!kind || !existsSync(raw)) continue;
       for (const file of readdirSync(raw).sort()) {
-        // lighthouse.mjs keeps a run that failed under "-failed": evidence, not a number.
-        if (!file.endsWith(".json") || file.endsWith("-failed.json")) continue;
+        // lighthouse.mjs keeps a run that failed under "-failed" and its warm-up under "-warmup": evidence, not a number.
+        if (!/(?<!-failed|-warmup)\.json$/.test(file)) continue;
         reports.push({ state, kind, ...readReport(JSON.parse(readFileSync(path.join(raw, file), "utf8"))) });
       }
     }
@@ -182,19 +185,26 @@ async function waitReady(url) {
   throw new Error(`server not ready: ${url}`);
 }
 
+/** <dir>/applied-2 -> <dir>/modelled-2, null for any other name */
+export const modelledBeside = (dir) =>
+  /^applied-\d+$/.test(path.basename(dir)) ? path.join(path.dirname(dir), path.basename(dir).replace("applied", "modelled")) : null;
+
 async function applied() {
-  const raw = path.join(path.resolve(arg("out")), "raw");
   const base = "http://localhost:4192";
-  mkdirSync(raw, { recursive: true });
+  const out = path.resolve(arg("out"));
+  const sets = [{ raw: path.join(out, "raw"), routes: ["/", "/tr", "/en", "/en/lab"], runs: Number(arg("runs", "1")), method: "devtools" }];
+  const modelled = modelledBeside(out);
+  if (modelled && existsSync(modelled)) sets.push({ raw: path.join(modelled, "raw"), routes: ["/"], runs: 3, method: "simulate" });
+  for (const { raw } of sets) mkdirSync(raw, { recursive: true });
   const server = spawn(process.execPath, [path.resolve("node_modules/next/dist/bin/next"), "start", "-p", "4192"], { stdio: "ignore" });
   try {
     await waitReady(`${base}/tr`);
-    for (const route of ["/", "/tr", "/en", "/en/lab"]) {
+    for (const { raw, route, runs, method } of sets.flatMap((s) => s.routes.map((route) => ({ ...s, route })))) {
       const runOnce = (slot, attempt) => {
         const name = `${route.replace(/\W+/g, "") || "root"}-mobile-${slot}${attempt > 1 ? `-r${attempt - 1}` : ""}`;
         const file = path.join(raw, `${name}.json`);
         rmSync(file, { force: true });
-        const args = ["--yes", `lighthouse@${LIGHTHOUSE_VERSION}`, `${base}${route}`, "--output=json", `--output-path=${file}`, "--throttling-method=devtools",
+        const args = ["--yes", `lighthouse@${LIGHTHOUSE_VERSION}`, `${base}${route}`, "--output=json", `--output-path=${file}`, `--throttling-method=${method}`,
           "--only-categories=performance,accessibility", "--quiet", "--chrome-flags=--headless=new --no-sandbox"];
         if (route === "/") args.push(`--extra-headers=${JSON.stringify({ "Accept-Language": "tr" })}`);
         const { status } = spawnSync("npx", args, { stdio: ["ignore", "ignore", "inherit"], timeout: 180_000 });
@@ -206,7 +216,7 @@ async function applied() {
         }
         return status === 0 && !report ? { ok: false, retry: false, status, reason: "no report" } : classifyRun({ status, report });
       };
-      measureCell({ runsPer: Number(arg("runs", "1")), runOnce, log: console.error, label: `${route} applied` });
+      measureCell({ runsPer: runs, runOnce, log: console.error, label: `${route} ${method}` });
     }
   } finally {
     server.kill("SIGTERM");

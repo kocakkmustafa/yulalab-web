@@ -43,6 +43,7 @@ describe("site smooth scroll (Lenis)", () => {
     mockMedia({ [FINE]: true });
     expect(smoothScrollAllowed(window)).toBe(true);
     const stop = startSiteSmoothScroll(window);
+    window.dispatchEvent(new Event("pointermove")); // the visitor acts: the first view is done (YL-041b)
     await vi.dynamicImportSettled();
     expect(lenisInstances).toHaveLength(1);
     expect(lenisInstances[0].options.lerp).toBe(SITE_SMOOTH_LERP);
@@ -55,6 +56,7 @@ describe("site smooth scroll (Lenis)", () => {
     mockMedia({ [FINE]: true, [REDUCED]: true });
     expect(smoothScrollAllowed(window)).toBe(false);
     const stop = startSiteSmoothScroll(window);
+    window.dispatchEvent(new Event("pointermove")); // the visitor acts: the first view is done (YL-041b)
     await vi.dynamicImportSettled();
     expect(lenisInstances).toHaveLength(0);
     stop();
@@ -63,6 +65,7 @@ describe("site smooth scroll (Lenis)", () => {
   it("keeps touch devices native", async () => {
     mockMedia({ [FINE]: false });
     const stop = startSiteSmoothScroll(window);
+    window.dispatchEvent(new Event("pointermove")); // the visitor acts: the first view is done (YL-041b)
     await vi.dynamicImportSettled();
     expect(lenisInstances).toHaveLength(0);
     stop();
@@ -73,6 +76,7 @@ describe("site smooth scroll (Lenis)", () => {
     document.body.innerHTML = '<div data-yula-experience="true"></div>';
     expect(smoothScrollAllowed(window)).toBe(false);
     const stop = startSiteSmoothScroll(window);
+    window.dispatchEvent(new Event("pointermove")); // the visitor acts: the first view is done (YL-041b)
     await vi.dynamicImportSettled();
     expect(lenisInstances).toHaveLength(0);
     stop();

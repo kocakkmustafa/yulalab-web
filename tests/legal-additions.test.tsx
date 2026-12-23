@@ -18,9 +18,9 @@ const render = async (page: Page, locale: string) => {
   return renderToStaticMarkup(<NextIntlClientProvider locale={locale} messages={{}}>{element}</NextIntlClientProvider>);
 };
 
-// Counsel-approved additions and founder decisions (2026-10-29): LifeOS A-6/A-8/A-9/A-24, terms
+// Covers the sentences added on 2026-10-29: LifeOS A-6/A-8/A-9/A-24, terms
 // A-11/A-12/A-13/A-15/A-16/A-18/A-28, Braavolabs A-3 + Sentry period. No transfer-safeguard claim.
-// WEB-118 (2026-12-03, Orchestration decision; no counsel review claimed): the LifeOS support-conversation
+// WEB-118 (2026-12-03): the LifeOS support-conversation
 // retention sentence below replaced the earlier "90 / 120 days" wording; the old English catalogue key was
 // removed in WEB-121.
 const PAGES: Array<[string, Page, Array<[string, string]>]> = [

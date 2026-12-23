@@ -42,6 +42,13 @@ function copy(hoursAgo = 0, head = "age-encryption.org/v1\n", bytes = 300_000) {
   writeFileSync(path.join(dir, name), body);
   return { name, file: path.join(dir, name), body, sha256: createHash("sha256").update(body).digest("hex") };
 }
+/** A copy that lies at the target as `put` leaves it: with the note that it was read back whole. */
+const stored = (hoursAgo: number, body = "x") => {
+  const key = `site/yula-backup-${stamp(hoursAgo)}-9.dump.age`;
+  target.copies.set(key, { body: Buffer.from(body) });
+  target.copies.set(`${key}.ok`, { body: Buffer.from("note") });
+  return key;
+};
 const fetched = () => mkdtempSync(path.join(dir, "get-"));
 
 describe("signature", () => {
@@ -62,9 +69,9 @@ describe("put", () => {
     const r = await run(["put", c.file]);
     expect(r.err).toBe("");
     expect(r.status).toBe(0);
-    expect(r.out).toContain(`stored and read back: ${c.name}\nbytes=${c.body.length}\nsha256=${c.sha256}`);
+    expect(r.out).toContain(`stored and read back: ${c.name}\nsha256=${c.sha256}`);
     expect(target.copies.get(`site/${c.name}`)?.body.equals(c.body)).toBe(true);
-    expect(target.state.requests).toEqual(["GET (list) without access", "GET (list)", `HEAD site/${c.name}`, `PUT site/${c.name}`, `GET site/${c.name}`, `GET site/${c.name} without access`]);
+    expect(target.state.requests).toEqual(["GET (list) without access", "GET (list)", `HEAD site/${c.name}`, `PUT site/${c.name}`, `GET site/${c.name}`, `GET site/${c.name} without access`, `PUT site/${c.name}.ok`]);
   });
 
   it.each([
@@ -85,7 +92,7 @@ describe("put", () => {
     target.setFault("away-once");
     const c = copy();
     expect((await run(["put", c.file])).status).toBe(0);
-    expect(target.state.requests.filter((q) => q.startsWith("PUT"))).toHaveLength(2);
+    expect(target.state.requests.filter((q) => q.startsWith("PUT"))).toEqual([`PUT site/${c.name}`, `PUT site/${c.name}`, `PUT site/${c.name}.ok`]);
   });
 
   it("a locked bucket whose answer was lost: what lies there decides", async () => {
@@ -98,12 +105,13 @@ describe("put", () => {
   });
 
   it("sends nothing when an earlier copy is open to everybody, although the list is closed", async () => {
-    expect((await run(["put", copy(1).file])).status).toBe(0);
+    const earlier = copy(1);
+    expect((await run(["put", earlier.file])).status).toBe(0);
     target.setFault("public-copies");
     const r = await run(["put", copy().file]);
     expect(r.status).toBe(1);
     expect(r.err).toContain("the target is not private");
-    expect(target.copies.size).toBe(1);
+    expect([...target.copies.keys()]).toEqual([`site/${earlier.name}`, `site/${earlier.name}.ok`]);
   });
 
   it("is red with a wrong access, and never overwrites a copy", async () => {
@@ -145,7 +153,7 @@ describe("put", () => {
 describe("newest", () => {
   it("finds the newest copy over several pages and ignores foreign files", async () => {
     target.state.pageSize = 2;
-    for (const h of [30, 6, 54, 18, 42]) target.copies.set(`site/yula-backup-${stamp(h)}-9.dump.age`, { body: Buffer.from("x") });
+    for (const h of [30, 6, 54, 18, 42]) stored(h);
     target.copies.set("site/yula-backup-notes.txt", { body: Buffer.from("x") });
     const r = await run(["newest"]);
     expect(r.status).toBe(0);
@@ -156,7 +164,7 @@ describe("newest", () => {
     expect((await run(["newest"])).err).toContain("there is no copy");
     for (const [hours, body, message] of [[21, "x", "older than 20 hours"], [1, "", "is empty"], [-5, "x", "in the future"]] as const) {
       target.copies.clear();
-      target.copies.set(`site/yula-backup-${stamp(hours)}-9.dump.age`, { body: Buffer.from(body) });
+      stored(hours, body);
       const r = await run(["newest"]);
       expect(r.status).toBe(1);
       expect(r.err).toContain(message);
@@ -164,16 +172,99 @@ describe("newest", () => {
   });
 });
 
+describe("what a public log may show", () => {
+  it("neither a size nor a number of copies, good or red", async () => {
+    const seen: string[] = [];
+    for (const size of [1_000, 700_000]) {
+      target.copies.clear();
+      for (let i = 0; i < size / 100_000; i++) target.copies.delete(`${stored(8 * 24 + 1 + i)}.ok`); // too old, and never read back whole
+      const c = copy(0, undefined, size);
+      const sent = await run(["put", c.file]);
+      const all = [sent, await run(["newest", "--keep-days", "7"]), await run(["newest", "--max-total-mb", "0"])];
+      expect(all.map((r) => r.status)).toEqual([0, 1, 1]);
+      seen.push(all.map((r) => r.out + r.err).join("").replaceAll(c.name, "<name>").replaceAll(c.sha256, "<hash>").replace(/age_hours=0\.0\d/g, "<age>"));
+    }
+    expect(seen[1]).toBe(seen[0]);
+    expect(seen[0]).toContain("at least one copy is older than 7 days");
+    expect(seen[0]).toContain("at least one copy was never read back whole");
+  }, 30_000);
+});
+
+describe("a copy that was not read back whole does not count", () => {
+  it.each(["cut", "changed"] as const)("the read-back was %s: the older good copy stays the newest", async (fault) => {
+    const good = copy(3);
+    expect((await run(["put", good.file])).status).toBe(0);
+    target.setFault(fault);
+    const bad = copy(0);
+    expect((await run(["put", bad.file])).status).toBe(1);
+    target.setFault("");
+    expect(target.copies.has(`site/${bad.name}`)).toBe(true); // it lies there: this access must not delete
+    const r = await run(["newest"]);
+    expect(r.status).toBe(0);
+    expect(r.out).toContain(`newest copy: ${good.name}\n`);
+    expect(r.out).toContain("at least one copy was never read back whole and does not count");
+    const to = fetched();
+    const got = await run(["get", "newest", to]);
+    expect(got.status).toBe(0);
+    expect(got.out).toContain(`never read back whole: ${bad.name}\n`);
+    expect(readdirSync(to)).toEqual([good.name]);
+  });
+
+  it("only such copies: red, for the watch and for a restore", async () => {
+    target.copies.set(`site/yula-backup-${stamp(1)}-9.dump.age`, { body: Buffer.from("x") });
+    for (const args of [["newest"], ["get", "newest", fetched()]]) {
+      const r = await run(args);
+      expect(r.status).toBe(1);
+      expect(r.err).toContain("there is no copy at the target that was read back whole");
+    }
+  });
+
+  it("the answer to the note is lost and the bucket is locked: green, the note is there", async () => {
+    target.setFault("locked-note-lost");
+    const c = copy();
+    const r = await run(["put", c.file]);
+    expect(r.err).toBe("");
+    expect(r.status).toBe(0);
+    expect(target.copies.has(`site/${c.name}.ok`)).toBe(true);
+  });
+});
+
+describe("the removal rule and the free amount", () => {
+  it("copying has stopped: the message says that the rule will take the last copy too", async () => {
+    stored(30);
+    const r = await run(["newest", "--keep-days", "7"]);
+    expect(r.status).toBe(1);
+    expect(r.err).toContain("older than 20 hours");
+    expect(r.err).toContain("the last copy is removed 7 days after it was made: switch the removal rule off");
+  });
+
+  it("the runbook says so where the rule is set, and limits the rule to the folder of the copies", () => {
+    const line = readFileSync(path.join(ROOT, "docs/operations/backup-restore.md"), "utf8").split("\n").filter((l) => l.startsWith("- **Deleting.**"));
+    expect(line).toHaveLength(1);
+    expect(line[0]).toContain("also takes the last good copy");
+    expect(line[0]).toContain("only to the folder of the copies");
+  });
+
+  it("is red when everything together is larger than the allowed amount", async () => {
+    stored(1, "x".repeat(600_000));
+    stored(2, "x".repeat(600_000));
+    expect((await run(["newest", "--max-total-mb", "2"])).status).toBe(0);
+    const r = await run(["newest", "--max-total-mb", "1"]);
+    expect(r.status).toBe(1);
+    expect(r.err).toContain("more than 1 MB");
+    expect((await run(["newest", "--max-total-mb", "x"])).status).toBe(2);
+  });
+});
+
 describe("newest --keep-days", () => {
   it("is red when a copy is still there a day after its time, green before", async () => {
-    const put = (hours: number) => target.copies.set(`site/yula-backup-${stamp(hours)}-9.dump.age`, { body: Buffer.from("x") });
-    put(1);
-    put(7 * 24 + 20);
+    stored(1);
+    stored(7 * 24 + 20);
     expect((await run(["newest", "--keep-days", "7"])).status).toBe(0);
-    put(8 * 24 + 1);
+    stored(8 * 24 + 1);
     const late = await run(["newest", "--keep-days", "7"]);
     expect(late.status).toBe(1);
-    expect(late.err).toContain("1 copies are older than 7 days");
+    expect(late.err).toContain("at least one copy is older than 7 days");
     expect((await run(["newest"])).status).toBe(0);
     expect((await run(["newest", "--keep-days", "x"])).status).toBe(2);
   });
