@@ -79,7 +79,7 @@ Contact, consulting and studio use two forms, `LeadForm` and `StudioApplicationF
   on the start side (with `left` the Arabic page became 9999 px wide), the mail field stays left to right, receipt numbers
   are isolated.
 - **Before `LEADS_ENABLED` is switched on:** migration `0019`, the approved privacy text (last section), the form texts read
-  by a native reader. Way back: switch off and build again; stored rows stay readable.
+  in every language (done by an AI session, 2026-12-23, `language-reading.md`). Way back: switch off and build again; stored rows stay readable.
 - Tests: `tests/forms-page-languages.test.tsx` (each form, language and answer), `tests/locale-pages.test.tsx` (switch on and
   off), `e2e/contact.spec.ts` (de, ar, ja at 320 and 390 px) and
   `e2e/consulting.spec.ts`, in the CI job with the switch on. That job reports and does not block, and it does not switch the

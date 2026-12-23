@@ -140,7 +140,7 @@ export const publicRegistry: ProductPublicRecord[] = [
         evidenceKind: "source-code-verified",
         source: "ventures/lifeos/app/lib/core/database/encryption_key_manager.dart + db_factory.dart + core/services/sync_enabled_provider.dart",
         scopeTr: "Şifreleme mekanizması ve anahtar üretimi; 'SQLCipher' adı artık o kütüphanenin kendisi değil, sqlite3mc'nin SQLCipher-uyumlu modu (PRAGMA cipher='sqlcipher') — işlevsel olarak aynı, isimlendirme tarihsel.",
-        scopeEn: "The encryption mechanism and key derivation; the name 'SQLCipher' no longer refers to that literal library but to sqlite3mc's SQLCipher-compatible mode (PRAGMA cipher='sqlcipher') — functionally the same, the naming is historical.",
+        scopeEn: "The encryption mechanism and key generation; the name 'SQLCipher' no longer refers to that literal library but to sqlite3mc's SQLCipher-compatible mode (PRAGMA cipher='sqlcipher') — functionally the same, the naming is historical.",
         owner: "lifeos",
         verifiedAt: "2026-11-14",
         expiresAt: "2027-01-13",

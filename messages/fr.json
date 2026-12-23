@@ -578,8 +578,7 @@
       "name": "Veuillez indiquer un nom.",
       "generic": "L’envoi a échoué. Réessayez ou écrivez-nous par e-mail :",
       "uncertain": "Nous n’avons pas pu confirmer le résultat ; votre message a peut-être été enregistré. Vos saisies sont conservées et renvoyer le même contenu ne pose pas de problème. Ou écrivez-nous par e-mail :"
-    },
-    "sentBodyMailed": "Votre message a été enregistré. Nous vous avons envoyé une copie par e-mail avec la référence ci-dessous."
+    }
   },
   "accountDeletion": {
     "heading": "Demander la suppression en ligne",

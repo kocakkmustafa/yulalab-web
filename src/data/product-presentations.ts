@@ -129,7 +129,7 @@ export const designPreviews: Record<string, readonly DesignPreview[]> = {
   "braavolabs": [
     {
       path: "/projects/braavolabs/design-board-01-approvals.png",
-      alt: { tr: "Braavolabs tasarım önizlemesi: onay merkezi; listenin yanında bir harcama isteği açık.", en: "Design preview: approval center with one spend request open beside the list." },
+      alt: { tr: "Braavolabs tasarım önizlemesi: onay merkezi; listenin yanında bir harcama isteği açık.", en: "Design preview: approval centre with one spend request open beside the list." },
       boardFile: "scripts/pictures/boards.mjs",
       designDirection: { tr: "Forge", en: "Forge" },
       designedAt: "2026-12-22",

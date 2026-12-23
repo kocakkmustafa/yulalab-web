@@ -578,8 +578,7 @@
       "name": "Masukkan nama.",
       "generic": "Tidak dapat mengirim. Coba lagi atau kirim email kepada kami:",
       "uncertain": "Kami belum dapat mengonfirmasi hasilnya; pesan Anda mungkin telah dicatat. Isian Anda tetap ada dan mengirim ulang isi yang sama tidak masalah. Atau kirim email kepada kami:"
-    },
-    "sentBodyMailed": "Pesan Anda telah dicatat. Kami telah mengirimkan salinan beserta referensi di bawah melalui email."
+    }
   },
   "accountDeletion": {
     "heading": "Ajukan penghapusan secara daring",

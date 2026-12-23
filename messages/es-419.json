@@ -578,8 +578,7 @@
       "name": "Indica un nombre.",
       "generic": "No se pudo enviar. Inténtalo de nuevo o escríbenos por correo electrónico:",
       "uncertain": "No pudimos confirmar el resultado; es posible que tu mensaje haya quedado registrado. Conservamos lo que escribiste y puedes enviar el mismo contenido otra vez. O escríbenos por correo electrónico:"
-    },
-    "sentBodyMailed": "Tu mensaje quedó registrado. Te enviamos una copia por correo con la referencia que aparece abajo."
+    }
   },
   "accountDeletion": {
     "heading": "Solicita la eliminación en línea",

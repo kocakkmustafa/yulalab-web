@@ -101,7 +101,7 @@ export const notes: Note[] = [
       },
       {
         tr: "App Store listesi için kayıttaki dayanak 2026-12-22 tarihli herkese açık Apple sorgusudur: o gün liste Türkiye, Amerika Birleşik Devletleri ve Almanya'da bulundu ve LifeOS 1.6.1 görünüyordu. Bu yalnızca listenin erişilebilirliğidir; o tarihten sonrası için bir iddia değildir ve o doğrulamanın geçerlilik sonu 2027-02-20'dir.",
-        en: "For the App Store listing, the basis in the record is the public Apple lookup of 2026-12-22: on that day the listing was found in Turkey, the United States and Germany, showing LifeOS 1.6.1. This concerns listing availability alone; it is not a claim about any date after that, and the validity window of that check ends on 2027-02-20.",
+        en: "For the App Store listing, the basis in the record is the public Apple lookup of 2026-12-22: on that day the listing was found in Türkiye, the United States and Germany, showing LifeOS 1.6.1. This concerns listing availability alone; it is not a claim about any date after that, and the validity window of that check ends on 2027-02-20.",
       },
       {
         tr: "Şifreleme iddiasının kayıttaki geçerlilik sonu 2027-01-13'dir; bu tarihten sonra yeniden doğrulanana kadar güncel sayılmamalıdır.",
@@ -159,7 +159,7 @@ export const notes: Note[] = [
     },
     body: {
       tr: "Sayfa geçişleri artık bir sahne değişimi gibi hissettiriyor, kartlar üzerine gelince ürünün kendi rengiyle canlanıyor. Hareketi azaltma ayarı açık olanlarda hareketler anında sonuçlanıyor.",
-      en: "Page transitions now read as a scene change instead of a hard cut, and cards light up in the product's own color on hover. With reduce-motion enabled, everything resolves instantly instead.",
+      en: "Page transitions now read as a scene change instead of a hard cut, and cards light up in the product's own colour on hover. With reduce-motion enabled, everything resolves instantly instead.",
     },
   },
   {

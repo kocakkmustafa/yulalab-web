@@ -578,8 +578,7 @@
       "name": "Podaj imię i nazwisko.",
       "generic": "Nie udało się wysłać. Spróbuj ponownie lub napisz do nas e-mailem:",
       "uncertain": "Nie udało się potwierdzić wyniku; wiadomość mogła zostać zapisana. Wpisane dane są zachowane, a ponowne wysłanie tej samej treści nie szkodzi. Albo napisz do nas e-mailem:"
-    },
-    "sentBodyMailed": "Wiadomość została zapisana. Wysłaliśmy e-mailem jej kopię wraz z poniższym identyfikatorem."
+    }
   },
   "accountDeletion": {
     "heading": "Poproś o usunięcie online",

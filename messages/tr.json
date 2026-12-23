@@ -578,8 +578,7 @@
       "name": "Ad alanı gerekli.",
       "generic": "Gönderilemedi. Yeniden deneyin ya da e-postayla yazın:",
       "uncertain": "Gönderimin sonucunu doğrulayamadık; mesajınız kaydedilmiş olabilir. Alanlarınız korundu, aynı içeriği yeniden göndermeniz sorun olmaz. Ya da e-postayla yazın:"
-    },
-    "sentBodyMailed": "Mesajın kaydedildi. Aşağıdaki referans numarasıyla birlikte e-posta ile de bir kopyasını gönderdik."
+    }
   },
   "accountDeletion": {
     "heading": "Çevrimiçi silme talebi",
