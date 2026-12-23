@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/layout/MeasurementChoice.tsx",
   "publishedSha256": null,
-  "candidateSha256": "4c1d968e244bce346c9564bdf0ead16a5eab0261f81a5d6cb0041e23ca146d9d",
+  "candidateSha256": "03dc2a75030f3f2e4837e838295e077c5ec7f4865b5f6ba00b17cd13059839a2",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-079b, YL-103: the choice about visit count and speed measurement YL-079c: the old refusal counts as a no, only open purposes are asked, the choice is asked for before anything else"
+  "reason": "YL-079b, YL-103: the choice about visit count and speed measurement YL-079c: the old refusal counts as a no, only open purposes are asked, the choice is asked for before anything else YL-104 (review of run 51317536311): what already has the focus is brought above the question about counting"
 }

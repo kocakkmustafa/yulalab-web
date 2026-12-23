@@ -1,3 +1,5 @@
+import { contentPage } from "@/components/journey/content";
+import { LinkedHeading } from "@/components/journey/LinkedHeading";
 import { company, providerLine } from "@/data/company";
 import { LANGUAGE_STORAGE_COPY } from "@/data/privacy-copy";
 import type { Locale } from "@/i18n/locales";
@@ -47,7 +49,7 @@ export default async function PrivacyIndexPage({
   const { locale } = await params;
   setRequestLocale(locale);
   // The form's own switch, not a sentence written once. See below.
-  return <PrivacyIndex formOpen={leadsEnabled()} />;
+  return contentPage(<PrivacyIndex formOpen={leadsEnabled()} />);
 }
 
 // Only products with a dedicated /privacy/<slug> route belong here — a
@@ -160,9 +162,9 @@ function PrivacyIndex({ formOpen }: { formOpen: boolean }) {
               in the repo); the first-party funnel below is the only
               measurement. */}
           <div className="mt-16 pt-10 border-t border-white/10">
-            <div className="font-mono text-[11px] tracking-widest uppercase text-ink-400 mb-3">
+            <LinkedHeading as="div" id="measurement" className="font-mono text-[11px] tracking-widest uppercase text-ink-400 mb-3">
               {text(locale, "Bu sitenin kendi ölçümü", "This site's own measurement")}
-            </div>
+            </LinkedHeading>
             <p className="text-[15px] leading-[1.65] text-ink-200 max-w-[60ch]">
               {text(locale, "Bu bölüm hem yulalab.com'u hem links.yulalab.com'u kapsar. İki site de üçüncü taraf bir analitik ya da sayfa görüntüleme betiği yüklemez.", "This section covers both yulalab.com and links.yulalab.com. Neither site loads a third-party analytics or page-view script.")}
             </p>
@@ -186,9 +188,9 @@ function PrivacyIndex({ formOpen }: { formOpen: boolean }) {
               LEADS_ENABLED could ever be set: the page described the funnel
               record in detail and said nothing at all about contact data. */}
           <div className="mt-16 pt-10 border-t border-white/10">
-            <div className="font-mono text-[11px] tracking-widest uppercase text-ink-300 mb-3">
+            <LinkedHeading as="div" id="when-you-write" className="font-mono text-[11px] tracking-widest uppercase text-ink-300 mb-3">
               {text(locale, "Bize yazdığınızda", "When you write to us")}
-            </div>
+            </LinkedHeading>
             {/* Which of these two sentences is true is decided by the SAME
                 switch that renders the form, not by remembering to edit a
                 paragraph. "There is no contact form" is a statement in a
@@ -218,9 +220,9 @@ function PrivacyIndex({ formOpen }: { formOpen: boolean }) {
           )}
 
           <div className="mt-16 pt-10 border-t border-white/10" data-publisher-identity>
-            <div className="font-mono text-[11px] tracking-widest uppercase text-ink-300 mb-3">
+            <LinkedHeading as="div" id="controller" className="font-mono text-[11px] tracking-widest uppercase text-ink-300 mb-3">
               {text(locale, "Veri Sorumlusu", "Data Controller")}
-            </div>
+            </LinkedHeading>
             <p className="text-[15px] leading-[1.65] text-ink-200 max-w-[60ch]">
               {providerLine(locale)}
               <br />
@@ -234,9 +236,9 @@ function PrivacyIndex({ formOpen }: { formOpen: boolean }) {
           </div>
 
           <div className="mt-16 pt-10 border-t border-white/10">
-            <div className="font-mono text-[11px] tracking-widest uppercase text-ink-300 mb-3">
+            <LinkedHeading as="div" id="framework" className="font-mono text-[11px] tracking-widest uppercase text-ink-300 mb-3">
               {text(locale, "Ortak Çerçeve", "Shared Framework")}
-            </div>
+            </LinkedHeading>
             {notice ? null : (
             <p className="text-[15px] leading-[1.65] text-ink-200 max-w-[60ch]">
               {text(locale, "Veri kategorileri, üçüncü taraflar, saklama süreleri ve hak taleplerinin kapsamı ilgili ürünün gizlilik bilgilerinde ele alınır. Motion sayfası, Motion uygulamalarının (Choreia, Lissom, Gravita, JabLab ve Ostinato) ortak hesap ve veri kapsamını anlatır; uygulama ve sürüme özgü ayrıntılar için bizimle iletişime geçebilirsiniz.", "Data categories, third parties, retention periods and the scope of rights requests are addressed in the relevant product privacy information. The Motion page describes the shared account and data scope of the Motion apps (Choreia, Lissom, Gravita, JabLab and Ostinato); contact us for app- and version-specific details.")}

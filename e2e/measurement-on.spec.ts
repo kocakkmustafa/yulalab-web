@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { MEASUREMENT_TEXTS } from "../src/data/measurement-choice-texts";
 import { SUPPORTED_LOCALES, localePath } from "../src/i18n/locales";
 import { watchPolicy } from "./helpers/content-security";
+import { settled } from "./helpers/settled";
 
 /**
  * YL-079, YL-103: the choice in a real browser, on a build with both switches on (project `measurement-on`, CI job
@@ -179,6 +180,28 @@ test("light, on a narrow phone and at 400 % zoom: no accessibility fault, and th
       return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
     })).toBe(true);
   }
+});
+
+test("a link that already has the focus when the question opens is brought above it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/en/contact");
+  await panel(page).getByRole("button", { name: en.noBoth }).click();
+  await expect(panel(page)).toHaveCount(0);
+  const link = page.locator('footer a[href="/en/privacy"]').first();
+  // At the lower edge of the window, where the question will lie.
+  await link.evaluate((el: HTMLElement) => { el.scrollIntoView({ block: "end", behavior: "instant" }); el.focus({ preventScroll: true }); });
+  const onTop = () => link.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+  });
+  expect(await onTop()).toBe(true);
+  // The answer is gone, and the visitor comes back to the tab: the question opens again.
+  await page.context().clearCookies();
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(panel(page)).toBeVisible();
+  await settled(page);
+  expect(await onTop()).toBe(true);
+  await expect(link).toBeFocused();
 });
 
 test.describe("without JavaScript", () => {

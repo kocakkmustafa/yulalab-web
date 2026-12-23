@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/journey/content.module.css",
+  "publishedSha256": null,
+  "candidateSha256": "604c228735eed8460aab8b1de0b5483577a0e1ea1ace2981d0cd51f70301b9a9",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-105: new look and direct heading links behind a switch that is off; no word changed YL-105 (review): lines on paper, a fallback for the link sign, one rule less"
+}

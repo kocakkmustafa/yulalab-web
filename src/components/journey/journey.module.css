@@ -1,0 +1,102 @@
+/* YL-104 (W4): the projects list. A CSS module, so that a build with the switch off carries none of it. */
+.page {
+  position: relative;
+  isolation: isolate;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: clamp(150px, 16vw, 220px) clamp(20px, 5vw, 72px) 120px;
+}
+.head { display: grid; gap: 32px; margin-block-end: clamp(64px, 9vw, 128px); }
+.head > p:last-child { max-width: 58ch; color: rgb(var(--yula-ink-300)); font-size: 1.03rem; line-height: 1.65; }
+
+.label {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(var(--yula-ink-300));
+}
+.group { margin-block-end: clamp(56px, 8vw, 112px); }
+.list { list-style: none; margin: 16px 0 0; padding: 0; }
+
+/* One product: the whole row leads to its page, the store links lie above that. */
+.row {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  border-block-start: 1px solid var(--yula-hairline-strong);
+}
+.row:last-child { border-block-end: 1px solid var(--yula-hairline-strong); }
+.row::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--brand-fg) 14%, transparent), transparent 72%);
+  transition: opacity 400ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+:global([dir="rtl"]) .row::before { background: linear-gradient(260deg, color-mix(in srgb, var(--brand-fg) 14%, transparent), transparent 72%); }
+.row:hover::before, .row:focus-within::before { opacity: 1; }
+.icon { display: block; height: auto; border-radius: 22.37%; }
+.text { min-width: 0; }
+.name { font-weight: 600; line-height: 0.95; color: rgb(var(--yula-ink-50)); overflow-wrap: anywhere; }
+.name a::after { content: ""; position: absolute; inset: 0; }
+.name a:focus-visible { outline: none; }
+.name a:focus-visible::after { outline: 2px solid var(--yula-focus); outline-offset: -2px; }
+.tagline { max-width: 52ch; color: rgb(var(--yula-ink-200)); line-height: 1.6; text-wrap: pretty; }
+
+.works .row { grid-template-columns: clamp(120px, 15vw, 200px) minmax(0, 1fr); gap: clamp(24px, 5vw, 72px); padding: clamp(28px, 4vw, 56px) clamp(0px, 2vw, 28px); }
+.works .icon { width: 100%; }
+.works .name { font-size: clamp(2.75rem, 1rem + 7.6vw, 7.75rem); letter-spacing: -0.03em; }
+.works .text > .label { margin-block-start: 20px; }
+.works .tagline { margin-block-start: 10px; font-size: 1.06rem; }
+
+.quiet .row { grid-template-columns: 72px minmax(0, 1fr); gap: 24px; padding: 20px clamp(0px, 2vw, 28px); }
+.quiet .icon { width: 72px; }
+.quiet .name { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); line-height: 1.1; }
+.quiet .text > .label { margin-block-start: 6px; }
+.quiet .tagline { margin-block-start: 6px; font-size: 0.95rem; }
+
+.stores { position: relative; z-index: 1; width: fit-content; max-width: 100%; display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 24px 0 0; padding: 0; }
+.stores :is(a, span) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1px solid var(--yula-hairline-strong);
+  font-size: 0.9rem;
+  color: rgb(var(--yula-ink-100));
+}
+.stores span { color: rgb(var(--yula-ink-300)); border-style: dashed; }
+.stores a:hover { border-color: rgb(var(--yula-ink-50)); }
+
+@media (max-width: 639px) {
+  .works .row { grid-template-columns: minmax(0, 1fr); }
+  .works .icon { width: 120px; }
+}
+@media (min-width: 1024px) {
+  .quiet .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; }
+  .quiet .row:nth-last-child(2) { border-block-end: 1px solid var(--yula-hairline-strong); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .row::before { transition: none; }
+}
+/* The colour of a working product comes up while its row crosses the middle of the screen. No script; without support or
+   with less movement the row stays as it is. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .works .row:not(:hover, :focus-within)::before { animation: rowColour linear both; animation-timeline: view(); }
+  }
+}
+@keyframes rowColour {
+  0%, 25%, 75%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}
+@media print {
+  .page > [data-journey-scene] { display: none; }
+}
