@@ -130,6 +130,8 @@ export const FACTS = [
   fact("hours between two copies", ({ read }) => must(/cron: '17 \*\/(\d+) \* \* \*'/.exec(read(".github/workflows/db-backup.yml"))?.[1], "timer of db-backup.yml"), [BACKUP, /a copy every (\d+) hours/], [ALARM, /planned: every (\d+) hours/], [BACKUP, /a timer of 3 seconds in place of (\d+) hours/], [BACKUP, /one run every (\d+) hours/]),
   fact("largest copy, GB", over(num("scripts/backup/private-target.mjs", "MOST_BYTES"), 1e9), [BACKUP, /larger than (\d+) GB/]),
   fact("connections of the count role", ({ read }) => must(/CONNECTION LIMIT (\d+)/.exec(read("db/operations/prepare-empty-target.sql"))?.[1], "CONNECTION LIMIT"), [`${O}empty-target-accesses.md`, /\| Connections \| \d+ \| \d+ \| (\d+),/]),
+  fact("connections of the form login", ({ read }) => must(/"intake_role" LOGIN .*CONNECTION LIMIT (\d+)/.exec(read("db/operations/prepare-empty-target.sql"))?.[1], "CONNECTION LIMIT"), [`${CARD}database-away.md`, /<intake> CONNECTION LIMIT (\d+)/]),
+  fact("connections of the mail login", ({ read }) => must(/"mail_role" LOGIN .*CONNECTION LIMIT (\d+)/.exec(read("db/operations/prepare-empty-target.sql"))?.[1], "CONNECTION LIMIT"), [`${CARD}database-away.md`, /<mail> CONNECTION LIMIT (\d+)/]),
   fact("form rules of a _headers file", ({ read }) => field("scripts/cloudflare-static-config.mjs", "headerRules")({ read }), [`${O}content-security.md`, /than the (\d+) rules a `_headers`/]),
 
   // Dates that end

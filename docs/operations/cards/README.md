@@ -39,12 +39,13 @@ and the time a change needs to arrive are not proven. The files, the SQL and the
 | Wrong deploy | page and header gone; the version before it has a closed form | 1st session |
 | Database away | a forgotten program holds every connection; a second copy: the login of the forms is locked | 2nd session (the first got there with knowledge of its own); 1st session |
 | Mail stuck | the timer has an old secret, the provider refuses the sender, dead and held mails | 3rd session |
-| Purge stopped | the right to delete is missing on one table | 2nd session |
+| Purge stopped | the right to delete is missing on one table | 2nd session; again with today's way to count, 4th session |
 | Key leaked | three secrets in a public commit, a stranger is connected | 1st session |
 | Backup needed | copies stop because of a new table; the database is lost | 1st session; 2nd session |
 | Domain or certificate | the certificate ended, a `CAA` record stops the new one, `www` has no record | 1st session |
 
-Of the sessions that did not get there, three met a fault of the copy itself (mail twice, purge once), one a gap in the card (lost database).
+Of the sessions that did not get there, three met a fault of the copy itself (mail twice, purge once), two a fault of the card (lost database: what the new admin
+must be able to do; purge: a stop rule that fitted a healthy table).
 After its last trial each card was changed once more by what that session wrote down; those last words were not tried again.
 
 `node scripts/ops/doc-check.mjs` compares the names, files, commands and figures in the cards with the code, on every pull request.

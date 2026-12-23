@@ -31,7 +31,7 @@ The alarm says that rows are more than 36 hours past their date, or the run of t
 |---|---|---|---|
 | `purge skipped: purge disabled` | `off` | as planned | nothing. Tell the founder that rows wait for the word |
 | `purge skipped: purge disabled` | `on` | somebody closed it | A |
-| no line at 01:00 UTC | `on` | the timer is not deployed or has no schedule | B |
+| no line, although 01:00 UTC has passed since you or anybody last deployed it | `on` | the timer is not deployed or has no schedule. Watch one 01:00 UTC first if you cannot see older logs | B |
 | `purge: 503` | `on` | a step failed; the line before it names the step | C |
 | any other error, or a crash | `on` | the Worker itself is broken, not the data. Its last deploy: `pnpm exec wrangler deployments list --name yulalab-purge` | roll back as in card [Wrong deploy](wrong-deploy.md), A, with this name |
 | `purge: 200` | `on` | it ran. Look at `overdue` again after a minute | nothing, if it is `null` |
@@ -40,7 +40,7 @@ The alarm says that rows are more than 36 hours past their date, or the run of t
 
 **Before A, B or C, because the next run of the timer deletes at once after the repair:**
 
-1. A backup that is not older than 20 hours exists (card [Backup needed](backup-needed.md), First look).
+1. `A` = `host=<h> port=<p> dbname=<d> user=<admin> sslmode=verify-full sslrootcert=system`; SQL below goes into `psql "$A" --no-psqlrc`. A backup that is not older than 20 hours exists (card [Backup needed](backup-needed.md), First look).
 2. Count on your own machine, never in a public log. It deletes nothing and shows for each table how many rows are due, how old the oldest is and how the ages spread:
 
    ```
@@ -49,7 +49,14 @@ The alarm says that rows are more than 36 hours past their date, or the run of t
    pnpm exec tsx scripts/ops/purge-count-report.ts
    ```
 
-   Compare with "Stop when". `NOT READABLE`: that login has no right; it does not say anything about the deletion.
+   Then the clock and the dates, as the database admin. Both answers must be `t`; a table without a due row says nothing, that is `t` too:
+
+   ```sql
+   SELECT abs(extract(epoch FROM now() - '<date -u +%FT%TZ on your machine>'::timestamptz)) < 300;
+   SELECT coalesce(max(created_at) < now() - interval '179 days', true) FROM <s>.leads WHERE retention_until <= now();
+   ```
+
+   Tell the founder the numbers before you repair; the steps that still work go on deleting at each run. Many rows after days of standstill are normal, also all rows of a small table. `NOT READABLE`: that login has no right; it does not say anything about the deletion.
 
 **A. Closed.** Find out who closed it and why; closing is also the emergency stop. Only if the reason is gone the founder sets `YULA_PURGE_ENABLED`=`1`
 at `yulalab-purge`.
@@ -65,7 +72,8 @@ steps have run. The word behind the name is the kind of error:
 - one or some of them: a right or a table is missing (two steps can need the same table). The table of rights names it, one line that begins with `RED` each:
   `psql "<admin address>" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> --set=backup_role=<r> --set=admin_role=<admin> -A --file db/operations/read-effective-rights.sql | grep RED`
   `<admin address>` is `host=<h> port=<p> dbname=<d> user=<admin> sslmode=verify-full sslrootcert=system`; the founder names the roles. Give back exactly the right it
-  names, nothing more, as the admin, for example `GRANT DELETE ON <s>.event_outbox TO <purge>;`, and let the table run again: no `RED` line names the login of the purge any more. Lines about
+  names, nothing more, as the admin, for example `GRANT DELETE ON <s>.event_outbox TO <purge>;`, and let the table run again: a line reads
+  `RED|right|<table>|purge|<expected>|<actual>`, and what only `<expected>` holds is missing. In the end no line has `purge` in the fourth place. Lines about
   another login are not this incident: write them down for the founder, change nothing
 
 **Then:** the timer runs again at the next 01:00 UTC. Do not delete by hand with SQL, and do not open `/api/purge` on the site: both go around the checks. To run it
@@ -77,8 +85,8 @@ as well, also while the timer is still broken: the card ends only with a run of 
 
 - the list says `off`. Do not open it.
 - there is no fresh backup.
-- the count is a large part of all rows of a table (`SELECT count(*) FROM <s>.leads;`, the same with `event_outbox` and `data_requests`) although it stood only for days, or the oldest row is due
-  for much longer than it stood: a wrong clock or a wrong date would delete too much. Close it (`YULA_PURGE_ENABLED`=`0`) and ask the founder.
+- one of the two answers in "Before A, B or C", step 2, is `f`: a wrong clock or a wrong date would delete too much. (180 days is the period of a contact form.) Close it (`YULA_PURGE_ENABLED`=`0`) and ask the founder.
+  From then on the log says `purge disabled`; that is you, not a new fault.
 
 ## Done when
 
