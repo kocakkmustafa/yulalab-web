@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/journey/content.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "d3559b1bdc5fc1d5dcae6db51197907f69ed70c8c4e47bfeff1aaa5693ebd573",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-105: new look and direct heading links behind a switch that is off; no word changed"
+}

@@ -665,7 +665,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # Both of the above joined (merge of main into YL-043, 2026-12-23): 6f09ded3… and 85cb4972… → 9c605fbd…, `shasum -a 256`; founder approval it is NOT.
     # YL-043 joined with main (2026-12-23): both changes above in one file (37a59751… → 535ddadb…, `shasum -a 256`); founder approval it is NOT.
     # Batch 80: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
-    "src/app/[locale]/privacy/page.tsx": "ed213d7b77429db74296f0676bf1824820c3b16198632c64541f6b95499ebc34",
+    # YL-105 (2026-12-23, Yulalab item brief): four label lines go through LinkedHeading and the page through contentPage; with NEXT_PUBLIC_JOURNEY_PAGES off the markup is the same, with it on not one word differs
+    # (ed213d7b… → a148f16b…, `shasum -a 256`); not a founder or legal approval.
+    "src/app/[locale]/privacy/page.tsx": "a148f16be1fc3d95f097a4dd896e84179d48b35bdd92c3a9959413452ab4c5f1",
     # WEB-200 (2026-12-15): 404 OG/twitter adresi 308 yerine dogrudan statik PNG (a9d32171… → 0f75bf2a…, `shasum -a 256`). Yulalab Orchestration karari (WEB-200); bagimsiz inceleme bekliyor; kurucu ya da hukuk onayi DEGILDIR.
     # WEB-226 (2026-12-16): 404 OG karti bilerek Turkce kalir; yalniz gerekce yorum satiri eklendi (0f75bf2a… → c5c91bd2…, `shasum -a 256`). Yulalab Orchestration karari (WEB-226).
     "src/app/global-not-found.tsx": "c5c91bd2add418ff1d96b3bf0e6d5ead8ea93f98aa4d25c50784bb7e4ac1a682",
