@@ -164,3 +164,44 @@ it("the emblem and its reset come before the scroll cue for the keyboard, as the
   });
   expect(CSS.match(/\n\.glyphControl \{[^}]*?z-index: (-?\d+)/)![1], "it covers nothing of the overlay").toBe("-1");
 });
+
+describe("the rest of the page", () => {
+  const covered = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>("[data-below]")].map((element) => element.hasAttribute("inert"));
+  it("takes no Tab while the card covers it, and takes it again afterwards", async () => {
+    const { container, journey } = await openCard();
+    expect(covered(container)).toEqual([true, true, true]);
+    expect(container.querySelector(".skip-link")!.hasAttribute("inert")).toBe(false);
+    drawn();
+    await flush(6_000);
+    expect(journey.dataset.loaderVisible).toBe("false");
+    expect(covered(container)).toEqual([false, false, false]);
+  });
+  it("is open at once on the plain page, and after the page with the card is gone", async () => {
+    view.reduced = true;
+    const plain = await openCard();
+    expect(plain.find("[data-experience-static]")).toBeTruthy();
+    expect(covered(plain.container)).toEqual([false, false, false]);
+    cleanup();
+    view.reduced = false;
+    const card = await openCard();
+    const below = [...card.container.querySelectorAll<HTMLElement>("[data-below]")];
+    act(() => { view.reduced = true; listeners.forEach((listener) => listener()); });
+    await flush(200);
+    expect(below.map((element) => element.hasAttribute("inert"))).toEqual([false, false, false]);
+  });
+  it("keeps what somebody else has closed, and never closes the place of the focus", async () => {
+    const { props } = await pageOf("en");
+    const { container } = render(inPage("en", (
+      <main>
+        <YulaExperience {...props} />
+        <section data-below="" inert><a href="#a">a</a></section>
+        <section data-below=""><button autoFocus>b</button></section>
+      </main>
+    )));
+    await flush(200);
+    expect(covered(container)).toEqual([true, false]);
+    drawn();
+    await flush(6_000);
+    expect(covered(container)).toEqual([true, false]);
+  });
+});

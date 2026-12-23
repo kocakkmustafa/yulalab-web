@@ -44,6 +44,7 @@ const STAGE_LABEL = {
   values: "values", stella: null, closing: "contact",
 } as const satisfies Record<ExperienceStage, keyof ExperienceCopy["instruments"] | null>;
 const STAGE_REST_MS = 700;
+const CONTROLS = "a[href], button, input, select, textarea, summary, [tabindex]";
 
 type YulaExperienceProps = {
   products: ExperienceProduct[];
@@ -368,6 +369,22 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
     webgl === "available" &&
     !canvasFailed;
   const { progress, capture, scrollRange } = useExperienceProgress(timelineEnabled, journeyReturn.current !== null);
+  // While the opening card covers the window, the rest of the page is covered too: no Tab goes there, only to the page's skip link. Set on the
+  // elements themselves, not through React, so no other component is rendered again for it.
+  const cardShown = mounted && loaderVisible && timelineEnabled && !capture.enabled;
+  useEffect(() => {
+    if (!cardShown) return;
+    const covered: HTMLElement[] = [];
+    for (let node: Element | null = rootRef.current; node && node !== document.body; node = node.parentElement) {
+      for (const next of node.parentElement?.children ?? []) {
+        if (next === node || !(next instanceof HTMLElement) || next.matches(".skip-link") || next.hasAttribute("inert") || next.contains(document.activeElement)) continue;
+        if (!next.matches(CONTROLS) && !next.querySelector(CONTROLS)) continue;
+        next.setAttribute("inert", "");
+        covered.push(next);
+      }
+    }
+    return () => covered.forEach((element) => element.removeAttribute("inert"));
+  }, [cardShown]);
   // Desktop wheel only; the opening card locks scrolling until it leaves.
   useSmoothScroll(timelineEnabled && !capture.enabled && !loaderVisible && !mobile);
   // Native anchors use document pixels; the timeline uses the scrollable range.

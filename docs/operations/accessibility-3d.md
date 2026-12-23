@@ -58,6 +58,7 @@ Built for YL-043, tested in `tests/yl043b-opening-for-everyone.test.tsx`; the br
 - In Arabic the scroll cue stands beside the copy on the right (on a phone, at the left edge), with its arrow mirrored.
   From 768 to 900 px the copy fills the right half: there only the arrow turns.
 - A control that disappears when it is pressed hands its focus on: sound question to the sound button, reset to the emblem.
+- While the opening card covers the window, the rest of the page is `inert` except its skip link, so Tab cannot go behind the card.
 
 ## What the measurement itself had wrong
 
