@@ -52,7 +52,7 @@ export function judgeNames(profile, given, file) {
  * in the production build what the profile file says. Any other name does not belong there.
  */
 const BUILT = ["NEXT_PUBLIC_W8_EXPERIENCE", "YULA_IMG_VARIANTS", "YULA_BUILD_SHA", ...DEMO_FLAGS];
-const BUILT_SWITCHES = ["NEXT_PUBLIC_ATTRIBUTION_ENABLED", "NEXT_PUBLIC_FIELD_SPEED_ENABLED", "NEXT_PUBLIC_JOURNEY_PAGES"];
+const BUILT_SWITCHES = ["NEXT_PUBLIC_ATTRIBUTION_ENABLED", "NEXT_PUBLIC_FIELD_SPEED_ENABLED", "NEXT_PUBLIC_JOURNEY_PAGES", "NEXT_PUBLIC_JOURNEY_SCENE"];
 export function judgeBuilt(profile, env, vars = {}) {
   return Object.entries(env).flatMap(([name, value]) => {
     if (BUILT.includes(name)) return [];
