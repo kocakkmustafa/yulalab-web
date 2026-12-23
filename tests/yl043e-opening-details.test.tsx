@@ -241,3 +241,10 @@ it("the opening card says one sentence, however long it takes", async () => {
   }
   expect([...said], "empty at first: a live region says what comes into it").toEqual(["", copy.loader[0]]);
 });
+
+it("the pulsing dot comes to rest within five seconds, fully drawn", () => {
+  const css = readFileSync("src/app/globals.css", "utf8");
+  const [, seconds, times] = css.match(/\n\.scene1-pulse \{ animation: scene1-pulse ([\d.]+)s ease-in-out (\d+); \}/)!;
+  expect(Number(seconds) * Number(times)).toBeLessThanOrEqual(5);
+  expect(css, "it ends where it rests: no jump").toMatch(/@keyframes scene1-pulse \{\s*0%, 100% \{ opacity: 1; \}/);
+});

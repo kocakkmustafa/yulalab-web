@@ -17,17 +17,13 @@ async function horizontalOverflow(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 }
 
-async function infiniteAnimations(page: Page) {
-  return page.locator("#scene-1-identity [data-scene1-signals]").evaluate(
-    (root) =>
-      root
-        .getAnimations({ subtree: true })
-        .filter(
-          (a) =>
-            a instanceof CSSAnimation &&
-            a.animationName === "scene1-pulse" &&
-            a.effect?.getComputedTiming().iterations === Infinity,
-        ).length,
+/** Seconds each dot pulses. Read from the style: an animation that is over is no longer in getAnimations(). */
+async function pulses(page: Page) {
+  return page.locator("#scene-1-identity [data-scene1-signals]").evaluate((root) =>
+    [...root.querySelectorAll("*")]
+      .map((element) => getComputedStyle(element))
+      .filter((style) => style.animationName === "scene1-pulse")
+      .map((style) => parseFloat(style.animationDuration) * (style.animationIterationCount === "infinite" ? Infinity : Number(style.animationIterationCount))),
   );
 }
 
@@ -99,21 +95,23 @@ test.describe("scene 1 at 320 px", () => {
 test.describe("scene 1 motion", () => {
   test.use({ viewport: { width: 390, height: 844 }, locale: "tr-TR" });
 
-  test("reduced motion: the three signals are static, no infinite animation", async ({ page }) => {
+  test("reduced motion: the three signals are static, no pulse", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     await page.locator("#scene-1-identity [data-scene1-signals]").scrollIntoViewIfNeeded();
     await expect(page.locator("#scene-1-identity [data-scene1-signal]")).toHaveCount(3);
-    expect(await infiniteAnimations(page)).toBe(0);
+    expect(await pulses(page)).toEqual([]);
   });
 
-  test("motion allowed: the arrow pulse exists (guards the check above)", async ({ page }) => {
+  test("motion allowed: the arrow pulse exists (guards the check above) and stops within five seconds", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/");
     await page.locator("#scene-1-identity [data-scene1-signals]").scrollIntoViewIfNeeded();
     const count = await page.locator("#scene-1-identity [data-scene1-signal]").count();
     expect(count).toBe(3);
-    expect(await infiniteAnimations(page)).toBe(count);
+    const seconds = await pulses(page);
+    expect(seconds).toHaveLength(count);
+    expect(Math.max(...seconds)).toBeLessThanOrEqual(5);
   });
 });
 
