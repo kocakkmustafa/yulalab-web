@@ -25,6 +25,8 @@ export type TimerAnswers = Readonly<Record<TimerName, TimerAnswer>>;
 /** One fixed word per timer; the Worker writes it into its log. */
 export type TimerWord =
   | "fine" | "not_on_yet" | "starting"
+  /** GitHub starts it, but this release of the site does not know it as on: a stop would raise no mail. */
+  | "runs_unwatched"
   /** No usable answer from GitHub; counted, no mail today. */
   | "no_answer"
   | "mail_queued"
@@ -47,13 +49,13 @@ export function parseTimerAnswers(json: unknown): TimerAnswers | null {
   return heartbeat && backupWatch ? { heartbeat, backupWatch } : null;
 }
 
-export type TimerState = Readonly<{ state: "fine" | "not_on_yet" | "starting" | "no_answer" } | { state: "stopped"; lastRun: string | null }>;
+export type TimerState = Readonly<{ state: "fine" | "not_on_yet" | "runs_unwatched" | "starting" | "no_answer" } | { state: "stopped"; lastRun: string | null }>;
 
 export function judgeTimer(answer: TimerAnswer, startsOn: string | null, now: Date): TimerState {
-  if (startsOn === null) return { state: "not_on_yet" };
+  const age = answer.kind === "run" ? now.getTime() - Date.parse(answer.at) : null;
+  if (startsOn === null) return { state: age !== null && age <= STOPPED_AFTER_MS ? "runs_unwatched" : "not_on_yet" };
   if (answer.kind === "unusable") return { state: "no_answer" };
-  if (answer.kind === "run") {
-    const age = now.getTime() - Date.parse(answer.at);
+  if (age !== null) {
     if (age < -CLOCK_MS) return { state: "no_answer" };
     if (age <= STOPPED_AFTER_MS) return { state: "fine" };
   }
@@ -102,6 +104,7 @@ export async function recordTimerAnswers(
   pool: Pick<Pool, "connect">, answers: TimerAnswers, now: Date,
   watched: Readonly<Record<TimerName, Readonly<{ startsOn: string | null }>>> = WATCHED_TIMERS,
 ): Promise<Record<TimerName, TimerWord>> {
+  const checked = `${now.toISOString().slice(0, 19)}Z`;
   const words = {} as Record<TimerName, TimerWord>;
   const db = await pool.connect();
   let broken = false;
@@ -112,11 +115,11 @@ export async function recordTimerAnswers(
     for (const timer of TIMER_NAMES) {
       const found = judgeTimer(answers[timer], watched[timer].startsOn, now);
       if (found.state === "stopped") {
-        words[timer] = await queueNote(db, { timer, trouble: "stopped", lastRun: found.lastRun }, now);
+        words[timer] = await queueNote(db, { timer, trouble: "stopped", lastRun: found.lastRun, checked }, now);
       } else if (found.state === "no_answer") {
         const day = await countSilentDay(db, timer, now);
         words[timer] = day === SILENT_DAYS
-          ? await queueNote(db, { timer, trouble: "no_answer", lastRun: null }, now)
+          ? await queueNote(db, { timer, trouble: "no_answer", lastRun: null, checked }, now)
           : "no_answer";
       } else {
         words[timer] = found.state;

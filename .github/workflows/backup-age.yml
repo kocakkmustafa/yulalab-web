@@ -12,7 +12,7 @@ name: Age of the newest backup copy (disabled until the founder steps)
 #     - cron: '47 * * * *'
 # and set startsOn of this workflow in src/server/timer-note.ts to that day (a test asks for both).
 # Every hour, because GitHub starts late (gaps of more than 4 hours were seen on an hourly timer).
-# Not caught: GitHub stops ALL timers of a public repository after 60 days without a change, this one included.
+# GitHub stops ALL timers of a public repository after 60 days without a change, this one included: seen only by the caller outside GitHub, once it is on (docs/operations/job-alarms.md).
 'on':
   workflow_dispatch:
 permissions: {}

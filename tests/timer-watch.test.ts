@@ -43,6 +43,8 @@ describe("what one answer means", () => {
     ["just switched on, only an old run", run(later(-400)), iso(later(-47)), { state: "starting" }],
     ["switched on two days ago, never ran", NONE, iso(later(-49)), { state: "stopped", lastRun: null }],
     ["no timer yet, whatever GitHub says", NONE, null, { state: "not_on_yet" }],
+    ["not known as on, but GitHub starts it", run(later(-1)), null, { state: "runs_unwatched" }],
+    ["not known as on, only an old run", run(later(-30)), null, { state: "not_on_yet" }],
     ["no timer yet and no answer", UNUSABLE, null, { state: "not_on_yet" }],
   ])("%s", (_name, answer, startsOn, expected) => {
     expect(judgeTimer(answer, startsOn, NOW)).toEqual(expected);
@@ -77,24 +79,24 @@ describe("the list of timers and the workflow files", () => {
 });
 
 describe("the words", () => {
-  const stopped = { timer: "heartbeat", trouble: "stopped", lastRun: "2027-01-18T22:40:11Z" };
+  const stopped = { timer: "heartbeat", trouble: "stopped", lastRun: "2027-01-18T22:40:11Z", checked: "2027-01-20T06:25:03Z" };
   it("say what stopped, since when and what to do, in Turkish and short", () => {
     const { subject, text } = renderTimerNote(stopped);
     expect(subject).toBe("GitHub zamanlayıcısı durdu: zamanlı işlerin nöbetçisi");
-    expect(text).toContain("Son zamanlı çalışma: 19 Ocak 2027 01:40 (İstanbul)");
+    expect(text).toContain("Son zamanlı çalışma: 19 Ocak 2027 01:40 (İstanbul)\nBaktığımız an: 20 Ocak 2027 09:25 (İstanbul)");
     expect(text).toContain('"Scheduled job heartbeat"');
     expect(text).toContain("Enable workflow");
     expect(text.length).toBeLessThan(700);
   });
   it("never claim a stop when GitHub only gave no answer", () => {
     for (const timer of TIMER_NAMES) {
-      const { subject, text } = renderTimerNote({ timer, trouble: "no_answer", lastRun: null });
+      const { subject, text } = renderTimerNote({ timer, trouble: "no_answer", lastRun: null, checked: iso(NOW) });
       expect(subject).toContain("yanıt alınamıyor");
       expect(text).toContain("çalışıyor da olabilir");
       expect(text).toContain(WATCHED_TIMERS[timer].workflow);
     }
   });
-  it.each([{ timer: "other" }, { timer: "toString" }, { trouble: "x" }, { lastRun: "soon" }, { lastRun: undefined }])("refuse a queued row with %j", (change) => {
+  it.each([{ timer: "other" }, { timer: "toString" }, { trouble: "x" }, { lastRun: "soon" }, { lastRun: undefined }, { checked: undefined }, { checked: "now" }])("refuse a queued row with %j", (change) => {
     const data = { ...stopped, ...change };
     expect(() => renderTimerNote(data)).toThrow("timer note data is invalid");
     expect(() => ownText({ outboxId: "1", eventType: "lead_internal_route", to: "x", locale: "tr", displayLocale: null, data } as MailMessage)).toThrow();
@@ -173,7 +175,7 @@ describe("with the real queue", () => {
     const old = run(at(-30));
     expect(await day(old, PAST)).toBe("mail_queued");
     expect(await day(old, at(1))).toBe("mail_was_queued");
-    expect(await queue()).toEqual([{ timer: "heartbeat", trouble: "stopped", lastRun: iso(at(-30)) }]);
+    expect(await queue()).toEqual([{ timer: "heartbeat", trouble: "stopped", lastRun: iso(at(-30)), checked: iso(PAST) }]);
     expect(await day(old, at(24))).toBe("mail_was_queued"); // still waits: they do not pile up
     await db.admin.query("UPDATE event_outbox SET delivered_at = created_at");
     expect(await day(old, at(2))).toBe("mail_was_queued"); // left, but the same day
@@ -199,6 +201,16 @@ describe("with the real queue", () => {
     }
   });
 
+  it("a day is a day in Istanbul: it ends at 21:00 UTC", async () => {
+    const [evening, night] = [at(14), at(15)]; // 23:25 and 00:25 in Istanbul, one date in UTC
+    expect([await day(UNUSABLE, PAST), await day(UNUSABLE, evening), await day(UNUSABLE, night)]).toEqual(Array(3).fill("no_answer"));
+    expect((await db.admin.query("SELECT hits FROM request_gate_buckets ORDER BY window_start")).rows).toEqual([{ hits: 1 }, { hits: 2 }]);
+    expect(await day(NONE, evening)).toBe("mail_queued");
+    await db.admin.query("UPDATE event_outbox SET delivered_at = created_at");
+    expect(await day(NONE, at(14.5))).toBe("mail_was_queued");
+    expect(await day(NONE, night)).toBe("mail_queued");
+  });
+
   it("two calls at the same moment queue one mail", async () => {
     expect((await Promise.all([day(NONE, PAST), day(NONE, PAST), day(NONE, PAST)])).sort()).toEqual(["mail_queued", "mail_was_queued", "mail_was_queued"]);
     expect(await queue()).toHaveLength(1);
@@ -212,7 +224,7 @@ describe("with the real queue", () => {
       await db.admin.query("UPDATE event_outbox SET delivered_at = created_at WHERE delivered_at IS NULL");
     }
     expect(words.map((word) => (word === "mail_queued" ? 1 : 0))).toEqual([0, 0, 1, 0, 0, 1, 0, 0, 1]);
-    expect((await queue())[0]).toEqual({ timer: "heartbeat", trouble: "no_answer", lastRun: null });
+    expect((await queue())[0]).toEqual({ timer: "heartbeat", trouble: "no_answer", lastRun: null, checked: iso(at(48)) });
   });
 
   it("a day with an answer ends the count, also when the old row is still there", async () => {
@@ -252,9 +264,10 @@ describe("with the real queue", () => {
     expect([response.status, await response.json()]).toEqual([200, { heartbeat: "mail_queued", backupWatch: "not_on_yet" }]);
     expect(await drain()).toMatchObject({ delivered: 1, dropped: 0, failed: 0, remaining: 0 });
     expect(await drain()).toMatchObject({ delivered: 0 });
+    const [{ checked }] = await queue() as { checked: string }[];
     expect(mails).toEqual([{
       host: name === "google" ? "gmail.googleapis.com" : "api.sendgrid.com", to: APPROVED_MAIL_IDENTITY.internalAddress, template: false,
-      ...renderTimerNote({ timer: "heartbeat", trouble: "stopped", lastRun: "2026-12-18T00:40:00Z" }),
+      ...renderTimerNote({ timer: "heartbeat", trouble: "stopped", lastRun: "2026-12-18T00:40:00Z", checked }),
     }]);
     expect(logged.filter((line) => line.includes("@"))).toEqual([]);
   });

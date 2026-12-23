@@ -16,8 +16,8 @@ const answer = (body: Record<string, unknown>, status: number) => NextResponse.j
 
 /**
  * YL-030, YL-055: once a day the mail timer Worker says when GitHub last started our watchers by itself
- * (docs/operations/job-alarms.md). Same secret as the mail run: whoever has it can at most make us mail ourselves, one
- * fixed text a day for each timer.
+ * (docs/operations/job-alarms.md). Same secret as the mail run: whoever has it can at most make us mail ourselves, once
+ * a day for each timer, in our own words around a time of their choice.
  *
  * 401 wrong secret · 400/408/413 not exactly the agreed message · 503 no storage · 200 one fixed word for each timer
  */

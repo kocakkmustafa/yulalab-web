@@ -85,7 +85,7 @@ const TIMERS = Object.keys(WATCHED_FILES) as Timer[];
 /** `run`: the last one GitHub started by itself. `unusable`: no answer, a refusal, or one that says something else. */
 type Answer = { kind: "run"; at: string } | { kind: "none" } | { kind: "unusable" };
 /** The only words of the site that go into the log. */
-const WORDS = ["fine", "not_on_yet", "starting", "no_answer", "mail_queued", "mail_was_queued"];
+const WORDS = ["fine", "not_on_yet", "runs_unwatched", "starting", "no_answer", "mail_queued", "mail_was_queued"];
 
 export type WatchOutcome =
   | Closed

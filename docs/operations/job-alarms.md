@@ -99,15 +99,19 @@ without a change, so one question comes from outside. Off by default; no new ser
 | last timed run at most 24 hours ago | nothing (`fine`) |
 | older, or no timed run at all | a mail, at most one a day for each timer, until it runs again |
 | no usable answer: no connection, 403, 429, another status, a list that is not one | counted (`no_answer`); a mail on the 3rd day in a row and then every 3rd day |
-| the timer has no `cron:` line yet | nothing, and the log says so by name: `not_on_yet` |
+| the site knows no first day of the timer (`startsOn`) | nothing, and the log says so by name: `not_on_yet`, or `runs_unwatched` when GitHub starts it all the same |
 | the timer was switched on less than 48 hours ago and has not run | nothing (`starting`) |
 
 The three days are remembered in `request_gate_buckets`, one row for each day without an answer: a digest of the timer and
-the day, a number, no person. It ends after 48 hours. A day with an answer leaves none, so the count starts anew. No new mail is queued while an
-earlier one about the same timer can still leave.
+the day, a number, no person. It ends after 48 hours. A day with an answer leaves none, so the count starts anew. No new
+mail is queued while an earlier one about the same timer can still leave; a mail may leave late, so it names the moment of
+the look.
 
 `backup-age.yml` is `not_on_yet`. **The change that adds its `cron:` line also sets its `startsOn` in
-`src/server/timer-note.ts` to that day**; `tests/timer-watch.test.ts` is red if only one of the two is there. A line that is taken out sets it back to `null`.
+`src/server/timer-note.ts` to that day**; `tests/timer-watch.test.ts` is red if only one of the two is there. A line that is
+taken out sets it back to `null`. GitHub follows the merge, the site its last release, so **the site is published right after
+such a change**. Until then a timer that was added is not watched (`runs_unwatched`), and one that was taken out raises a
+false mail a day. The change is done when the log says `starting` or `fine`, or `not_on_yet` for one taken out.
 
 **Switch on**, after the mail timer runs and mails leave (`mail-trigger.md`), with the site's release that has the address:
 dashboard, Workers & Pages > yulalab-mail-trigger > Settings > Variables and Secrets: the text variables
@@ -129,6 +133,8 @@ rows end by themselves.
 each address, shared with strangers). It works only while the mail timer is open. A failed run costs that day's question, and a
 missing day restarts the count of three. If the mail timer itself or the mail path stands still, this mail does not come
 either; failed runs show in the Worker's log only. A timer that runs but whose job fails is not its question.
+Each mail takes one of the day's places for notes about messages. With SendGrid it needs the whole set-up of those notes,
+their template id included, although its words are our own.
 
 ## Known limits
 
