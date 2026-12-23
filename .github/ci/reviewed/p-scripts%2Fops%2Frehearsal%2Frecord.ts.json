@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/rehearsal/record.ts",
+  "publishedSha256": null,
+  "candidateSha256": "359eddc2f671fd31ccac2ba9e318a5865c74768600e6b8a4ba7c58842e96e233",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-080: the opening rehearsal, a tool for this computer and the runner; made-up people only"
+}
