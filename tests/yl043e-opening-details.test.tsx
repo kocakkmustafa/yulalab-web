@@ -145,3 +145,11 @@ it("the opening shows its card first, then the scene", async () => {
   await flush(6_000);
   expect([journey.dataset.loaderVisible, journey.dataset.openingStage]).toEqual(["false", "entering"]);
 });
+
+it("in Arabic the scroll cue stands above the sound question while that is shown", () => {
+  const rule = CSS.match(/@media \(min-width: (\d+)px\) and \(max-width: (\d+)px\) \{\n  \[dir="rtl"\] \.viewport:has\(\.soundPrompt\) \.scrollCue \{ bottom: calc\((\d+)px/)!;
+  const [from, to, bottom] = rule.slice(1).map(Number);
+  expect(from, "below 901 px the cue stands at the edge").toBe(901);
+  expect(to, "wide enough that the two no longer meet").toBeGreaterThanOrEqual(1700);
+  expect(bottom, "the question ends 80 px above the edge").toBeGreaterThan(80);
+});

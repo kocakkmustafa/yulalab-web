@@ -3330,3 +3330,8 @@
   [dir="rtl"] .heroCopy::before { left: -56px; }
   [dir="rtl"] .scrollCue { right: auto; left: calc(8px + var(--safe-left)); }
 }
+/* YL-043e: the sound question is centred, and in Arabic the cue stands towards the middle. Up to 1700 px the two meet:
+   while the question is shown the cue stands above it (question: 22 px from the edge, 58 px high). */
+@media (min-width: 901px) and (max-width: 1700px) {
+  [dir="rtl"] .viewport:has(.soundPrompt) .scrollCue { bottom: calc(96px + var(--safe-bottom)); }
+}
