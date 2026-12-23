@@ -4,7 +4,8 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { compare, limitMet, loadReports, machineDifferences, machineOf, modelledBeside, NUMBERS, PAGES, readReport, summary, toMarkdown } from "../scripts/speed-compare.mjs";
+import { compare, limitMet, loadReports, machineDifferences, machineOf, medianRange, modelledBeside, NUMBERS, PAGES, readReport, summary, toMarkdown, verdict } from "../scripts/speed-compare.mjs";
+import { readVisit, SCENARIOS, slowestInteraction } from "../scripts/speed-taps.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const TOOL = path.join(ROOT, "scripts/speed-compare.mjs");
@@ -61,7 +62,7 @@ describe("speed comparison", () => {
     expect(lcpOf(apart)).toMatchObject({ rangesTouch: false, met: true, limit: "<= 2500", old: { median: 3100 }, new: { median: 2500 } });
     const touching = compare([...runs("old", [2900, 3100, 3200]), ...runs("new", [2600, 2700, 2900])], { old: machine, new: machine }, { modelled: 3 }, EN);
     expect(lcpOf(touching)).toMatchObject({ rangesTouch: true, met: false });
-    expect(toMarkdown(touching)).toContain("| modelled | mobile | /en | LCP ms | 3100 (2900 to 3200) | 2700 (2600 to 2900) | yes | <= 2500 | NOT MET |");
+    expect(toMarkdown(touching)).toContain("| modelled | mobile | /en | LCP ms | 3100 (2900 to 3200) | 2700 (2600 to 2900) | yes | <= 2500 | NOT MET | 0 of 3 | too few runs |");
   });
 
   it("is not comparable when the machines differ, are not recorded or have no known processor", () => {
@@ -75,7 +76,45 @@ describe("speed comparison", () => {
     expect(result.comparable).toBe(false);
     const text = toMarkdown(result);
     expect(text).toContain("**NOT COMPARABLE**: cores: 4 / 2");
-    expect(text).toContain("| LCP ms | 3000 (3000 to 3000) | 2000 (2000 to 2000) | - | <= 2500 | met |");
+    expect(text).toContain("| LCP ms | 3000 (3000 to 3000) | 2000 (2000 to 2000) | - | <= 2500 | met | 1 of 1 | too few runs |");
+  });
+
+  it("knows between which values the median lies with 95 % certainty, and says nothing with too few values", () => {
+    const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+    // The printed table of the sign test: 6 values 1st to 6th, 9 values 2nd to 8th, 11 values 2nd to 10th, 33 values 11th to 23rd.
+    expect(medianRange(upTo(5))).toBeNull();
+    expect(medianRange(upTo(6))).toEqual({ from: 1, to: 6 });
+    expect(medianRange([9, 1, 8, 2, 7, 3, 6, 4, 5])).toEqual({ from: 2, to: 8 });
+    expect(medianRange(upTo(11))).toEqual({ from: 2, to: 10 });
+    expect(medianRange(upTo(33))).toEqual({ from: 11, to: 23 });
+    expect(medianRange([...upTo(8), null, Number.NaN])).toEqual({ from: 1, to: 8 });
+  });
+
+  it("calls a result sure only when that whole range lies on one side of the limit", () => {
+    const lcp = NUMBERS.find((n) => n.key === "lcp")!;
+    const values = (fast: number, slow: number) => [...Array<number>(fast).fill(2300), ...Array<number>(slow).fill(2800)];
+    expect(verdict(lcp, "mobile", values(33, 0))).toBe("sure");
+    expect(verdict(lcp, "mobile", values(23, 10))).toBe("sure");
+    expect(verdict(lcp, "mobile", values(22, 11))).toBe("not sure");
+    expect(verdict(lcp, "mobile", values(17, 16))).toBe("not sure");
+    expect(verdict(lcp, "mobile", values(10, 23))).toBe("sure");
+    expect(verdict(lcp, "mobile", values(3, 0))).toBe("too few runs");
+    const score = NUMBERS.find((n) => n.key === "performance")!;
+    expect(verdict(score, "mobile", Array(9).fill(80))).toBe("sure");
+    expect(verdict(score, "mobile", [79, 79, 90, 90, 90, 90, 90, 90, 90])).toBe("not sure");
+    expect(verdict(NUMBERS.find((n) => n.key === "tbt")!, "mobile", Array(9).fill(1))).toBe("-");
+    const result = compare([...runs("old", Array(9).fill(3000)), ...runs("new", values(6, 3))], { old: machine, new: machine }, { modelled: 9 }, EN);
+    expect(toMarkdown(result)).toContain("| LCP ms | 3000 (3000 to 3000) | 2300 (2300 to 2800) | no | <= 2500 | met | 6 of 9 | not sure |");
+  });
+
+  it("takes the taps as rows of their own: only the delay, limit 200 ms, and a visit that failed is missing", () => {
+    const taps = (state: string, values: Array<number | null>) => values.map((inp) => ({ state, kind: "taps", preset: "mobile", asked: "/contact", shown: "/contact", inp }));
+    const wanted = { taps: [{ preset: "mobile", asked: "/contact" }] };
+    const result = compare([...taps("old", [240, 248, 256]), ...taps("new", [96, null, 200])], { old: machine, new: machine }, { taps: 3 }, wanted);
+    expect(result.missing).toEqual(["taps mobile /contact new: 2 of 3 runs"]);
+    expect(result.rows[0].numbers.map((n) => n.key)).toEqual(["inp"]);
+    expect(result.rows[0].numbers[0]).toMatchObject({ limit: "<= 200", met: true, old: { median: 248 }, new: { median: 148 } });
+    expect(compare([], { old: machine, new: machine }, { modelled: 1 }, EN).rows[0].numbers.map((n) => n.key)).not.toContain("inp");
   });
 
   it("names every missing run: too few, only in one state, never measured in either, a run without a score", () => {
@@ -94,6 +133,7 @@ describe("speed comparison", () => {
     expect(modelledBeside("/tmp/speed/new/other")).toBeNull();
     expect(list("presets")).toEqual(["mobile", "desktop"]);
     expect(PAGES.applied.map((p: { asked: string }) => p.asked)).toEqual(["/", "/tr", "/en", "/en/lab"]);
+    expect(PAGES.taps).toEqual(SCENARIOS.map((s) => ({ preset: "mobile", asked: s.asked })));
     expect(() => compare(runs("new", [1]).map((r) => ({ ...r, asked: "/de" })), { old: machine, new: machine }, { modelled: 1 })).toThrow("page not on the list");
   });
 
@@ -115,7 +155,7 @@ describe("speed comparison", () => {
       mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
       writeFileSync(path.join(dir, file), JSON.stringify(value));
     };
-    const run = () => spawnSync(process.execPath, [TOOL, "compare", "--root", dir, "--runs", "2", "--applied-runs", "1"], { encoding: "utf8" });
+    const run = () => spawnSync(process.execPath, [TOOL, "compare", "--root", dir, "--runs", "2", "--applied-runs", "1", "--taps-runs", "1"], { encoding: "utf8" });
 
     it("reads the folders of the workflow, leaves failed runs and the warm-up out, ends 0 when complete and 1 when a run is missing", () => {
       dir = mkdtempSync(path.join(tmpdir(), "speed-compare-"));
@@ -125,11 +165,13 @@ describe("speed comparison", () => {
           for (const set of ["modelled-1", "modelled-2"]) write(`${state}/${set}/raw/${asked.replaceAll("/", "")}-${preset}-1.json`, report({ page: asked, device: preset }));
         }
         for (const { asked } of PAGES.applied) write(`${state}/applied-1/raw/${asked.replaceAll("/", "") || "root"}-mobile-1.json`, report({ page: asked }));
+        for (const { asked } of PAGES.taps) write(`${state}/taps-1/raw/${asked.replaceAll("/", "") || "root"}.json`, { asked, shown: asked, inp: 40, actions: [] });
+        write(`${state}/traced-1/raw/en-mobile-1.json`, report({ page: "/en", lcp: 9999 }));
         write(`${state}/modelled-2/raw/en-mobile-2-failed.json`, { runtimeError: { code: "NO_NAVSTART" } });
         write(`${state}/modelled-1/raw/en-mobile-warmup.json`, report({ page: "/en" }));
         write(`${state}/modelled-2/results.json`, {});
       }
-      expect(loadReports(dir)).toHaveLength(36);
+      expect(loadReports(dir)).toHaveLength(36 + 2 * PAGES.taps.length);
       expect(run().status).toBe(0);
       expect(readFileSync(path.join(dir, "comparison.md"), "utf8")).toContain("| applied | mobile | / | LCP ms |");
       for (const state of ["old", "new"]) rmSync(path.join(dir, state, "applied-1/raw/enlab-mobile-1.json"));
@@ -172,12 +214,55 @@ describe("speed-compare.yml", () => {
     expect(steps[0].run).toContain('"$NEW_COMMIT" =~ ^[0-9a-f]{40}$ && "$OLD_COMMIT" =~ ^[0-9a-f]{40}$');
   });
 
-  it("measures both modes, three times per state in turns, with the unchanged script of the new state for both", () => {
+  it("measures both modes in turns, up to eleven rounds, with the unchanged script of the new state for both", () => {
     expect(flow.jobs.measure.strategy.matrix).toEqual({ opening: ["on", "off"] });
     const measure = steps.find((s) => s.run?.includes("lighthouse.mjs\" --out"))!.run!;
-    expect(measure).toMatch(/for run in 1 2 3; do\s+for state in old new; do/);
+    expect(measure).toMatch(/for run in \$\(seq 1 11\); do\n[^\n]*\|\| break\n\s*for state in old new; do/);
     expect(measure).toContain('tools="$GITHUB_WORKSPACE/new/scripts"');
-    expect(measure).toContain('(cd "$state" && node "$tools/lighthouse.mjs" --out "$out/$state/modelled-$run")');
-    expect(measure).toContain('(cd "$state" && node "$tools/speed-compare.mjs" applied --out "$out/$state/applied-$run")');
+    for (const [tool, folder] of [['lighthouse.mjs"', "modelled"], ['speed-compare.mjs" applied', "applied"], ['speed-taps.mjs"', "taps"], ['speed-compare.mjs" traced', "traced"]]) {
+      expect(measure).toContain(`(cd "$state" && node "$tools/${tool} --out "$out/$state/${folder}-$run")`);
+    }
+  });
+
+  it("builds both states with the contact form in the page, or its field could not be tapped", () => {
+    expect((flow.jobs.measure as unknown as { env: Record<string, string> }).env.LEADS_ENABLED).toBe("1");
+    expect(readFileSync(path.join(ROOT, "src/app/[locale]/contact/page.tsx"), "utf8")).toMatch(/leadsEnabled\(\)/);
+  });
+
+  it("starts no round that cannot end in time, and counts exactly the rounds that ended", () => {
+    const limit = (flow.jobs.measure as unknown as { "timeout-minutes": number })["timeout-minutes"];
+    const measure = steps.find((s) => s.run?.includes("seq 1 11"))!.run!;
+    const last = Number(/\[ "\$SECONDS" -lt (\d+) \] \|\| break/.exec(measure)![1]) / 60;
+    // Building both states and one round of both take about a quarter of an hour each (run of 2026-12-23).
+    expect(last + 15 + 25).toBeLessThanOrEqual(limit);
+    expect(measure).toMatch(/done\n\s*echo "\$run" > "\$out\/rounds\.txt"\n\s*done/);
+    const compared = steps.find((s) => s.run?.includes("speed-compare.mjs compare"))!.run!;
+    expect(compared).toContain('/speed/rounds.txt")"');
+    expect(compared).toContain('--runs "$((rounds * 3))" --applied-runs "$rounds" --taps-runs "$rounds"');
+  });
+});
+
+describe("speed-taps.mjs", () => {
+  const entry = (interactionId: number, duration: number, name = "pointerup") => ({ interactionId, duration, name });
+
+  it("takes the slowest event that belongs to an interaction", () => {
+    expect(slowestInteraction([entry(7, 40, "pointerdown"), entry(7, 120), entry(7, 96, "click"), entry(9, 64, "keydown")])).toBe(120);
+    // Hovering and scrolling carry no interaction number.
+    expect(slowestInteraction([entry(0, 900, "pointermove"), entry(3, 24)])).toBe(24);
+    // The browser reports nothing under 16 ms.
+    expect(slowestInteraction([])).toBe(16);
+  });
+
+  it("counts a visit only when every action happened and the browser counted the interactions", () => {
+    const actions = [{ name: "open the menu", entries: [entry(1, 88)] }, { name: "close the menu", entries: [entry(2, 48)] }];
+    expect(readVisit("/", { actions, planned: 2, counted: 2, shown: "/" })).toEqual({ asked: "/", shown: "/", inp: 88, actions: [{ name: "open the menu", ms: 88 }, { name: "close the menu", ms: 48 }] });
+    expect(readVisit("/", { actions, planned: 3, counted: 3, shown: "/" }).inp).toBeNull();
+    expect(readVisit("/", { actions, planned: 2, counted: 1, shown: "/" }).inp).toBeNull();
+  });
+
+  it("covers the menu, the language switch and a form field, and sends no form", () => {
+    const names = SCENARIOS.flatMap((s) => s.steps.map((step) => step.name));
+    for (const name of ["tap during loading", "open the menu", "close the menu", "change the language", "tap the name field", "type in the name field"]) expect(names).toContain(name);
+    expect(readFileSync(path.join(ROOT, "scripts/speed-taps.mjs"), "utf8")).not.toMatch(/submit|"Enter"/i);
   });
 });

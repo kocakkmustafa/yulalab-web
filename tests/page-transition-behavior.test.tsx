@@ -5,23 +5,12 @@ import { PageTransition } from "@/components/layout/PageTransition";
 
 const state = vi.hoisted(() => ({ pathname: "/lab", reduce: false }));
 vi.mock("@/i18n/navigation", () => ({ usePathname: () => state.pathname }));
-// Plain div that exposes what PageTransition asked framer-motion to do.
-vi.mock("framer-motion", () => ({
-  useReducedMotion: () => state.reduce,
-  m: {
-    div: ({ animate, transition, children }: Record<string, unknown> & { children: React.ReactNode }) => (
-      <div
-        data-testid="wrap"
-        data-opacity={String((animate as { opacity: number }).opacity)}
-        data-duration={String((transition as { duration: number }).duration)}
-      >
-        {children}
-      </div>
-    ),
-  },
-}));
 
-const wrap = (c: HTMLElement) => c.querySelector<HTMLElement>('[data-testid="wrap"]')!;
+/** What the wrapper asks the browser for: how visible, and how long the way there takes (0 = at once). */
+const wrap = (c: HTMLElement) => {
+  const { style } = c.querySelector<HTMLElement>("[data-route-entry]")!;
+  return { dataset: { opacity: style.opacity, duration: String(parseFloat(/opacity ([\d.]+)s/.exec(style.transition)?.[1] ?? "0")) } };
+};
 // A wrapper keeps the Next link-in-page rule quiet: these are plain DOM anchors on purpose.
 const Anchor = (props: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props} />;
 const Page = () => (
@@ -46,9 +35,11 @@ beforeEach(() => {
   vi.useFakeTimers();
   state.pathname = "/lab";
   state.reduce = false;
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: state.reduce && query === "(prefers-reduced-motion: reduce)" }));
   window.history.replaceState(null, "", "/lab");
 });
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   document.removeEventListener("click", swallow);
   cleanup();
@@ -168,7 +159,8 @@ describe("PageTransition leaving state", () => {
     const { container, getByTestId } = render(<Page />);
     fireEvent.click(getByTestId("self"), { button: 0 });
     expect(wrap(container).dataset.opacity).toBe("0");
-    expect(Number(wrap(container).dataset.duration)).toBeGreaterThan(0);
+    // One second along the site's own curve (--ease-ui).
+    expect(container.querySelector<HTMLElement>("[data-route-entry]")!.style.transition).toBe("opacity 1s cubic-bezier(0.25, 0.46, 0.45, 0.94)");
   });
 });
 

@@ -131,6 +131,10 @@ body {
   line-gap-override: 0%;
 }
 
+/* YL-041: until the first text is on the screen only the two faces above, so the first layout does not ask for the
+   Plex Mono files. src/lib/mono-later.ts sets the attribute and takes it away. Same list as `fallback` in layout.tsx. */
+html[data-mono-later] { --font-mono: "Yula Mono Fallback", "Yula Mono Glyph Fallback", ui-monospace, monospace; }
+
 body {
   font-family: var(--font-sans), "Hanken Grotesk", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;

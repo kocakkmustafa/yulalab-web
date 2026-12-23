@@ -17,26 +17,29 @@
  * Next 15 and left room for about 24 KB of new code unseen. Finished build add1b7db: / 175523 B, /projects 185238 B;
  * the limits were these plus about 5 %. Later that day both came down by 12000, because the message parser left the
  * browser files (src/i18n/format-message.browser.ts): a build in which it is back is over the limit of the home page.
+ * YL-041, second step the same day: framer-motion left the pages (some 6 KB of the first load, 19 KB after it), so both
+ * come down by 5000 again, the lab page gets a limit of its own, and the number of files is limited too: on a slow phone
+ * line every file costs about as much as 10 KB (next.config.mjs, turbopackChunking). Before, it was 10 to 12 files.
+ * The total of all files was 342165 B in a finished build of c1d12f4a while its limit stood at 801000 B (base x 1.15 of
+ * Next 15): it guarded nothing. Now 600000 B, with room for the code that merged files repeat.
  * They are only ever lowered: what does not fit loads after the first view
  * (src/lib/after-first-view.ts) or makes room elsewhere. The home page with the 3D opening on has its own limit in
  * e2e/experience-first-view.spec.ts, because this script runs on the build with the opening off.
- * The total of all files keeps its old rule: base x 1.15.
  *
  * Kullanım: node scripts/quality/js-budget.mjs [--root .next]
- *   test/negatif deneme için: --max-home N --max-projects N --max-total N (bayt)
+ *   test/negatif deneme için: --max-home N --max-projects N --max-lab N --max-total N (bayt), --max-files N (sayfa başına dosya)
  * Başarısızlıkta exit 1 ve aşılan rota yazılır.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 
-const MARGIN = 1.15;
-const roundUp = (n) => Math.ceil(n / 1000) * 1000;
-const BASELINE_TOTAL = 695758;
 const DEFAULTS = {
-  home: 172000,
-  projects: 182000,
-  total: roundUp(BASELINE_TOTAL * MARGIN),
+  home: 167000,
+  projects: 177000,
+  lab: 170000,
+  files: 9,
+  total: 600000,
 };
 
 function arg(name) {
@@ -69,6 +72,7 @@ const checks = [];
 for (const [label, htmlFile, name] of [
   ["/", path.join("server", "app", "en.html"), "home"],
   ["/projects", path.join("server", "app", "en", "projects.html"), "projects"],
+  ["/lab", path.join("server", "app", "en", "lab.html"), "lab"],
 ]) {
   const htmlPath = path.join(root, htmlFile);
   if (!existsSync(htmlPath)) fail(`prerender HTML yok: ${htmlPath} (önce build gerekir)`);
@@ -82,6 +86,7 @@ for (const [label, htmlFile, name] of [
   if (js.size === 0) fail(`HTML'de JS etiketi yok: ${htmlPath}`);
   const bytes = [...js].reduce((sum, f) => sum + gz(path.join(root, f)), 0);
   checks.push({ label: `${label} ilk yük JS (gzip, ${js.size} dosya)`, bytes, max: limit(name) });
+  checks.push({ label: `${label} ilk yük dosya sayısı`, bytes: js.size, max: limit("files"), unit: "" });
 }
 const chunksDir = path.join(root, "static", "chunks");
 if (!existsSync(chunksDir) || !statSync(chunksDir).isDirectory()) fail(`static/chunks yok: ${chunksDir}`);
@@ -92,7 +97,7 @@ let failed = false;
 for (const c of checks) {
   const over = c.bytes > c.max;
   failed ||= over;
-  console.log(`${over ? "AŞILDI" : "ok    "} ${c.label}: ${c.bytes} / ${c.max} B`);
+  console.log(`${over ? "AŞILDI" : "ok    "} ${c.label}: ${c.bytes} / ${c.max}${c.unit ?? " B"}`);
 }
 if (failed) fail("JS bayt bütçesi aşıldı");
 console.log("js-budget: geçti (CWV bu adımda ölçülmez)");

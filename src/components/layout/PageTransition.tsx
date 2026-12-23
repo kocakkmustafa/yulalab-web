@@ -1,9 +1,10 @@
 "use client";
 
-import { m, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "@/i18n/navigation";
 import { DURATION, EASE_UI } from "@/lib/motion";
+
+const EXIT = `opacity ${DURATION.pageExit}s cubic-bezier(${EASE_UI.join(", ")})`;
 
 /**
  * Route change as a plain fade (W1 BK3, reference parity). The LEAVING page
@@ -14,12 +15,12 @@ import { DURATION, EASE_UI } from "@/lib/motion";
  * children at once, so a keyed wrapper built the new page twice (inside the
  * leaving wrapper, then again after the exit) and lost what was typed meanwhile.
  * Reduced motion: no exit, no entry animation.
+ * YL-041: a plain CSS transition. An animation library did this one fade: some 6 KB before the first view, 19 KB after it.
  * After a client navigation focus moves to <main> (tabIndex -1) so keyboard and
  * screen-reader users start at the new page, not on the link they activated.
  */
 export function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const reduceMotion = useReducedMotion();
   const lastPath = useRef(pathname);
   // "back": a navigation that never landed or was taken back, the old page returns softly.
   const [fade, setFade] = useState<"shown" | "leaving" | "back">("shown");
@@ -37,9 +38,9 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   const routeEntry = entry.navigated ? "nav" : "initial";
 
   useEffect(() => {
-    if (reduceMotion) return;
     let reset: number | undefined;
     const onClick = (event: MouseEvent) => {
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const anchor = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!anchor || (anchor.target && anchor.target !== "_self") || anchor.hasAttribute("download")) return;
@@ -66,7 +67,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
       window.removeEventListener("pageshow", onPageShow);
       window.clearTimeout(reset);
     };
-  }, [reduceMotion]);
+  }, []);
 
   useEffect(() => {
     if (pathname === lastPath.current) return;
@@ -78,13 +79,11 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   return (
     // Opacity only: a transform or filter here would make this wrapper the
     // containing block of `position: fixed` descendants (journey stage).
-    <m.div
+    <div
       data-route-entry={routeEntry}
-      initial={false}
-      animate={{ opacity: fade === "leaving" ? 0 : 1 }}
-      transition={{ duration: fade === "shown" ? 0 : DURATION.pageExit, ease: EASE_UI }}
+      style={{ opacity: fade === "leaving" ? 0 : 1, transition: fade === "shown" ? "none" : EXIT }}
     >
       {children}
-    </m.div>
+    </div>
   );
 }

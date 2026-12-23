@@ -9,11 +9,14 @@
  *                                        <dir>/applied-<n> with a modelled-<n> beside it: three modelled phone runs of
  *                                        "/" go there too. lighthouse.mjs only asks for "/tr", which leads to "/" and
  *                                        so costs one more request
- *   compare --root <dir> [--runs 9] [--applied-runs 3] [--opening on|off] [--out <dir>]
- *       <root>/<old|new>/machine.json, <root>/<old|new>/<modelled|applied>-<n>/raw/*.json
+ *   traced --out <dir>                   run inside a built state: one modelled phone run per page with the recording of the
+ *                                        browser kept beside it, to look into a surprise. Never part of the numbers
+ *   compare --root <dir> [--runs 9] [--applied-runs 3] [--taps-runs 3] [--opening on|off] [--out <dir>]
+ *       <root>/<old|new>/machine.json, <root>/<old|new>/<modelled|applied|taps>-<n>/raw/*.json (taps: speed-taps.mjs)
  *
  * The limits are the ones of the roadmap; a difference between the states gets no limit of its own: median, smallest and
- * largest value are shown, and whether the two ranges touch. Exit 1 only when a run is missing or the machines differ;
+ * largest value are shown, and whether the two ranges touch. The modelled largest paint has two levels some 500 ms apart
+ * (see the document), so the table also says how many runs kept the limit and whether the median is sure. Exit 1 only when a run is missing or the machines differ;
  * a limit that is not met is a result, not a failure of the measurement.
  */
 import { spawn, spawnSync } from "node:child_process";
@@ -22,6 +25,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { classifyRun, extractRun, LIGHTHOUSE_VERSION, measureCell, median, THRESHOLDS } from "./lighthouse.mjs";
+import { SCENARIOS } from "./speed-taps.mjs";
 
 export const STATES = ["old", "new"];
 /** What has to be measured: a page that failed in BOTH states leaves no report and must still be missed. */
@@ -29,6 +33,7 @@ const pages = (preset, routes) => routes.map((asked) => ({ preset, asked }));
 export const PAGES = {
   modelled: [...pages("mobile", ["/", "/tr", "/en", "/en/lab"]), ...pages("desktop", ["/tr", "/en", "/en/lab"])],
   applied: pages("mobile", ["/", "/tr", "/en", "/en/lab"]),
+  taps: pages("mobile", SCENARIOS.map((s) => s.asked)),
 };
 const MACHINE_KEYS = ["processor", "cores", "memoryMiB", "system", "image", "imageVersion"];
 
@@ -42,7 +47,10 @@ export const NUMBERS = [
   { key: "htmlKb", title: "HTML KB", digits: 1, max: () => 40 },
   { key: "fontKb", title: "Fonts KB", digits: 1 },
   { key: "scriptKb", title: "Scripts KB", digits: 1 },
+  { key: "inp", title: "Slowest tap or key ms", digits: 0, max: () => 200, taps: true },
 ];
+const numbersOf = (kind) => NUMBERS.filter((n) => Boolean(n.taps) === (kind === "taps"));
+const valid = (r) => (r.kind === "taps" ? Number.isFinite(r.inp) : Number.isFinite(r.performance) && Number.isFinite(r.accessibility));
 
 export function machineOf({ cpus = os.cpus(), total = os.totalmem(), env = process.env, system = `${os.platform()} ${os.arch()}` } = {}) {
   return {
@@ -93,8 +101,32 @@ export function limitMet(number, preset, value) {
 }
 
 /**
+ * The values between which the median of all possible runs lies with at least 95 % certainty, whatever the values look
+ * like (sign test: the k-th smallest and the k-th largest). null with fewer than six values: they cannot say it.
+ */
+export function medianRange(values) {
+  const sorted = values.filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
+  const n = sorted.length;
+  let k = 0;
+  for (let i = 0, term = 0.5 ** n, sum = term; i < n / 2 && sum <= 0.025; i += 1, term = (term * (n - i + 1)) / i, sum += term) k = i + 1;
+  return k ? { from: sorted[k - 1], to: sorted[n - k] } : null;
+}
+
+/** Whether the median lies on one side of the limit with 95 % certainty. */
+export function verdict(number, preset, values) {
+  if (!number.min && !number.max) return "-";
+  const range = medianRange(values);
+  if (!range) return "too few runs";
+  return limitMet(number, preset, range.from) === limitMet(number, preset, range.to) ? "sure" : "not sure";
+}
+
+/**
  * reports: [{state, kind, ...readReport()}]. expected: {modelled, applied} valid runs per page and state.
  * Every page of `wanted` must be complete in both states; anything else is listed in `missing`.
+ * @param {any[]} reports
+ * @param {{old: any, new: any}} machines
+ * @param {Record<string, number>} expected
+ * @param {Record<string, Array<{preset: string, asked: string}>>} [wanted]
  */
 export function compare(reports, machines, expected, wanted = PAGES) {
   const cells = new Map();
@@ -105,20 +137,23 @@ export function compare(reports, machines, expected, wanted = PAGES) {
     const id = `${r.kind}|${r.preset}|${r.asked}`;
     if (!cells.has(id)) throw new Error(`page not on the list: ${id}`);
     cells.get(id).shown.add(r.shown);
-    if (Number.isFinite(r.performance) && Number.isFinite(r.accessibility)) cells.get(id)[r.state].push(r);
+    if (valid(r)) cells.get(id)[r.state].push(r);
   }
   const missing = [];
   const rows = [...cells.values()].map((cell) => {
     for (const state of STATES) {
       if (cell[state].length !== expected[cell.kind]) missing.push(`${cell.kind} ${cell.preset} ${cell.asked} ${state}: ${cell[state].length} of ${expected[cell.kind]} runs`);
     }
-    const numbers = NUMBERS.map((n) => {
+    const numbers = numbersOf(cell.kind).map((n) => {
+      const values = cell.new.map((r) => r[n.key]);
       const [old, fresh] = STATES.map((s) => summary(cell[s].map((r) => r[n.key])));
       return {
         key: n.key, old, new: fresh,
         rangesTouch: old && fresh ? old.low <= fresh.high && fresh.low <= old.high : null,
         limit: n.min ? `>= ${n.min(cell.preset)}` : n.max ? `<= ${n.max(cell.preset)}` : null,
         met: limitMet(n, cell.preset, fresh?.median),
+        kept: n.min || n.max ? values.filter((v) => limitMet(n, cell.preset, v)).length : null,
+        verdict: verdict(n, cell.preset, values),
       };
     });
     return { kind: cell.kind, preset: cell.preset, asked: cell.asked, shown: [...cell.shown].sort(), numbers };
@@ -137,15 +172,15 @@ export function toMarkdown(result, opening = "") {
   if (m) lines.push(`Machine: ${m.processor}, ${m.cores} cores, ${m.memoryMiB} MiB, ${m.system}, image ${m.image} ${m.imageVersion}`, "");
   if (!result.comparable) lines.push(`**NOT COMPARABLE**: ${result.differences.join("; ")}`, "");
   if (result.missing.length) lines.push(`**INCOMPLETE**: ${result.missing.join("; ")}`, "");
-  lines.push("Median (smallest to largest). The limit is judged on the median of the new state.", "",
-    "| Runs | Device | Page | Number | Old | New | Ranges touch | Limit | New state |", "|---|---|---|---|---|---|---|---|---|");
+  lines.push("Median (smallest to largest). The limit is judged on the median of the new state. Kept: new runs within the limit. Sure: the median lies on this side of the limit with 95 % certainty.", "",
+    "| Runs | Device | Page | Number | Old | New | Ranges touch | Limit | New state | Kept | Sure |", "|---|---|---|---|---|---|---|---|---|---|---|");
   for (const row of result.rows) {
     const page = row.shown.every((s) => s === row.asked) ? row.asked : `${row.asked} (shown: ${row.shown.join(", ")})`;
-    row.numbers.forEach((n, i) => {
-      const { title, digits } = NUMBERS[i];
+    row.numbers.forEach((n) => {
+      const { title, digits } = NUMBERS.find((x) => x.key === n.key);
       const show = (s) => (s ? `${s.median.toFixed(digits)} (${s.low.toFixed(digits)} to ${s.high.toFixed(digits)})` : "-");
       const touch = !result.comparable || n.rangesTouch === null ? "-" : n.rangesTouch ? "yes" : "no";
-      lines.push(`| ${row.kind} | ${row.preset} | ${page} | ${title} | ${show(n.old)} | ${show(n.new)} | ${touch} | ${n.limit ?? "-"} | ${n.met === null ? "-" : n.met ? "met" : "NOT MET"} |`);
+      lines.push(`| ${row.kind} | ${row.preset} | ${page} | ${title} | ${show(n.old)} | ${show(n.new)} | ${touch} | ${n.limit ?? "-"} | ${n.met === null ? "-" : n.met ? "met" : "NOT MET"} | ${n.kept === null || !n.new ? "-" : `${n.kept} of ${n.new.count}`} | ${n.verdict} |`);
     });
   }
   return lines.join("\n") + "\n";
@@ -157,13 +192,14 @@ export function loadReports(root) {
     const dir = path.join(root, state);
     if (!existsSync(dir)) continue;
     for (const set of readdirSync(dir).sort()) {
-      const kind = /^(modelled|applied)-\d+$/.exec(set)?.[1];
+      const kind = /^(modelled|applied|taps)-\d+$/.exec(set)?.[1];
       const raw = path.join(dir, set, "raw");
       if (!kind || !existsSync(raw)) continue;
       for (const file of readdirSync(raw).sort()) {
         // lighthouse.mjs keeps a run that failed under "-failed" and its warm-up under "-warmup": evidence, not a number.
         if (!/(?<!-failed|-warmup)\.json$/.test(file)) continue;
-        reports.push({ state, kind, ...readReport(JSON.parse(readFileSync(path.join(raw, file), "utf8"))) });
+        const report = JSON.parse(readFileSync(path.join(raw, file), "utf8"));
+        reports.push({ state, kind, ...(kind === "taps" ? { preset: "mobile", ...report } : readReport(report)) });
       }
     }
   }
@@ -189,10 +225,10 @@ async function waitReady(url) {
 export const modelledBeside = (dir) =>
   /^applied-\d+$/.test(path.basename(dir)) ? path.join(path.dirname(dir), path.basename(dir).replace("applied", "modelled")) : null;
 
-async function applied() {
+async function applied({ traced = false } = {}) {
   const base = "http://localhost:4192";
   const out = path.resolve(arg("out"));
-  const sets = [{ raw: path.join(out, "raw"), routes: ["/", "/tr", "/en", "/en/lab"], runs: Number(arg("runs", "1")), method: "devtools" }];
+  const sets = [{ raw: path.join(out, "raw"), routes: ["/", "/tr", "/en", "/en/lab"], runs: Number(arg("runs", "1")), method: traced ? "simulate" : "devtools" }];
   const modelled = modelledBeside(out);
   if (modelled && existsSync(modelled)) sets.push({ raw: path.join(modelled, "raw"), routes: ["/"], runs: 3, method: "simulate" });
   for (const { raw } of sets) mkdirSync(raw, { recursive: true });
@@ -206,6 +242,7 @@ async function applied() {
         rmSync(file, { force: true });
         const args = ["--yes", `lighthouse@${LIGHTHOUSE_VERSION}`, `${base}${route}`, "--output=json", `--output-path=${file}`, `--throttling-method=${method}`,
           "--only-categories=performance,accessibility", "--quiet", "--chrome-flags=--headless=new --no-sandbox"];
+        if (traced) args.push("--save-assets");
         if (route === "/") args.push(`--extra-headers=${JSON.stringify({ "Accept-Language": "tr" })}`);
         const { status } = spawnSync("npx", args, { stdio: ["ignore", "ignore", "inherit"], timeout: 180_000 });
         let report = null;
@@ -230,7 +267,7 @@ function runCompare() {
     const file = path.join(root, state, "machine.json");
     return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
   };
-  const result = compare(loadReports(root), { old: machine("old"), new: machine("new") }, { modelled: Number(arg("runs", "9")), applied: Number(arg("applied-runs", "3")) });
+  const result = compare(loadReports(root), { old: machine("old"), new: machine("new") }, { modelled: Number(arg("runs", "9")), applied: Number(arg("applied-runs", "3")), taps: Number(arg("taps-runs", "3")) });
   writeFileSync(path.join(out, "comparison.json"), JSON.stringify(result, null, 2) + "\n");
   const text = toMarkdown(result, arg("opening", ""));
   writeFileSync(path.join(out, "comparison.md"), text);
@@ -242,9 +279,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const command = process.argv[2];
   if (command === "machine") writeFileSync(path.resolve(arg("out")), JSON.stringify(machineOf(), null, 2) + "\n");
   else if (command === "applied") await applied();
+  else if (command === "traced") await applied({ traced: true });
   else if (command === "compare") runCompare();
   else {
-    console.error("speed-compare: machine | applied | compare");
+    console.error("speed-compare: machine | applied | traced | compare");
     process.exitCode = 2;
   }
 }
