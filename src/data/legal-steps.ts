@@ -16,6 +16,13 @@ export const LEGAL_STEP_NAMES = [
 export type LegalStep = (typeof LEGAL_STEP_NAMES)[number];
 export type LegalSteps = Readonly<Record<LegalStep, string | null>>;
 
+/**
+ * The day on which the next legal texts are first on the pages: the day of every paragraph and note without a step. Written
+ * once, together with the first `NEXT_NOTICE_VERSION`, and never changed after that: a later notice has a new version, the
+ * other pages do not.
+ */
+export const LEGAL_TEXT_DAY: string | null = null;
+
 export const LEGAL_STEPS: LegalSteps = {
   accountName: null,
   ageBraavolabs: null,

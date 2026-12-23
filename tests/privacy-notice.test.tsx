@@ -5,7 +5,7 @@ import { NEXT_RECIPIENTS, PRIVACY_PERIODS } from "@/data/privacy-facts";
 import { NOTICE_CONDITIONS, PRIVACY_NOTICE, type PrivacyNotice } from "@/data/privacy-notice";
 import { PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
-import { livePrivacyNotice, privacyNoticeProblems, type NoticeState } from "@/lib/privacy-notice";
+import { livePrivacyNotice, OPENING_KEYS, privacyNoticeProblems, type NoticeState } from "@/lib/privacy-notice";
 
 /**
  * YL-073: the check a next privacy notice has to pass before it can be shown. Most cases use a made-up text; the text of
@@ -35,7 +35,7 @@ const problems = (change: (notice: PrivacyNotice) => void, version: string | nul
   change(notice);
   return privacyNoticeProblems(notice, version);
 };
-const state: NoticeState = { formOpen: false, formClosed: true, gateOn: false, altchaOn: false, eventsOn: false, speedOn: false };
+const state: NoticeState = { formOpen: false, formClosed: true, gateOn: false, altchaOn: false, eventsOn: false, speedOn: false, openingOn: false };
 
 describe("the check of a notice", () => {
   it("accepts a text that is the same in all languages and has the values of the code", () => {
@@ -99,9 +99,22 @@ describe("the switch", () => {
     expect(() => livePrivacyNotice(true, open, VERSION)).toThrow("test 1 en: an open mark");
   });
 
+  it("on together with the opening of the home page: what that keeps in the tab is named in every language", () => {
+    const said = (locale: Locale) => `${word(locale)} ${OPENING_KEYS.join(" ")}`;
+    const withOpening = (text: Record<Locale, string>) => {
+      const notice = sample();
+      (notice.sections[0].paragraphs as object[]).push({ when: "openingOn", text });
+      return privacyNoticeProblems(notice, VERSION, true);
+    };
+    expect(() => livePrivacyNotice(true, sample(), VERSION, true)).toThrow(`the opening is on: ${OPENING_KEYS[0]} is not named in every language`);
+    expect(livePrivacyNotice(true, sample(), VERSION, false)).not.toBeNull();
+    expect(withOpening(each(said))).toEqual([]);
+    expect(withOpening({ ...each(said), ko: said("ko").replace(OPENING_KEYS[1], "v1") })).toEqual([`the opening is on: ${OPENING_KEYS[1]} is not named in every language`]);
+  });
+
   it("the text in the repository passes the same check", () => {
     expect(PRIVACY_NOTICE).not.toBeNull();
-    expect(privacyNoticeProblems({ ...PRIVACY_NOTICE!, version: VERSION }, VERSION)).toEqual([]);
+    expect(privacyNoticeProblems({ ...PRIVACY_NOTICE!, version: VERSION }, VERSION, true)).toEqual([]);
   });
 
   it("refuses an unknown step and an unfinished later sentence", () => {
@@ -116,7 +129,7 @@ describe("the switch", () => {
   it.each(NOTICE_CONDITIONS)("shows a paragraph for its own switch only: %s", (when) => {
     const notice = sample();
     notice.sections = [{ ...notice.sections[0], paragraphs: NOTICE_CONDITIONS.map((name) => ({ when: name, text: each(() => `<<${name}>>`) })) }];
-    const off: NoticeState = { formOpen: false, formClosed: false, gateOn: false, altchaOn: false, eventsOn: false, speedOn: false };
+    const off: NoticeState = { formOpen: false, formClosed: false, gateOn: false, altchaOn: false, eventsOn: false, speedOn: false, openingOn: false };
     const html = renderToStaticMarkup(<PrivacyNoticeSections notice={notice} locale="tr" state={{ ...off, [when]: true }} />);
     expect(html.match(/&lt;&lt;\w+&gt;&gt;/g)).toEqual([`&lt;&lt;${when}&gt;&gt;`]);
   });
