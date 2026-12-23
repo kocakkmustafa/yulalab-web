@@ -306,10 +306,11 @@ for (const locale of SUPPORTED_LOCALES) {
     await expect(page.getByRole("button", { name: copy.withdrawConfirm, exact: true })).toBeVisible();
     expect(await fits()).toBe(true);
     expect(await problems()).toEqual([]);
-    await page.goto("about:blank");
+    // The same link again in the same tab changes only the fragment.
     await page.goto(`${localePath(locale, "/motion/consent")}#token=${TOKEN}`);
     await expect(page.getByRole("status")).toHaveText(copy.withdrawn);
     await expect(page.getByRole("button")).toHaveCount(0);
+    expect(await page.evaluate(() => location.hash)).toBe("");
     expect(await fits()).toBe(true);
     expect(await problems()).toEqual([]);
   });

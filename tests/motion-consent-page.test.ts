@@ -297,6 +297,15 @@ describe("Motion parental-consent capability route", () => {
       expect(page.$("status").textContent).toBe(copy.expiredKept);
     });
 
+    it("promises no new request when a link that keeps the account is opened again", async () => {
+      vi.stubEnv("YULA_MOTION_CONSENT_ENDPOINT", ENDPOINT);
+      const used = () => [{ status: 410, body: { status: "expired" } }];
+      const kept = await mount("en", used(), `#token=kept-${TOKEN}`);
+      expect(kept.calls[0].body.token).toBe(`kept-${TOKEN}`);
+      expect(kept.$("status").textContent).toBe(MOTION_CONSENT_COPY.en.expiredKept);
+      expect((await mount("en", used())).$("status").textContent).toBe(MOTION_CONSENT_COPY.en.expired);
+    });
+
     it.each(SUPPORTED_LOCALES)("%s: an approval shows its day and is taken back after one confirmation", async (locale) => {
       vi.stubEnv("YULA_MOTION_CONSENT_ENDPOINT", ENDPOINT);
       const copy = MOTION_CONSENT_COPY[locale];
@@ -305,6 +314,7 @@ describe("Motion parental-consent capability route", () => {
       expect(page.doc.documentElement.dir).toBe(locale === "ar" ? "rtl" : "ltr");
       const head = [BRAND, copy.heading, copy.approvedOn.replace("{date}", day), copy.approvedAccount.replace("{email}", "t***@example.com")];
       expect(seen(page)).toEqual([...head, copy.withdraw, copy.email]);
+      expect(page.doc.activeElement!.id).toBe("decided");
       await page.click("withdraw");
       expect(seen(page)).toEqual([...head, copy.withdrawWarning, copy.withdrawConfirm, copy.cancel, copy.email]);
       expect(page.doc.activeElement!.id).toBe("withdraw-warning");

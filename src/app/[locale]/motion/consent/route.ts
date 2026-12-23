@@ -59,6 +59,9 @@ function script(locale: string, endpoint: string | null): string {
   const raw = location.hash.startsWith("#") ? location.hash.slice(1) : "";
   history.replaceState(null, "", location.pathname + location.search);
   const token = new URLSearchParams(raw).get("token") || "";
+  // The link opened again in this tab changes only the fragment: start afresh,
+  // so that it is read and removed from the address bar like the first time.
+  addEventListener("hashchange", () => { if (location.hash) location.reload(); });
   const el = (id) => document.getElementById(id);
   const status = el("status"), request = el("request"), actions = el("actions"), confirm = el("confirm");
   const approve = el("approve"), deny = el("deny"), denyConfirm = el("deny-confirm"), cancel = el("cancel"), retry = el("retry");
@@ -69,6 +72,7 @@ function script(locale: string, endpoint: string | null): string {
   let decided = null;
   const withdraw = el("withdraw"), withdrawConfirm = el("withdraw-confirm"), withdrawCancel = el("withdraw-cancel");
   // The shared helper of src/lib/locale-format.ts; this document cannot import.
+  // Its text is copied, so it must not use anything outside itself.
   const formatDay = ${formatDate.toString()};
   function resolveLocale(value) {
     if (typeof value !== "string") return null;
@@ -88,6 +92,9 @@ function script(locale: string, endpoint: string | null): string {
     return day && !Number.isNaN(day.getTime()) ? fill(template, "date", formatDay(day, locale)) : "";
   }
   function line(id, text) { el(id).textContent = text; el(id).hidden = !text; }
+  // A link whose mail said that a refusal keeps the account starts with "kept-"
+  // (Motion Core). After such a refusal no new request is possible.
+  function expiredText() { return token.startsWith("kept-") || (summary && summary.refusal === "kept") ? copy.expiredKept : copy.expired; }
   function withdrawnText() { return decided.device ? copy.withdrawnDevice : copy.withdrawn; }
   function paint() {
     const kept = summary !== null && summary.refusal === "kept";
@@ -177,9 +184,10 @@ function script(locale: string, endpoint: string | null): string {
     paint();
     el("intro").hidden = true;
     el("decided").hidden = false;
-    if (decided.status === "withdrawn") return settle(withdrawnText(), false);
-    el("withdraw-actions").hidden = false;
-    show("", false);
+    if (decided.status === "withdrawn") settle(withdrawnText(), false);
+    else { el("withdraw-actions").hidden = false; show("", false); }
+    // Not a live region: the focus lets a screen reader read the decision.
+    el("decided").focus();
   }
   async function view() {
     retry.hidden = true;
@@ -202,7 +210,7 @@ function script(locale: string, endpoint: string | null): string {
     decided = result.code === 200 ? readDecided(result.data) : null;
     if (decided) { setLocale(result.data.locale); return showDecided(); }
     if (result.code === 404) return settle(copy.invalid, true);
-    if (result.code === 410) return settle(copy.expired, true);
+    if (result.code === 410) return settle(expiredText(), true);
     retry.hidden = false;
     show(copy.serverError, true);
   }
@@ -220,7 +228,7 @@ function script(locale: string, endpoint: string | null): string {
     // The answer says what really happened to the account, not the earlier view.
     if (result.code === 200 && result.data.status === "denied" && decision === "deny") return settle(result.data.refusal === "kept" ? copy.deniedKept : copy.denied, false);
     if (result.code === 404) return settle(copy.invalid, true);
-    if (result.code === 410) return settle(summary.refusal === "kept" ? copy.expiredKept : copy.expired, true);
+    if (result.code === 410) return settle(expiredText(), true);
     show(copy.serverError, true);
   }
   async function takeBack() {
@@ -303,7 +311,7 @@ export async function GET(
         <button id="cancel" type="button" class="secondary">${htmlText(copy.cancel)}</button>
       </div>
     </div>
-    <div id="decided" class="request" hidden>
+    <div id="decided" class="request" tabindex="-1" hidden>
       <p id="decided-day"></p>
       <p id="decided-account"></p>
     </div>
