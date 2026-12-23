@@ -11,7 +11,8 @@ is open or closed against the plan, a missing header.
 
 0. Changed less than three minutes ago? For about two minutes after a change single addresses may still answer from the old build.
    `node scripts/verify-switch.mjs $H --expect-sha <commit that should run> --settle` waits for that and then decides. Do not go back for one
-   old page before it does; an error 5xx or another site it reports at once.
+   old page before it does; an error 5xx or another site it reports at once. Exit 3 is "not decided": this network still gets the old host
+   after a move; ask from another one, do not go back.
 1. `curl -sS $H/version.json` and `curl -sS $H/api/health`: both name the commit (`sha`) that is running. Write it down. The commit that
    should run is the one of the last deploy everybody was content with: ask, or read the messages in step 3.
 2. `node scripts/verify-switch.mjs $H --expect-sha <commit that should run>` prints one row per address and marks what differs.

@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales";
 import { URL_MATRIX } from "./fixtures/url-matrix";
-import {
+import { EXIT,
   LOCALES,
   PRODUCT_SLUGS,
   REDIRECTS,
@@ -313,9 +313,47 @@ describe("right after a change (--settle)", () => {
     expect(await after((_s, _p, a) => ({ ...a, headers: { ...a.headers, server: "Netlify" } }))).toMatchObject({ result: "old host", at: 120 });
   });
 
-  it("while the old host answers, an error of either host is still red at once", async () => {
-    expect(await after((s, p, a) => (s === 200 && p === "/en" ? { ...oldHost(p, a), status: 502 } : oldHost(p, a)), 3_600)).toMatchObject({ result: "red", at: 200 });
+  it("a 5xx of the old host is waited out like its other answers; the same 5xx without its headers is red at once", async () => {
+    const failing = (p: string, a: Answer): Answer => (p === "/en" ? { ...oldHost(p, a), status: 502 } : oldHost(p, a));
+    expect(await after((s, p, a) => (s < 200 ? failing(p, a) : a), 3_600)).toMatchObject({ result: "green", at: 180 + 120 + 20 });
+    expect(await after((_s, p, a) => (p === "/en" ? { ...a, status: 502 } : oldHost(p, a)), 3_600)).toMatchObject({ result: "red", at: 0 });
     expect(await after((s, p, a) => (s >= 200 && p === "/en" ? { ...a, status: 500 } : oldHost(p, a)), 3_600)).toMatchObject({ result: "red", at: 200 });
+  });
+
+  it("the old host that comes back after a clean run starts the count again, and one that only says 404 is never red", async () => {
+    expect(await after((s, p, a) => (s === 140 ? oldHost(p, a) : a), 3_600)).toMatchObject({ result: "green", at: 140 + 120 + 20 });
+    expect(await after((s, _p, a) => (s < 200 ? { status: 404, headers: { "x-nf-request-id": "01" }, body: "" } : a), 3_600)).toMatchObject({ result: "green", at: 180 + 120 + 20 });
+  });
+
+  it("during a move silence is red in the second run in a row; without a move at once", async () => {
+    const silentUntil = async (end: number, oldHostSeconds?: number) => {
+      const { fetchImpl } = fakeHost();
+      let at = 0;
+      const { result } = await settle(BASE, {
+        fetchImpl: (async (url: URL, init: RequestInit) => { if (at < end) throw new TypeError("network"); return fetchImpl(url, init); }) as unknown as typeof fetch,
+        expectSha: SHA, oldHostSeconds, now: () => at, sleep: async (s) => void (at += s),
+      });
+      return [result, at];
+    };
+    expect(await silentUntil(10, 3_600)).toEqual(["green", 140]);
+    expect(await silentUntil(30, 3_600)).toEqual(["red", 20]);
+    expect(await silentUntil(10)).toEqual(["red", 0]);
+  });
+
+  it("on a slow line the two minutes begin after the last answer of the old host, not with that run", async () => {
+    let at = 0;
+    const { fetchImpl } = fakeHost((p, a) => (at < 105 ? oldHost(p, a) : at < 200 && p === "/en" ? { ...a, status: 404 } : a));
+    const slow = (async (url: URL, init: RequestInit) => { at += 3; return fetchImpl(url, init); }) as unknown as typeof fetch;
+    expect((await settle(BASE, { fetchImpl: slow, expectSha: SHA, oldHostSeconds: 3_600, now: () => at, sleep: async (s) => void (at += s) })).result).toBe("green");
+  });
+
+  it("missing pages: a few are waited out, most of what the new host answers is red at once, an unreadable Location too", async () => {
+    const missing = { status: 404, headers: {}, body: "" };
+    const few = new Set(buildChecks().slice(0, 12).map(({ path }) => path));
+    expect(await after((s, p, a) => (s < 60 && few.has(p) ? missing : a))).toMatchObject({ result: "green" });
+    const half = new Set(buildChecks().filter((_, i) => i % 2).map(({ path }) => path));
+    expect(await after((_s, p, a) => (half.has(p) ? missing : oldHost(p, a)), 3_600)).toMatchObject({ result: "red", at: 0 });
+    expect(await after((_s, p, a) => (p === "/en" ? { status: 302, headers: { location: "http://" }, body: "" } : a))).toMatchObject({ result: "red", at: 0 });
   });
 
   it("a build whose pages are nearly all missing is red at once", async () => {
@@ -347,11 +385,12 @@ describe("right after a change (--settle)", () => {
 });
 
 describe("arguments", () => {
+  it("only red ends with 1; not decided has its own number", () => expect(EXIT).toEqual({ green: 0, red: 1, "old host": 3 }));
   it("takes an origin and an optional 40-hex SHA, nothing else", () => {
-    expect(parseArgs([BASE])).toEqual({ base: BASE, expectSha: undefined, settling: false, oldHostMinutes: undefined });
-    expect(parseArgs([`${BASE}/`, "--expect-sha", SHA])).toEqual({ base: `${BASE}/`, expectSha: SHA, settling: false, oldHostMinutes: undefined });
-    expect(parseArgs([BASE, "--settle", "--expect-sha", SHA])).toEqual({ base: BASE, expectSha: SHA, settling: true, oldHostMinutes: undefined });
-    expect(parseArgs([BASE, "--expect-sha", SHA, "--settle", "--old-host-minutes", "75"])).toMatchObject({ settling: true, oldHostMinutes: 75 });
+    expect(parseArgs([BASE])).toEqual({ base: BASE, expectSha: undefined, settling: false, oldHostSeconds: undefined });
+    expect(parseArgs([`${BASE}/`, "--expect-sha", SHA])).toEqual({ base: `${BASE}/`, expectSha: SHA, settling: false, oldHostSeconds: undefined });
+    expect(parseArgs([BASE, "--settle", "--expect-sha", SHA])).toEqual({ base: BASE, expectSha: SHA, settling: true, oldHostSeconds: undefined });
+    expect(parseArgs([BASE, "--expect-sha", SHA, "--settle", "--old-host-minutes", "75"])).toMatchObject({ settling: true, oldHostSeconds: 75 * 60 });
     for (const wrong of [["--settle"], ["--expect-sha", SHA, "--old-host-minutes", "75"], ["--expect-sha", SHA, "--settle", "--old-host-minutes", "0"], ["--expect-sha", SHA, "--settle", "--old-host-minutes"]]) expect(parseArgs([BASE, ...wrong]).error).toBeTruthy();
     expect(parseArgs([]).error).toBeTruthy();
     expect(parseArgs([`${BASE}/en`]).error).toBeTruthy();
