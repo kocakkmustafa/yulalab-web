@@ -428,7 +428,7 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
 
         {/* cross-navigation */}
         <nav
-          aria-label={t("back")}
+          aria-label={t("otherNext")}
           className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:gap-4 pb-20"
         >
           {others.map((o, i) => (
