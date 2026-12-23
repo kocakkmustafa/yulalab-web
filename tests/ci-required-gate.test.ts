@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -379,7 +379,7 @@ describe("production e2e: dört paralel shard + kapı (production-mode içinde d
     expect(steps[0].with).toMatchObject({ "persist-credentials": false, ref: "${{ github.event.pull_request.head.sha || github.sha }}" });
     expect(shard.env).toMatchObject({ EXPECTED_COMMIT: "${{ github.event.pull_request.head.sha || github.sha }}" });
     expect(shardRuns).toContain('test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"');
-    for (const cmd of ["pnpm install --frozen-lockfile", "pnpm build", "pnpm exec playwright install --with-deps chromium"]) expect(shardRuns).toContain(cmd);
+    for (const cmd of ["pnpm install --frozen-lockfile", "pnpm build", "bash .github/ci/install-chromium.sh"]) expect(shardRuns).toContain(cmd);
     expect(shardRuns.indexOf("pnpm build")).toBeLessThan(shardRuns.findIndex((r) => r.startsWith("pnpm exec playwright test")));
   });
 
@@ -501,7 +501,7 @@ describe("W8 regression: dört paralel shard + kapı + ayrı birim işi", () => 
     expect(String(steps[0].uses)).toMatch(/^actions\/checkout@[0-9a-f]{40}$/);
     expect(steps[0].with).toMatchObject({ "persist-credentials": false, ref: "${{ github.event.pull_request.head.sha || github.sha }}" });
     expect(w8ShardRuns).toContain('test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"');
-    for (const cmd of ["pnpm install --frozen-lockfile", "pnpm build", "pnpm exec playwright install --with-deps chromium"]) expect(w8ShardRuns).toContain(cmd);
+    for (const cmd of ["pnpm install --frozen-lockfile", "pnpm build", "bash .github/ci/install-chromium.sh"]) expect(w8ShardRuns).toContain(cmd);
     expect(w8ShardRuns.indexOf("pnpm build")).toBeLessThan(w8ShardRuns.findIndex((r) => r.startsWith("pnpm exec playwright test")));
     expect(w8ShardRuns.filter((r) => /vitest/.test(r))).toEqual([]);
   });
@@ -833,4 +833,85 @@ describe("the unit tests have their own job (YL-081)", () => {
     expect(weighted?.env).toEqual({ PWTEST_SHARD_WEIGHTS: "26:242", PLAYWRIGHT_JSON_OUTPUT_FILE: "playwright-report/mobile-results-shard-${{ matrix.shard }}.json" });
     expect(runs.join("\n")).toContain('--label "mobile e2e shard ${{ matrix.shard }}/2" --expect 1 playwright-report mobile-results-shard-${{ matrix.shard }}.json');
   });
+});
+
+describe("a slow package server costs a bounded time (YL-081f)", () => {
+  const INSTALL = "bash .github/ci/install-chromium.sh";
+  const NORMAL = "pnpm exec playwright install --with-deps chromium";
+  const script = path.resolve(import.meta.dirname, "../.github/ci/install-chromium.sh");
+  const MIRRORS = "http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\nhttps://archive.ubuntu.com/ubuntu/\tpriority:2\n";
+
+  it("the six browser jobs call the script and none calls playwright install itself", () => {
+    const browserJobs = Object.entries(jobs).filter(([, job]) => stepsOf(job).some((st) => st.run === INSTALL));
+    expect(browserJobs.map(([id]) => id).sort()).toEqual(["candidate-e2e", "leads-open-e2e", "measurement-e2e", "mobile-e2e", "production-e2e", "w8-regression"]);
+    expect(Object.values(jobs).flatMap(stepsOf).filter((st) => String(st.run ?? "").includes("playwright install"))).toEqual([]);
+  });
+
+  // Fake commands on the PATH; every call is logged.
+  const fakes: Record<string, string> = {
+    pnpm: `echo "pnpm $*" >> "$LOG"
+case "$*" in
+  *install-deps*) printf 'Missing system dependencies (2):\\n  fonts-a\\n  libb2.0\\n'; exit 1 ;;
+  *--with-deps*) exit "\${FINAL_EXIT:-0}" ;;
+esac`,
+    sudo: `echo "sudo $*" >> "$LOG"
+"$@"`,
+    timeout: `[ -z "\${SLOW:-}" ] || exit 124
+shift 3
+"$@"`,
+    "apt-get": `exit "\${APT_EXIT:-0}"`,
+    pgrep: `exit 1`,
+  };
+  const run = (env: Record<string, string> = {}, mirrorList: string | null = MIRRORS) => {
+    const dir = mkdtempSync(path.join(tmpdir(), "chromium-"));
+    mkdirSync(path.join(dir, "bin"));
+    for (const [name, body] of Object.entries(fakes)) writeFileSync(path.join(dir, "bin", name), `#!/usr/bin/env bash\n${body}\n`, { mode: 0o755 });
+    const mirrors = path.join(dir, "apt-mirrors.txt");
+    if (mirrorList !== null) writeFileSync(mirrors, mirrorList);
+    writeFileSync(path.join(dir, "log"), "");
+    const r = spawnSync("bash", [script], {
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${path.join(dir, "bin")}:${process.env.PATH}`, APT_MIRRORS: mirrors, LOG: path.join(dir, "log"), ...env },
+    });
+    const result = { status: r.status, out: r.stdout, calls: readFileSync(path.join(dir, "log"), "utf8"), mirrors: existsSync(mirrors) ? readFileSync(mirrors, "utf8") : null };
+    rmSync(dir, { recursive: true, force: true });
+    return result;
+  };
+
+  it("normal: the named packages are only downloaded, then the unchanged command; the mirror list stays", () => {
+    const r = run();
+    expect(r.status).toBe(0);
+    expect(r.out).toMatch(/install-chromium: normal server, \d+ s/);
+    expect(r.calls).toContain("apt-get install -y --no-install-recommends --download-only fonts-a libb2.0\n");
+    expect(r.calls).toContain("pnpm exec playwright install chromium\n");
+    expect(r.calls.trim().split("\n").at(-1)).toBe(NORMAL);
+    expect(r.mirrors).toBe(MIRRORS);
+  }, 30000);
+
+  it("a slow or failing first server: the azure line goes, then the unchanged command", () => {
+    for (const env of [{ SLOW: "1" }, { APT_EXIT: "100" }] as Record<string, string>[]) {
+      const r = run(env);
+      expect(r.status).toBe(0);
+      expect(r.out).toMatch(/install-chromium: other server, \d+ s/);
+      expect(r.mirrors).toBe("https://archive.ubuntu.com/ubuntu/\tpriority:2\n");
+      expect(r.calls).toContain(NORMAL);
+    }
+  }, 30000);
+
+  it("no mirror file, or no other mirror in it: nothing is changed", () => {
+    const only = "http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\n";
+    for (const list of [null, only]) {
+      const r = run({ SLOW: "1" }, list);
+      expect(r.status).toBe(0);
+      expect(r.out).toContain("normal server");
+      expect(r.mirrors).toBe(list);
+      expect(r.calls).not.toContain("tee");
+      expect(r.calls).toContain(NORMAL);
+    }
+  }, 30000);
+
+  it("the unchanged command decides: red gives red", () => {
+    expect(run({ FINAL_EXIT: "1" }).status).toBe(1);
+    expect(run({ FINAL_EXIT: "1", SLOW: "1" }).status).toBe(1);
+  }, 30000);
 });
