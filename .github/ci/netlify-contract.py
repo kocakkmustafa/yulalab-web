@@ -287,7 +287,12 @@ def validate(root, *, functions_dist=None, edge_functions_dist=None, publish_swa
     require(config["plugins"] == [{"package": PROOF_PLUGIN}, {"package": "@netlify/plugin-nextjs"}], "build plugin mismatch")
     package = read_json("package.json")
     require(package["devDependencies"]["@netlify/plugin-nextjs"] == "5.16.10", "adapter version mismatch")
-    require(config["headers"] == [{"for": "/portfolio-registry.json", "values": {
+    require(config["headers"] == [{"for": "/experience/yula-wordmark-sdf-6a831e6d3140.bin", "values": {
+        "Content-Type": "text/plain",
+        "Cache-Control": "public, max-age=31536000, immutable",
+    }}, {"for": "/experience/values-band-148030d7b566.webp", "values": {
+        "Cache-Control": "public, max-age=31536000, immutable",
+    }}, {"for": "/portfolio-registry.json", "values": {
         "Access-Control-Allow-Origin": "https://links.yulalab.com",
         "Access-Control-Allow-Methods": "GET",
         "Cache-Control": "public, max-age=300, must-revalidate",
