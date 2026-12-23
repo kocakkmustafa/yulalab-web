@@ -22,6 +22,9 @@ const VISITORS = {
 };
 const THROW = "export const handler = async () => { throw new Error('broken on purpose'); };\n";
 const HANG = "export const handler = () => new Promise(() => {});\n";
+// The same while the server part loads (YL-039: that happens at the start of the Worker, before any request).
+const THROW_LOADING = "throw new Error('broken on purpose');\nexport const handler = 0;\n";
+const HANG_LOADING = "await new Promise(() => {});\nexport const handler = 0;\n";
 // What is broken in each copy: file of `.open-next` -> its new text.
 const CASES = {
   today: { entry: ".open-next/worker.js", broken: {} },
@@ -39,6 +42,12 @@ const CASES = {
   },
   "pages fail, language choice works": {
     entry: "scripts/cloudflare-worker.mjs", noCache: true, broken: { "server-functions/default/handler.mjs": THROW },
+  },
+  "pages do not load, language choice works": {
+    entry: "scripts/cloudflare-worker.mjs", noCache: true, broken: { "server-functions/default/handler.mjs": THROW_LOADING },
+  },
+  "pages never finish loading, language choice works": {
+    entry: "scripts/cloudflare-worker.mjs", few: true, noCache: true, broken: { "server-functions/default/handler.mjs": HANG_LOADING },
   },
 };
 
@@ -118,6 +127,8 @@ for (const [name, options] of Object.entries(CASES)) {
       console.log(`  a visitor asking for /${READY_DIR}/privacy gets ${(await get(`/${READY_DIR}/privacy`)).status} here; on Cloudflare /cdn-cgi/ is reserved`);
     }
   });
+  // YL-039: this line is the proof that the entry loads the server part at the start, and that a working one loads there.
+  check(log.includes("server part did not load at the start: Error") === (options.broken["server-functions/default/handler.mjs"] === THROW_LOADING), `${name}: the log on loading at the start is wrong`);
   if (!/^(today|working)$/.test(name)) check((options.few ? /ready file for \/privacy: no answer in time/ : /ready file for \/privacy: /).test(log), `${name}: the failure is not in the log`);
   console.log(`${name}\n${Object.entries(table).map(([v, t]) => `  ${v}: ${JSON.stringify(t)}`).join("\n")}`);
 }
