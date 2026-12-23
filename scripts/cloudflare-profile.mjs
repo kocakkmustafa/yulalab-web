@@ -224,7 +224,7 @@ export function checkArtifact(profile, root, head) {
   return out;
 }
 
-/** Written by build-production only. A build made by hand could hold other switches, and nothing in it would show that. */
+/** Written by build-production and by the copy that clean-builds.mjs makes the same way. A build made by hand could hold other switches, and nothing in it would show that. */
 export const RECORD = ".open-next/build-record.json";
 export const buildRecord = (root, head) => {
   const id = readFileSync(path.join(root, ".open-next/server-functions/default/.next/BUILD_ID"), "utf8").trim();

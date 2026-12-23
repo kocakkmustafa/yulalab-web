@@ -4,6 +4,15 @@ What is read, compared and signed on the commit that goes live. One command per 
 until the last commit is named every run is a rehearsal and says so. The day itself: [`cut-over.md`](cut-over.md), the build
 and its deploy: [`production-profile.md`](production-profile.md).
 
+## Before the last commit is named
+
+- The founder's public key is in `scripts/ops/release-signers.txt` (section 3).
+- The acceptance table is read once more on the newest main and names that commit in its line "State of this table". The change that
+  writes this down is the last commit: it holds the table, its review receipt and the tree pin, nothing else. It comes after both
+  commits of step 1 of the day, has their switches, and is then the candidate that step speaks of.
+- The **resting version** of that step is deployed too. For its commit, steps 4 to 7 are done in the same way, with a list and a
+  signature of its own; so the key is named before it.
+
 ## The steps, in this order
 
 `<commit>` is the full name of the last commit on main. All of it in a clean checkout of exactly that commit; files that
@@ -80,19 +89,20 @@ account, no network and no new package, and the act stays the founder's.
 | Part | Read from | Open when |
 |---|---|---|
 | Gates | the file of step 2: every job of `ci.yml` and `clean-builds.yml`, and the checks GitHub requires | the newest attempt of the newest run is not `success`; earlier attempts are shown |
-| Conditions | the task table (kept outside this repository) and [`acceptance-2.0.md`](acceptance-2.0.md) | a task has an open part; a row is not plainly "met"; the table was read at another commit |
-| Switches | `wrangler.production.jsonc`, the build, the switches in the code, the sheet of the panels | the state differs from [`cut-over.md`](cut-over.md) |
+| Conditions | the task table (kept outside this repository) and [`acceptance-2.0.md`](acceptance-2.0.md) | a task has an open part; a row is anything but `met` or `met (evidence)`; the table was read at another commit, and more than the table has changed since |
+| Switches | `wrangler.production.jsonc`, the build, the switches in the code, the sheet of the panels, the signing key | the state differs from [`cut-over.md`](cut-over.md); no key is named |
 | Exceptions | `docs/security/components.json` | no end date, or it has passed |
-| Receipts | `.github/ci/reviewed` and its history | the file is newer than its receipt, or only the hash was renewed and not the reason |
+| Receipts | `.github/ci/reviewed` and its history | the file is newer than its receipt, or the hash was renewed after the last change of the reason |
 
-What was not given is `NOT READ`, and `NOT READ` is never good. Rows that can only be read after the move are counted apart
-and do not hold the candidate back. The state of a job and the words in the tables are taken as they stand: the command does not
+What was not given is `NOT READ`, and `NOT READ` is never good. Rows that can only be read after the signature or the move are counted
+apart and do not hold the candidate back. The state of a job and the words in the tables are taken as they stand: the command does not
 judge whether a "met" is true.
 
 ## Not proven here
 
 - That a Mac and GitHub's Linux machine make the same output. The comparison is Linux with Linux; what goes live is what the
   signed list says, built on the operator's machine.
-- That wrangler's bundle, made while uploading, is the same twice. The list covers the files wrangler is given. What is live
-  is read by [`health-and-version.md`](health-and-version.md) and step 7 of the day.
+- That wrangler's bundle, made while uploading, is the same twice. The list covers the built files;
+  wrangler's small entry file and what it takes in (`scripts/cloudflare-worker.mjs`) are fixed by the commit and the clean
+  checkout. What is live is read by [`health-and-version.md`](health-and-version.md) and step 7 of the day.
 - That the tools themselves (Node, Next, OpenNext) are honest: both copies use the same pinned ones.

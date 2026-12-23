@@ -17,12 +17,14 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { checkSource, productionBuildEnv, readProfile } from "../cloudflare-profile.mjs";
 import { checkCandidate } from "./cut-over-check.mjs";
+import { SIGNERS } from "./release-list.mjs";
 
 /** Workflows whose jobs must be green on the last commit: the checks of main, and the two clean outputs. */
 export const GATES = ["ci.yml", "clean-builds.yml"];
 /** Tasks that must be closed before the last commit is named (roadmap, row YL-084). */
 export const CONDITIONS = ["YL-030", "YL-042", "YL-043", "YL-044", "YL-045", "YL-080", "YL-081", "YL-082", "YL-083", "YL-098"];
 const RECEIPTS = ".github/ci/reviewed";
+const TABLE = "docs/operations/acceptance-2.0.md";
 
 const point = (state, text) => ({ state, text });
 const [OK, OPEN, UNREAD, LATER] = ["ok", "OPEN", "NOT READ", "later"];
@@ -76,33 +78,39 @@ export function readGates(expected, github, commit) {
   return out;
 }
 
-/** Rows of the acceptance table that are not met. `text`: docs/operations/acceptance-2.0.md */
-export function readAcceptance(text, commit) {
+/**
+ * Rows of the acceptance table that are not met. Met is only `met` or `met (evidence)`; any word more is for a person.
+ * `readAt(hash)`: may a table that was read at this commit speak for the one asked about?
+ */
+export function readAcceptance(text, readAt) {
   const out = [];
   let part = "";
   let met = 0;
   for (const line of text.split("\n")) {
     if (line.startsWith("## ")) part = line.slice(3);
-    const cells = line.split(/(?<!\\)\|/).slice(1, -1).map((c) => c.trim());
-    if (!/^\d+\./.test(part) || cells.length !== 3 || cells[0] === "Row" || /^-+$/.test(cells[0])) continue;
-    // "met, except ..." and "met ...; open: ..." are not met.
-    const rest = /^(met|not applicable|not required)\b(?!,? except)/.test(cells[2]) && !/\b(open|waits for founder|not verified|after switch)\b/.test(cells[2]);
-    if (rest) met += 1;
-    else out.push(point(/^after switch/.test(cells[2]) ? LATER : OPEN, `${part} › ${cells[0]}: ${cells[2].slice(0, 160)}`));
+    if (!/^\d+\./.test(part) || !/^\s*\|/.test(line)) continue;
+    const cells = line.trim().split(/(?<!\\)\|/).map((c) => c.trim());
+    const status = cells[3];
+    if (cells.length !== 5 || cells[0] || cells[4]) { out.push(point(OPEN, `${part}: a row could not be read: ${line.slice(0, 120)}`)); continue; }
+    if ((cells[1] === "Row" && status === "Status") || cells.slice(1, 4).every((c) => /^:?-+:?$/.test(c))) continue;
+    const rest = /\b(open|waits for founder|not verified)\b/.test(status);
+    if (!rest && /^(met|not applicable|not required)( \(.*\))?$/.test(status)) met += 1;
+    else out.push(point(!rest && /^after (switch|signature)\b/.test(status) ? LATER : OPEN, `${part} › ${cells[1]}: ${status.slice(0, 160)}`));
   }
   if (!met && !out.length) return [point(OPEN, "acceptance table: no row could be read")];
   const written = /State of this table: written (\S+) against `main` `([0-9a-f]{7,40})`/.exec(text);
-  if (!written || !commit.startsWith(written[2])) out.unshift(point(OPEN, `acceptance table: its ${met} met rows were read ${written ? `on ${written[1]} at ${written[2]}` : "at an unknown commit"}, not at this one`));
-  else out.unshift(point(OK, `acceptance table: ${met} rows met, read at this commit`));
+  if (!written || !readAt(written[2])) out.unshift(point(OPEN, `acceptance table: its ${met} met rows were read ${written ? `on ${written[1]} at ${written[2]}` : "at an unknown commit"}, not at this one`));
+  else out.unshift(point(OK, `acceptance table: ${met} rows met, read at ${written[2]}; nothing but the table has changed since`));
   return out;
 }
 
 /** The candidate's conditions in the task table: `| item | repo | open | blocked by | remaining | updated |`. */
 export function readItems(text, ids = CONDITIONS) {
   if (text === null) return [point(UNREAD, `the ${ids.length} tasks that must be closed first (no --items file): ${ids.join(", ")}`)];
-  const rows = new Map(text.split("\n").map((l) => l.split("|").slice(1).map((c) => c.trim())).filter((c) => /^YL-\d{3}$/.test(c[0])).map((c) => [c[0], c]));
+  const rows = text.split("\n").map((l) => l.split("|").slice(1).map((c) => c.trim()));
   return ids.map((id) => {
-    const row = rows.get(id);
+    const [row, second] = rows.filter((c) => c[0] === id);
+    if (second) return point(OPEN, `${id}: stands in the task table more than once`);
     if (!row) return point(UNREAD, `${id}: no row in the task table`);
     return row[2] === "-" ? point(OK, `${id}: closed`) : point(OPEN, `${id}: open (${row[2]}), row of ${row[5] ?? "?"}`);
   });
@@ -127,8 +135,10 @@ export function reasonsLeftBehind(log) {
   let file = null;
   let hash = false;
   let reason = false;
+  const reasons = new Set(); // a reason written after the hash speaks of it too
   const close = () => {
-    if (file && hash && !seen.has(file)) seen.set(file, { at, fresh: reason });
+    if (file && reason) reasons.add(file);
+    if (file && hash && !seen.has(file)) seen.set(file, { at, fresh: reasons.has(file) });
     file = null;
     hash = reason = false;
   };
@@ -181,6 +191,8 @@ function readSwitches(root, sheet, commit, git) {
   out.push(...Object.keys(fixed).filter((k) => k !== "YULA_BUILD_SHA").map((k) => point(OK, `build ${k}: ${fixed[k]}`)));
   const files = git("ls-files", "src").split("\n").filter((f) => /\.tsx?$/.test(f));
   out.push(...codeSwitches(Object.fromEntries(files.map((f) => [f, readFileSync(path.join(root, f), "utf8")]))).map((s) => point(OK, `code ${s}`)));
+  const keyed = readFileSync(path.join(root, SIGNERS), "utf8").split("\n").some((l) => l.trim() && !l.startsWith("#"));
+  out.push(point(keyed ? OK : OPEN, `signing key: ${keyed ? "named" : "none is named, so the list of this commit cannot be signed"} (${SIGNERS})`));
   if (sheet === null) out.push(point(UNREAD, "the settings in the panels (no --sheet file; cut-over-check.mjs sheet makes an empty one)"));
   return out;
 }
@@ -196,8 +208,15 @@ jq -n --arg read "$(date -u +%FT%TZ)" --slurpfile required ../required.json --sl
 
 /** The whole reading: `[{ title, points }]`. */
 export function read(root, commit, { github = null, items = null, sheet = null, today }) {
-  const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 29 });
+  const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 29 });
   const file = (f) => readFileSync(path.join(root, f), "utf8");
+  // The table cannot name the commit it lies in: it names the one it was read at, and only the table may have changed since.
+  const readAt = (hash) => {
+    try {
+      git("merge-base", "--is-ancestor", hash, commit);
+      return git("diff", "--name-only", "--no-renames", hash, commit).split("\n").filter(Boolean).every((f) => f === TABLE || f === ".github/ci/tree-pin.txt" || f.startsWith(`${RECEIPTS}/`));
+    } catch { return false; }
+  };
   const { problems, head } = checkSource(root);
   const source = problems.map((p) => point(OPEN, p));
   if (head !== commit) source.unshift(point(OPEN, "source: the checked-out commit is not the one named"));
@@ -206,7 +225,7 @@ export function read(root, commit, { github = null, items = null, sheet = null, 
     { title: "Commit", points: source.length ? source : [point(OK, `clean, on main, packages of the lockfile`)] },
     { title: `Gates on GitHub${github?.read ? `, read ${github.read}` : ""}`, points: readGates(expected, github, commit) },
     { title: "Conditions: tasks", points: readItems(items) },
-    { title: "Conditions: acceptance table", points: readAcceptance(file("docs/operations/acceptance-2.0.md"), commit) },
+    { title: "Conditions: acceptance table", points: readAcceptance(file(TABLE), readAt) },
     { title: "Switches and their values", points: readSwitches(root, sheet, commit, git) },
     { title: "Named exceptions", points: readExceptions(JSON.parse(file("docs/security/components.json")).exceptions ?? [], today) },
     { title: "Review receipts", points: readReceipts(root, git) },
@@ -217,7 +236,7 @@ export function verdict(parts, candidate) {
   const count = (state) => parts.flatMap((p) => p.points).filter((p) => p.state === state).length;
   const [open, unread, later] = [count(OPEN), count(UNREAD), count(LATER)];
   const what = candidate ? "CANDIDATE" : "REHEARSAL, not the candidate";
-  const after = later ? ` · ${later} only after the move` : "";
+  const after = later ? ` · ${later} only later, after the signature or the move` : "";
   return { green: !open && !unread, line: open || unread ? `${what} · NOT READY · ${open} open, ${unread} not read${after}` : `${what} · NOTHING OPEN, ALL READ${after}` };
 }
 

@@ -7,7 +7,7 @@ State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green 
 1. At release the candidate SHA is written above and every row is re-checked on that SHA by an independent sample (H1, Main Projects Orchestration): a row is signed only with fresh evidence, never copied from this file.
 2. Every `open` or `waits for founder` row that is not a P0/P1 becomes the P2 list shown to the founder; a P0 or P1 row blocks the release.
 3. The one-page "2.0 READY" report is written only when P0 = 0, P1 = 0 and every row is `met` or carries a reasoned "not applicable". The public release and any price change wait for the founder's own word.
-4. Status words: `met (evidence)`; `open: <roadmap ticket>`; `waits for founder: <key / live address / live data / money>`; `after switch` = needs the live 2.0 site; `not verified` = could not be checked here.
+4. Status words: `met (evidence)`; `open: <roadmap ticket>`; `waits for founder: <key / live address / live data / money>`; `after switch` = needs the live 2.0 site; `after signature` = done after the last reading of the candidate, before the deploy; `not verified` = could not be checked here.
 
 ## 1. Scope
 | Row | Threshold | Status |
@@ -107,7 +107,7 @@ State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green 
 | Post-switch URL matrix from two networks, mail in/out | all pass | after switch: WEB-007 |
 | 72 h watch after switch | no P0/P1 | after switch |
 | SBOM and license report | artifact per CI run | met (CI steps "Production SBOM and license report", merged #293) |
-| Reproducible and signed build | same input gives the same output; signed | open: YL-084 (tools: [`final-candidate.md`](final-candidate.md)); closes on the last commit with two equal outputs and the signed file list; waits for founder: signing key |
+| Reproducible and signed build | same input gives the same output; signed | after signature: YL-084, two equal outputs and the signed file list of the last commit ([`final-candidate.md`](final-candidate.md)) |
 | Candidate commit and live readback | live equals candidate | after switch (`python3 -I scripts/release/live-readback.py`) |
 
 ## 11. Documentation
