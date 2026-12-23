@@ -20,7 +20,7 @@ import styles from "./Experience.module.css";
 import { scrollProgressForTimeline } from "./storyboard";
 import { ThemeControl } from "@/components/theme/ThemeControl";
 import { StageWord } from "./StageWord";
-import { resolveExperiencePalette } from "./theme";
+import { resolveOverlaySurface } from "./theme";
 import { ExperienceInstruments } from "./ExperienceInstruments";
 import { StellaContent } from "./StellaContent";
 
@@ -56,6 +56,7 @@ type OverlayStyle = CSSProperties & {
   "--experience-fg": string;
   "--experience-muted": string;
   "--experience-line": string;
+  "--experience-ground": string;
   "--white-mix": number;
 };
 
@@ -63,15 +64,16 @@ function stageStyle(opacity: number): StageStyle {
   return { "--stage-opacity": opacity };
 }
 
-function overlayStyle(whiteMix: number): OverlayStyle {
+function overlayStyle(frame: TimelineFrame): OverlayStyle {
   // W1D S1: on the light vision/mission rooms the whole chrome (logo, menu,
-  // controls, captions) switches to #000; the dark rooms keep the theme's white.
-  const lightRoom = resolveExperiencePalette(whiteMix).surface === "light";
+  // controls, captions) switches to #000; on a dark ground it is white in both themes (YL-043).
+  const lightRoom = resolveOverlaySurface(frame) === "light";
   return {
-    "--experience-fg": lightRoom ? "#000000" : "var(--yula-exp-fg)",
-    "--experience-muted": lightRoom ? "rgb(0 0 0 / .72)" : "var(--yula-exp-muted)",
-    "--experience-line": lightRoom ? "rgb(0 0 0 / .45)" : "var(--yula-exp-line)",
-    "--white-mix": whiteMix,
+    "--experience-fg": lightRoom ? "#000000" : "#ffffff",
+    "--experience-muted": lightRoom ? "rgb(0 0 0 / .72)" : "#ded8e8",
+    "--experience-line": lightRoom ? "rgb(0 0 0 / .45)" : "#b9acc4",
+    "--experience-ground": lightRoom ? "230 238 240" : "0 0 0",
+    "--white-mix": Math.max(frame.world.themeMix, frame.world.whiteMix),
   };
 }
 
@@ -540,7 +542,7 @@ export function ExperienceOverlay({
     : proofScaled - proofProductIndex;
 
   return (
-    <div className={styles.overlay} style={overlayStyle(Math.max(frame.world.themeMix, frame.world.whiteMix))}>
+    <div className={styles.overlay} style={overlayStyle(frame)}>
       <ExperienceHeader
         copy={copy}
         soundEnabled={soundEnabled}

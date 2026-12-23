@@ -36,6 +36,21 @@ export function resolveExperiencePalette(themeMix: number): ExperiencePalette {
   };
 }
 
+/** On the way back from the light room to the dark one the ground is darker at the same mix than on the way in. */
+export const RETURN_CONTRAST_SWITCH = 0.55;
+
+/**
+ * What the overlay's text really stands on. In the light theme that is not always a light room: the product wall is
+ * nearly black in both themes, and the product section before the closing is a dark picture.
+ */
+export function resolveOverlaySurface(frame: TimelineFrame): ExperiencePalette["surface"] {
+  const { themeMix, whiteMix, worksBackdropMix } = frame.world;
+  if (frame.stage === "stella" || worksBackdropMix >= 0.78) return "dark";
+  if (themeMix >= THEME_CONTRAST_SWITCH) return "light";
+  if (frame.stage === "vision" && frame.progress > 0.788) return whiteMix >= RETURN_CONTRAST_SWITCH ? "light" : "dark";
+  return resolveExperiencePalette(whiteMix).surface;
+}
+
 // Section light for the LED wall, as linear RGB multipliers. The room leaves
 // the gallery in petrol and turns night blue just before the white blade, so
 // the light change announces the crossing. Text is drawn over darker panels
