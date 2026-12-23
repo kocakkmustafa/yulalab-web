@@ -72,6 +72,15 @@ tables="$({ pgurl_run "$source_url" any psql -X -A -t -q -v ON_ERROR_STOP=1 \
   -c "select count(*) from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace where c.relkind in ('r', 'p') and $where" 2>&3; } 3> >(pg_said pg-backup))" \
   || { echo "pg-backup: the database could not be read" >&2; exit 1; }
 [[ "$tables" =~ ^[1-9][0-9]*$ ]] || { echo "pg-backup: no table in the chosen place; a copy of nothing is a fault" >&2; exit 1; }
+# Tables alone are not enough: a new, empty database has them too. One row anywhere is; what the migrations and
+# the set-up write themselves does not count. No number is printed: the log is public. A login that the row rules hold back stops here with an error.
+filled="$({ pgurl_run "$source_url" any psql -X -A -t -q -v ON_ERROR_STOP=1 2>&3 <<SQL
+set row_security = off;
+select format('select 1 from %I.%I limit 1', n.nspname, c.relname) from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+  where c.relkind = 'r' and c.relname not in ('yulalab_migration_ledger', 'yulalab_migration_runner_ledger', 'mail_drain_lease', 'data_request_completion_key') and $where \\gexec
+SQL
+} 3> >(pg_said pg-backup))" || { echo "pg-backup: the rows could not be read" >&2; exit 1; }
+[ -n "$filled" ] || { echo "pg-backup: the tables hold not one row; a copy of an empty database is a fault" >&2; exit 1; }
 
 # The URL reaches pg_dump only as libpq environment variables of that child process, never as an argument.
 dump_args=(--format=custom)

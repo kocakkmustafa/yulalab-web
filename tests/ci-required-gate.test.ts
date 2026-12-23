@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -609,7 +609,7 @@ describe("job time limits (YL-081b)", () => {
 
   it("the README times are the numbers of the table (five main runs, web-checks-2026-12-22.md; estimates for the split jobs)", () => {
     const measured: Record<string, number> = {
-      "production-mode": 5.6, unit: 7.0, "production-e2e": 5.5, "w8-regression": 8.6, lighthouse: 6.1, "leads-open-e2e": 4.9, "candidate-e2e": 9.0, "measurement-e2e": 4.5, "worker-boundary": 12.0, "mobile-e2e": 5.6,
+      "production-mode": 5.6, "unit-shard": 6.5, unit: 1.5, "production-e2e": 5.5, "w8-regression": 8.6, lighthouse: 6.1, "leads-open-e2e": 4.9, "candidate-e2e": 9.0, "measurement-e2e": 4.5, "worker-boundary": 12.0, "mobile-e2e": 5.6,
       "w8-unit": 0.5, "osv-scanner": 0.5, gitleaks: 0.5, "production-e2e-gate": 0.5, "w8-regression-gate": 0.5, "build-and-test": 0.5, "deploy-gate": 0.5,
     };
     for (const [id, time] of Object.entries(measured)) expect(tableOf.get(id)?.time, id).toBe(time);
@@ -696,6 +696,9 @@ describe("verify-components --installed is blocking (YL-081b)", () => {
 });
 
 describe("the unit tests have their own job (YL-081)", () => {
+  // YL-081e: two shards do the work, the job `unit` judges them together.
+  const shardJob = jobs["unit-shard"];
+  const shardRuns = stepsOf(shardJob).map((st) => String(st.run ?? ""));
   const unitJob = jobs.unit;
   const unitRuns = stepsOf(unitJob).map((st) => String(st.run ?? ""));
   const collectRun = String(stepsOf(workJob).find((st) => st.id === "collect")?.run ?? "");
@@ -707,30 +710,81 @@ describe("the unit tests have their own job (YL-081)", () => {
     expect(collectRun).not.toMatch(/'unit'|unit-results|unit_reports/);
   });
 
-  it("the job `unit` is a plain job: no needs, no job-level if, no continue-on-error anywhere, PostgreSQL 17 service", () => {
-    expect(Object.keys(unitJob)).not.toContain("needs");
-    expect(Object.keys(unitJob)).not.toContain("if");
-    expect(Object.keys(unitJob)).not.toContain("continue-on-error");
-    expect(unitJob.name).not.toBe(REQUIRED_NAME);
-    for (const st of stepsOf(unitJob)) expect(Object.keys(st), String(st.name)).not.toContain("continue-on-error");
-    const pg = (unitJob.services as Record<string, { image: string }>).postgres;
+  it("unit-shard is a plain job in two shards: no needs, no job-level if, no continue-on-error anywhere, PostgreSQL 17 service", () => {
+    expect(shardJob.strategy).toEqual({ "fail-fast": false, matrix: { shard: [1, 2] } });
+    expect(Object.keys(shardJob)).not.toContain("needs");
+    expect(Object.keys(shardJob)).not.toContain("if");
+    expect(shardJob.name).not.toBe(REQUIRED_NAME);
+    for (const id of ["unit-shard", "unit"]) expect(jobBlock(id)).not.toMatch(/continue-on-error/);
+    const pg = (shardJob.services as Record<string, { image: string }>).postgres;
     expect(pg.image).toMatch(/postgres:17$/);
-    expect(unitRuns.join("\n")).toContain("assert.match(result.rows[0].server_version_num, /^17[0-9]{4}$/)");
+    expect(shardRuns.join("\n")).toContain("assert.match(result.rows[0].server_version_num, /^17[0-9]{4}$/)");
   });
 
-  it("same command as before, with the four flag-on exclusions, the report checks and the database settings", () => {
-    const test = unitRuns.flatMap((r) => testCommandsOf(r));
-    expect(test).toHaveLength(1);
-    for (const f of ["home-page-claim-gate", "content-locale-wiring", "experience-locale-content", "page-revalidate"]) expect(test[0]).toContain(`--exclude tests/${f}.test`);
-    expect(coverageFlags(test[0])).toEqual(["--coverage"]);
-    expect(test[0]).toContain('--reporter=default --reporter=json --outputFile="$RUNNER_TEMP/verification-evidence/unit-results.json"');
-    const unitStep = stepsOf(unitJob).find((st) => st.id === "unit");
+  it("same command as before with the four flag-on exclusions; only the shard, its report and the floor of zero for half of the tests are added", () => {
+    const test = shardRuns.flatMap((r) => testCommandsOf(r));
+    expect(test.map((t) => t.trim())).toEqual([
+      "pnpm test --exclude tests/home-page-claim-gate.test.tsx --exclude tests/content-locale-wiring.test.tsx --exclude tests/experience-locale-content.test.tsx --exclude tests/page-revalidate.test.tsx --shard=${{ matrix.shard }}/2 --coverage --coverage.thresholds.lines=0 --coverage.thresholds.branches=0 --reporter=default --reporter=blob --outputFile.blob=\"$RUNNER_TEMP/verification-evidence/unit-blob-${{ matrix.shard }}.json\"",
+    ]);
+    const unitStep = stepsOf(shardJob).find((st) => st.id === "unit");
     expect(unitStep?.env).toEqual({ USER: "postgres", ATTRIBUTION_TEST_DATABASE_URL: "postgres://postgres:postgres@127.0.0.1:5432/yula_attribution_test" });
-    expect(unitRuns.join("\n")).toContain('verify-published-source.py');
-    expect(unitRuns.join("\n")).toContain("git -C ../links diff --exit-code");
+    expect(shardRuns.join("\n")).toContain('verify-published-source.py');
+    expect(shardRuns.join("\n")).toContain("git -C ../links diff --exit-code");
+    expect(shardRuns.join("\n")).toContain("git -C ../links checkout --detach FETCH_HEAD");
+    const up = stepsOf(shardJob).filter((st) => String(st.uses ?? "").startsWith("actions/upload-artifact@"));
+    expect(up.map((st) => [st.if, st.with])).toEqual([["always()", {
+      name: "unit-shard-${{ matrix.shard }}", path: "${{ runner.temp }}/verification-evidence/unit-blob-${{ matrix.shard }}.json",
+      "if-no-files-found": "error", "retention-days": 3, overwrite: true,
+    }]]);
+  });
+
+  it("the gate `unit` always runs, needs both shards green, exactly two reports, and keeps the real coverage floor and the report checks", () => {
+    expect(unitJob.needs).toEqual(["unit-shard"]);
+    expect(unitJob.if).toBe("${{ always() }}");
+    expect(unitJob.name).not.toBe(REQUIRED_NAME);
+    expect(unitJob.env).toMatchObject({ SHARDS_RESULT: "${{ needs.unit-shard.result }}" });
+    expect(unitRuns[0]).toBe('echo "unit-shard result=$SHARDS_RESULT"\ntest "$SHARDS_RESULT" = "success"\n');
+    const merge = unitRuns.flatMap((r) => testCommandsOf(r));
+    // Whole and exact: nothing may be hung behind it, because the floor speaks only through the exit code.
+    expect(merge).toEqual([
+      'pnpm test --merge-reports="$RUNNER_TEMP/unit-shards" --coverage --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/verification-evidence/unit-results.json" 2>&1 | tee "$RUNNER_TEMP/verification-evidence/unit.log"',
+    ]);
+    const gateSteps = stepsOf(unitJob);
+    const mergeStep = gateSteps.find((st) => st.id === "unit");
+    expect(String(mergeStep?.run)).toMatch(/^set -euo pipefail\n/);
+    expect(mergeStep).not.toHaveProperty("if");
+    expect(gateSteps[0]).not.toHaveProperty("if");
+    for (const st of gateSteps) expect([undefined, "${{ !cancelled() }}"], String(st.name)).toContain(st.if);
+    expect(unitRuns.join("\n")).toContain('= "unit-blob-1.json unit-blob-2.json "');
+    const dl = stepsOf(unitJob).filter((st) => String(st.uses ?? "").startsWith("actions/download-artifact@"));
+    expect(dl.map((st) => st.with)).toEqual([{ pattern: "unit-shard-*", path: "${{ runner.temp }}/unit-shards", "merge-multiple": true }]);
     expect(unitRuns.join("\n")).toContain('check-reports.py unit --label "production-mode unit"');
     expect(unitRuns.join("\n")).toContain("coverage/coverage-summary.json");
-    expect(unitRuns.join("\n")).toContain("git -C ../links checkout --detach FETCH_HEAD");
+    const first = (result: string) => spawnSync("bash", ["-e", "-c", unitRuns[0]], { env: { ...process.env, SHARDS_RESULT: result } }).status;
+    expect([first("success"), first("failure"), first("cancelled"), first("skipped"), first("")]).toEqual([0, 1, 1, 1, 1]);
+  });
+
+  it("the file step turns the gate red when a test file ran in no shard, in both, or is unknown", () => {
+    const script = unitRuns.map((r) => r.match(/^python3 -I - <<'PY_UNIT_FILES'\n([\s\S]*)\nPY_UNIT_FILES\n?$/)?.[1]).find((r) => r !== undefined) ?? "";
+    expect(script).not.toBe("");
+    const elsewhere = ["home-page-claim-gate", "content-locale-wiring", "experience-locale-content", "page-revalidate"].map((f) => `${f}.test.tsx`);
+    const run = (ran: string[], leaveOut?: string) => {
+      const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "unit-files-")));
+      mkdirSync(path.join(dir, "verification-evidence"));
+      mkdirSync(path.join(dir, "tests", "deep"), { recursive: true });
+      for (const f of ["a.test.ts", "b.test.tsx", "deep/c.test.ts", "helper.ts", ...elsewhere]) if (f !== leaveOut) writeFileSync(path.join(dir, "tests", f), "");
+      writeFileSync(path.join(dir, "verification-evidence", "unit-results.json"), JSON.stringify({ testResults: ran.map((f) => ({ name: path.join(dir, "tests", f) })) }));
+      const r = spawnSync("python3", ["-I", "-"], { input: script, encoding: "utf8", cwd: dir, env: { ...process.env, RUNNER_TEMP: dir } });
+      rmSync(dir, { recursive: true, force: true });
+      return `${r.status} ${r.stderr.trim()}`;
+    };
+    const all = ["b.test.tsx", "a.test.ts", "deep/c.test.ts"];
+    expect(run(all)).toBe("0 ");
+    expect(run(all.slice(1))).toContain("did not run: ['tests/b.test.tsx']");
+    expect(run([...all, "a.test.ts"])).toContain("more than once: ['tests/a.test.ts']");
+    expect(run([...all, "gone.test.ts"])).toContain("unknown: ['tests/gone.test.ts']");
+    expect(run([...all, elsewhere[0]])).toContain("unknown:"); // A flag-on file has its own job.
+    expect(run(all, elsewhere[0])).toContain("not in the tree");
   });
 
   it("the zero-skip step turns the job red for a failed, skipped or empty report", () => {

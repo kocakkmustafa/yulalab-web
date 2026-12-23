@@ -3,7 +3,8 @@ import type { Expected, Scenario } from "./scenarios";
 
 export type RequestClass = "page" | "file" | "read" | "write" | "mail-run";
 /** One request. `outcome`: `ok` is the documented success; `refused` a 429; everything else names what went wrong. */
-export type Sample = { at: number; class: RequestClass; status: number; ms: number; outcome: "ok" | "refused" | "wrong" | "server" | "timeout" | "connection" };
+/** `path` without its query; `cache`: what Next said about a page (`driver.ts`). */
+export type Sample = { at: number; class: RequestClass; path?: string; cache?: string; status: number; ms: number; outcome: "ok" | "refused" | "wrong" | "server" | "timeout" | "connection" };
 
 export type ClassFigures = {
   requests: number; ok: number; p50Ms: number | null; p95Ms: number | null; p99Ms: number | null; maxMs: number | null;
@@ -39,8 +40,8 @@ export type RawReport = {
   sessions?: { peak: number; heldSeconds: number; quietSeconds: number; perSecond: number; locales: number };
   figures?: Figures;
   legal?: { answers: number; wrong: number };
-  /** Pages the visitors opened, and how many of them were not built beforehand. */
-  pages?: { answers: number; rendered: number };
+  /** Pages the visitors opened; how many were not ready, under load and at the first visit; which ones, with Next's answer. */
+  pages?: { answers: number; rendered: number; firstVisit: number; which?: Record<string, number> };
   /** JavaScript memory and buffers; `rssMb` is what the system gives the whole process, reported only. */
   memory?: { warmMb: number; peakMb: number; afterMb: number; rssWarmMb: number; rssAfterMb: number };
   during?: During;
@@ -134,6 +135,7 @@ export function evaluate(scenario: Scenario, raw: RawReport): Verdict {
     add("page views", "> 0", figures?.page?.requests, (v) => v > 0);
     add("ready pages answered", "> 0", raw.pages?.answers, (v) => v > 0);
     add("ready pages rendered on demand", "0", raw.pages?.rendered, (v) => v === 0);
+    add("ready pages rendered at the first visit", "0", raw.pages?.firstVisit, (v) => v === 0);
   }
   const classes: RequestClass[] = [];
   if (scenario.visitors?.shares.read || scenario.readsAtOnce) classes.push("read");
