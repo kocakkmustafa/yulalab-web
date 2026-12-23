@@ -8,7 +8,7 @@ import { compare, limitMet, loadReports, machineDifferences, machineOf, medianRa
 import http from "node:http";
 import http2 from "node:http2";
 import { http2Front, passedOn } from "../scripts/speed-http2.mjs";
-import { readVisit, SCENARIOS, slowestInteraction } from "../scripts/speed-taps.mjs";
+import { partsOf, readVisit, SCENARIOS, slowestInteraction } from "../scripts/speed-taps.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const TOOL = path.join(ROOT, "scripts/speed-compare.mjs");
@@ -224,7 +224,10 @@ describe("speed-compare.yml", () => {
   it("measures both modes in turns, up to eleven rounds, with the unchanged script of the new state for both", () => {
     expect(flow.jobs.measure.strategy.matrix).toEqual({ opening: ["on", "off"] });
     const measure = steps.find((s) => s.run?.includes("lighthouse.mjs\" --out"))!.run!;
-    expect(measure).toMatch(/for run in \$\(seq 1 11\); do\n[^\n]*\|\| break\n\s*for state in old new; do/);
+    expect(measure).toMatch(/for run in \$\(seq 1 "\$ROUNDS"\); do\n[^\n]*\|\| break\n\s*for state in old new; do/);
+    // Eleven unless somebody asks for fewer, never more.
+    expect((flow.on as { workflow_dispatch: { inputs: Record<string, { default: string }> } }).workflow_dispatch.inputs.rounds.default).toBe("11");
+    expect(steps[0].run).toContain('"$ROUNDS" =~ ^([1-9]|1[01])$ ]] ||');
     expect(measure).toContain('tools="$GITHUB_WORKSPACE/new/scripts"');
     for (const [tool, folder] of [['lighthouse.mjs"', "modelled"], ['speed-compare.mjs" applied', "applied"], ['speed-compare.mjs" http2', "http2"], ['speed-taps.mjs"', "taps"], ['speed-compare.mjs" traced', "traced"]]) {
       expect(measure).toContain(`(cd "$state" && node "$tools/${tool} --out "$out/$state/${folder}-$run")`);
@@ -238,7 +241,7 @@ describe("speed-compare.yml", () => {
 
   it("starts no round that cannot end in time, and counts exactly the rounds that ended", () => {
     const limit = (flow.jobs.measure as unknown as { "timeout-minutes": number })["timeout-minutes"];
-    const measure = steps.find((s) => s.run?.includes("seq 1 11"))!.run!;
+    const measure = steps.find((s) => s.run?.includes('seq 1 "$ROUNDS"'))!.run!;
     const last = Number(/\[ "\$SECONDS" -lt (\d+) \] \|\| break/.exec(measure)![1]) / 60;
     // Building both states and one round of both take about a quarter of an hour each (run of 2026-12-23).
     expect(last + 15 + 25).toBeLessThanOrEqual(limit);
@@ -310,6 +313,39 @@ describe("speed-taps.mjs", () => {
     expect(readVisit("/", { actions, planned: 2, counted: 2, shown: "/" })).toEqual({ asked: "/", shown: "/", inp: 88, actions: [{ name: "open the menu", ms: 88 }, { name: "close the menu", ms: 48 }] });
     expect(readVisit("/", { actions, planned: 3, counted: 3, shown: "/" }).inp).toBeNull();
     expect(readVisit("/", { actions, planned: 2, counted: 1, shown: "/" }).inp).toBeNull();
+  });
+
+  it("says where the time of the slowest tap went, and which long frames it met", () => {
+    const event = (name: string, startTime: number, processingStart: number, processingEnd: number, duration: number) => ({ name, interactionId: 5, startTime, processingStart, processingEnd, duration });
+    const frame = (startTime: number, duration: number, page?: number) => ({ page, startTime, duration, renderStart: startTime, styleAndLayoutStart: startTime, scripts: [] });
+    const entries = [event("pointerdown", 1000, 1150, 1151, 200), event("click", 1040, 1200.4, 1290, 320), { ...event("pointermove", 1000, 1500, 1600, 900), interactionId: 0 }];
+    // Before the tap, begun before it, inside, after its frame, of another page: the second and third count, in order of time.
+    const parts = partsOf(entries, [frame(1100, 150), frame(700, 200), frame(980, 90), frame(1400, 80), frame(1100, 99, 77)]);
+    expect(parts).toEqual({ event: "click", at: 1040, waiting: 160, own: 90, drawing: 70, frames: [frame(980, 90), frame(1100, 150)] });
+    expect(partsOf([entry(1, 40)])).toBeUndefined();
+    const visit = readVisit("/", { actions: [{ name: "tap", entries, frames: [] }], planned: 1, counted: 1, shown: "/" });
+    expect(visit).toMatchObject({ inp: 320, actions: [{ ms: 320, parts: { waiting: 160, own: 90, drawing: 70 } }] });
+  });
+
+  it("records the home page only in a run of its own, outside the folders that count", () => {
+    const own = readFileSync(path.join(ROOT, "scripts/speed-taps.mjs"), "utf8");
+    expect(SCENARIOS[0].asked).toBe("/");
+    expect(own.match(/startTracing\(/g)).toHaveLength(1);
+    expect(own).toMatch(/if \(recording\) return await recordHome\(/);
+    expect(own).toContain('path.join(out, "home.trace.json")');
+    const flow = readFileSync(path.join(ROOT, ".github/workflows/speed-compare.yml"), "utf8");
+    expect(flow).toMatch(/-le 3 \][^]*?speed-taps\.mjs" --recording --out "\$out\/\$state\/recording-\$run"\) \|\| echo "::warning::/);
+    const root = mkdtempSync(path.join(tmpdir(), "speed-"));
+    try {
+      const dir = path.join(root, "new/taps-1"), beside = path.join(root, "new/recording-1/raw");
+      for (const d of [path.join(dir, "raw"), beside]) mkdirSync(d, { recursive: true });
+      const home = { asked: "/", shown: "/", inp: 100, actions: [] };
+      writeFileSync(path.join(dir, "raw/root.json"), JSON.stringify(home));
+      writeFileSync(path.join(beside, "root.json"), JSON.stringify({ ...home, inp: 900 }));
+      expect(loadReports(root).map((r) => (r as unknown as { inp: number }).inp)).toEqual([100]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it("covers the menu, the language switch and a form field, and sends no form", () => {

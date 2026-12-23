@@ -4,7 +4,7 @@ name: Speed comparison of two commits (manual, read-only)
 # moment of the machine does not fall on one state only: 33 values per page, enough for a sure median although the modelled
 # largest paint has two levels (docs/operations/speed-comparison.md). Each turn also takes one phone run per page with the
 # slow line really applied (scripts/speed-compare.mjs applied), one modelled phone run per page over HTTP/2 (http2) and one visit per page with real taps and keys
-# (scripts/speed-taps.mjs); the first turn keeps the browser's recordings (traced). After 195 minutes no new round starts,
+# (scripts/speed-taps.mjs); the first turn keeps the browser's recordings (traced), the first three also one of the home page with its taps. After 195 minutes no new round starts,
 # and the comparison counts the rounds that ended. Taps that fail stop nothing; the table then calls them missing. The comparison itself: scripts/speed-compare.mjs compare.
 #
 # Both tools come from the NEW commit and measure both states; the old state's own lighthouse.mjs is only
@@ -30,6 +30,11 @@ name: Speed comparison of two commits (manual, read-only)
         required: true
         default: eca3c6bd21b77ed432fd44efcb14f46109b0de28
         type: string
+      rounds:
+        description: Rounds, 1 to 11. A judgement needs 11; fewer only to look for a cause
+        required: false
+        default: '11'
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -52,6 +57,7 @@ jobs:
       OPENING: ${{ matrix.opening }}
       NEW_COMMIT: ${{ inputs.new_commit || github.sha }}
       OLD_COMMIT: ${{ inputs.old_commit }}
+      ROUNDS: ${{ inputs.rounds }}
     defaults:
       run:
         shell: bash
@@ -61,6 +67,7 @@ jobs:
         set -euo pipefail
         [[ "$NEW_COMMIT" =~ ^[0-9a-f]{40}$ && "$OLD_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::a full lowercase 40-character commit is needed"; exit 1; }
         [ "$NEW_COMMIT" != "$OLD_COMMIT" ] || { echo "::error::old and new commit are the same"; exit 1; }
+        [[ "$ROUNDS" =~ ^([1-9]|1[01])$ ]] || { echo "::error::rounds: a number from 1 to 11"; exit 1; }
     - name: Checkout new state
       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
@@ -106,7 +113,7 @@ jobs:
           sha256sum old/scripts/lighthouse.mjs new/scripts/lighthouse.mjs || true
           google-chrome --version || true
         } | tee "$out/tool.txt"
-        for run in $(seq 1 11); do
+        for run in $(seq 1 "$ROUNDS"); do
           [ "$SECONDS" -lt 11700 ] || break
           for state in old new; do
             node "$tools/speed-compare.mjs" machine --out "$out/$state/machine.json"
@@ -121,6 +128,9 @@ jobs:
             (cd "$state" && node "$tools/speed-taps.mjs" --out "$out/$state/taps-$run") || echo "::warning::taps $state $run ended early"
             if [ "$run" -eq 1 ]; then
               (cd "$state" && node "$tools/speed-compare.mjs" traced --out "$out/$state/traced-$run") || echo "::warning::traced $state $run ended early"
+            fi
+            if [ "$run" -le 3 ]; then
+              (cd "$state" && node "$tools/speed-taps.mjs" --recording --out "$out/$state/recording-$run") || echo "::warning::recording $state $run ended early"
             fi
             echo "$(date -u +%FT%TZ) $state taps-$run load $(cut -d' ' -f1-3 /proc/loadavg)" | tee -a "$out/runs.txt"
           done
