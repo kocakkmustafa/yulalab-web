@@ -50,7 +50,7 @@ export async function POST(request: Request): Promise<Response> {
 
   if (!isDatabaseConfigured("intake")) return refuse("storage_unavailable", 503);
   try {
-    await recordFieldSpeed(getPool("intake"), speed);
+    await recordFieldSpeed(await getPool("intake"), speed);
   } catch (error) {
     console.error("field speed write failed", errorName(error), sqlState(error) ?? "no-code");
     reportError(error, "/api/field-speed");
