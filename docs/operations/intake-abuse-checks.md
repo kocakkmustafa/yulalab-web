@@ -104,7 +104,7 @@ place on the page. **Not proven by any test:** what a real screen reader says on
 ## Known limits
 
 - With `REQUEST_GATE_ENABLED` off only the memory counter holds, per server instance.
-- `/api/events` without a valid address counts by a value the caller chooses.
+- Requests without a valid address share one counter per route: one such caller can use it up for the others.
 - Spent proofs are deleted by the database clock and kept 15 minutes past their end. A web server more than 15 minutes
   behind the database could accept one again; quota and the repeat rule still hold. A web server that is ahead cannot
   delete one early (row rule of migration 0009). It can start a new quota window early.
