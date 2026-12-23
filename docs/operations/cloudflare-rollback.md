@@ -1,7 +1,9 @@
 # Cloudflare rollback rehearsal (YENI-26)
 
-Status 2026-12-16: written, NOT yet rehearsed. The operator runs it once on the preview Worker
-`yulalab-web-preview` before the DNS switch, and again whenever the procedure changes. DNS is not
+Status 2026-12-23: rehearsed once on the preview Worker `yulalab-web-preview`, back and forward again. The older version
+answered steadily after about 15 to 20 s, the newer one after about 10 s; in between both answer in turn (times approximate, the moment of
+the click was not noted). After each change 47 checks on 14 addresses (status, language, redirects) were all right. Left out: the texts of the legal pages
+were not compared (step 0 below), and `verify-switch.mjs` ran on the newer version only. It is rehearsed again whenever the procedure changes, and tried on the site Worker in step 4 of [`cut-over.md`](cut-over.md). DNS is not
 touched by the rehearsal. No secret value appears here; only names.
 
 Roles: **operator** (runs the steps, reads the dashboard), **founder** (Cloudflare and registrar

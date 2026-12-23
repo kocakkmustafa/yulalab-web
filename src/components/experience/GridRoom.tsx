@@ -38,7 +38,6 @@ const ENGLISH_WALL_TITLES: WallTitles = { works: "WORKS", service: "SERVICE" };
 export type GridRoomProps = {
   frame: TimelineFrame;
   tier: QualityTier;
-  mediaTextures?: readonly Texture[];
   /** W7 Z09: one small picture per works card (null while loading); the selected card's picture paints the works ground. */
   worksTextures?: readonly (Texture | null)[];
   /** Wall titles in the visitor's language, already upper-cased. */
@@ -585,7 +584,7 @@ function worksEase(x: number): number {
   return bez(y1, y2, 1, (lo + hi) / 2);
 }
 
-export function GridRoom({ frame, tier, mediaTextures, worksTextures, wallTitles = ENGLISH_WALL_TITLES }: GridRoomProps) {
+export function GridRoom({ frame, tier, worksTextures, wallTitles = ENGLISH_WALL_TITLES }: GridRoomProps) {
   const viewport = useThree((state) => state.size);
   const viewportWidth = viewport.width;
   const heroLift = glyphViewportPose(frame.progress, viewport.width / Math.max(1, viewport.height), viewport.width).offset[1] * frame.overlay.hero;
@@ -695,21 +694,16 @@ export function GridRoom({ frame, tier, mediaTextures, worksTextures, wallTitles
     wordFlow.uTrace.value = fluidShared.trace ?? fluidShared.texture;
     wordFlow.uFluidMix.value = fluidShared.texture ? fluidShared.mix : 0;
     state.gl.getDrawingBufferSize(wordFlow.uFlowRes.value);
-    const mediaFloat = frame.valueFloat / 3 * Math.max(0, (mediaTextures?.length ?? 0) - 1);
-    const mediaIndex = Math.floor(mediaFloat);
     gridMaterial.uniforms.uTime.value = state.clock.elapsedTime;
     gridMaterial.uniforms.uReadingMix.value = 1 - viewportMobileMix(viewportWidth);
     gridMaterial.uniforms.uHeroMix.value = frame.overlay.hero;
     gridMaterial.uniforms.uCompactMix.value = viewportMobileMix(viewportWidth);
     gridMaterial.uniforms.uWallTint.value.fromArray(resolveWallTint(frame.progress));
-    gridMaterial.uniforms.uProjectionA.value = mediaTextures?.[mediaIndex] ?? null;
-    gridMaterial.uniforms.uProjectionB.value = mediaTextures?.[Math.min(mediaIndex + 1, (mediaTextures?.length ?? 1) - 1)] ?? null;
     // W6 K5 (Tasarim E3/E4): the Values room is flat ground light; no generic media projection and no wall title on it.
     gridMaterial.uniforms.uProjectionMix.value = 0;
     // W7 Z13: the SERVICE wall title lives only through the dark-return window (0.788 to 0.816), never in the values room.
     gridMaterial.uniforms.uServiceTitleMix.value =
       smoothstep(segmentProgress(frame.progress, 0.788, 0.795)) * (1 - smoothstep(segmentProgress(frame.progress, 0.808, 0.816)));
-    gridMaterial.uniforms.uProjectionBlend.value = smoothstep(mediaFloat - mediaIndex);
     bladeMaterial.uniforms.uRise.value = frame.world.bladeProgress;
     bladeMaterial.uniforms.uOpacity.value = 1 - smoothstep(segmentProgress(frame.progress, 0.788, 0.81));
     bladeMaterial.uniforms.uViewport.value.set(viewport.width, viewport.height);

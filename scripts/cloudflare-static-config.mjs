@@ -333,9 +333,9 @@ export function listStaticPages(appDir, { locales, defaultLocale = "tr", redirec
  * source: "tr/privacy.html", url: "/privacy" }], and the other Turkish pages it holds (`unlisted`, never copied). Throws when the
  * list breaks a rule or a listed page is missing, not a plain 200 or not complete without script.
  * @param {string} appDir
- * @param {{ redirectsFile?: string, preview?: boolean, allow?: Readonly<Record<string, string>> }} [options]
+ * @param {{ redirectsFile?: string, preview?: boolean, formsOpen?: boolean, allow?: Readonly<Record<string, string>> }} [options]
  */
-export function listTurkishPages(appDir, { redirectsFile = "", preview = false, allow = TURKISH_STATIC_PAGES } = {}) {
+export function listTurkishPages(appDir, { redirectsFile = "", preview = false, formsOpen = false, allow = TURKISH_STATIC_PAGES } = {}) {
   const patterns = redirectPatterns(redirectsFile);
   const urls = Object.keys(allow);
   const problems = turkishListProblems(urls, (url) => coveredByRedirect(url, patterns));
@@ -345,7 +345,7 @@ export function listTurkishPages(appDir, { redirectsFile = "", preview = false, 
       const html = path.join(appDir, source);
       if (!existsSync(html)) problems.push(`${url}: the build has no such page`);
       else if (!plainPrerender(html.replace(/\.html$/, ".meta"))) problems.push(`${url}: not a plain 200 page`);
-      else problems.push(...turkishPageProblems(readFileSync(html, "utf8"), url, { contact: allow[url], preview }));
+      else problems.push(...turkishPageProblems(readFileSync(html, "utf8"), url, { contact: allow[url], preview, formsOpen }));
     }
   }
   if (problems.length) throw new Error(`Turkish ready pages refused:\n  ${problems.join("\n  ")}`);
@@ -493,9 +493,11 @@ async function main() {
     const appDir = path.resolve(argv[j + 1]);
     const { LOCALE_LABELS, SUPPORTED_LOCALES } = await import("../src/i18n/locales.ts");
     const pages = listStaticPages(appDir, { locales: [...SUPPORTED_LOCALES], redirectsFile });
-    const turkish = listTurkishPages(appDir, { redirectsFile, preview: argv.includes("--preview") });
+    // The same setting the pages were just built with (src/server/lead-surface.ts).
+    const pageRules = { preview: argv.includes("--preview"), formsOpen: process.env.LEADS_ENABLED === "1" };
+    const turkish = listTurkishPages(appDir, { redirectsFile, ...pageRules });
     const copyTurkish = argv.includes("--turkish-pages");
-    const own = listTurkishAddresses(appDir, { pages, isPlain: plainPrerender, preview: argv.includes("--preview") });
+    const own = listTurkishAddresses(appDir, { pages, isPlain: plainPrerender, ...pageRules });
     assertStylesAllowed(appDir, [...pages, ...own.map((p) => ({ ...p, file: p.source }))], siteWideHeaders(generated.headers)["Content-Security-Policy"]);
     copyStaticPages(appDir, out, pages);
     copyStaticAnswers(answers, out);

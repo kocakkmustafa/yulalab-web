@@ -1,0 +1,29 @@
+name: Records that end soon
+# YL-030. Our store records and claims carry a last day, and somebody has to renew them with new evidence before it. The
+# daily store readback is red from 7 days before the first one on, but its timer waits for a green run by hand. Until it is
+# on, this run gives the same warning in time: it reads our own two files, asks no store and no page, and is red from the
+# same day on. GitHub mails a red run to the account that last changed the cron line.
+#
+# It goes out again with the change that puts the timer of store-readback.yml on (docs/operations/store-readback.md), so
+# that one cause does not send two mails a day. 05:27 UTC is 08:27 in Istanbul; GitHub may start it hours late.
+'on':
+  schedule:
+  - cron: '27 5 * * *'
+  workflow_dispatch: {}
+concurrency:
+  group: record-dates
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  dates:
+    name: no record ends within a week
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+    - name: Check out the records
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+    - name: Read the last days
+      run: python3 -I scripts/release/store-readback.py --dates
