@@ -3349,9 +3349,10 @@
   .viewport:has(.soundPrompt) .scrollCue { bottom: calc(74px + var(--safe-bottom)); }
 }
 /* YL-043g: in a low window the text of the first view ends 28 px above the edge, the band is 41 px high: while the
-   question is shown the text stands above it. */
+   question is shown the text stands 20 px higher. It glides there with the band and back after the answer. */
 @media (min-width: 901px) and (max-width: 1399px) and (max-height: 640px) {
-  .viewport:has(.soundPrompt) .heroCopy { bottom: calc(48px + var(--safe-bottom)); }
+  .viewport .heroCopy { transition: translate 600ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .viewport:has(.soundPrompt) .heroCopy { translate: 0 calc(-20px - var(--safe-bottom)); }
 }
 /* YL-043g: on a tablet the four links and the word of the sound button do not fit in one row in every language. The
    button is the round one of the phone there: its word stays its name, the bars show whether sound is on. */

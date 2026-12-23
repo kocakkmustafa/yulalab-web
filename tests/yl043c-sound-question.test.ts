@@ -82,7 +82,9 @@ describe("the sound question on a phone", () => {
 
   it("in a low window the text of the opening, which ends lower there, stands above the band while it is shown", () => {
     expect(CSS).toMatch(/@media \(max-height: 640px\) and \(min-width: 901px\) \{[^@]*\.heroCopy \{ bottom: 28px; \}/);
-    const raised = CSS.match(/@media \(min-width: 901px\) and \(max-width: 1399px\) and \(max-height: 640px\) \{\n  \.viewport:has\(\.soundPrompt\) \.heroCopy \{ bottom: calc\((\d+)px/);
-    expect(Number(raised![1])).toBeGreaterThanOrEqual(44);
+    const low = CSS.match(/@media \(min-width: 901px\) and \(max-width: 1399px\) and \(max-height: 640px\) \{\n([\s\S]*?)\n\}/)![1]!;
+    const raised = low.match(/ \.viewport:has\(\.soundPrompt\) \.heroCopy \{ translate: 0 calc\(-(\d+)px/);
+    expect(28 + Number(raised![1])).toBeGreaterThanOrEqual(44);
+    expect(low, "it glides, it does not jump").toMatch(/ \.viewport \.heroCopy \{ transition: translate \d+ms/);
   });
 });
