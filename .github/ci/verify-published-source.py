@@ -61,7 +61,8 @@ REVIEWED_VISUAL_ADDITIONS = {
     "src/components/experience/storyboard.ts": "aef2382eb988e7da026d78dee51a0b952cd3add0348deac58cbba39c93d36be3",
     "src/components/experience/useShowcaseTextures.ts": "b9cda4bfabda08c0a93fe5d201fe63a7e8ef917c3ef5f26046e58d3b3755303a",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
-    "src/components/projects/DevelopmentPreviewSection.tsx": "8e8f3b65efff084bc2bf3cc43ce713c4ca221ab4e81e422a30e1b86a1846f899",
+    # YL-043 (2026-12-23, Yulalab item brief): one colour class, the caption in the dark box takes the stronger grey (contrast); no text changes; founder approval it is NOT (8e8f3b65… → bbcc0dbe…, `shasum -a 256`).
+    "src/components/projects/DevelopmentPreviewSection.tsx": "bbcc0dbe8e4d17ec92b6ed478ef383e8379db556d3c1e8514bfc6457b7a449b7",
     # YL-082 (2026-12-22, Yulalab item brief): records (file, alt text, date, design direction) of the five Braavolabs boards drawn by our own script,
     # the name of their design direction and the sentence that their data is made up; no other text (`shasum -a 256`); not a founder approval. YL-029 (2026-12-23): Turkish and English wording only (e9c00c48… → 2381bb87…).
     "src/data/product-presentations.ts": "2381bb877fae2ea030326923233e1c851eef5f8d0b71e6fddce26458b956629f"
@@ -170,7 +171,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     "tests/mail-budget.test.ts": "28e221a1bc865a45af28063eeccda50b2edda6cb48537561e687e4eb65b6237e",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
-    "src/components/projects/DevelopmentPreviewSection.tsx": "8e8f3b65efff084bc2bf3cc43ce713c4ca221ab4e81e422a30e1b86a1846f899",
+    # YL-043 (2026-12-23, Yulalab item brief): one colour class, the caption in the dark box takes the stronger grey (contrast); no text changes; founder approval it is NOT (8e8f3b65… → bbcc0dbe…, `shasum -a 256`).
+    "src/components/projects/DevelopmentPreviewSection.tsx": "bbcc0dbe8e4d17ec92b6ed478ef383e8379db556d3c1e8514bfc6457b7a449b7",
     # YL-029 (2026-12-23, Yulalab item brief): Turkish and English wording only (one form of address, one spelling) (e9c00c48… → 2381bb87…, `shasum -a 256`).
     "src/data/product-presentations.ts": "2381bb877fae2ea030326923233e1c851eef5f8d0b71e6fddce26458b956629f",
     "tests/structured-data-honesty.test.tsx": "0e107fa8469f8e4b543bbfeb3d77529f2e726fef6caf63bb2fe3fdf41f4dcfe5"

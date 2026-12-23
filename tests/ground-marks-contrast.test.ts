@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   composite, contrast, MIN_RATIO, parseBlocks, readGlobalsCss, TEXT_TOKENS, toRgb, toRgba, type Rgb, type Rgba,
@@ -57,6 +58,15 @@ describe("text over the marks of the page ground", () => {
       }
     }
     expect(weak).toEqual([]);
+  });
+
+  it.each(["DesignPreviewSection", "DevelopmentPreviewSection"])("the caption of a picture in its dark box: %s", (name) => {
+    const source = readFileSync(`src/components/projects/${name}.tsx`, "utf8");
+    const box = [0, 0, 0, Number(only([...source.matchAll(/<figure [^>]*bg-black\/(\d+)/g)], "box")[1]) / 100] as Rgba;
+    const token = only([...source.matchAll(/<figcaption className="[^"]*text-(ink-\d+)/g)], "caption")[1]!;
+    const weak = Object.entries(GROUNDS).map(([ground, { theme, base, grid, mark }]) =>
+      [ground, contrast(toRgb(blocks[theme][token]!), composite(composite(composite(base, grid), mark), box))] as const);
+    expect(weak.filter(([, ratio]) => ratio < MIN_RATIO)).toEqual([]);
   });
 
   it.each(Object.entries(GROUNDS))("%s: the marks are still drawn, at least as strong as the grid", (_name, { grid, mark }) => {
