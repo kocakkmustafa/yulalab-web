@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+// @ts-expect-error The existing jsdom runtime has no installed declarations; keep this Node-only harness without adding a dependency.
 import { JSDOM } from "jsdom";
 import { createTranslator, NextIntlClientProvider } from "next-intl";
 import type { ReactElement } from "react";
