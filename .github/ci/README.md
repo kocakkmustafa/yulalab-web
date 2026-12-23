@@ -457,6 +457,10 @@ Guard: `tests/ci-shard-balance.test.ts` lists the real tests of each project wit
 
 Room: the 162 W8 browser tests of YL-043 and the `candidate-e2e` job of YL-045 come with their own branches. New tests are spread in proportion to the weights; if W8 shards pass about 8 minutes, add another shard (matrix, `--shard`, gate identity list and this table) instead of raising a limit.
 
+## PostgreSQL of the unit tests (YL-081)
+
+On 2026-12-23 the image store refused the download of PostgreSQL (`toomanyrequests`), and a main run was red without one unit test having run. `unit-shard` now starts the database with `.github/ci/start-postgres.sh`: two public mirrors of the official image, one after the other, up to three rounds, both with the same digest. When neither answers, or the server does not get ready, the job is red as before. A newer PostgreSQL 17 is a new digest in the script, after a look that both mirrors have it.
+
 ## Chromium and its Ubuntu packages (YL-081f)
 
 On 2026-12-23 the Ubuntu package server delivered 65 kB/s and `playwright install --with-deps` took 467 s instead of 26 s. The six browser jobs now run `.github/ci/install-chromium.sh`:
