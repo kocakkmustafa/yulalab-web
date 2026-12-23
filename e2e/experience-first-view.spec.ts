@@ -236,6 +236,25 @@ test("HTML of the home page with the 3D opening: under 40 KB as the visitor gets
   }
 });
 
+// The same page as the speed run counts it (docs/operations/speed-comparison.md): what this server sends, Gzip with its
+// headers, in KB of 1024 bytes, for the addresses of that run. Only ever lowered.
+const SENT_LIMIT = 40 * 1024;
+test("HTML of the home page with the 3D opening: under 40 KB as this server sends it, headers included", async ({ baseURL }) => {
+  for (const [path, language] of [["/", "tr"], ["/en", "en"]]) {
+    const sent = await new Promise<{ status?: number; encoding?: string; bytes: number }>((done, failed) => {
+      get(new URL(path, baseURL), { headers: { "Accept-Encoding": "gzip", "Accept-Language": language } }, (answer) => {
+        let bytes = answer.rawHeaders.reduce((sum, part) => sum + part.length + 2, 0); // ": " or the line end
+        answer.on("data", (part: Buffer) => { bytes += part.length; });
+        answer.on("end", () => done({ status: answer.statusCode, encoding: answer.headers["content-encoding"], bytes }));
+        answer.on("error", failed);
+      }).on("error", failed);
+    });
+    console.log(`home HTML ${language} as sent: ${sent.bytes} / ${SENT_LIMIT} B`);
+    expect(sent, language).toMatchObject({ status: 200, encoding: "gzip" });
+    expect.soft(sent.bytes, language).toBeLessThanOrEqual(SENT_LIMIT);
+  }
+});
+
 // YL-041: scripts named in the HTML of the home page, counted like scripts/quality/js-budget.mjs does for the build with
 // the opening off. Finished build 9bfd37c4: 214209 B, before the message parser (9 KB) and framer-motion left the pages.
 // Only ever lowered; the 3D file itself is asked for later. YL-098: 4000 less, Lenis (5.4 KB packed) comes with the journey.
