@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 import { WRAPPED_WORKER } from "./cloudflare-answer-rules.mjs";
 import { STATIC_ANSWERS } from "./cloudflare-static-answers.mjs";
+import { turkishAddressProblems } from "./cloudflare-turkish-address.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
 // The two files import each other: neither may use a name of the other before both are read, only inside functions.
 import { checkSigned } from "./ops/release-list.mjs";
@@ -40,6 +41,7 @@ export const CANDIDATE_VARS = Object.freeze({
   NEXT_PUBLIC_FIELD_SPEED_ENABLED: { values: ["0", "1"], build: true },
   NEXT_PUBLIC_PRESS_PAGE_ENABLED: { values: ["0"], build: true },
   NEXT_PUBLIC_JOURNEY_PAGES: { values: ["0"], build: true },
+  NEXT_PUBLIC_JOURNEY_SCENE: { values: ["0"], build: true },
   EVENTS_V2_ENABLED: { values: ["0", "1"] },
   ERROR_REPORTS_ENABLED: { values: ["0", "1"] },
   MAIL_SITE_TEXT_ENABLED: { values: ["0", "1"] },
@@ -201,10 +203,12 @@ export function checkArtifact(profile, root, head) {
   if (answers.length) out.push(`build: no ready file for ${answers.join(", ")}, so the Worker would answer (YL-039)`);
   const untyped = STATIC_ANSWERS.filter((url) => !headersFile.includes(`\n${url}\n  Content-Type: `));
   if (untyped.length) out.push(`build: _headers gives ${untyped.join(", ")} no type, so the file would get one from its name (YL-039)`);
-  // YL-032: at its own address a Turkish file would answer before the language choice. This rule stays.
-  if (Object.keys(TURKISH_STATIC_PAGES).some((url) => existsSync(path.join(dir, `assets${url}.html`)))) {
-    out.push("build: a Turkish page lies at its own address and would answer before the language choice");
-  }
+  // YL-032: at its own address a Turkish file answers before the language choice. Only the switch of YL-039 allows it.
+  const cache = path.join(dir, "cache", buildId.trim());
+  out.push(...turkishAddressProblems(path.join(dir, "assets"), (url) => {
+    const [file, ...more] = cacheEntries(cache, `tr${url}.cache`);
+    return file && !more.length ? JSON.parse(readFileSync(file, "utf8")).html : null;
+  }));
   // The entry scripts/cloudflare-worker.mjs (required by checkConfig) needs one file per listed page: without it a
   // failing page has nothing to fall back on. Nothing else may lie in that folder.
   const ready = path.join(dir, "assets", READY_DIR);

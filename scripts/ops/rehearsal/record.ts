@@ -60,8 +60,11 @@ export type Count = {
   /** A mail that belongs to no record. */ mailsStray: number;
 };
 
-/** `sent`: queue id to how often the mailbox got it. */
-export function countRecords(told: readonly Told[], kept: readonly Kept[], sent: ReadonlyMap<string, number>): Count {
+/**
+ * `sent`: queue id to how often the mailbox got it. `twice`: the proof mails whose first sending had an open outcome; only
+ * those are sent again (docs/operations/mail-recovery.md), and then the mailbox has to hold exactly two.
+ */
+export function countRecords(told: readonly Told[], kept: readonly Kept[], sent: ReadonlyMap<string, number>, twice: ReadonlySet<string> = new Set()): Count {
   const said = (word: Told["said"]) => told.filter((one) => one.said === word);
   const rows = new Map<string, Kept[]>();
   for (const row of kept) rows.set(row.key, [...(rows.get(row.key) ?? []), row]);
@@ -78,7 +81,7 @@ export function countRecords(told: readonly Told[], kept: readonly Kept[], sent:
     incomplete: kept.filter((row) => row.missing.length > 0).length,
     mails: mails.length,
     mailsMissing: mails.filter((id) => !sent.has(id)).length,
-    mailsTwice: [...sent.values()].filter((times) => times > 1).length,
+    mailsTwice: [...sent].filter(([id, times]) => (twice.has(id) ? times !== 2 : times > 1)).length,
     mailsStray: [...sent.keys()].filter((id) => !mails.includes(id)).length,
   };
 }
@@ -102,8 +105,8 @@ export function judgeCount(at: string, count: Count, { moving = false } = {}): C
 }
 
 export type Act = { id: string; title: string; seconds: number; checks: Check[]; counts: Record<string, Count>; lines: string[]; /** What this computer cannot show. It is never green. */ notMeasured?: string[] };
-export const ACTS = ["paths", "forms", "staff", "closing", "half-sets"] as const;
-export type Report = { startedAt: string; commit: string | null; build: string; paths: PathRow[]; acts: Act[] };
+export const ACTS = ["paths", "forms", "staff", "closing", "half-sets", "mail-faults", "other-sender"] as const;
+export type Report = { startedAt: string; commit: string | null; build: string; /** Who sends, and what the commit says. */ sender: string; paths: PathRow[]; acts: Act[] };
 
 export function verdict(report: Report): { passed: boolean; lost: number; red: string[]; notMeasured: string[] } {
   const red = report.acts.flatMap((act) => act.checks.filter(({ ok }) => !ok).map(({ name, says }) => `${act.id}: ${name}: ${says}`));
@@ -126,7 +129,7 @@ export function toMarkdown(report: Report): string {
   const { passed, lost, red, notMeasured } = verdict(report);
   return [
     `# Opening rehearsal: ${passed ? "PASSED" : "RED"}${notMeasured.length ? `, without: ${notMeasured.join(", ")}` : ""}`,
-    `Commit ${report.commit ?? "not stated"}, ${report.startedAt}, ${report.build}. Lost records: ${lost}. Made-up people, a throwaway database and a pretended mail provider on one computer.`,
+    `Commit ${report.commit ?? "not stated"}, ${report.startedAt}, ${report.build}. Mail sender: ${report.sender}. Lost records: ${lost}. Made-up people, a throwaway database and a pretended mail provider on one computer.`,
     ...(red.length ? ["## Red", red.map((one) => `- ${one}`).join("\n")] : []),
     ...(notMeasured.length ? ["## Not measured here", notMeasured.map((one) => `- ${one}: not measured here`).join("\n")] : []),
     "## The 42 paths", table(HEADS, report.paths.map(cellsOf)),

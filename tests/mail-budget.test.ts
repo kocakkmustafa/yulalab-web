@@ -1,3 +1,4 @@
+import "./helpers/sender-sendgrid";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   drainOutbox, DRAIN_BATCH_LIMIT, DRAIN_DB_TIMEOUT_MS,

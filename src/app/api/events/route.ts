@@ -136,13 +136,13 @@ function vercelOrigin(): string | undefined {
  * The rate-limit bucket key.
  *
  * Client IP via the shared clientIp() (src/server/rate-limit.ts), which
- * decides per platform which header is trustworthy. Falls back to the
- * session token when no valid IP exists (local development), which is
- * weak but is the only identifier available there.
+ * decides per platform which header is trustworthy. Callers without a valid
+ * address share one bucket, as in the other public routes: the session token
+ * is a value the caller chooses, so it never becomes the key (YL-090, 29).
  */
-function clientKey(request: Request, session: string): string {
+function clientKey(request: Request): string {
   const ip = clientIp(request.headers);
-  return ip ? `ip:${ipCounterSubject(ip)}` : `session:${session}`;
+  return ip ? `ip:${ipCounterSubject(ip)}` : "event:unknown";
 }
 
 /**
@@ -206,7 +206,7 @@ export async function POST(request: Request): Promise<Response> {
   // Keyed on the client IP, NOT on the session token. The session is a
   // field the caller chooses: a script that minted a fresh 32-hex value per
   // request was limited to exactly zero, which made the limiter decorative.
-  if (!allowRequest(clientKey(request, parsed.value.session))) {
+  if (!allowRequest(clientKey(request))) {
     return NextResponse.json({ stored: false, reason: "rate_limited" }, { status: 429 });
   }
 
@@ -227,7 +227,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    await recordAttribution(getPool("intake"), parsed.value, { now: new Date(), secret });
+    await recordAttribution(await getPool("intake"), parsed.value, { now: new Date(), secret });
   } catch (error) {
     // Gate open but 0006 missing after all: degrade quietly for v2 events
     // only. Legacy events keep the honest 503 below.

@@ -48,6 +48,7 @@ def frozen():
     """The real files with the days, names and versions of 2026-12-22, so that a renewal or a new version of an app turns
     no test red. Products, countries and addresses stay the real ones: when they change, the counts below are looked at."""
     manifest, registry = copy.deepcopy(REAL_MANIFEST), copy.deepcopy(REAL_REGISTRY)
+    manifest["knownDifferences"] = []  # its own tests bring one: class KnownDifference
     read = {"source": "read 2026-12-22", "verifiedAt": "2026-12-22", "expiresAt": "2027-02-20"}
     for record in manifest["entries"] + manifest["notPublic"] + registry["storeAddresses"]:
         record.update(read)
@@ -205,7 +206,8 @@ class RegionAndDates(unittest.TestCase):
 class ManifestAndRun(unittest.TestCase):
     def test_real_manifest_is_valid_and_has_no_invented_versions(self):
         entries = sr.validate_manifest(REAL_MANIFEST)
-        last_read = max(r["verifiedAt"] for r in REAL_MANIFEST["entries"] + REAL_MANIFEST["notPublic"])
+        last_read = max([r["verifiedAt"] for r in REAL_MANIFEST["entries"] + REAL_MANIFEST["notPublic"]]
+                        + [k["addedAt"] for k in REAL_MANIFEST["knownDifferences"]])
         read_day = datetime.fromisoformat(f"{last_read}T09:00:00+00:00")
         self.assertTrue(all(e["region"] in ("us", "tr", "de") for e in entries if e["surface"] != "web"))
         self.assertTrue(all(e["version"] is None for e in entries if e["surface"] == "web"))
@@ -628,10 +630,10 @@ class WholeRun(unittest.TestCase):
                 others = [l for l in report.splitlines() if re.match(r"\| .* \| (wrong|unread) \|", l) and not l.startswith(f"| {key} |")]
                 self.assertTrue(all("| too_many_requests |" in l for l in others) if closed else not others, others)
 
-    def test_every_code_of_the_three_verdicts_is_rehearsed(self):
-        elsewhere = {"ok", "stale_record", "missing", "reader_fault"}  # each has a test of its own
+    def test_every_code_of_the_four_verdicts_is_rehearsed(self):
+        elsewhere = {"ok", "stale_record", "missing", "reader_fault", "known_difference", "known_gone", "known_late"}  # each has a test of its own
         self.assertEqual({f[4] for f in FAULTS} | elsewhere, set(sr.RESULTS))
-        self.assertEqual(set(sr.VERDICTS.values()), {"right", "wrong", "unread"})
+        self.assertEqual(set(sr.VERDICTS.values()), {"right", "known", "wrong", "unread"})
         self.assertEqual([c for c, v in sr.VERDICTS.items() if v == "right"], ["ok"])
 
     def test_nothing_readable_is_never_right(self):
@@ -806,6 +808,131 @@ class Renewal(unittest.TestCase):
         manifest["renewal"]["renewedBy"] = "someone@example.com"
         with self.assertRaisesRegex(ValueError, "a role, never an address"):
             sr.validate_manifest(manifest)
+
+
+class KnownDifference(unittest.TestCase):
+    """One value of one field of one App Store row, until a last day. Everything else stays as strict as without it."""
+
+    LOOKUP = "https://itunes.apple.com/lookup?id=6771527233&country=de"
+    PAGE = "https://apps.apple.com/de/app/id6771527233"
+    TODAY = "LifeOS: Another Language"
+    ENTRY = {"store": "apple", "product": "lifeos", "region": "de", "language": "de", "field": "name", "standsToday": TODAY,
+             "wanted": "LifeOS: Personal Life Tracker", "reason": "The page shows another language.", "addedAt": "2026-12-22", "lastDay": "2027-01-04"}
+
+    def world(self, name=TODAY, page=None, version="1.6.1"):
+        return World(change={self.LOOKUP: lookup(version, region="de", app="6771527233", name=name),
+                             self.PAGE: store_page("de", "6771527233", page or name)})
+
+    def read(self, world, entry=None, day=DAY, public=False, **change):
+        manifest = copy.deepcopy(MANIFEST)
+        manifest["knownDifferences"] = [{**(entry or self.ENTRY), **change}]
+        return whole_run(world, argv=["--public"] if public else [], manifest=manifest, now=day)
+
+    def code_of(self, out):
+        return line_of(out, "lifeos ios de")[1:3]
+
+    def test_the_known_value_is_green_and_counted_apart_never_as_right(self):
+        for public in (False, True):
+            code, out, _ = self.read(self.world(), public=public)
+            self.assertEqual(code, 0)
+            self.assertIn("43 targets: 42 right, 1 known difference, 0 wrong, 0 could not be read.", out)
+            self.assertNotIn("43 right", out)
+            self.assertEqual(self.code_of(out), ["known", "known_difference"])
+            self.assertIn("known until 2027-01-04: The page shows another language.", out)
+
+    def test_without_the_entry_the_same_answer_is_red(self):
+        code, out, _ = whole_run(self.world())
+        self.assertEqual((code, self.code_of(out)), (1, ["wrong", "wrong_name"]))
+
+    def test_any_other_value_in_the_same_field_is_red(self):
+        for world in (self.world("LifeOS: A Third Name"), self.world(self.TODAY + " Plus"), self.world(self.TODAY, page=self.TODAY + " Plus"),
+                      self.world(self.TODAY, page="LifeOS: A Third Name"),
+                      self.world(self.TODAY, page="LifeOS: Personal Life Tracker"), self.world("LifeOS: Personal Life Tracker", page=self.TODAY)):
+            code, out, _ = self.read(world)
+            self.assertEqual((code, self.code_of(out)), (1, ["wrong", "wrong_name"]))
+
+    def test_a_known_value_that_begins_the_wanted_one_does_not_hide_it_on_the_page(self):
+        code, out, _ = self.read(self.world("LifeOS", page="LifeOS: Personal Life Tracker"), standsToday="LifeOS")
+        self.assertEqual((code, self.code_of(out)), (1, ["wrong", "wrong_name"]))
+        self.assertEqual(self.read(self.world("LifeOS"), standsToday="LifeOS")[0], 0)
+
+    def test_the_endings_of_the_store_behind_the_known_name(self):
+        for title, code in ((self.TODAY, 0), (self.TODAY + " App – App Store", 0), (self.TODAY + " on the App Store", 0), (self.TODAY + " im App Store", 0),
+                            (self.TODAY + " Pro on the App Store", 1), (self.TODAY + "s App - App Store", 1), (self.TODAY + " App - App Store Pro", 1)):
+            world = self.world()
+            world.change[self.PAGE] = (200, html_page("https://apps.apple.com/de/app/some-name/id6771527233", "en-GB", title, title), self.PAGE)
+            with self.subTest(title):
+                self.assertEqual(self.read(world)[0], code)
+
+    def test_a_version_and_a_price_can_be_known_too(self):
+        right = "LifeOS: Personal Life Tracker"
+        version = {"field": "version", "standsToday": "1.6.0", "wanted": "1.6.1"}
+        self.assertEqual(self.read(self.world(right, version="1.6.0"), **version)[0], 0)
+        self.assertEqual(self.read(self.world(right, version="1.5.9"), **version)[0], 1)
+        price = {"field": "price", "standsToday": 4.99, "wanted": 0}
+        for asked, code in ((4.99, 0), (5.99, 1)):
+            world = self.world(right)
+            world.change[self.LOOKUP] = lookup("1.6.1", region="de", app="6771527233", name=right, price=asked)
+            self.assertEqual(self.read(world, **price)[0], code)
+        self.assertEqual(self.read(self.world(right), **{**price, "standsToday": True})[0], 2)
+
+    def test_a_red_public_run_does_not_say_whether_the_known_row_is_the_faulty_one(self):
+        other = self.world()
+        other.change[LOOKUP] = lookup("1.6.2", **LIFEOS)
+        told = [self.read(world, public=True)[1] for world in (self.world(version="1.6.2"), other)]
+        for out in told:
+            self.assertIn("43 targets: 42 right or known, 1 wrong, 0 could not be read.", out)
+        self.assertEqual(*(out[out.index("## Store readback"):] for out in told))
+
+    def test_every_other_field_and_every_other_row_is_compared_as_before(self):
+        code, out, _ = self.read(self.world(version="1.6.2"))
+        self.assertEqual((code, self.code_of(out)), (1, ["wrong", "wrong_version"]))
+        self.assertEqual(self.code_of(self.read(self.world("LifeOS: Personal Life Tracker", version="1.6.2"))[1]), ["wrong", "wrong_version"])
+        world = self.world()
+        world.change[self.PAGE] = http_error(503)
+        self.assertEqual(self.code_of(self.read(world)[1]), ["unread", "network_error"])
+        world = self.world()
+        world.change[LOOKUP] = lookup("1.6.1", region="tr", app="6771527233", name=self.TODAY)
+        code, out, _ = self.read(world)
+        self.assertEqual((code, line_of(out, "lifeos ios tr")[1:3]), (1, ["wrong", "wrong_name"]))
+        self.assertIn("41 right, 1 known difference, 1 wrong", out)
+
+    def test_the_wanted_value_is_red_until_the_entry_is_taken_out(self):
+        for public in (False, True):
+            code, out, _ = self.read(World(), public=public)
+            self.assertEqual(code, 1)
+            self.assertIn("lifeos ios de: the wanted value is there; take the entry out", out)
+            self.assertNotIn("43 right", out)
+        self.assertEqual(self.code_of(self.read(World())[1]), ["wrong", "known_gone"])
+
+    def test_the_last_day_still_counts_and_the_day_after_is_red(self):
+        self.assertEqual(self.read(self.world(), day=datetime(2027, 1, 4, 9, 0, tzinfo=timezone.utc))[0], 0)
+        code, out, _ = self.read(self.world(), day=datetime(2027, 1, 5, 9, 0, tzinfo=timezone.utc))
+        self.assertEqual((code, self.code_of(out)), (1, ["wrong", "known_late"]))
+        self.assertIn("lifeos ios de: the last day is over", out)
+
+    def test_a_faulty_entry_stops_the_run_before_anything_is_read(self):
+        faults = {
+            "names no field": [{"product": "nobody"}, {"region": "fr"}, {"store": "google-play"}, {"language": "tr"}, {"field": "currency"}],
+            "not a YYYY-MM-DD date": [{"lastDay": None}, {"lastDay": ""}, {"addedAt": None}],
+            "lastDay must be 1 to 60 days": [{"lastDay": "2027-02-21"}, {"lastDay": "2026-12-22"}],
+            "in the future": [{"addedAt": "2026-12-23"}],
+            "wanted is not what the row expects": [{"wanted": "LifeOS"}],
+            "another value of the same kind": [{"standsToday": ""}, {"standsToday": "LifeOS: Personal Life Tracker"}, {"standsToday": None}],
+            "a reason in words": [{"reason": " "}, {"reason": "ask a@example.com"}],
+        }
+        for text, changes in faults.items():
+            for change in changes:
+                with self.subTest(text, change=change):
+                    world = self.world()
+                    code, err, _ = self.read(world, **change)
+                    self.assertEqual((code, world.seen), (2, []))
+                    self.assertIn(text, err)
+        for entry in ({k: v for k, v in self.ENTRY.items() if k != "lastDay"}, {**self.ENTRY, "more": 1}):
+            self.assertIn("keys must be exactly", self.read(self.world(), entry=entry)[1])
+        twice = {**MANIFEST, "knownDifferences": [self.ENTRY, self.ENTRY]}
+        self.assertIn("one known difference per row", whole_run(self.world(), manifest=twice)[1])
+        self.assertIn("must be a list", whole_run(self.world(), manifest={**MANIFEST, "knownDifferences": {}})[1])
 
 
 class PublicLog(unittest.TestCase):

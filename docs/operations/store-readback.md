@@ -24,7 +24,8 @@ red, so none can drop out quietly. Research products have no store row until the
 - **could not be read** (`unread`): nobody knows. No answer, refused, too many requests, cut off, time used up, a page in a
   form we do not know (also a consent, waiting or sign-in page), an ended record, or a target missing in one file. **It is never counted as right.**
 
-Only "everything right and nothing to renew" is green. The report has, per target, what was expected, what was found and when.
+A **known difference** (below) is counted apart, never as right.
+Only "everything right or known, and nothing to renew" is green. The report has, per target, what was expected, what was found and when.
 
 ## Starting it by hand
 
@@ -48,6 +49,23 @@ holds no contact.
 3. **wrong, and the record is right:** the store entry or our page is repaired by the product's owner.
 4. **could not be read:** try again an hour later. `unknown_layout` twice means that the store changed its page: the
    reading in the script is adapted, with a new made-up answer in `.github/ci/test-store-readback.py`. Never widen it until it passes.
+
+## A known difference
+
+`knownDifferences` in the manifest holds a difference whose repair takes its time and whose owner knows it. Without it, one such
+row would make every run red, and a second, new fault would go unseen. One entry covers **one value of one field** (name,
+version or price) of one App Store row: what stands there today, what is wanted, a neutral reason, the day it was added and a last day.
+
+- The run stays green and says "42 right, 1 known difference", never "43 right". A red run in public says "right or known" in one number,
+  so that the count does not tell which row is the faulty one.
+- **Any other value** of this field, on either of the two pages that are read, and every other field are red as ever. A known name
+  must be the whole name on the store page, with only the ending the store itself writes behind it.
+- **The wanted value is there:** red too, "take the entry out". A notice in a green run would be read by nobody, and an entry
+  that stays would let the old value come back unseen. Take the entry out, receipts and pin, done.
+- **After the last day** it is red. The last day is at most 60 days after `addedAt`; a longer time needs a new decision, not a moved day.
+- An entry that fits no row, has no day or another fault stops the run before anything is read (exit code 2).
+
+The repository is public: the reason says what the page shows, no plan and no name.
 
 ## Renewal
 
@@ -74,8 +92,8 @@ address and the claims of the registry (`registry-expiry.md` has the first dates
 `17 4 * * *` in `.github/workflows/store-readback.yml`: 07:17 in Istanbul; GitHub may start it hours late. The first timed run
 is read by a person.
 
-**A red day is a mail every day** until the cause is repaired or the record is renewed. No target is taken out and no fault is
-put on a list of exceptions to get silence.
+**A red day is a mail every day** until the cause is repaired or the record is renewed. No target is taken out
+to get silence; the only exception is a known difference, one value with a last day.
 
 **Way back**, in one change (nothing else depends on it):
 

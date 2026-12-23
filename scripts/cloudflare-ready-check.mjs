@@ -2,12 +2,14 @@
 // the 11 Turkish pages with the site working and failing. Usage, after cf:build:
 //   node scripts/cloudflare-ready-check.mjs        exit 0 = every check passed
 // It works on copies under .wrangler/ready-check and uses the ready files the build itself wrote.
-import { existsSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 import { copyBuild, get, serve } from "./cloudflare-local.mjs";
 import { LATE_MS } from "./cloudflare-ready-files.mjs";
+import { checkServerOff, DEAD_WORKER } from "./cloudflare-server-off.mjs";
+import { TURKISH_GROUPS, turkishAddresses } from "./cloudflare-turkish-address.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -59,6 +61,8 @@ for (const page of PAGES) check(existsSync(path.join(root, ".open-next/assets", 
 function prepare(name, { entry, broken, noCache }) {
   const dir = path.join(work, name.replace(/\W+/g, "-"));
   const out = copyBuild(dir, { entry, cache: !noCache });
+  // YL-039: a page switched on as a file never reaches the Worker, and this check is about the Worker.
+  for (const url of turkishAddresses()) rmSync(path.join(out, `assets${url}.html`));
   for (const [file, text] of Object.entries(broken)) writeFileSync(path.join(out, file), text);
   return dir;
 }
@@ -131,6 +135,19 @@ for (const [name, options] of Object.entries(CASES)) {
   check(log.includes("server part did not load at the start: Error") === (options.broken["server-functions/default/handler.mjs"] === THROW_LOADING), `${name}: the log on loading at the start is wrong`);
   if (!/^(today|working)$/.test(name)) check((options.few ? /ready file for \/privacy: no answer in time/ : /ready file for \/privacy: /).test(log), `${name}: the failure is not in the log`);
   console.log(`${name}\n${Object.entries(table).map(([v, t]) => `  ${v}: ${JSON.stringify(t)}`).join("\n")}`);
+}
+
+// YL-039: the pages that are files, with a Worker that answers nobody.
+{
+  const dir = path.join(work, "server-off");
+  const out = copyBuild(dir, { entry: ".open-next/worker.js" });
+  writeFileSync(path.join(out, "worker.js"), DEAD_WORKER);
+  const own = turkishAddresses();
+  const stillWorker = ["/", "/contact", ...turkishAddresses(Object.keys(TURKISH_GROUPS)).filter((url) => !own.includes(url))];
+  await serve(dir, async () => {
+    const { pages, old } = await checkServerOff(get, check, { own, stillWorker, redirects: readFileSync(path.join(out, "assets/_redirects"), "utf8"), visitors: VISITORS });
+    console.log(`server off: ${pages} pages answer from their file; old addresses: ${old.join(" ")}`);
+  });
 }
 if (!process.argv.includes("--keep")) rmSync(work, { recursive: true, force: true });
 for (const p of problems) console.error(`  x ${p}`);

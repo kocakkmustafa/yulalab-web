@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { previewRobots } from "@/lib/preview-robots";
+import { turkishAddresses, withLanguageLine } from "../scripts/cloudflare-turkish-address.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "../scripts/cloudflare-turkish-pages.mjs";
 import { WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
 import { STATIC_ANSWERS } from "../scripts/cloudflare-static-answers.mjs";
@@ -61,6 +62,12 @@ function writeBuild(profile: Profile) {
   write(".open-next/assets/en.html", html);
   for (const url of Object.keys(TURKISH_STATIC_PAGES)) write(`${READY}${url}.html`, html);
   write(HOME, JSON.stringify({ type: "app", html }));
+  // YL-039: the pages that are files at their own address, made from the page the Worker holds.
+  const legal = `${html.replace("</html>", "<body></body></html>")}`;
+  for (const [i, url] of turkishAddresses().entries()) {
+    write(`.open-next/cache/b1/route-cache/APP_PAGE/l${i}/$/tr${url}.cache`, JSON.stringify({ type: "app", html: legal }));
+    write(`.open-next/assets${url}.html`, withLanguageLine(legal, url));
+  }
   write(WORKER, `${WRAPPED_WORKER}\n{ "X-A": "1"${noindex ? ', "X-Robots-Tag": "noindex, nofollow"' : ""} }\n`);
   write(".open-next/site-worker.js", "export default {};\n");
   write(".open-next/answer-rules.mjs", readFileSync(path.join(root, "scripts/cloudflare-answer-rules.mjs"), "utf8"));
@@ -357,14 +364,19 @@ describe("production guard: the signed list (YL-084)", { timeout: 30_000 }, () =
   });
 });
 
-// YL-032: the ready files and their entry are required; a Turkish file at its own address stays refused.
+// YL-032: the ready files and their entry are required. YL-039: at its own address only a page that is switched on, and only as the Worker has it.
 it.each(["production", "preview"] as const)("%s guard requires the ready Turkish files and the entry that serves them", (profile) => {
   const run = () => guard(profile, dir, profile === "production" ? goodEnv : {});
   writeBuild(profile);
   expect(run()).toEqual(profile === "production" ? UNSIGNED : []);
-  write(".open-next/assets/privacy/lifeos.html", "x");
-  expect(run()).toEqual([expect.stringMatching(/at its own address/)]);
-  rmSync(path.join(dir, ".open-next/assets/privacy"), { recursive: true });
+  write(".open-next/assets/projects/lifeos.html", "x");
+  expect(run()).toEqual([expect.stringMatching(/\/projects\/lifeos lies at its own address/)]);
+  rmSync(path.join(dir, ".open-next/assets/projects"), { recursive: true });
+  edit(".open-next/assets/privacy/lifeos.html", (s) => `${s}x`);
+  expect(run()).toEqual([expect.stringMatching(/\/privacy\/lifeos is not the page of the Worker/)]);
+  rmSync(path.join(dir, ".open-next/assets/privacy/lifeos.html"));
+  expect(run()).toEqual([expect.stringMatching(/\/privacy\/lifeos is switched on.*missing/)]);
+  writeBuild(profile);
   rmSync(path.join(dir, `${READY}/terms.html`));
   expect(run()).toEqual([expect.stringMatching(/ready files are missing: terms\.html/)]);
   rmSync(path.join(dir, READY), { recursive: true });
@@ -462,8 +474,11 @@ describe("settings of the candidate", () => {
     }
   });
 
-  it("the committed file holds none of them yet", () => {
-    expect(Object.keys(readProfile(root, "production").vars).sort()).toEqual(["BRAAVOLABS_DEMO_ENABLED", "LIFEOS_DEMO_ENABLED", "OSTINATO_DEMO_ENABLED"]);
+  it("the committed file holds none of them, or on the day of the move every one, and nothing else", () => {
+    const demos = ["BRAAVOLABS_DEMO_ENABLED", "LIFEOS_DEMO_ENABLED", "OSTINATO_DEMO_ENABLED"];
+    const names = Object.keys(readProfile(root, "production").vars).sort();
+    if (names.length > demos.length) expect(names).toEqual([...demos, ...Object.keys(CANDIDATE_VARS)].sort());
+    else expect(names).toEqual(demos);
   });
 
   it("the build gets the switches the pages are made with from the file, never from the shell, and nothing else", () => {
@@ -488,7 +503,7 @@ describe("nothing deploys production by itself", () => {
   it("a refused build-production leaves no artifact that could be deployed later", () => {
     mkdirSync(path.join(dir, "scripts"));
     mkdirSync(path.join(dir, "scripts/ops"));
-    for (const f of ["cloudflare-profile", "cloudflare-turkish-pages", "cloudflare-answer-rules", "cloudflare-static-answers", "ops/release-list", "ops/output-files"].map((n) => `scripts/${n}.mjs`)) copyFileSync(path.join(root, f), path.join(dir, f));
+    for (const f of ["cloudflare-profile", "cloudflare-turkish-address", "cloudflare-turkish-pages", "cloudflare-answer-rules", "cloudflare-static-answers", "ops/release-list", "ops/output-files"].map((n) => `scripts/${n}.mjs`)) copyFileSync(path.join(root, f), path.join(dir, f));
     rmSync(path.join(dir, "node_modules"), { recursive: true });
     symlinkSync(path.join(root, "node_modules"), path.join(dir, "node_modules"));
     writeBuild("production");

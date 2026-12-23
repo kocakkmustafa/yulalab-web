@@ -47,14 +47,51 @@ export function turkishListProblems(urls, isRedirected) {
   ]);
 }
 
+/** The pages that show the deletion form while the forms are open, and the product the form must name. */
+export const DELETION_FORMS = Object.freeze({ "/delete-account/lifeos": "lifeos", "/delete-account/motion": "motion" });
+
+const ANY = /^[^<>]*$/;
+const ID = /^[\w-]+$/;
+const FORM_TAG = { method: /^post$/, novalidate: /^$/, class: ANY };
+const EMAIL_FIELD = {
+  id: ID, name: /^email$/, type: /^email$/, required: /^$/, maxlength: /^254$/, autocomplete: /^email$/, dir: /^ltr$/, class: ANY, "aria-describedby": ID,
+};
+
+/** True when the tag has exactly these attributes, in any order, with such values. */
+function isTag(tag, wanted) {
+  const inside = tag.replace(/^<[a-z]+|\s*\/?>$/gi, "");
+  const found = [...inside.matchAll(/\s+([^\s"'<>/=]+)="([^"]*)"/g)];
+  return found.map((m) => m[0]).join("") === inside && found.length === Object.keys(wanted).length
+    && Object.entries(wanted).every(([name, value]) => found.some((m) => m[1].toLowerCase() === name && value.test(m[2])));
+}
+
+/**
+ * Takes the one form a page may hold out of its markup, or returns null when it is not exactly that form: the empty
+ * deletion form of AccountDeletionRequestForm.tsx, inside the main text, for this product. One field, for the e-mail
+ * address, without a value; no address to send to. Only the form's own two tags and that field are taken out; all the
+ * rest stays and meets the rules below, so a second field, a frame or another form is refused as on every other page.
+ */
+function withoutDeletionForm(markup, product) {
+  const main = first(markup, /(<main\b[\s\S]*<\/main>)/i);
+  const [, before, open, inside, after] = /^([\s\S]*?)(<form\b[^>]*>)([\s\S]*?)<\/form>([\s\S]*)$/i.exec(main) ?? [];
+  const fields = inside?.match(/<input\b[^>]*>/gi) ?? [];
+  if (fields.length !== 1 || !isTag(open, FORM_TAG) || !isTag(fields[0], EMAIL_FIELD)) return null;
+  const box = before.slice(before.lastIndexOf("<div", before.lastIndexOf("data-account-deletion-request=")));
+  if (!/^<div\b[^>]*\sdata-account-deletion-request="true"/.test(box) || first(box, /^<div\b[^>]*\sdata-product="([^"]*)"/) !== product) return null;
+  return markup.replace(main, () => before + inside.replace(fields[0], "") + after);
+}
+
 const textOf = (html) => html.replace(/<[^>]*>/g, " ").replace(/&(?:nbsp|#160|#xa0);/gi, " ").replace(/\s+/g, " ").trim();
 const first = (html, pattern) => html.match(pattern)?.[1] ?? "";
 
 /**
  * Problems of one built page. Every rule reads the HTML as a visitor without script gets it.
  * `preview`: a preview build puts noindex on every page (YL-031), so the rule is off only there.
+ * `demo`: a product page (YL-039, cloudflare-turkish-address.mjs), whose demo has fields that send nothing.
+ * `formsOpen`: the build was made with LEADS_ENABLED=1. Then the two pages of DELETION_FORMS must hold their empty form,
+ * exactly that one; on every other page, and while the forms are closed, a form is refused.
  */
-export function turkishPageProblems(html, url, { contact = "main", preview = false } = {}) {
+export function turkishPageProblems(html, url, { contact = "main", preview = false, demo = false, formsOpen = false } = {}) {
   const out = [];
   const visible = html.replace(/<(script|style|template|noscript)\b[\s\S]*?<\/\1\s*>/gi, "");
   const main = first(visible, /(<main\b[\s\S]*<\/main>)/i);
@@ -74,8 +111,13 @@ export function turkishPageProblems(html, url, { contact = "main", preview = fal
 
   // Nothing that belongs to one visitor, one answer or a closed surface.
   // (The language and theme menus in the header and footer are plain <select>s and hold no visitor data.)
-  const markup = html.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, "");
-  need(!/<(?:form|input|textarea|iframe)\b|\s(?:formaction|contenteditable)=/i.test(markup) && !/<select\b/i.test(main), "holds a form");
+  const whole = html.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, "");
+  const product = formsOpen && Object.hasOwn(DELETION_FORMS, url) ? DELETION_FORMS[url] : null;
+  const without = product && withoutDeletionForm(whole, product);
+  need(!product || without !== null, "the forms are open and it does not hold exactly its own empty deletion form");
+  const markup = without ?? whole;
+  need(demo ? !/<(?:form|iframe)\b|\sformaction=/i.test(markup)
+    : !/<(?:form|input|textarea|iframe)\b|\s(?:formaction|contenteditable)=/i.test(markup) && !/<select\b/i.test(main), "holds a form");
   need(!/\snonce=/i.test(html), "holds a per-answer nonce");
   // Next's inline page data writes & as &; addresses may be percent-encoded.
   const plain = html.replace(/\\u0026|&amp;/gi, "&").replace(/%2f/gi, "/").replace(/%40/g, "@");
@@ -89,7 +131,7 @@ export function turkishPageProblems(html, url, { contact = "main", preview = fal
 }
 
 // React does not own the links, so they would stay, for the wrong page, after a move without a full load.
-const LEAVE = "(()=>{const p=location.pathname,n=document.currentScript.parentNode,"
+export const LEAVE = "(()=>{const p=location.pathname,n=document.currentScript.parentNode,"
   + "t=setInterval(()=>{if(location.pathname!==p){n.remove();clearInterval(t)}},200)})()";
 
 /**

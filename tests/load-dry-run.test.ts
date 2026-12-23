@@ -1,10 +1,12 @@
+import "./helpers/sender-sendgrid";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cacheAnswer, createDriver, madeUpAddress } from "../scripts/ops/load/driver";
 import { evaluate, figuresOf, reconcile } from "../scripts/ops/load/evaluate";
 import { SCENARIOS, type WritePlan } from "../scripts/ops/load/scenarios";
-import { readMails, readRows, setFault, siteSettings, startProvider, startWire } from "../scripts/ops/load/stand";
+import { acceptedOf, attemptsSpent, readMails, readRows, setFault, siteSettings, startWire } from "../scripts/ops/load/stand";
+import { type Box, type Mail, startBoxes } from "../scripts/ops/rehearsal/mailbox";
 import { resetRequestGateCache } from "@/server/request-gate";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { openRoleDatabase, type RoleDatabase } from "./helpers/role-database";
@@ -17,7 +19,9 @@ import { openRoleDatabase, type RoleDatabase } from "./helpers/role-database";
 const PREFIX = "t_load_dry";
 const realFetch = globalThis.fetch;
 let database: RoleDatabase;
-let provider: Awaited<ReturnType<typeof startProvider>>;
+let boxes: Awaited<ReturnType<typeof startBoxes>>;
+let box: Box;
+const mails: Mail[] = [];
 let wire: Awaited<ReturnType<typeof startWire>>;
 let server: http.Server;
 let address: string;
@@ -51,7 +55,8 @@ async function answer(request: Request): Promise<Response> {
 
 beforeAll(async () => {
   database = await openRoleDatabase(PREFIX);
-  provider = await startProvider();
+  boxes = await startBoxes((mail) => mails.push(mail));
+  box = boxes.sendgrid;
   wire = await startWire(Number(new URL(testDatabaseUrl(PREFIX)).port || 5432));
   server = http.createServer((incoming, outgoing) => {
     const chunks: Buffer[] = [];
@@ -64,7 +69,7 @@ beforeAll(async () => {
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   address = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  settings = siteSettings({ url: `postgres://127.0.0.1:${wire.port}/${PREFIX}_db`, schema: PREFIX, role: database.role as never }, provider.url).base;
+  settings = siteSettings({ url: `postgres://127.0.0.1:${wire.port}/${PREFIX}_db`, schema: PREFIX, role: database.role as never }, box.settings.LOAD_PROVIDER_URL).base;
 }, 180_000);
 
 afterAll(async () => {
@@ -76,7 +81,8 @@ afterAll(async () => {
   await resetPool("mail");
   vi.unstubAllEnvs();
   await wire.stop();
-  await provider.stop();
+  await boxes.google.stop();
+  await boxes.sendgrid.stop();
   await database.close();
 }, 60_000);
 
@@ -85,11 +91,11 @@ beforeEach(async () => {
   vi.stubGlobal("fetch", (input: string, init?: RequestInit) => {
     const url = new URL(input);
     if (url.hostname !== "api.sendgrid.com") throw new Error("the dry run knows one provider only");
-    return realFetch(new URL(url.pathname, provider.url), init);
+    return realFetch(new URL(url.pathname, box.settings.LOAD_PROVIDER_URL), init);
   });
   for (const method of ["error", "warn"] as const) vi.spyOn(console, method).mockImplementation(() => {});
   await database.admin.query("TRUNCATE leads, lead_consents, event_outbox, data_requests, request_gate_buckets CASCADE");
-  provider.accepted.clear();
+  mails.length = 0;
   wire.state.begun = 0;
   Object.assign(pages, made);
   resetRequestGateCache(); // As a freshly started site.
@@ -103,6 +109,7 @@ afterEach(() => {
 
 const people = (kind: WritePlan["kind"], count: number): WritePlan => ({ kind, shape: "people", count, perSecond: 50 });
 const count = async () => reconcile(drivers[drivers.length - 1].attempts, await readRows(database.admin));
+const mailsNow = async () => readMails(database.admin, await acceptedOf(database.admin, mails));
 const mailRun = (driver: ReturnType<typeof createDriver>) => driver.send("mail-run", "/api/mail", { headers: { authorization: "Bearer load-test-only-mail-secret" } });
 
 describe("dry run", () => {
@@ -122,7 +129,7 @@ describe("dry run", () => {
       expect(figures.ok).toBeGreaterThan(0);
     }
     expect(await count()).toMatchObject({ offered: 5, accepted: 5, found: 5, wrongReceipts: 0, incomplete: 0, foreign: 0 });
-    expect(await readMails(database.admin, provider.accepted)).toEqual({ accepted: 5, twice: 0, waiting: 0, unknown: 0, summary: 0, lost: 0 });
+    expect(await mailsNow()).toEqual({ accepted: 5, twice: 0, waiting: 0, unknown: 0, summary: 0, lost: 0 });
     const { rows } = await database.admin.query("SELECT email FROM leads UNION SELECT email FROM data_requests");
     expect(rows.every(({ email }) => /^load-dry1-\d+@example\.invalid$/.test(email))).toBe(true);
     // A handful of requests is never a pass, however clean.
@@ -166,17 +173,17 @@ describe("dry run", () => {
     const driver = newDriver("dry12");
     await driver.write(people("contact", 1));
     await database.admin.query("UPDATE event_outbox SET delivered_at = now()");
-    expect(await readMails(database.admin, provider.accepted)).toMatchObject({ accepted: 0, lost: 1 });
+    expect(await mailsNow()).toMatchObject({ accepted: 0, lost: 1 });
   }, 60_000);
 
   it.each(["db-away", "counter-away"] as const)("%s: no receipt is given, and the second try is stored once", async (fault) => {
     const driver = newDriver("dry3");
-    await setFault(fault, true, { wire, provider, admin: database.admin });
+    await setFault(fault, true, { wire, box, admin: database.admin });
     try {
       await driver.write(people("contact", 1));
       await driver.write(people("request", 1));
     } finally {
-      await setFault(fault, false, { wire, provider, admin: database.admin });
+      await setFault(fault, false, { wire, box, admin: database.admin });
     }
     expect(await count()).toMatchObject({ offered: 2, unanswered: 2, accepted: 0, found: 0 });
     expect(driver.openSubmissions()).toBe(2);
@@ -186,7 +193,7 @@ describe("dry run", () => {
 
   it.each(["contact", "request"] as const)("%s, the answer to the last COMMIT is lost: no receipt but an end, the next person is served, the second try finds the same row", async (kind) => {
     const driver = newDriver("dry4");
-    await setFault("submit-timeout", true, { wire, provider, admin: database.admin });
+    await setFault("submit-timeout", true, { wire, box, admin: database.admin });
     try {
       await driver.write(people(kind, 1));
     } finally {
@@ -203,36 +210,37 @@ describe("dry run", () => {
   it.each(["contact", "request"] as const)("%s, the connection breaks while it is used: a plain 503, nothing stored, then stored once", async (kind) => {
     const driver = newDriver("dry8");
     wire.state.delayMs = 150;
-    await setFault("db-slow", true, { wire, provider, admin: database.admin });
+    await setFault("db-slow", true, { wire, box, admin: database.admin });
     const written = driver.write(people(kind, 1));
     // The form's own transaction has begun and waits in the wire.
     await expect.poll(() => wire.state.begun, { timeout: 20_000, interval: 5 }).toBeGreaterThan(1);
-    await setFault("db-away", true, { wire, provider, admin: database.admin });
+    await setFault("db-away", true, { wire, box, admin: database.admin });
     await written;
-    await setFault("db-away", false, { wire, provider, admin: database.admin });
+    await setFault("db-away", false, { wire, box, admin: database.admin });
     wire.state.delayMs = 60;
     expect(await count()).toMatchObject({ unanswered: 1, accepted: 0, found: 0 });
     await driver.sendAgain();
     expect(await count()).toMatchObject({ unanswered: 0, accepted: 1, found: 1, duplicates: 0 });
   }, 60_000);
 
-  it("a provider that answers 503 keeps the mail in the queue, and it leaves once", async () => {
+  it.each(["mail-503", "mail-limit"] as const)("%s: the mail stays in the queue, no attempt is spent, and it leaves once", async (fault) => {
     const driver = newDriver("dry5");
-    await setFault("mail-503", true, { wire, provider, admin: database.admin });
+    await setFault(fault, true, { wire, box, admin: database.admin });
     try {
       await driver.write(people("contact", 1));
       expect((await mailRun(driver)).status).toBe(503);
-      expect(await readMails(database.admin, provider.accepted)).toMatchObject({ accepted: 0, waiting: 1 });
+      expect(await mailsNow()).toMatchObject({ accepted: 0, waiting: 1 });
+      expect(await attemptsSpent(database.admin)).toBe(0);
     } finally {
-      await setFault("mail-503", false, { wire, provider, admin: database.admin });
+      await setFault(fault, false, { wire, box, admin: database.admin });
     }
     expect((await mailRun(driver)).status).toBe(200);
-    expect(await readMails(database.admin, provider.accepted)).toEqual({ accepted: 1, twice: 0, waiting: 0, unknown: 0, summary: 0, lost: 0 });
+    expect(await mailsNow()).toEqual({ accepted: 1, twice: 0, waiting: 0, unknown: 0, summary: 0, lost: 0 });
   }, 60_000);
 
   it("the month's mails are used up: a message is kept for the summary, a data request is refused and not stored", async () => {
     const now = new Date();
-    const { quotaUsedUp } = siteSettings({ url: "postgres://127.0.0.1:1024/x", schema: PREFIX, role: database.role as never }, provider.url, now);
+    const { quotaUsedUp } = siteSettings({ url: "postgres://127.0.0.1:1024/x", schema: PREFIX, role: database.role as never }, "", now);
     for (const [name, value] of Object.entries(quotaUsedUp)) vi.stubEnv(name, value);
     const driver = newDriver("dry6");
     await driver.write(people("contact", 1));

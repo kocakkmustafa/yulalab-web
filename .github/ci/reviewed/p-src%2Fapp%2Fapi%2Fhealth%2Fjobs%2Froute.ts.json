@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/api/health/jobs/route.ts",
   "publishedSha256": null,
-  "candidateSha256": "5a0e58426a1ac861f78f4ba66426c4313f9d40695cedd78a5416b72c5e9ae27c",
+  "candidateSha256": "02fb9829af17202db5ad10d6ad233277ceedd6e64408928df472e92f1ad2c543",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-077/078: job ages, one alarm per event (off), control error at server start (off)"
+  "reason": "YL-077/078: job ages, one alarm per event (off), control error at server start (off) YL-039: getPool loads pg late; read by a fresh reader, nothing serious"
 }

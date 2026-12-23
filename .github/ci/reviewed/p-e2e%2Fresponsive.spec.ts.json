@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "e2e/responsive.spec.ts",
+  "publishedSha256": "13edc30b5f91b020299095c0013f500a7b7ac3d9714efcb5f99b696f9884d7ef",
+  "candidateSha256": "48906ed55b65fa2428a15d43b58bf9ccefd3bcf52bb2ec3cbf83cb54ab1b17eb",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-043h: labels of the first home cards on a tablet"
+}

@@ -23,6 +23,7 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `NEXT_PUBLIC_FIELD_SPEED_ENABLED` | file | switch | 0 | speed measurement; own step later, the last one |
 | `NEXT_PUBLIC_PRESS_PAGE_ENABLED` | file | switch | 0 | press page (YL-108); OFF until the founder says otherwise |
 | `NEXT_PUBLIC_JOURNEY_PAGES` | file | switch | 0 | new look of the list and content pages (YL-104); OFF until the founder says otherwise |
+| `NEXT_PUBLIC_JOURNEY_SCENE` | file | switch | 0 | scroll scene of the projects list (YL-106); OFF until the founder says otherwise |
 | `ERROR_REPORTS_ENABLED` | file | switch | 0 | error reports; own step later |
 | `MAIL_SITE_TEXT_ENABLED` | file | switch | 0 | our own mail texts; off = the texts stored at the mail provider |
 | `MAIL_QUOTA_ENABLED` | file | switch | 0 | mail limits from the provider's numbers; off = the fixed budgets |
@@ -70,8 +71,8 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `YULA_PLATFORM` | site | secret | missing | the Worker is recognised without it |
 | `UX_PROTOTYPE` | site | secret | missing | opens draft pages |
 | `ERROR_REPORTS_CONTROL_UNTIL` | site | secret | missing | only during the test of the error reports |
-| `STAFF_NOTICE_ENABLED` | site | secret | missing | notice to a person of our side; own step later |
-| `STAFF_NOTICE_TO` | site | secret | either | address for that notice |
+| `STAFF_NOTICE_ENABLED` | site | secret | there | `1`: tells our mailbox that a data request was confirmed; the privacy notice says so, and without it nobody of us is told |
+| `STAFF_NOTICE_TO` | site | secret | there | the mailbox that gets that note; without it the note is refused |
 | `STAFF_NOTICE_TO_LIFEOS` | site | secret | missing | not used: one mailbox for every product |
 | `STAFF_NOTICE_TO_MOTION` | site | secret | missing | not used: one mailbox for every product |
 | `MAIL_EVENTS_PUBLIC_KEY` | site | secret | either | checks delivery messages of the mail provider |
@@ -142,4 +143,5 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `.github/workflows/db-backup.yml` | prepared timer | `17 */6 * * *` | keeps | encrypted backup every 6 hours, written down but not active |
 | `.github/workflows/backup-age.yml` | prepared timer | `47 * * * *` | keeps | hourly look at the age of the newest encrypted copy, written down but not active |
 | `.github/workflows/store-readback.yml` | timer | `17 4 * * *` | keeps | daily look at the store pages; it changes nothing |
+| `.github/workflows/renewal-watch.yml` | timer | `25 5 * * *` | keeps | daily look whether security.txt is renewed in time; reads one file, calls nothing |
 | `scripts/ops/alarm-repository/watch.yml` | timer | `10 */3 * * *` | opens | second watcher, in its own repository |

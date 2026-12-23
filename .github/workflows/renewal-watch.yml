@@ -1,0 +1,23 @@
+name: Renewal of security.txt
+# YL-110. Red from 42 days before `public/.well-known/security.txt` ends, every day until it is renewed. The test of the same
+# file sees that day only when somebody changes something; this timer sees it always. No secret, no address is called, nothing
+# is written. How to renew: docs/operations/maintenance.md, "Renewal". That the timer itself runs is watched by job-heartbeat.yml.
+'on':
+  schedule:
+  - cron: '25 5 * * *'
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: renewal-watch
+  cancel-in-progress: false
+jobs:
+  renewal:
+    name: security.txt is renewed in time
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+    - run: node scripts/ops/renewal-watch.mjs

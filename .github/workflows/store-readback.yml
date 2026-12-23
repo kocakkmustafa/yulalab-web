@@ -1,8 +1,8 @@
 name: Daily store readback
 # Founder decision K9 (2026-10-31): read the public store and web records once a day. The logic is
 # scripts/release/store-readback.py (WEB-084); YL-030: one run reads every target (App Store per country, Google Play,
-# every page address a store holds) and tells right, wrong and "could not be read" apart. Anything but right is red, and
-# so is a record that ends within a week. docs/operations/store-readback.md: how to read it, what to do, who renews.
+# every page address a store holds) and tells right, wrong and "could not be read" apart. Anything but right is red
+# (a known difference of the manifest is counted apart), and so is a record that ends within a week. docs/operations/store-readback.md: how to read it, what to do, who renews.
 # Checkout is read-only and nothing is installed or committed (a commit to main would start a paid Netlify deploy).
 # Public repo: no paid minutes, and a public log: --public counts differences and does not name them.
 #

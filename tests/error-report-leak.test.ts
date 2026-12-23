@@ -1,3 +1,4 @@
+import "./helpers/sender-sendgrid";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";

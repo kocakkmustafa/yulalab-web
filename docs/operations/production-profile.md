@@ -100,6 +100,11 @@ YULA_BUILD_SHA=$(git rev-parse HEAD) pnpm cf:build && node scripts/cloudflare-pr
 node scripts/cloudflare-profile.mjs build-production && node scripts/cloudflare-proof.mjs production  # before "geç"; HEAD must be on main
 ```
 
+Without a free machine: Actions, "Build and proof of one commit" (`.github/workflows/proof-run.yml`), Run workflow, by hand. `preview` runs the
+first line above on the commit asked for. `trial` fills made-up facts of the day into the copy on the runner (`scripts/ops/trial-candidate.mjs`),
+builds the production output with the forms on, and runs the candidate check and the proof. It says nothing about the real facts,
+publishes nothing and keeps no output; the table stands on the page of the run.
+
 It prints one line per row and `N rows, 0 failed` (exit 0). Any `FAIL`: do not publish; the reason stands below the row.
 
 | Row | Preview | Production |

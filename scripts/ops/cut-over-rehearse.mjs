@@ -12,8 +12,10 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { WRAPPED_WORKER } from "../cloudflare-answer-rules.mjs";
 import { STATIC_ANSWERS } from "../cloudflare-static-answers.mjs";
-import { buildRecord, PROFILES, RECORD } from "../cloudflare-profile.mjs";
-import { READY_DIR, TURKISH_STATIC_PAGES } from "../cloudflare-turkish-pages.mjs";
+import { buildRecord, PROFILES, readProfile, RECORD } from "../cloudflare-profile.mjs";
+import { listTurkishPages, plainPrerender, writeReadyFiles } from "../cloudflare-static-config.mjs";
+import { listTurkishAddresses, NAMES, turkishAddresses, writeTurkishAddresses } from "../cloudflare-turkish-address.mjs";
+import { DELETION_FORMS, TURKISH_STATIC_PAGES } from "../cloudflare-turkish-pages.mjs";
 import { checkCandidate, FORM_PAGES, languages, namesRead, rowsFor } from "./cut-over-check.mjs";
 import { SETTINGS, SHEET_PLACES, WORDS } from "./cut-over-list.mjs";
 
@@ -28,8 +30,12 @@ const CONTACT = ".open-next/assets/en/contact.html";
 const SERVER = ".open-next/server-functions/default/.next/required-server-files.json";
 const PARTS = ["src", "messages", "public/manifest.webmanifest", "public/portfolio-registry.json", "workers", "netlify", ".github/workflows", "scripts/ops", "netlify.toml", "wrangler.jsonc", FILE, "next.config.mjs", "pnpm-lock.yaml"];
 
-/** A copy of this checkout as it has to be on the day. The privacy text itself is not written: only its switch. */
-export function makeCandidate() {
+/**
+ * A copy of this checkout as it has to be on the day. The privacy text itself is not written: only its switch. What the checkout
+ * already holds of the day is written over, so the rehearsal is the same before and on it.
+ * @param {"sendgrid" | "google"} [sender] the faults below are those of a candidate with the first
+ */
+export function makeCandidate(sender = "sendgrid") {
   const root = mkdtempSync(path.join(realpathSync(tmpdir()), "yl045-"));
   const at = (f) => path.join(root, f);
   const write = (f, text) => { mkdirSync(path.dirname(at(f)), { recursive: true }); writeFileSync(at(f), text); };
@@ -39,7 +45,12 @@ export function makeCandidate() {
   const lines = SETTINGS.filter((r) => r.place === "file").map((r) => `    "${r.name}": "${r.day}",\n`).join("");
   edit(FILE, (s) => s.replace(/("vars": \{\n)[\s\S]*?(\s*"LIFEOS_DEMO_ENABLED")/, (_, open, rest) => `${open}${lines}${rest}`));
   write(SWITCH, 'export const PRIVACY_NOTICE_LIVE: boolean = true;\nexport const NEXT_NOTICE_VERSION: string | null = "2000-01-01";\n');
-  edit(PLACES, (s) => s.replace("{ line1: null }", '{ line1: { tr: "Example" } }'));
+  const set = (f, pattern, to) => edit(f, (s) => {
+    if (!pattern.test(s)) throw new Error(`the rehearsal does not find its place in ${f}`);
+    return s.replace(pattern, () => to);
+  });
+  set(PLACES, /= \{ line1: (?:null|\{[^{}]*\}) \};/, '= { line1: { tr: "Example" } };');
+  set(SENDER, /MailProvider = "\w+";/, `MailProvider = "${sender}";`);
   edit("src/server/mail-identity.ts", (s) => s.replace('fromName: "YULALAB"', 'fromName: "Yula Lab"'));
 
   const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...args],
@@ -52,6 +63,42 @@ export function makeCandidate() {
   git("update-ref", "refs/remotes/origin/main", "HEAD");
   writeBuild(root, write, git("rev-parse", "HEAD"));
   return root;
+}
+
+/** A made-up Turkish page that meets the rules of a real one; with the forms open the two deletion pages hold their form. */
+export function turkishPage(url, formsOpen) {
+  const product = formsOpen && DELETION_FORMS[url];
+  const form = product ? `<div class="x" data-account-deletion-request="true" data-product="${product}"><form method="post" noValidate="" class="x">`
+    + '<input id="a-email" name="email" type="email" required="" maxLength="254" autoComplete="email" dir="ltr" class="x" aria-describedby="a-status"/></form></div>' : "";
+  return `<html lang="tr"><head><title>Example</title><link rel="canonical" href="https://yulalab.com${url}"/></head><body><main><h1>Example</h1>`
+    + `<p>${"Example text. ".repeat(50)}</p><a href="mailto:support@yulalab.com">support@yulalab.com</a>${form}</main></body></html>`;
+}
+
+/**
+ * The Turkish files of a build, made by the steps of the real one with its rules: a page the real build would refuse
+ * stops the rehearsal too. Returns what the server has for each page.
+ * @param {string} out the asset folder
+ * @param {boolean} formsOpen LEADS_ENABLED=1 in the build
+ * @param {(url: string, formsOpen: boolean) => string} [page]
+ */
+export function buildTurkish(out, formsOpen, page = turkishPage) {
+  const app = mkdtempSync(path.join(realpathSync(tmpdir()), "yl045-app-"));
+  try {
+    const urls = [...new Set([...Object.keys(TURKISH_STATIC_PAGES), ...turkishAddresses()])];
+    const built = urls.map((url) => ({ url, html: page(url, formsOpen) }));
+    for (const { url, html } of built) {
+      const file = path.join(app, `tr${url}`);
+      mkdirSync(path.dirname(file), { recursive: true });
+      writeFileSync(`${file}.html`, html);
+      writeFileSync(`${file}.meta`, JSON.stringify({ headers: { "x-nextjs-prerender": "1" } }));
+    }
+    const pages = Object.keys(NAMES).flatMap((l) => urls.map((url) => ({ url: `/${l}${url}` })));
+    writeReadyFiles(app, out, listTurkishPages(app, { formsOpen }).pages, pages, NAMES);
+    writeTurkishAddresses(app, out, listTurkishAddresses(app, { pages, isPlain: plainPrerender, formsOpen }));
+    return built;
+  } finally {
+    rmSync(app, { recursive: true, force: true });
+  }
 }
 
 /** The parts of a finished build that the check reads, in the places where the real one puts them. */
@@ -69,13 +116,16 @@ function writeBuild(root, write, head) {
   write(".open-next/cloudflare/next-env.mjs", "export const production = {};\nexport const development = {};\nexport const test = {};\n");
   write(".open-next/assets/_headers", `/*\n  X-A: 1\n${STATIC_ANSWERS.map((url) => `${url}\n  Content-Type: x\n`).join("")}`);
   write(".open-next/assets/en.html", html);
-  for (const url of Object.keys(TURKISH_STATIC_PAGES)) write(`.open-next/assets/${READY_DIR}${url}.html`, html);
   write(`${cache}/APP_PAGE/h0/$/tr.cache`, JSON.stringify({ type: "app", html }));
+  // The setting the real build gets, from the same file (productionBuildEnv).
+  const turkish = buildTurkish(path.join(root, ".open-next/assets"), readProfile(root, "production").vars?.LEADS_ENABLED === "1");
+  for (const [i, page] of turkish.entries()) write(`${cache}/APP_PAGE/l${i}/$/tr${page.url}.cache`, JSON.stringify({ type: "app", html: page.html }));
   const robots = "User-Agent: *\nAllow: /\nSitemap: https://yulalab.com/sitemap.xml\n";
   write(`${cache}/APP_ROUTE/h1/$/robots.txt.cache`, JSON.stringify({ type: "route", body: robots }));
   for (const url of STATIC_ANSWERS) write(`.open-next/assets${url}`, url === "/robots.txt" ? robots : "x");
   for (const l of languages(root)) {
     for (const [i, page] of FORM_PAGES.entries()) {
+      if (l === "tr" && turkish.some(({ url }) => url === `/${page}`)) continue;
       if (l === "tr") write(`${cache}/APP_PAGE/p${i}/$/tr/${page}.cache`, JSON.stringify({ type: "app", html: form }));
       else write(`.open-next/assets/${l}/${page}.html`, form);
     }
@@ -222,6 +272,13 @@ function main() {
       const { red } = checkCandidate(root, JSON.stringify(goodSheet(root, moment)), { commit: headOf(root) });
       say(!red.length, `complete candidate, ${moment} the move: ${red.length ? "RED" : "GREEN"}`, red);
     }
+    const google = makeCandidate("google");
+    try {
+      const { red } = checkCandidate(google, JSON.stringify(goodSheet(google)), { commit: headOf(google) });
+      say(!red.length, `complete candidate, mail sent by Google: ${red.length ? "RED" : "GREEN"}`, red);
+    } finally {
+      rmSync(google, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
     for (const [name, fault] of Object.entries(FAULTS)) {
       const red = withFault(root, fault);
       const wrong = judgeFault(fault, red);
@@ -230,7 +287,7 @@ function main() {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-  console.log(`\n${Object.keys(FAULTS).length + 2} runs, ${failed} not as expected`);
+  console.log(`\n${Object.keys(FAULTS).length + 3} runs, ${failed} not as expected`);
   return failed ? 1 : 0;
 }
 

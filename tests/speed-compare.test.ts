@@ -4,11 +4,11 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { compare, limitMet, loadReports, machineDifferences, machineOf, medianRange, modelledBeside, NUMBERS, PAGES, readReport, summary, toMarkdown, verdict } from "../scripts/speed-compare.mjs";
+import { asExpected, builtWith, compare, leaveFirstViewOpen, limitMet, loadReports, machineDifferences, machineOf, medianRange, modelledBeside, NUMBERS, PAGES, pagesOf, readReport, summary, toMarkdown, verdict } from "../scripts/speed-compare.mjs";
 import http from "node:http";
 import http2 from "node:http2";
 import { http2Front, passedOn } from "../scripts/speed-http2.mjs";
-import { readVisit, SCENARIOS, slowestInteraction } from "../scripts/speed-taps.mjs";
+import { interactionCounter, interactionsIn, partsOf, readVisit, SCENARIOS, SETS, slowestInteraction } from "../scripts/speed-taps.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const TOOL = path.join(ROOT, "scripts/speed-compare.mjs");
@@ -147,6 +147,44 @@ describe("speed comparison", () => {
     expect(toMarkdown(result, "off")).not.toContain("3D scene");
   });
 
+  it("shows the switches of both sides, and calls no reading of the first view met on the product list (YL-104)", () => {
+    const result = compare([...runs("old", [2000]), ...runs("new", [2000])], { old: machine, new: machine }, { modelled: 1 }, EN);
+    const built = { old: { NEXT_PUBLIC_JOURNEY_PAGES: "0", NEXT_PUBLIC_JOURNEY_SCENE: "0" }, new: { NEXT_PUBLIC_JOURNEY_PAGES: "1", NEXT_PUBLIC_JOURNEY_SCENE: "0" } };
+    const open = leaveFirstViewOpen(result);
+    expect(open.rows[0].numbers.filter((n: { met: unknown; side?: string }) => n.side).map((n: { key: string; met: unknown; side?: string }) => [n.key, n.met, n.side])).toEqual([["performance", null, "within"], ["lcp", null, "within"]]);
+    expect(toMarkdown(leaveFirstViewOpen(compare([...runs("old", [2000]), ...runs("new", [2600])], { old: machine, new: machine }, { modelled: 1 }, EN)), "off", { set: "projects", built })).toMatch(/\| LCP ms \|[^\n]*\| <= 2500 \| OVER \|/);
+    const text = toMarkdown(open, "off", { set: "projects", built });
+    expect(text).toContain("## Speed, product list with the new look off (old) and on (new), 3D opening off");
+    expect(text).toContain("Built with (old): NEXT_PUBLIC_JOURNEY_PAGES=0, NEXT_PUBLIC_JOURNEY_SCENE=0");
+    expect(text).toContain("Built with (new): NEXT_PUBLIC_JOURNEY_PAGES=1, NEXT_PUBLIC_JOURNEY_SCENE=0");
+    expect(text).toMatch(/\| LCP ms \|[^\n]*\| <= 2500 \| within \|/);
+    expect(text).toMatch(/\| Performance \|[^\n]*\| within \|/);
+    expect(text).toMatch(/\| CLS \|[^\n]*\| <= 0.1 \| met \|/);
+    expect(toMarkdown(result, "off")).toMatch(/\| LCP ms \|[^\n]*\| <= 2500 \| met \|/);
+  });
+
+  it("reads from a build which look it has, and does not trust the setting alone (YL-104)", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "speed-built-"));
+    const build = (env: object, html: string) => {
+      mkdirSync(path.join(dir, ".next/server/app/en"), { recursive: true });
+      writeFileSync(path.join(dir, ".next/required-server-files.json"), JSON.stringify({ config: { env } }));
+      writeFileSync(path.join(dir, ".next/server/app/en/projects.html"), html);
+      return builtWith(dir);
+    };
+    const NEW = '<div data-journey="projects">';
+    try {
+      expect(asExpected(build({ NEXT_PUBLIC_JOURNEY_PAGES: "1", NEXT_PUBLIC_JOURNEY_SCENE: "0" }, NEW), "1")).toBe(true);
+      expect(asExpected(build({ NEXT_PUBLIC_JOURNEY_PAGES: "1", NEXT_PUBLIC_JOURNEY_SCENE: "1" }, NEW), "1")).toBe(false);
+      for (const expected of ["0", "1"]) expect(asExpected(build({ NEXT_PUBLIC_JOURNEY_PAGES: "1" }, "<main>"), expected)).toBe(false);
+      expect(asExpected(build({}, "<main>"), "0")).toBe(true); // a state from before the switch
+      expect(asExpected(null, "0")).toBe(false);
+      const command = (expect: string) => spawnSync(process.execPath, [TOOL, "built", "--expect", expect, "--out", path.join(dir, "built.json")], { cwd: dir, encoding: "utf8" }).status;
+      expect([command("0"), command("1")]).toEqual([0, 1]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("records the machine with the name of the image", () => {
     expect(machineOf({ cpus: [{ model: " CPU A " }, {}] as never, total: 8 * 1024 ** 3, env: { ImageOS: "ubuntu24", ImageVersion: "20261201.1" } as never, system: "linux x64" }))
       .toEqual({ processor: "CPU A", cores: 2, memoryMiB: 8192, system: "linux x64", image: "ubuntu24", imageVersion: "20261201.1" });
@@ -159,7 +197,31 @@ describe("speed comparison", () => {
       mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
       writeFileSync(path.join(dir, file), JSON.stringify(value));
     };
-    const run = () => spawnSync(process.execPath, [TOOL, "compare", "--root", dir, "--runs", "2", "--applied-runs", "1", "--taps-runs", "1", "--http2-runs", "1"], { encoding: "utf8" });
+    const run = (set = "") => spawnSync(process.execPath, [TOOL, "compare", "--root", dir, "--runs", "2", "--applied-runs", "1", "--taps-runs", "1", "--http2-runs", "1"], { encoding: "utf8", env: { ...process.env, SPEED_SET: set } });
+
+    it("compares the product list with the new look off and on, and is red when a build was the wrong one or is not recorded (YL-104)", () => {
+      dir = mkdtempSync(path.join(tmpdir(), "speed-compare-"));
+      const wanted = pagesOf("projects");
+      const switches = (look: string) => ({ NEXT_PUBLIC_JOURNEY_PAGES: look, NEXT_PUBLIC_JOURNEY_SCENE: "0" });
+      for (const state of ["old", "new"]) {
+        write(`${state}/machine.json`, machine);
+        write(`${state}/built.json`, switches(state === "new" ? "1" : "0"));
+        const file = (asked: string) => asked.replaceAll("/", "");
+        for (const { asked } of wanted.modelled) for (const set of ["modelled-1", "modelled-2", "applied-1", "http2-1"]) write(`${state}/${set}/raw/${file(asked)}-mobile-1.json`, report({ page: asked, lcp: 2600 }));
+        for (const { asked } of wanted.taps) write(`${state}/taps-1/raw/${file(asked)}.json`, { asked, shown: asked, inp: 40, actions: [] });
+      }
+      const good = run("projects");
+      expect([good.status, good.stderr]).toEqual([0, ""]);
+      expect(good.stdout.match(/\| LCP ms \|[^\n]*\| OVER \|/g)).toHaveLength(9);
+      const kept = JSON.parse(readFileSync(path.join(dir, "comparison.json"), "utf8"));
+      expect(kept.rows.flatMap((r: { numbers: { key: string; met: unknown }[] }) => r.numbers).filter((n: { key: string }) => n.key === "lcp").every((n: { met: unknown }) => n.met === null)).toBe(true);
+      write("new/built.json", switches("0"));
+      const wrong = run("projects");
+      expect(wrong.status).toBe(1);
+      expect(wrong.stdout).toContain("**NOT COMPARABLE**: the two states were not built with the new look off (old) and on (new)");
+      rmSync(path.join(dir, "new/built.json"));
+      expect(run("projects").status).toBe(1);
+    }, 30_000); // three processes of their own
 
     it("reads the folders of the workflow, leaves failed runs and the warm-up out, ends 0 when complete and 1 when a run is missing", () => {
       dir = mkdtempSync(path.join(tmpdir(), "speed-compare-"));
@@ -222,13 +284,35 @@ describe("speed-compare.yml", () => {
   });
 
   it("measures both modes in turns, up to eleven rounds, with the unchanged script of the new state for both", () => {
-    expect(flow.jobs.measure.strategy.matrix).toEqual({ opening: ["on", "off"] });
-    const measure = steps.find((s) => s.run?.includes("lighthouse.mjs\" --out"))!.run!;
-    expect(measure).toMatch(/for run in \$\(seq 1 11\); do\n[^\n]*\|\| break\n\s*for state in old new; do/);
+    // Both openings, but only the one without the 3D opening when the look of the product list is compared.
+    expect(flow.jobs.measure.strategy.matrix).toEqual({ opening: "${{ fromJSON(inputs.journey_pages == '1' && '[\"off\"]' || '[\"on\",\"off\"]') }}" });
+    const measure = steps.find((s) => s.run?.includes("lighthouse.mjs\" \"${listed[@]}\" --out"))!.run!;
+    expect(measure).toMatch(/for run in \$\(seq 1 "\$ROUNDS"\); do\n[^\n]*\|\| break\n\s*for state in old new; do/);
+    // Eleven unless somebody asks for fewer, never more.
+    expect((flow.on as { workflow_dispatch: { inputs: Record<string, { default: string }> } }).workflow_dispatch.inputs.rounds.default).toBe("11");
+    expect(steps[0].run).toContain('"$ROUNDS" =~ ^([1-9]|1[01])$ ]] ||');
     expect(measure).toContain('tools="$GITHUB_WORKSPACE/new/scripts"');
-    for (const [tool, folder] of [['lighthouse.mjs"', "modelled"], ['speed-compare.mjs" applied', "applied"], ['speed-compare.mjs" http2', "http2"], ['speed-taps.mjs"', "taps"], ['speed-compare.mjs" traced', "traced"]]) {
+    for (const [tool, folder] of [['lighthouse.mjs" "${listed[@]}"', "modelled"], ['speed-compare.mjs" applied', "applied"], ['speed-compare.mjs" http2', "http2"], ['speed-taps.mjs"', "taps"], ['speed-compare.mjs" traced', "traced"]]) {
       expect(measure).toContain(`(cd "$state" && node "$tools/${tool} --out "$out/$state/${folder}-$run")`);
     }
+  });
+
+  it("compares the look of the product list only when asked, with fixed values, and is red when a build did not take the switch (YL-104)", () => {
+    const { inputs } = (flow.on as { workflow_dispatch: { inputs: Record<string, object> } }).workflow_dispatch;
+    expect(inputs.journey_pages).toMatchObject({ type: "choice", options: ["0", "1"], default: "0" });
+    const env = (flow.jobs.measure as unknown as { env: Record<string, string> }).env;
+    expect(env.OLD_COMMIT).toBe("${{ inputs.journey_pages == '1' && (inputs.new_commit || github.sha) || inputs.old_commit }}");
+    expect(env.SPEED_SET).toBe("${{ inputs.journey_pages == '1' && 'projects' || 'site' }}");
+    expect(steps[0].run).toContain('[[ "$LOOK" =~ ^[01]$ ]] ||');
+    expect(steps[0].run).toContain('[ "$LOOK" = 1 ] || [ "$NEW_COMMIT" != "$OLD_COMMIT" ] ||');
+    const build = steps.find((s) => s.run?.includes("pnpm build"))!.run!;
+    expect(build).toMatch(/for state in old new; do\n\s*look=0\n\s*if \[ "\$state" = new \]; then look="\$LOOK"; fi\n/);
+    expect(build).toContain('NEXT_PUBLIC_JOURNEY_PAGES="$look" NEXT_PUBLIC_JOURNEY_SCENE=0 pnpm build)');
+    expect(build).toMatch(/speed-compare\.mjs" built --expect "\$look" --out "\$RUNNER_TEMP\/speed\/\$state\/built\.json"\) \|\| \{ echo "::error::[^\n]*exit 1; \}/);
+    // Without the comparison of the look nothing is added to the run.
+    expect(build).toMatch(/\[ "\$LOOK" = 1 \] \|\| continue\n[^\n]*speed-compare\.mjs" built/);
+    const listed = /listed=\(--routes (\S+) --presets mobile\)/.exec(steps.find((s) => s.run?.includes("listed=()"))!.run!)![1];
+    expect(listed.split(",")).toEqual(SETS.projects.listed);
   });
 
   it("builds both states with the contact form in the page, or its field could not be tapped", () => {
@@ -238,7 +322,7 @@ describe("speed-compare.yml", () => {
 
   it("starts no round that cannot end in time, and counts exactly the rounds that ended", () => {
     const limit = (flow.jobs.measure as unknown as { "timeout-minutes": number })["timeout-minutes"];
-    const measure = steps.find((s) => s.run?.includes("seq 1 11"))!.run!;
+    const measure = steps.find((s) => s.run?.includes('seq 1 "$ROUNDS"'))!.run!;
     const last = Number(/\[ "\$SECONDS" -lt (\d+) \] \|\| break/.exec(measure)![1]) / 60;
     // Building both states and one round of both take about a quarter of an hour each (run of 2026-12-23).
     expect(last + 15 + 25).toBeLessThanOrEqual(limit);
@@ -307,9 +391,65 @@ describe("speed-taps.mjs", () => {
 
   it("counts a visit only when every action happened and the browser counted the interactions", () => {
     const actions = [{ name: "open the menu", entries: [entry(1, 88)] }, { name: "close the menu", entries: [entry(2, 48)] }];
-    expect(readVisit("/", { actions, planned: 2, counted: 2, shown: "/" })).toEqual({ asked: "/", shown: "/", inp: 88, actions: [{ name: "open the menu", ms: 88 }, { name: "close the menu", ms: 48 }] });
-    expect(readVisit("/", { actions, planned: 3, counted: 3, shown: "/" }).inp).toBeNull();
-    expect(readVisit("/", { actions, planned: 2, counted: 1, shown: "/" }).inp).toBeNull();
+    expect(readVisit("/", { actions, planned: 2, counted: [1, 1], shown: "/" })).toEqual({ asked: "/", shown: "/", inp: 88, actions: [{ name: "open the menu", ms: 88 }, { name: "close the menu", ms: 48 }] });
+    expect(readVisit("/", { actions, planned: 3, counted: [1, 1, 1], shown: "/" }).inp).toBeNull();
+    expect(readVisit("/", { actions, planned: 2, counted: [1], shown: "/" }).inp).toBeNull();
+    // Two keys in one step do not stand in for the touch that never arrived in the other.
+    expect(readVisit("/", { actions, planned: 2, counted: [2, 0], shown: "/" }).inp).toBeNull();
+  });
+
+  it("adds the counts of all documents of a visit: a step may load a new one, which counts from nought", () => {
+    const counter = interactionCounter();
+    counter.read(100, 0);
+    counter.read(100, 1);
+    expect([counter.step(), counter.documents()]).toEqual([1, 1]);
+    counter.read(100, 3); // the last word of the old document
+    counter.read(200, 0);
+    expect([counter.step(), counter.documents()]).toEqual([2, 2]);
+    expect(counter.step()).toBe(0);
+    counter.read(200, 1);
+    expect(counter.step()).toBe(1);
+    // One touch is several reports; the same number in another document is another touch; hovering is none.
+    expect(interactionsIn([{ page: 100, interactionId: 7 }, { page: 100, interactionId: 7 }, { page: 200, interactionId: 7 }, { page: 200, interactionId: 0 }])).toBe(2);
+    expect(interactionsIn([])).toBe(0);
+  });
+
+  it("says where the time of the slowest tap went, and which long frames it met", () => {
+    const event = (name: string, startTime: number, processingStart: number, processingEnd: number, duration: number) => ({ name, interactionId: 5, startTime, processingStart, processingEnd, duration });
+    const frame = (startTime: number, duration: number, page?: number) => ({ page, startTime, duration, renderStart: startTime, styleAndLayoutStart: startTime, scripts: [] });
+    const entries = [event("pointerdown", 1000, 1150, 1151, 200), event("click", 1040, 1200.4, 1290, 320), { ...event("pointermove", 1000, 1500, 1600, 900), interactionId: 0 }];
+    // Before the tap, begun before it, inside, after its frame, of another page: the second and third count, in order of time.
+    const parts = partsOf(entries, [frame(1100, 150), frame(700, 200), frame(980, 90), frame(1400, 80), frame(1100, 99, 77)]);
+    expect(parts).toEqual({ events: [{ name: "click", at: 1040, from: 1200, to: 1290, ms: 320 }], at: 1040, waiting: 160, own: 90, drawing: 70, frames: [frame(980, 90), frame(1100, 150)] });
+    expect(partsOf([entry(1, 40)])).toBeUndefined();
+    expect(partsOf(entries, null)!.frames).toBeNull();
+    // Both answered by the same frame: the work of the click is work, not drawing.
+    const same = [event("pointerup", 1000, 1050, 1051, 320), event("click", 1000, 1052, 1250, 320), event("pointerdown", 900, 910, 911, 40)];
+    expect(partsOf(same, [])).toMatchObject({ waiting: 50, own: 200, drawing: 70, events: [{ name: "pointerup" }, { name: "click" }] });
+    const visit = readVisit("/", { actions: [{ name: "tap", entries, frames: [] }], planned: 1, counted: [1], shown: "/" });
+    expect(visit).toMatchObject({ inp: 320, actions: [{ ms: 320, parts: { waiting: 160, own: 90, drawing: 70 } }] });
+  });
+
+  it("records the home page only in a run of its own, outside the folders that count", () => {
+    const own = readFileSync(path.join(ROOT, "scripts/speed-taps.mjs"), "utf8");
+    expect(SCENARIOS[0].asked).toBe("/");
+    expect(own.match(/startTracing\(/g)).toHaveLength(1);
+    expect(own).toMatch(/if \(recording\) return await recordHome\(/);
+    expect(own).toContain("path.join(out, `${SETS[SET].recorded}.trace.json`)");
+    expect([SETS.site.recorded, SETS.site.scenarios]).toEqual(["home", SCENARIOS]);
+    const flow = readFileSync(path.join(ROOT, ".github/workflows/speed-compare.yml"), "utf8");
+    expect(flow).toMatch(/-le 3 \][^]*?timeout 300 node "\$tools\/speed-taps\.mjs" --recording --out "\$out\/\$state\/recording-\$run"\) \|\| echo "::warning::/);
+    const root = mkdtempSync(path.join(tmpdir(), "speed-"));
+    try {
+      const dir = path.join(root, "new/taps-1"), beside = path.join(root, "new/recording-1/raw");
+      for (const d of [path.join(dir, "raw"), beside]) mkdirSync(d, { recursive: true });
+      const home = { asked: "/", shown: "/", inp: 100, actions: [] };
+      writeFileSync(path.join(dir, "raw/root.json"), JSON.stringify(home));
+      writeFileSync(path.join(beside, "root.json"), JSON.stringify({ ...home, inp: 900 }));
+      expect(loadReports(root).map((r) => (r as unknown as { inp: number }).inp)).toEqual([100]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it("covers the menu, the language switch and a form field, and sends no form", () => {
@@ -324,6 +464,15 @@ describe("speed-taps.mjs", () => {
     expect(SCENARIOS.filter((s) => s.steps.some((step) => step.name === "change the language")).map((s) => s.asked)).toEqual(["/projects"]);
   });
 
+  it("measures the product list in three languages, and touches the list itself, not only the header (YL-104)", () => {
+    const wanted = ["/projects", "/en/projects", "/hi/projects"];
+    const { modelled, applied, http2: over, taps } = pagesOf("projects");
+    for (const rows of [modelled, applied, over, taps]) expect(rows).toEqual(wanted.map((asked) => ({ preset: "mobile", asked })));
+    expect([SETS.projects.turkish, ...SETS.projects.listed]).toEqual(wanted);
+    for (const { steps } of SETS.projects.scenarios) expect(steps.map((s) => s.name)).toEqual(["tap during loading", "open the menu", "change the language", "open a product"]);
+    expect(pagesOf("site")).toEqual(PAGES);
+  });
+
   /** The language step against a page that answers like the site: `opensAt` is the key that changes the language of the page. */
   const languageStep = async (opensAt: "ArrowDown" | "Enter") => {
     const step = SCENARIOS.flatMap((s) => s.steps).find((s) => s.name === "change the language")!;
@@ -336,6 +485,7 @@ describe("speed-taps.mjs", () => {
         evaluate: async (read: () => unknown) => read(),
         locator: () => list,
         keyboard: { press: async (key: string) => { keys.push(key); if (key === "ArrowDown" && opensAt === "Enter") doc.list = "en"; } },
+        waitForTimeout: async () => {},
         // The new page comes after the key that opens it; until then the older list falls back to the language of the page.
         waitForFunction: async (ready: (lang: unknown) => boolean, lang: unknown) => { if (keys.includes(opensAt)) doc.lang = "en"; if (!ready(lang)) throw new Error("the language did not change"); },
       } as never);

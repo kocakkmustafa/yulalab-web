@@ -29,7 +29,15 @@
 @utility home-demo { @apply mt-3 rounded-xl border border-dashed border-ink-50/25 bg-ink-50/[0.04] p-3 md:mt-5 md:p-4; }
 @utility home-now { @apply m-5 mb-0 rounded-xl bg-ink-50/[0.04] p-4 md:m-6 md:mb-0; }
 @utility home-next { @apply m-5 rounded-xl border border-dashed border-ink-50/25 p-4 md:m-6; }
-@utility home-signal { @apply rounded-2xl border border-ink-50/15 bg-ink-50/[0.04] p-5; }
+@utility home-signal {
+  @apply rounded-2xl border border-ink-50/15 bg-ink-50/[0.04] p-5;
+  /* YL-043h: three narrow cards on a tablet. A name and its two labels that do not fit in one row stood out of the card
+     and made the page wider than the window (German 37 px at 768 px): there the labels go below. */
+  @media (width >= 48rem) and (width < 64rem) {
+    & > div,
+    & > div > span { flex-wrap: wrap; }
+  }
+}
 
 :root {
   --ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
@@ -419,6 +427,21 @@ html[data-scene="live"] body {
 [data-reveal][data-reveal-state="in"] {
   opacity: 1;
   transform: none;
+}
+/* The footer is the end of the page: moved down as a whole it hung 24px over the lower edge, and the page could be
+   scrolled that much too far, by an amount that hung on when the browser last measured. So its content makes the same
+   movement inside it, and the box stays where it is. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-site-footer][data-reveal][data-reveal-state] {
+    overflow-y: clip;
+    transform: none;
+  }
+  [data-site-footer][data-reveal][data-reveal-state] > * {
+    transition: transform 800ms var(--ease-ui);
+  }
+  [data-site-footer][data-reveal][data-reveal-state="pending"] > * {
+    transform: translateY(24px);
+  }
 }
 
 /* word stagger reveal */

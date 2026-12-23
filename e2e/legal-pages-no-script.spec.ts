@@ -14,13 +14,14 @@ const at = (locale: string, url: string) => (locale === "tr" ? url : `/${locale}
 /** The account deletion request form exists only in a build with open forms, and its states are its own tests' part. */
 const FORM = "form, [data-account-deletion-request]";
 
-/** How much text the main part holds, and how it is divided. */
+/** How much text the main part holds, how it is divided, and its longer pieces, without those marked as another language (earlier versions). */
 const readMain = (page: Page) => page.locator("main").evaluate((main, form) => {
   const copy = main.cloneNode(true) as HTMLElement;
   copy.querySelectorAll(`script, style, noscript, ${form}`).forEach((el) => el.remove());
   return {
     length: (copy.textContent ?? "").replace(/\s+/g, " ").trim().length,
     parts: ["h1", "h2", "h3", "p", "li", "details"].map((tag) => `${tag} ${copy.querySelectorAll(tag).length}`).join(", "),
+    pieces: [...copy.querySelectorAll("p, li")].filter((el) => !el.closest("[lang]")).map((el) => el.textContent!.replace(/\s+/g, " ").trim()).filter((piece) => piece.length > 30),
   };
 }, FORM);
 
@@ -75,6 +76,8 @@ for (const [url, where] of Object.entries(TURKISH_STATIC_PAGES)) {
     test.setTimeout(180_000);
     await page.goto(url);
     const turkish = await readMain(page);
+    /** Which language showed a piece of text first: a page in the wrong language repeats the pieces of another one. */
+    const first = new Map<string, string>();
 
     for (const locale of SUPPORTED_LOCALES) {
       const address = at(locale, url);
@@ -86,6 +89,10 @@ for (const [url, where] of Object.entries(TURKISH_STATIC_PAGES)) {
       const text = await readMain(page);
       expect(text.parts, `${address}: the same parts as the Turkish page`).toBe(turkish.parts);
       expect(text.length / turkish.length, `${address}: length against the Turkish text`).toBeGreaterThan(SHORT_SCRIPTS.includes(locale) ? 0.25 : 0.7);
+      expect(text.pieces.length, `${address}: pieces of text to compare`).toBeGreaterThan(0);
+      const repeated = text.pieces.filter((piece) => (first.get(piece) ?? locale) !== locale);
+      expect(repeated.length / text.pieces.length, `${address}: text of another language (${first.get(repeated[0] ?? "")})`).toBeLessThan(0.2);
+      for (const piece of text.pieces) if (!first.has(piece)) first.set(piece, locale);
       // Polled: the entrance of titles is CSS and takes a moment.
       await expect.poll(() => unseen(page), { message: `${address}: text that stays invisible` }).toEqual([]);
 

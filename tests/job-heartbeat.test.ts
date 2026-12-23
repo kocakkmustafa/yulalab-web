@@ -168,7 +168,7 @@ describe("watch list covers every scheduled workflow", () => {
 
   it("every allowed gap is at least two hours (GitHub starts schedules late) and at most a day", () => {
     // The jobs that run once a day need the day and a late start (gaps up to 283 min were seen): 30 hours, no more.
-    const daily = ["purge-db.yml", "store-readback.yml"];
+    const daily = ["purge-db.yml", "renewal-watch.yml", "store-readback.yml"];
     for (const w of WATCHED) {
       expect(w.maxGapMinutes).toBeGreaterThanOrEqual(120);
       expect(w.maxGapMinutes, w.workflow).toBeLessThanOrEqual(daily.includes(w.workflow) ? 1800 : 1440);

@@ -11,7 +11,8 @@ versioned copy of the Ostinato repo's generated file:
   (`text()`/`localized()` in `src/lib/localized.ts`, `ProductPage`, `JsonLd`).
 - Copy text and all 14 catalogues write the placeholder, never the digits. Content catalogue keys (`messages/content-*.json`)
   are the English template, so they carry the placeholders too.
-- Free-lesson counts (39 and 24) are not in the source file; they stay hand-written.
+- Free-lesson counts are not in the source file. Their one source is `freeLessons` in the provenance record; the texts
+  write them as digits, and the guard test goes red when a text in any language states another number.
 
 The CI never fetches from the Ostinato repo (no network or secret dependency).
 
@@ -38,7 +39,9 @@ lesson files there were counted (235 guitar, 48 ear; 5 and 2 test files; same on
 2. Write that content over `src/data/ostinato-lesson-counts.v1.json` unchanged (via a temp file and `cp`).
 3. Update `ostinato-lesson-counts.source.json`: `commit`, `fileLastChangedInCommit`
    (`git log -1 --format=%H <commit> -- content/meta/lesson_counts.v1.json`), `copiedOn`, `copySha256`
-   (`shasum -a 256` of the copy), and `storeVersionBasis` (release branches, their tips, the four numbers, the date).
+   (`shasum -a 256` of the copy), `storeVersionBasis` (release branches, their tips, the four numbers, the date), and
+   `freeLessons` with its basis: the free levels in `lib/app/course_access.dart` of the release, and their lesson files
+   counted as in step 1. If they changed, change the texts the guard test names.
 4. Run `pnpm exec vitest run tests/ostinato-lesson-counts-guard.test.ts`. It checks the copy's shape and provenance hash,
    that every visible count equals the copy, and that no catalogue types a count by hand.
 5. Normal source receipts and tree pin (`refresh-pins.py`) as for any change.

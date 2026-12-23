@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/load/stand.ts",
   "publishedSha256": null,
-  "candidateSha256": "fdfb8189942f6eaebb19dddb63f2d08ca3cb8529735d9f7151a10173c1524d1f",
+  "candidateSha256": "7fa1a396cc509d9942d3fcd22bbba2c5ce67826f4171b267062a5604143f1b4b",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-076: load and failure scenarios on loopback only; form answers of the database have a time limit YL-080: the opening rehearsal, a tool for this computer and the runner; made-up people only"
+  "reason": "YL-076: load and failure scenarios on loopback only; form answers of the database have a time limit YL-080: the opening rehearsal, a tool for this computer and the runner; made-up people only YL-110: the opening rehearsal walks the sender of the build (Google or SendGrid), its faults and the change between them; tools and tests only, pretended providers on the loopback YL-110: load scenarios with either mail sender, two new scenarios; no limit changed"
 }

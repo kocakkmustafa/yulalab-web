@@ -69,6 +69,13 @@ describe("judgeBuilt", () => {
     expect(judgeBuilt("preview", off)).toEqual([]);
     expect(judgeBuilt("production", on, { NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1" })).toEqual([]);
   });
+  it("knows every name next.config.mjs writes into a build: a new switch belongs on the list in the same change", async () => {
+    const written = (await import("../next.config.mjs")).default.env as Record<string, string>;
+    const names = Object.keys(written);
+    expect(names).toContain("NEXT_PUBLIC_JOURNEY_PAGES");
+    expect(judgeBuilt("preview", Object.fromEntries(names.map((name) => [name, "0"])))).toEqual([]);
+    expect(judgeBuilt("preview", { NEXT_PUBLIC_JOURNEY_PAGES: "1" })).toEqual(["build value NEXT_PUBLIC_JOURNEY_PAGES must be 0"]);
+  });
   it.each<[string, "preview" | "production", Record<string, string>, Record<string, string>, string]>([
     ["on in the preview, also when its file says so", "preview", on, { NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1" }, "build value NEXT_PUBLIC_ATTRIBUTION_ENABLED must be 0"],
     ["on although the production profile does not say so", "production", on, {}, "build value NEXT_PUBLIC_ATTRIBUTION_ENABLED must be 0"],

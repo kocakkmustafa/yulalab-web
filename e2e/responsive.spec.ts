@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { SUPPORTED_LOCALES } from "../src/i18n/locales";
 
 /**
  * Roadmap Y-P1-001 expects zero horizontal overflow from 320 to 1920.
@@ -32,4 +33,22 @@ for (const width of WIDTHS) {
       expect(scroll, `${route} at ${width}px scrolls sideways`).toBeLessThanOrEqual(client);
     });
   }
+}
+
+// YL-043h: on a tablet the first cards of the home page are at their narrowest, and the longest words decide. German stood
+// 37 px out of the window at 768 px, Italian 9 px, Spanish, French and Portuguese 2 px; the list above reads Turkish and
+// English only.
+for (const locale of SUPPORTED_LOCALES) {
+  test(`no horizontal overflow of the home page on a tablet: ${locale}`, async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.goto(locale === "tr" ? "/" : `/${locale}`);
+    for (const width of [768, 800, 820, 1023]) {
+      await page.setViewportSize({ width, height: 1024 });
+      const { client, scroll } = await page.evaluate(() => ({
+        client: document.documentElement.clientWidth,
+        scroll: document.documentElement.scrollWidth,
+      }));
+      expect.soft(scroll, `${locale} at ${width}px scrolls sideways`).toBeLessThanOrEqual(client);
+    }
+  });
 }

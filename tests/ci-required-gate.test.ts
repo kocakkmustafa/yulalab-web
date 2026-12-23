@@ -530,7 +530,7 @@ describe("W8 regression: on paralel shard + kapı + ayrı birim işi", () => {
       "pnpm exec playwright test --project=w8-regression --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/10",
     ]);
     const e2eStep = stepsOf(w8Shard).find((st) => String(st.run ?? "").startsWith("pnpm exec playwright test"));
-    expect(e2eStep?.env).toEqual({ PWTEST_SHARD_WEIGHTS: "75:41:67:11:17:11:60:52:29:48", PLAYWRIGHT_JSON_OUTPUT_FILE: "playwright-report/w8-results-shard-${{ matrix.shard }}.json" });
+    expect(e2eStep?.env).toEqual({ PWTEST_SHARD_WEIGHTS: "81:28:66:14:10:17:28:58:61:49", PLAYWRIGHT_JSON_OUTPUT_FILE: "playwright-report/w8-results-shard-${{ matrix.shard }}.json" });
     expect(e2eStep).not.toHaveProperty("continue-on-error");
     expect(w8ShardRuns.join("\n")).toMatch(/git diff --exit-code\ngit diff --cached --exit-code/);
     const up = stepsOf(w8Shard).filter((st) => String(st.uses ?? "").startsWith("actions/upload-artifact@"));
@@ -842,7 +842,7 @@ describe("the unit tests have their own job (YL-081)", () => {
     expect(String((on.env as Record<string, string>).YULA_BUILD_SHA)).toContain("github.sha"); // without it the build measures nothing
     expect(stepsOf(on).map((st) => String(st.run ?? "")).join("\n")).toContain("playwright test --project=measurement-on ");
     // YL-104: the new look is a third switch of the same build, with its own browser project and report.
-    expect(on.env).toMatchObject({ NEXT_PUBLIC_JOURNEY_PAGES: "1" });
+    expect(on.env).toMatchObject({ NEXT_PUBLIC_JOURNEY_PAGES: "1", NEXT_PUBLIC_JOURNEY_SCENE: "1" });
     expect(stepsOf(on).map((st) => String(st.run ?? "")).join("\n")).toContain("playwright test --project=journey-on ");
     expect(stepsOf(on).map((st) => String(st.run ?? "")).join("\n")).toContain('--label "journey e2e" --expect 1 playwright-report journey-results.json');
     for (const key of ["needs", "if", "continue-on-error"]) expect(Object.keys(on)).not.toContain(key); // the required gate waits for it

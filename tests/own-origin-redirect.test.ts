@@ -118,11 +118,11 @@ describe("redirects stay on our own origin (YL-SEC-01)", () => {
     }
   });
 
-  it("passes next-intl's other answers through unchanged", () => {
+  it("passes next-intl's other answers through, without the language list every page has in its HTML (YL-041)", () => {
     const res = call("/privacy?a=1", { "accept-language": "tr" })!;
     expect(res.headers.get("x-middleware-rewrite")).toBe(`${ORIGIN}/tr/privacy?a=1`);
     expect(res.headers.get("x-middleware-request-x-next-intl-locale")).toBe("tr");
-    expect(res.headers.get("link")).toContain(`<${ORIGIN}/en/privacy>; rel="alternate"; hreflang="en"`);
+    expect(res.headers.has("link")).toBe(false);
   });
 
   it("keeps ordinary redirects, queries and cookies", () => {

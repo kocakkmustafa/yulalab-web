@@ -30,7 +30,7 @@ export async function GET(request: Request): Promise<Response> {
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const pool = getPool("intake");
+    const pool = await getPool("intake");
     await Promise.race([
       pool.query("SELECT 1"),
       new Promise((_, reject) => {

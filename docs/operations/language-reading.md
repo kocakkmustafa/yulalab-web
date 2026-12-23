@@ -20,7 +20,7 @@ the social card, whose font files hold just the characters the card had.
   `src/components/experience` were read and not changed;
 - the texts of `messages/content-<language>.json` that are not purely legal (464 texts);
   in Turkish and English the same sentences stand in the source files;
-- `src/data/press-texts.ts` (30), `src/data/verification-copy.ts`, `src/data/measurement-choice-texts.ts`,
+- `src/data/press-texts.ts` (30), `src/data/verification-copy.ts`, `src/data/measurement-choice-texts.ts`, `scripts/cloudflare-turkish-address.mjs` (13, switched off),
   `src/components/theme/theme-copy.ts` and the mails in `src/server/process-mails.ts`.
 
 **Not read here:** the legal pages (privacy, terms, and the page texts about deletion of an account),

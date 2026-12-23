@@ -97,14 +97,31 @@ describe("limits of roadmap 6.2", () => {
 
   it("a fault that was not there, or that the forms did not respect, is red", () => {
     const report = (id: string, during: RawReport["during"]) => red(id, { ...mixed(), scenario: id, records: records({ offered: 30, accepted: 30, found: 30 }), during });
-    const seen = { accepted: 0, lostContact: 1, lostRequest: 1, queryP50Ms: 60, mailsAsked: 1 };
+    const seen = { accepted: 0, lostContact: 1, lostRequest: 1, queryP50Ms: 60, mailsAsked: 1, mailsSent: 0, mailsOpen: 0, attemptsSpent: 0 };
     for (const id of ["db-slow", "db-away", "submit-timeout", "counter-away"]) expect([id, report(id, seen)]).toEqual([id, []]);
-    for (const id of ["mail-slow", "mail-503"]) expect([id, report(id, { ...seen, accepted: 30 })]).toEqual([id, []]);
+    for (const id of ["mail-slow", "mail-503", "mail-limit"]) expect([id, report(id, { ...seen, accepted: 30 })]).toEqual([id, []]);
     expect(report("db-slow", { ...seen, queryP50Ms: 59 })).toEqual(["median statement during the fault (ms)"]);
     for (const id of ["db-away", "submit-timeout", "counter-away"]) expect(report(id, { ...seen, accepted: 1 })).toEqual(["receipts given during the fault"]);
     expect(report("submit-timeout", { ...seen, lostContact: 0, lostRequest: 0 })).toHaveLength(2);
     expect(report("mail-503", { ...seen, accepted: 29, mailsAsked: 0 })).toEqual(["receipts given during the fault", "mails tried during the fault"]);
+    expect(report("mail-limit", { ...seen, accepted: 30, mailsSent: 1 })).toEqual(["mails accepted by the provider during the fault"]);
+    expect(report("mail-limit", { ...seen, accepted: 30, attemptsSpent: 1 })).toEqual(["attempts spent during the fault"]);
+    const google = (mailsOpen: number) => red("mail-503", { ...mixed(), scenario: "mail-503", sender: "google", records: records({ offered: 30, accepted: 30, found: 30 }), during: { ...seen, accepted: 30, mailsOpen } });
+    expect([google(1), google(0)]).toEqual([[], ["mails left open during the fault"]]);
     for (const one of SCENARIOS.filter((s) => s.fault)) expect([one.id, report(one.id, undefined).length > 0]).toEqual([one.id, true]);
+  });
+
+  it("our own quota of the day: not one mail over it, its places used, the rest still waiting, no red mail run", () => {
+    const report = (mails: Partial<RawReport["mails"]> = {}, runs = figures({ requests: 9, ok: 9 }), mailKinds: RawReport["mailKinds"] = { notes: 7, summaries: 1, others: 12 }) => red("quota-day", {
+      ...mixed(), scenario: "quota-day", records: records({ offered: 50, accepted: 50, found: 50 }),
+      figures: { ...mixed().figures, "mail-run": runs }, mails: { accepted: 20, twice: 0, waiting: 11, unknown: 0, summary: 10, lost: 0, ...mails }, mailKinds,
+    });
+    expect(report()).toEqual([]);
+    expect(report({}, undefined, { notes: 8, summaries: 0, others: 12 })).toEqual(["summaries among them", "single notes among them"]);
+    for (const accepted of [19, 21]) expect(report({ accepted })).toEqual(["mails accepted on a day with a quota"]);
+    expect(report({ waiting: 0 })).toEqual(["mails that wait for a place"]);
+    expect(report({ lost: 1 })).toEqual(["mails marked delivered that never arrived"]);
+    expect(report({}, figures({ requests: 9, ok: 8 }))).toEqual(["mail runs that failed"]);
   });
 
   it.each(["sessions", "pages", "figures", "legal", "records", "mails", "separate"] as const)("a missing part is red: %s", (part) => {

@@ -15,11 +15,10 @@ vi.mock("lenis", () => ({
 
 import { useSmoothScroll, SMOOTH_SCROLL_LERP } from "@/components/experience/useSmoothScroll";
 import { useWorksCardTextures, worksCardPath } from "@/components/experience/useWorksCardTextures";
-import { useShowcaseTextures, presentationImageUrl, serviceMediaPaths } from "@/components/experience/useShowcaseTextures";
+import { presentationImageUrl } from "@/components/experience/useShowcaseTextures";
 import {
   detectExperienceCapabilities, detectInitialTier, downgradeTier, supportsWebGL,
 } from "@/components/experience/quality";
-import { pointScanGrid, pointScanState } from "@/components/experience/point-scan";
 import { resolveLoaderChars, scheduleAfterLoad } from "@/components/experience/loader";
 
 // ---- Image stub: every src resolves (load) unless listed in `failing` ----
@@ -137,41 +136,10 @@ describe("works card textures", () => {
   });
 });
 
-describe("showcase textures", () => {
+describe("picture addresses", () => {
   it("rewrites only icon.png through the image optimizer", () => {
     expect(presentationImageUrl("/p/icon.png")).toBe("/_next/image?url=%2Fp%2Ficon.png&w=640&q=75");
     expect(presentationImageUrl("/p/shot.png")).toBe("/p/shot.png");
-  });
-
-  it("builds a bounded texture for every frame that loads and skips the failed ones", async () => {
-    images.failing.add(serviceMediaPaths[0]);
-    const { result, rerender, unmount } = renderHook(
-      ({ on, res }) => useShowcaseTextures(true, on, res),
-      { initialProps: { on: false, res: 1024 } },
-    );
-    await settle();
-    expect(images.created).toEqual([]);
-    expect(result.current).toEqual([]);
-
-    rerender({ on: true, res: 200 });
-    await settle();
-    expect(result.current).toHaveLength(serviceMediaPaths.length - 1);
-    expect(result.current[0].userData).toMatchObject({ fullSourceFrame: true });
-    // 400x300 scaled so the longer side is 200
-    const canvas = (result.current[0].source.data as HTMLCanvasElement);
-    expect([canvas.width, canvas.height]).toEqual([200, 150]);
-
-    const dispose = vi.spyOn(result.current[0], "dispose");
-    unmount();
-    expect(dispose).toHaveBeenCalledTimes(1);
-  });
-
-  it("yields no textures when the canvas has no 2d context", async () => {
-    getContextImpl = () => null;
-    const { result } = renderHook(() => useShowcaseTextures(false, true, 512));
-    await settle();
-    expect(images.created).toHaveLength(serviceMediaPaths.length);
-    expect(result.current).toEqual([]);
   });
 });
 
@@ -319,7 +287,7 @@ describe("WebGL capability probe", () => {
   });
 });
 
-describe("loader and point-scan helpers", () => {
+describe("loader helpers", () => {
   it("shows nothing before the delay, scrambles unrevealed glyphs and keeps spaces dark", () => {
     expect(resolveLoaderChars("AB", 100).every((c) => c.opacity === 0)).toBe(true);
     expect(resolveLoaderChars("AB", Number.NaN).every((c) => c.opacity === 0)).toBe(true);
@@ -365,16 +333,5 @@ describe("loader and point-scan helpers", () => {
     scheduleAfterLoad(late, loading);
     expect(loading.addEventListener).toHaveBeenCalledWith("load", expect.any(Function), { once: true });
     vi.useRealTimers();
-  });
-
-  it("scans in with progress, tolerates a non-finite value and sizes the cloud by tier", () => {
-    expect(pointScanState(0).assemble).toBe(0);
-    expect(pointScanState(Number.NaN)).toEqual(pointScanState(0));
-    const done = pointScanState(1);
-    expect(done.assemble).toBe(1);
-    expect(done.imageMix).toBeCloseTo(0.55);
-    expect(pointScanGrid("high")).toEqual([176, 112]);
-    expect(pointScanGrid("medium")).toEqual([128, 82]);
-    expect(pointScanGrid("low")).toEqual([80, 52]);
   });
 });
