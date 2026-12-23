@@ -28,7 +28,7 @@ which have their own record and their own rows. The request form that stands on 
 read like every other form.
 
 The German form of address was not part of that reading; it was done afterwards (YL-100, last line of the table).
-German says "Sie" everywhere; `tests/german-form-of-address.test.ts` turns red when a "du" form comes back.
+German says "Sie" everywhere; `tests/german-form-of-address.test.ts` turns red when a common "du" form comes back in the texts of this repository.
 
 | Language | Date | Texts changed | What was changed and why |
 |---|---|---|---|

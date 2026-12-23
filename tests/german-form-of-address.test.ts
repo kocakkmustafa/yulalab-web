@@ -7,27 +7,37 @@ import { PROCESS_MAILS } from "@/server/process-mails";
 
 /**
  * YL-100: German on the site says "Sie" everywhere. This turns red when a "du" form comes back in the message files,
- * in a German text of a source file (everything under a `de` key in src/**), in the press page or in a mail.
+ * in a German text of a source file (everything under a `de` key or `const de` in src/**), in the press page or in a mail.
  */
 type Text = readonly [place: string, text: string];
 
-/** `place` to the exact words that may stay. An entry that is no longer needed is red too. */
+/** The whole text to the exact words in it that may stay. An entry that is no longer needed is red too. None is needed today. */
 const EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {};
 
 const PRONOUN = "du|dich|dir|dein(?:e[mnrs]?|erseits|etwegen)?|euch|euer|eur(?:e[mnrs]?)";
 const VERB =
   "bist|hast|kannst|willst|musst|darfst|sollst|solltest|möchtest|könntest|wirst|würdest|weißt|siehst|findest|brauchst|" +
   "ihr (?:seid|habt|könnt|wollt|müsst|dürft|sollt|möchtet|werdet|findet|braucht)";
-// Commands to one person. Words that are also nouns ("Frage", "Suche", "Folge", "Stelle", "Besuche") are left out on purpose,
-// "Klick", "Versuche" and "Vergleiche" count only with a word that makes them a command. "Wie kündige ich ..." is no command.
-const COMMAND =
-  "schreibe?|wähle?|öffne|schließe|tippe|klicke|klick (?:auf|hier)|prüfe?|sende|gib|lies|sieh|nutze|verwende|starte|lade|melde|bereite|fasse|behebe|" +
-  "probiere?|entdecke?|lerne?|versuche? (?:es|noch|erneut)|beschreibe?|stell|geh|gehe|komm|komme|mach|mache|frag|bleib|bleibe|lass|höre?|schau|schaue|" +
-  "drücke?|bestätige|aktiviere|lösche|kündige|richte|setze?|beginne|erstelle|kontaktiere|vergleiche (?:die|den|das|deine)|ändere|sag|halte|zeig|zeige|" +
-  "erfahre|folg|kopiere|ziehe|teste|trage|vergiss|nimm|hilf|sprich|fordere|installiere|speichere|füge|bewahre|überprüfe|antworte|klatsche|" +
-  "schalte|bitte uns";
-const DU = new RegExp(`(?<!\\p{L})(?:${PRONOUN}|${VERB}|${COMMAND})(?![\\p{L}-])(?! ich(?!\\p{L}))`, "giu");
-const duForms = (text: string): string[] => [...text.matchAll(DU)].map(([word]) => word);
+/**
+ * Commands to one person. Words that are also nouns ("Frage", "Folge", "Klick", "Versuche") count only with a word that
+ * makes them a command. Commands to several people ("Wählt ...") look like "he chooses" and are known only before "uns".
+ */
+const COMMAND = [
+  "schreibe?|wähle?|öffne|schließe|tippe|tipp (?:mit|auf)|klicke|klick (?:auf|hier|mit)|prüfe?|sende|schicke?|gib|lies|sieh|nutze|verwende|starte|lade",
+  "melde|bereite|fasse|behebe|probiere?|entdecke?|lerne?|beschreibe?|geh|gehe|komm|komme|mach|mache|bleib|bleibe|lass|höre?|schaue?",
+  "drücke?|bestätige|aktiviere|lösche|kündige|richte|setze?|beginne|erstelle|kontaktiere|ändere|sag|halte|zeige?|erfahre|kopiere|ziehe",
+  "teste|trage|vergiss|nimm|hilf|sprich|fordere|installiere|speichere|füge|bewahre|überprüfe|antworte|klatsche?|schalte|übe",
+  "registriere|führe|lege|genehmige|lehne|nenne|aktualisiere|deinstalliere|wiederhole|beantrage|stimme (?:zu|ab|deine)",
+  "spiele? (?:mit|die|den|das|eine?n?|zu)|versuche? (?:es|noch|erneut|eine?n?)|vergleiche (?:die|den|das|antworten)",
+  "besuche? (?:uns|unsere?n?|die|das)|frage? (?:uns|die|den|nach)|folge? (?:uns|der|dem|den)|stelle? (?:das|die|den|eine?|sicher)",
+  "(?:schreibt|fragt|folgt|schickt|besucht|kontaktiert) uns",
+].join("|");
+const find = (words: string, text: string) => [...text.matchAll(new RegExp(`(?<!\\p{L})(?:${words})(?![\\p{L}-])`, "giu"))];
+/** "Wie kündige ich ..." and "Ich nutze ..." are no commands: a command does not share its sentence with "ich". */
+const duForms = (text: string): string[] => [
+  ...find(`${PRONOUN}|${VERB}`, text).map(([word]) => word),
+  ...text.split(/(?<=[.!?;:])\s/).filter((part) => find("ich", part).length === 0).flatMap((part) => find(COMMAND, part).map(([word]) => word)),
+];
 
 function strings(value: unknown, place: string): Text[] {
   if (typeof value === "string") return [[place, value]];
@@ -35,14 +45,13 @@ function strings(value: unknown, place: string): Text[] {
   return Object.entries(value).flatMap(([key, child]) => strings(child, place ? `${place}.${key}` : key));
 }
 
-/** Every string below a `de` key, read from the source itself, so that a new file is seen without a new line here. */
+/** Every string below a `de` key or in a `const de`, read from the source itself, so that a new file is seen without a new line here. */
 function belowDe(file: string, source: string): Text[] {
   const tree = ts.createSourceFile(file, file.endsWith(".json") ? `(${source})` : source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const found: Text[] = [];
   const visit = (node: ts.Node, german: boolean): void => {
-    if (ts.isPropertyAssignment(node)) {
-      const inside = german || node.name.getText(tree).replace(/["']/g, "") === "de";
-      visit(node.initializer, inside);
+    if ((ts.isPropertyAssignment(node) || ts.isVariableDeclaration(node)) && node.initializer) {
+      visit(node.initializer, german || node.name.getText(tree).replace(/["']/g, "") === "de");
       return;
     }
     const text = ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node) ? node.text : null;
@@ -73,7 +82,7 @@ describe("German says Sie", () => {
     expect(texts.some(([, text]) => /(?<!\p{L})(?:Sie|Ihre?[mnrs]?|Ihnen)(?!\p{L})/u.test(text))).toBe(true);
     const found = texts.flatMap(([place, text]) =>
       duForms(text)
-        .filter((word) => !EXCEPTIONS[place]?.includes(word))
+        .filter((word) => !EXCEPTIONS[text]?.includes(word))
         .map((word) => `${place}: "${word}" in "${text.slice(0, 80)}"`),
     );
     expect(found).toEqual([]);
@@ -87,6 +96,7 @@ describe("German says Sie", () => {
         "src/data/legal-text.json",
         "src/data/measurement-choice-texts.ts",
         "src/data/motion-consent-copy.ts",
+        "src/data/press-texts.ts",
         "src/data/privacy-copy.ts",
         "src/data/privacy-notice-text.json",
         "src/data/verification-copy.ts",
@@ -96,9 +106,10 @@ describe("German says Sie", () => {
   });
 
   it("every exception is still needed", () => {
-    const all = new Map(Object.values(SOURCES).flatMap((texts) => texts()));
-    for (const [place, words] of Object.entries(EXCEPTIONS)) {
-      expect(duForms(all.get(place) ?? ""), place).toEqual(expect.arrayContaining([...words]));
+    const all = new Set(Object.values(SOURCES).flatMap((texts) => texts().map(([, text]) => text)));
+    for (const [text, words] of Object.entries(EXCEPTIONS)) {
+      expect(all.has(text), text).toBe(true);
+      expect(duForms(text), text).toEqual(expect.arrayContaining([...words]));
     }
   });
 
@@ -106,11 +117,13 @@ describe("German says Sie", () => {
     for (const text of [
       "Produkte, die du nutzen kannst", "Schreib uns.", "Deine Daten bleiben auf deinem Gerät.", "Wähle eine Karte.",
       "Öffne den Link und bestätige ihn.", "Könnt ihr euch anmelden?", "„Bereite eine Woche Beiträge vor.“", "Was ihr könnt: ihr habt die Wahl.",
+      "Besuche unsere Website.", "Frage uns per E-Mail.", "Stelle das Tempo ein.", "Genehmige den Schritt.", "Tipp mit.", "Schreibt uns.", "Übe jeden Tag.",
     ]) expect(duForms(text), text).not.toEqual([]);
     for (const text of [
       "Produkte, die Sie nutzen können", "Schreiben Sie uns.", "Ihre Daten bleiben auf Ihrem Gerät.", "Frage", "Die App und ihr Umfang",
       "Bitte wählen Sie einen Zeitpunkt.", "Eine Woche Beiträge für unseren Launch vorbereiten.", "Suche", "Individuum",
       "Zu viele Versuche. Versuchen Sie es später erneut.", "drei Vergleiche", "Leertaste, Klick oder Touch", "Wie kündige ich mein Abonnement?",
+      "Wenn ich mein Konto lösche, was passiert?", "Ich habe den Hinweis gelesen und bestätige das.", "Bitte uns per E-Mail schreiben.", "Öffnet einen E-Mail-Entwurf",
     ]) expect(duForms(text), text).toEqual([]);
   });
 });
