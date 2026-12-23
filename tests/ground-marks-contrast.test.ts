@@ -60,6 +60,21 @@ describe("text over the marks of the page ground", () => {
     expect(weak).toEqual([]);
   });
 
+  // globals.css "fare etkileşimleri": a link or button under the mouse fades as a whole, its text with it.
+  const hover = Number(only([...css.matchAll(/\.skip-link\):hover \{\s+opacity: ([\d.]+);/g)], "fade under the mouse")[1]);
+  it.each(Object.entries(GROUNDS))("%s: a text still reaches 4.5:1 while the mouse is on it", (_name, { theme, base, grid, mark, cards }) => {
+    const weak: string[] = [];
+    for (const [card, wash] of Object.entries(cards)) {
+      const marked = composite(composite(base, grid), mark);
+      const ground = wash ? composite(marked, wash) : marked;
+      for (const token of TEXT_TOKENS) {
+        const ratio = contrast(composite(ground, [...toRgb(blocks[theme][token]!), hover]), ground);
+        if (ratio < MIN_RATIO) weak.push(`${token} on ${card}: ${ratio.toFixed(2)}`);
+      }
+    }
+    expect(weak).toEqual([]);
+  });
+
   it.each(["DesignPreviewSection", "DevelopmentPreviewSection"])("the caption of a picture in its dark box: %s", (name) => {
     const source = readFileSync(`src/components/projects/${name}.tsx`, "utf8");
     const box = [0, 0, 0, Number(only([...source.matchAll(/<figure [^>]*bg-black\/(\d+)/g)], "box")[1]) / 100] as Rgba;

@@ -670,6 +670,7 @@
     "open3d": "Abrir la experiencia 3D",
     "open3dOpened": "Experiencia 3D abierta",
     "open3dFailed": "No se pudo abrir el 3D; se muestra la vista lineal.",
+    "plainPage": "Detener el movimiento y abrir la página sencilla",
     "fallback": {
       "label": "Experiencia lineal",
       "reason": "Cuando el movimiento o la capa 3D no están disponibles, esta vista conserva completos los mismos productos, evidencias y enlaces."

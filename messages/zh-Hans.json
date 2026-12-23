@@ -670,6 +670,7 @@
     "open3d": "打开 3D 体验",
     "open3dOpened": "3D 体验已打开",
     "open3dFailed": "无法打开 3D，已显示线性视图。",
+    "plainPage": "停止动画，打开简洁页面",
     "fallback": {
       "label": "线性视图",
       "reason": "当动效或 3D 层无法使用时，此视图仍完整保留相同的产品、证据与链接。"

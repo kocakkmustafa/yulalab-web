@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { expect, test } from "@playwright/test";
 import {
-  at, currentStop, DESKTOP, LOCALES, PAGES, PHONE, prepare, regionsOf, settle, stepsAgainstReading, THEMES, unseen, walk,
+  at, currentStop, DESKTOP, LOCALES, PAGES, PHONE, prepare, regionsOf, settle, stepsAgainstReading, textsOf, THEMES, unseen, walk,
   weakMark, weakTexts, type Stop,
 } from "./helpers/everyone";
 
@@ -13,8 +11,6 @@ const VIEWPORTS = [{ name: "phone", size: PHONE }, { name: "desktop", size: DESK
 /** "/" is the linear page here: a software renderer gets it instead of the scene. The scene: experience-everyone-scene. */
 const ROUTES = [{ name: "home", path: "/" }, ...PAGES];
 const [TR, EN, AR] = LOCALES;
-const skipLabel = (locale: string) =>
-  (JSON.parse(readFileSync(path.resolve(process.cwd(), `messages/${locale}.json`), "utf8")) as { header: { skipToContent: string } }).header.skipToContent;
 
 test.describe("keyboard: every control, in the order that is seen, and out again", () => {
   for (const lang of [TR, AR]) {
@@ -31,9 +27,7 @@ test.describe("keyboard: every control, in the order that is seen, and out again
           expect(left, "the focus leaves the page at the end: nothing holds it").toBe(true);
           expect.soft(missed, "controls a keyboard never reaches").toEqual([]);
           expect.soft(unseen(stops), "focused but not to be seen").toEqual([]);
-          // Content and footer, and the site's own header; the opening page brings a header of its own.
-          const judged = route.path === "/" ? stops.filter((stop) => stop.region !== "header") : stops;
-          expect.soft(stepsAgainstReading(judged, lang.dir === "rtl"), "steps against the reading order").toEqual([]);
+          expect.soft(stepsAgainstReading(stops, lang.dir === "rtl"), "steps against the reading order").toEqual([]);
           const regions = regionsOf(stops);
           expect(regions).toContain("main");
           expect(regions.indexOf("main"), "the content comes before the footer").toBeLessThan(regions.indexOf("footer"));
@@ -81,13 +75,16 @@ test.describe("keyboard: the skip link", () => {
         await settle(page);
         await page.keyboard.press("Tab");
         const skip = await currentStop(page);
-        expect(skip?.label).toBe(`a "${skipLabel(lang.locale)}"`);
+        expect(skip?.label).toBe(`a "${textsOf(lang).header.skipToContent}"`);
         expect(skip?.hidden).toBe("");
         await page.keyboard.press("Enter");
-        await expect(page.locator("main#main-content")).toBeFocused();
+        // The opening page has its header inside <main>: there the focus goes on to the place behind it.
+        const target = route.path === "/" ? page.locator("[data-yula-experience] header + [tabindex='-1']") : page.locator("main#main-content");
+        await expect(target).toBeFocused();
         await page.keyboard.press("Tab");
         const next = await currentStop(page);
         expect(next?.inMain, "the next stop is in the content").toBe(true);
+        expect(next?.region, "and not in a header").toBe("main");
         expect(next?.hidden).toBe("");
       });
     }

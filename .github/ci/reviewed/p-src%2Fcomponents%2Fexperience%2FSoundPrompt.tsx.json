@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/experience/SoundPrompt.tsx",
   "publishedSha256": null,
-  "candidateSha256": "7a814c6363ffa5d75998d2df4ded21b00248781be3d21e72588960e4b4be5fde",
+  "candidateSha256": "271455f47d87ae8179879a02ad5f23bf2d823dc8107df935c929999f57213de4",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-043: the 3D opening for everyone, questions 22 and 24"
 }
