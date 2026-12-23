@@ -50,7 +50,7 @@ after its date, up to a day later, and a missed run adds a day. With daily runs 
 | 3D page (`src/components/experience/`) | that the sound question was answered; page address and scroll position for the way back | session storage of the tab; never sent |
 | Verification page | the link code, from the part of the address after `#`; removed from the address bar, sent to our own server after a click | nothing stored in the browser |
 | Motion parental consent page | code from the link; the page shows the teen's masked address and sends the decision | goes from the browser straight to the consent service of Motion; this site stores nothing |
-| Backup (`.github/workflows/db-backup.yml`) | the whole database, encrypted before it is written | the approved private target (not chosen yet), `backupDays`; only started by hand |
+| Backup (`.github/workflows/db-backup.yml`) | the schema named in `YULA_DATABASE_SCHEMA`; without that name every schema of the database; encrypted before it is written | the approved private target (not chosen yet), `backupDays`; only started by hand |
 
 ## Recipients
 

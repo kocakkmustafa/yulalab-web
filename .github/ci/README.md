@@ -40,7 +40,7 @@ shards (flag-on build, identical command plus `--shard=N/4`, one JSON report per
 unless the shards were `success`, exactly four reports exist with shard identities 1, 2, 3, 4 of 4, and the summed stats
 have `expected > 0` and zero unexpected/flaky/skipped (no CSS check: W8 had none; `e2e/experience.spec.ts` is configured `parallel`, not one serial group, so `--shard` can split its tests while `--workers=1` still runs them one at a time), and the four W8 unit files with their
 zero-skip check run once in their own job `w8-unit`. The required `build-and-test` check needs `production-mode`,
-`unit` (YL-081: the unit tests with PostgreSQL, split out of `production-mode`), `production-e2e-gate`, `w8-unit`, `w8-regression-gate` and the two security scans `osv-scanner` and `gitleaks`. Local E2E uses port 4189;
+`unit` (YL-081: the unit tests with PostgreSQL, split out of `production-mode`; since YL-081e two shards `unit-shard`, each with its own PostgreSQL, and the job `unit` judges both reports together: exactly two, the coverage floor, zero skipped, and every test file of the tree in exactly one shard), `production-e2e-gate`, `w8-unit`, `w8-regression-gate` and the two security scans `osv-scanner` and `gitleaks`. Local E2E uses port 4189;
 `YULA_E2E_PORT` may select another isolated local port. Public URL reachability
 is intentionally not requested. Every assertion remains in the baseline
 test suites; local/browser results do not establish canonical hostname or
@@ -429,7 +429,8 @@ Numbers: minutes, from five finished green main runs read job by job (`projects/
 | Jobs | Highest time (min) | Limit (min) | Was | Basis |
 |---|---|---|---|---|
 | `production-mode` | 5.6 | 15 | 25 | estimate: slowest run 11.7 minus its unit step 6.1 (the unit step moved to `unit`) |
-| `unit` | 7.0 | 15 | new | estimate: unit step at most 6.1 plus setup about 0.9 (containers, links checkout, install); YL-081d adds the shard guard test (13 `playwright --list` runs, 74 s on a 10-core laptop, in parallel with other files): read the real `unit` time of the first runs |
+| `unit-shard` (2 shards, slowest) | 6.5 | 15 | 15 | estimate (YL-081e): the undivided job took 7.7, 7.9 and 10.9 (runs 51186652946, 51197550236, 51199261797; same 9950 tests, the last on a runner that was 40 percent slower in every file); half of the slowest unit step (609 s) plus setup about 1.4 |
+| `unit` | 1.5 | 5 | 15 | estimate (YL-081e): the gate over both shards; checkout, install and merging the two reports |
 | `production-e2e` (4 shards, slowest) | 5.5 | 15 | 15 | estimate (YL-081d): slowest shard by measured time 206 s of tests plus setup 2.1; in run 51112654187 shard 1/4 took 8.6 with count-balanced shards |
 | `w8-regression` (4 shards, slowest) | 8.3 | 30 | 30 | estimate (YL-081d): slowest shard 241 s of tests plus setup 2.2, plus 2 for a slow Chromium install as seen on shard 3/4 (10.3 with count-balanced shards) |
 | `lighthouse` | 6.1 | 15 | 15 | five runs |
