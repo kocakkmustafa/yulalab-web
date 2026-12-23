@@ -4,7 +4,7 @@ name: Speed comparison of two commits (manual, read-only)
 # moment of the machine does not fall on one state only: 33 values per page, enough for a sure median although the modelled
 # largest paint has two levels (docs/operations/speed-comparison.md). Each turn also takes one phone run per page with the
 # slow line really applied (scripts/speed-compare.mjs applied), one modelled phone run per page over HTTP/2 (http2) and one visit per page with real taps and keys
-# (scripts/speed-taps.mjs); the first turn keeps the browser's recordings (traced), the first three also one of the home page with its taps. After 195 minutes no new round starts,
+# (scripts/speed-taps.mjs); the first turn keeps the browser's recordings (traced), the first three also one of the first page with its taps. After 195 minutes no new round starts,
 # and the comparison counts the rounds that ended. Taps that fail stop nothing; the table then calls them missing. The comparison itself: scripts/speed-compare.mjs compare.
 #
 # Both tools come from the NEW commit and measure both states; the old state's own lighthouse.mjs is only
@@ -114,6 +114,7 @@ jobs:
           if grep -q 'data-yula-experience="true"' "$state/.next/server/app/en.html"; then built=on; else built=off; fi
           [ "$built" = "$OPENING" ] || { echo "::error::$state was built with the opening $built, expected $OPENING"; exit 1; }
           mkdir -p "$RUNNER_TEMP/speed/$state"
+          [ "$LOOK" = 1 ] || continue
           (cd "$state" && node "$GITHUB_WORKSPACE/new/scripts/speed-compare.mjs" built --expect "$look" --out "$RUNNER_TEMP/speed/$state/built.json") || { echo "::error::$state was not built with NEXT_PUBLIC_JOURNEY_PAGES=$look"; exit 1; }
         done
     - name: Measure in turns

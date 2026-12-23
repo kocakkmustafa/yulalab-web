@@ -86,6 +86,12 @@ export function builtWith(dir = process.cwd()) {
 
 export const asExpected = (built, pagesSwitch) => built?.NEXT_PUBLIC_JOURNEY_PAGES === pagesSwitch && built?.NEXT_PUBLIC_JOURNEY_SCENE === "0";
 
+/** Question of the founder still open: which reading of the first view counts. Until then none of them is `met` on the product list. */
+export function leaveFirstViewOpen(result) {
+  const open = (n) => (FIRST_VIEW.includes(n.key) ? { ...n, met: null, side: n.met === null ? null : n.met ? "within" : "OVER" } : n);
+  return { ...result, rows: result.rows.map((row) => ({ ...row, numbers: row.numbers.map(open) })) };
+}
+
 /** Why the two states must not be compared; an empty list = same machine. An unknown processor is never "the same". */
 export function machineDifferences(old, fresh) {
   if (!old || !fresh) return ["machine record missing"];
@@ -187,15 +193,15 @@ export function compare(reports, machines, expected, wanted = PAGES) {
 
 /** @param {any} result @param {string} [opening] @param {{set?: string, built?: Record<string, any>}} [look] */
 export function toMarkdown(result, opening = "", { set = "site", built = {} } = {}) {
-  const lines = [`## Speed, old and new state${opening ? `, 3D opening ${opening}` : ""}`, ""];
+  const list = set === "projects";
+  const lines = [`## Speed, ${list ? "product list with the new look off (old) and on (new)" : "old and new state"}${opening ? `, 3D opening ${opening}` : ""}`, ""];
   if (opening === "on") {
     lines.push("This machine has no graphics card. The site then shows its plain page: the 3D file is not fetched and no scene runs.",
       "These numbers say nothing about the speed of the 3D scene. That needs a machine with a graphics card.", "");
   }
   for (const state of STATES) if (built[state]) lines.push(`Built with (${state}): ${Object.entries(built[state]).map(([name, value]) => `${name}=${value}`).join(", ")}`, "");
-  const list = set === "projects";
   if (list) {
-    lines.push("The product list, one commit measured against itself: old = today's list, new = the new look.",
+    lines.push("One commit measured against itself: old = today's list, new = the new look.",
       "The first view is read in three ways (modelled, applied, http2). All three are shown and say only on which side of the limit they lie; no single one of them says that the criterion is met.", "");
   }
   const m = result.machines.new;
@@ -210,7 +216,7 @@ export function toMarkdown(result, opening = "", { set = "site", built = {} } = 
       const { title, digits } = NUMBERS.find((x) => x.key === n.key);
       const show = (s) => (s ? `${s.median.toFixed(digits)} (${s.low.toFixed(digits)} to ${s.high.toFixed(digits)})` : "-");
       const touch = !result.comparable || n.rangesTouch === null ? "-" : n.rangesTouch ? "yes" : "no";
-      lines.push(`| ${row.kind} | ${row.preset} | ${page} | ${title} | ${show(n.old)} | ${show(n.new)} | ${touch} | ${n.limit ?? "-"} | ${n.met === null ? "-" : list && FIRST_VIEW.includes(n.key) ? (n.met ? "within" : "OVER") : n.met ? "met" : "NOT MET"} | ${n.kept === null || !n.new ? "-" : `${n.kept} of ${n.new.count}`} | ${n.verdict} |`);
+      lines.push(`| ${row.kind} | ${row.preset} | ${page} | ${title} | ${show(n.old)} | ${show(n.new)} | ${touch} | ${n.limit ?? "-"} | ${n.side ?? (n.met === null ? "-" : n.met ? "met" : "NOT MET")} | ${n.kept === null || !n.new ? "-" : `${n.kept} of ${n.new.count}`} | ${n.verdict} |`);
     });
   }
   return lines.join("\n") + "\n";
@@ -312,10 +318,13 @@ function runCompare() {
     return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
   };
   const built = { old: kept("old", "built.json"), new: kept("new", "built.json") };
-  const result = compare(loadReports(root), { old: kept("old", "machine.json"), new: kept("new", "machine.json") }, { modelled: Number(arg("runs", "9")), applied: Number(arg("applied-runs", "3")), taps: Number(arg("taps-runs", "3")), http2: Number(arg("http2-runs", "3")) }, pagesOf(SET));
-  if (SET === "projects" && !(asExpected(built.old, "0") && asExpected(built.new, "1"))) {
-    result.comparable = false;
-    result.differences.push("the two states were not built with the new look off (old) and on (new)");
+  let result = compare(loadReports(root), { old: kept("old", "machine.json"), new: kept("new", "machine.json") }, { modelled: Number(arg("runs", "9")), applied: Number(arg("applied-runs", "3")), taps: Number(arg("taps-runs", "3")), http2: Number(arg("http2-runs", "3")) }, pagesOf(SET));
+  if (SET === "projects") {
+    result = leaveFirstViewOpen(result);
+    if (!(asExpected(built.old, "0") && asExpected(built.new, "1"))) {
+      result.comparable = false;
+      result.differences.push("the two states were not built with the new look off (old) and on (new)");
+    }
   }
   writeFileSync(path.join(out, "comparison.json"), JSON.stringify({ ...result, built }, null, 2) + "\n");
   const text = toMarkdown(result, arg("opening", ""), { set: SET, built });

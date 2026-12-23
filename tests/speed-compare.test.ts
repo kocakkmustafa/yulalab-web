@@ -4,11 +4,11 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { asExpected, builtWith, compare, limitMet, loadReports, machineDifferences, machineOf, medianRange, modelledBeside, NUMBERS, PAGES, pagesOf, readReport, summary, toMarkdown, verdict } from "../scripts/speed-compare.mjs";
+import { asExpected, builtWith, compare, leaveFirstViewOpen, limitMet, loadReports, machineDifferences, machineOf, medianRange, modelledBeside, NUMBERS, PAGES, pagesOf, readReport, summary, toMarkdown, verdict } from "../scripts/speed-compare.mjs";
 import http from "node:http";
 import http2 from "node:http2";
 import { http2Front, passedOn } from "../scripts/speed-http2.mjs";
-import { partsOf, readVisit, SCENARIOS, SETS, slowestInteraction } from "../scripts/speed-taps.mjs";
+import { interactionCounter, interactionsIn, partsOf, readVisit, SCENARIOS, SETS, slowestInteraction } from "../scripts/speed-taps.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const TOOL = path.join(ROOT, "scripts/speed-compare.mjs");
@@ -150,7 +150,11 @@ describe("speed comparison", () => {
   it("shows the switches of both sides, and calls no reading of the first view met on the product list (YL-104)", () => {
     const result = compare([...runs("old", [2000]), ...runs("new", [2000])], { old: machine, new: machine }, { modelled: 1 }, EN);
     const built = { old: { NEXT_PUBLIC_JOURNEY_PAGES: "0", NEXT_PUBLIC_JOURNEY_SCENE: "0" }, new: { NEXT_PUBLIC_JOURNEY_PAGES: "1", NEXT_PUBLIC_JOURNEY_SCENE: "0" } };
-    const text = toMarkdown(result, "off", { set: "projects", built });
+    const open = leaveFirstViewOpen(result);
+    expect(open.rows[0].numbers.filter((n: { met: unknown; side?: string }) => n.side).map((n: { key: string; met: unknown; side?: string }) => [n.key, n.met, n.side])).toEqual([["performance", null, "within"], ["lcp", null, "within"]]);
+    expect(toMarkdown(leaveFirstViewOpen(compare([...runs("old", [2000]), ...runs("new", [2600])], { old: machine, new: machine }, { modelled: 1 }, EN)), "off", { set: "projects", built })).toMatch(/\| LCP ms \|[^\n]*\| <= 2500 \| OVER \|/);
+    const text = toMarkdown(open, "off", { set: "projects", built });
+    expect(text).toContain("## Speed, product list with the new look off (old) and on (new), 3D opening off");
     expect(text).toContain("Built with (old): NEXT_PUBLIC_JOURNEY_PAGES=0, NEXT_PUBLIC_JOURNEY_SCENE=0");
     expect(text).toContain("Built with (new): NEXT_PUBLIC_JOURNEY_PAGES=1, NEXT_PUBLIC_JOURNEY_SCENE=0");
     expect(text).toMatch(/\| LCP ms \|[^\n]*\| <= 2500 \| within \|/);
@@ -193,7 +197,31 @@ describe("speed comparison", () => {
       mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
       writeFileSync(path.join(dir, file), JSON.stringify(value));
     };
-    const run = () => spawnSync(process.execPath, [TOOL, "compare", "--root", dir, "--runs", "2", "--applied-runs", "1", "--taps-runs", "1", "--http2-runs", "1"], { encoding: "utf8" });
+    const run = (set = "") => spawnSync(process.execPath, [TOOL, "compare", "--root", dir, "--runs", "2", "--applied-runs", "1", "--taps-runs", "1", "--http2-runs", "1"], { encoding: "utf8", env: { ...process.env, SPEED_SET: set } });
+
+    it("compares the product list with the new look off and on, and is red when a build was the wrong one or is not recorded (YL-104)", () => {
+      dir = mkdtempSync(path.join(tmpdir(), "speed-compare-"));
+      const wanted = pagesOf("projects");
+      const switches = (look: string) => ({ NEXT_PUBLIC_JOURNEY_PAGES: look, NEXT_PUBLIC_JOURNEY_SCENE: "0" });
+      for (const state of ["old", "new"]) {
+        write(`${state}/machine.json`, machine);
+        write(`${state}/built.json`, switches(state === "new" ? "1" : "0"));
+        const file = (asked: string) => asked.replaceAll("/", "");
+        for (const { asked } of wanted.modelled) for (const set of ["modelled-1", "modelled-2", "applied-1", "http2-1"]) write(`${state}/${set}/raw/${file(asked)}-mobile-1.json`, report({ page: asked, lcp: 2600 }));
+        for (const { asked } of wanted.taps) write(`${state}/taps-1/raw/${file(asked)}.json`, { asked, shown: asked, inp: 40, actions: [] });
+      }
+      const good = run("projects");
+      expect([good.status, good.stderr]).toEqual([0, ""]);
+      expect(good.stdout.match(/\| LCP ms \|[^\n]*\| OVER \|/g)).toHaveLength(9);
+      const kept = JSON.parse(readFileSync(path.join(dir, "comparison.json"), "utf8"));
+      expect(kept.rows.flatMap((r: { numbers: { key: string; met: unknown }[] }) => r.numbers).filter((n: { key: string }) => n.key === "lcp").every((n: { met: unknown }) => n.met === null)).toBe(true);
+      write("new/built.json", switches("0"));
+      const wrong = run("projects");
+      expect(wrong.status).toBe(1);
+      expect(wrong.stdout).toContain("**NOT COMPARABLE**: the two states were not built with the new look off (old) and on (new)");
+      rmSync(path.join(dir, "new/built.json"));
+      expect(run("projects").status).toBe(1);
+    });
 
     it("reads the folders of the workflow, leaves failed runs and the warm-up out, ends 0 when complete and 1 when a run is missing", () => {
       dir = mkdtempSync(path.join(tmpdir(), "speed-compare-"));
@@ -281,6 +309,8 @@ describe("speed-compare.yml", () => {
     expect(build).toMatch(/for state in old new; do\n\s*look=0\n\s*if \[ "\$state" = new \]; then look="\$LOOK"; fi\n/);
     expect(build).toContain('NEXT_PUBLIC_JOURNEY_PAGES="$look" NEXT_PUBLIC_JOURNEY_SCENE=0 pnpm build)');
     expect(build).toMatch(/speed-compare\.mjs" built --expect "\$look" --out "\$RUNNER_TEMP\/speed\/\$state\/built\.json"\) \|\| \{ echo "::error::[^\n]*exit 1; \}/);
+    // Without the comparison of the look nothing is added to the run.
+    expect(build).toMatch(/\[ "\$LOOK" = 1 \] \|\| continue\n[^\n]*speed-compare\.mjs" built/);
     const listed = /listed=\(--routes (\S+) --presets mobile\)/.exec(steps.find((s) => s.run?.includes("listed=()"))!.run!)![1];
     expect(listed.split(",")).toEqual(SETS.projects.listed);
   });
@@ -361,9 +391,27 @@ describe("speed-taps.mjs", () => {
 
   it("counts a visit only when every action happened and the browser counted the interactions", () => {
     const actions = [{ name: "open the menu", entries: [entry(1, 88)] }, { name: "close the menu", entries: [entry(2, 48)] }];
-    expect(readVisit("/", { actions, planned: 2, counted: 2, shown: "/" })).toEqual({ asked: "/", shown: "/", inp: 88, actions: [{ name: "open the menu", ms: 88 }, { name: "close the menu", ms: 48 }] });
-    expect(readVisit("/", { actions, planned: 3, counted: 3, shown: "/" }).inp).toBeNull();
-    expect(readVisit("/", { actions, planned: 2, counted: 1, shown: "/" }).inp).toBeNull();
+    expect(readVisit("/", { actions, planned: 2, counted: [1, 1], shown: "/" })).toEqual({ asked: "/", shown: "/", inp: 88, actions: [{ name: "open the menu", ms: 88 }, { name: "close the menu", ms: 48 }] });
+    expect(readVisit("/", { actions, planned: 3, counted: [1, 1, 1], shown: "/" }).inp).toBeNull();
+    expect(readVisit("/", { actions, planned: 2, counted: [1], shown: "/" }).inp).toBeNull();
+    // Two keys in one step do not stand in for the touch that never arrived in the other.
+    expect(readVisit("/", { actions, planned: 2, counted: [2, 0], shown: "/" }).inp).toBeNull();
+  });
+
+  it("adds the counts of all documents of a visit: a step may load a new one, which counts from nought", () => {
+    const counter = interactionCounter();
+    counter.read(100, 0);
+    counter.read(100, 1);
+    expect([counter.step(), counter.documents()]).toEqual([1, 1]);
+    counter.read(100, 3); // the last word of the old document
+    counter.read(200, 0);
+    expect([counter.step(), counter.documents()]).toEqual([2, 2]);
+    expect(counter.step()).toBe(0);
+    counter.read(200, 1);
+    expect(counter.step()).toBe(1);
+    // One touch is several reports; the same number in another document is another touch; hovering is none.
+    expect(interactionsIn([{ page: 100, interactionId: 7 }, { page: 100, interactionId: 7 }, { page: 200, interactionId: 7 }, { page: 200, interactionId: 0 }])).toBe(2);
+    expect(interactionsIn([])).toBe(0);
   });
 
   it("says where the time of the slowest tap went, and which long frames it met", () => {
@@ -378,7 +426,7 @@ describe("speed-taps.mjs", () => {
     // Both answered by the same frame: the work of the click is work, not drawing.
     const same = [event("pointerup", 1000, 1050, 1051, 320), event("click", 1000, 1052, 1250, 320), event("pointerdown", 900, 910, 911, 40)];
     expect(partsOf(same, [])).toMatchObject({ waiting: 50, own: 200, drawing: 70, events: [{ name: "pointerup" }, { name: "click" }] });
-    const visit = readVisit("/", { actions: [{ name: "tap", entries, frames: [] }], planned: 1, counted: 1, shown: "/" });
+    const visit = readVisit("/", { actions: [{ name: "tap", entries, frames: [] }], planned: 1, counted: [1], shown: "/" });
     expect(visit).toMatchObject({ inp: 320, actions: [{ ms: 320, parts: { waiting: 160, own: 90, drawing: 70 } }] });
   });
 
@@ -437,6 +485,7 @@ describe("speed-taps.mjs", () => {
         evaluate: async (read: () => unknown) => read(),
         locator: () => list,
         keyboard: { press: async (key: string) => { keys.push(key); if (key === "ArrowDown" && opensAt === "Enter") doc.list = "en"; } },
+        waitForTimeout: async () => {},
         // The new page comes after the key that opens it; until then the older list falls back to the language of the page.
         waitForFunction: async (ready: (lang: unknown) => boolean, lang: unknown) => { if (keys.includes(opensAt)) doc.lang = "en"; if (!ready(lang)) throw new Error("the language did not change"); },
       } as never);
