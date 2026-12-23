@@ -44,7 +44,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: site
+        working-directory: /tmp/site
     steps:
     - name: The input is a full commit name
       working-directory: .
@@ -57,6 +57,10 @@ jobs:
         persist-credentials: false
         ref: ${{ env.COMMIT }}
         path: site
+    # A build writes the path of its folder into the Worker, and the workspace here is named like the production Worker.
+    - name: Build in a folder that names no Worker
+      working-directory: .
+      run: mv site /tmp/site
     - name: It is the commit that was asked for
       run: test "$(git rev-parse HEAD)" = "$COMMIT"
     - name: Set up pinned pnpm
@@ -86,7 +90,7 @@ jobs:
         path: tools
     - name: Trial, fill in made-up facts and commit them on this machine
       if: ${{ inputs.kind == 'trial' }}
-      run: node ../tools/scripts/ops/trial-candidate.mjs .
+      run: node "$GITHUB_WORKSPACE/tools/scripts/ops/trial-candidate.mjs" .
     - name: Trial, build the production output (a copy, never deployed)
       id: built
       if: ${{ inputs.kind == 'trial' }}
