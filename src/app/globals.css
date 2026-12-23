@@ -561,6 +561,16 @@ button:hover .arrow-nudge {
   outline-offset: 2px;
   border-radius: 8px;
 }
+/* A filled button carries the ground's colour as its text: its ring outside takes the ink instead. */
+.focusable:is(.text-ink-900, .text-black):focus-visible {
+  outline-color: rgb(var(--yula-ink-50));
+}
+/* Every control without a ring of its own: the browser's default ring is too dark on the dark ground.
+   No specificity, so any rule above or in a component wins. */
+:where(a, button, summary, input, select, textarea, [tabindex="0"]):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
 
 /* WEB-P0-03b: scene 1 CTA focus. Keeps the pill radius and uses the focus
    token, which contrasts with the page ground in both themes.

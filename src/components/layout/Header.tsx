@@ -120,7 +120,7 @@ export function Header() {
         className={
           "fixed top-0 inset-x-0 z-[99] transition-all duration-300 " +
           (scrolled
-            ? "backdrop-blur-[10px] bg-ink-900/50 border-b border-hairline"
+            ? "backdrop-blur-[10px] bg-ink-900/60 border-b border-hairline"
             : "bg-transparent border-b border-transparent")
         }
         style={{ transitionTimingFunction: "cubic-bezier(0.25, 0.46, 0.45, 0.94)" }}
@@ -137,7 +137,7 @@ export function Header() {
             </span>
           </Link>
 
-          <nav className="hidden xl:flex min-w-0 flex-1 items-center justify-center gap-6 whitespace-nowrap px-4 font-mono text-[14px] font-normal normal-case tracking-[0.1em] text-ink-50">
+          <nav aria-label={t("mainNavigation")} className="hidden xl:flex min-w-0 flex-1 items-center justify-center gap-6 whitespace-nowrap px-4 font-mono text-[14px] font-normal normal-case tracking-[0.1em] text-ink-50">
             {HEADER_NAV.map((n) => {
               const isActive = isActiveHref(n.href, stripped);
               return (
@@ -172,7 +172,7 @@ export function Header() {
                   role="list"
                   aria-label={t("doorsPanel")}
                   data-site-doors-panel="true"
-                  className="absolute right-0 top-full z-50 mt-2 flex w-64 flex-col rounded-xl border border-hairline bg-ink-900 p-2"
+                  className="absolute end-0 top-full z-50 mt-2 flex w-64 flex-col rounded-xl border border-hairline bg-ink-900 p-2"
                 >
                   {HOME_DOORS.map((door) => (
                     <li key={door.key}>

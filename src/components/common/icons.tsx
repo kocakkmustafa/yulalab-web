@@ -1,38 +1,80 @@
+import { forwardRef } from "react";
 import {
-  ArrowUpRight,
-  ArrowRight,
-  ArrowLeft,
-  Mail,
-  Menu,
-  X,
-  Globe,
-  Github,
-  Apple,
-  Play,
-  Instagram,
-  Youtube,
-  Linkedin,
-  FileText,
-  Send,
-  Eye,
-  Lock,
-  Cpu,
-  Microscope,
-  ShieldCheck,
-  Sparkles,
-  Receipt,
-  LayoutDashboard,
-  LayoutGrid,
-  BadgeCheck,
-  Database,
-  TrendingUp,
-  ShieldAlert,
-  KeyRound,
-  FileSearch,
-  Network,
+  ArrowUpRight as ArrowUpRightDrawing,
+  ArrowRight as ArrowRightDrawing,
+  ArrowLeft as ArrowLeftDrawing,
+  Mail as MailDrawing,
+  Menu as MenuDrawing,
+  X as XDrawing,
+  Globe as GlobeDrawing,
+  Github as GithubDrawing,
+  Apple as AppleDrawing,
+  Play as PlayDrawing,
+  Instagram as InstagramDrawing,
+  Youtube as YoutubeDrawing,
+  Linkedin as LinkedinDrawing,
+  FileText as FileTextDrawing,
+  Send as SendDrawing,
+  Eye as EyeDrawing,
+  Lock as LockDrawing,
+  Cpu as CpuDrawing,
+  Microscope as MicroscopeDrawing,
+  ShieldCheck as ShieldCheckDrawing,
+  Sparkles as SparklesDrawing,
+  Receipt as ReceiptDrawing,
+  LayoutDashboard as LayoutDashboardDrawing,
+  LayoutGrid as LayoutGridDrawing,
+  BadgeCheck as BadgeCheckDrawing,
+  Database as DatabaseDrawing,
+  TrendingUp as TrendingUpDrawing,
+  ShieldAlert as ShieldAlertDrawing,
+  KeyRound as KeyRoundDrawing,
+  FileSearch as FileSearchDrawing,
+  Network as NetworkDrawing,
   type LucideIcon,
+  type LucideProps,
 } from "lucide-react";
 import type { LinkKind, FeatureIconName } from "@/lib/types";
+
+/** The drawings of this lucide version are not hidden by themselves: a screen reader met a picture without a text. */
+function decoration(Drawing: LucideIcon): LucideIcon {
+  const Icon = forwardRef<SVGSVGElement, LucideProps>((props, ref) => <Drawing ref={ref} aria-hidden="true" {...props} />);
+  Icon.displayName = Drawing.displayName;
+  return Icon;
+}
+
+// `PURE`: an icon nobody imports still stays out of the bundle.
+export const ArrowUpRight = /* @__PURE__ */ decoration(ArrowUpRightDrawing);
+export const ArrowRight = /* @__PURE__ */ decoration(ArrowRightDrawing);
+export const ArrowLeft = /* @__PURE__ */ decoration(ArrowLeftDrawing);
+export const Mail = /* @__PURE__ */ decoration(MailDrawing);
+export const Menu = /* @__PURE__ */ decoration(MenuDrawing);
+export const X = /* @__PURE__ */ decoration(XDrawing);
+export const Globe = /* @__PURE__ */ decoration(GlobeDrawing);
+export const Github = /* @__PURE__ */ decoration(GithubDrawing);
+export const Apple = /* @__PURE__ */ decoration(AppleDrawing);
+export const Play = /* @__PURE__ */ decoration(PlayDrawing);
+export const Instagram = /* @__PURE__ */ decoration(InstagramDrawing);
+export const Youtube = /* @__PURE__ */ decoration(YoutubeDrawing);
+export const Linkedin = /* @__PURE__ */ decoration(LinkedinDrawing);
+export const FileText = /* @__PURE__ */ decoration(FileTextDrawing);
+const Send = /* @__PURE__ */ decoration(SendDrawing);
+export const Eye = /* @__PURE__ */ decoration(EyeDrawing);
+export const Lock = /* @__PURE__ */ decoration(LockDrawing);
+export const Cpu = /* @__PURE__ */ decoration(CpuDrawing);
+export const Microscope = /* @__PURE__ */ decoration(MicroscopeDrawing);
+export const ShieldCheck = /* @__PURE__ */ decoration(ShieldCheckDrawing);
+export const Sparkles = /* @__PURE__ */ decoration(SparklesDrawing);
+export const Receipt = /* @__PURE__ */ decoration(ReceiptDrawing);
+const LayoutDashboard = /* @__PURE__ */ decoration(LayoutDashboardDrawing);
+const LayoutGrid = /* @__PURE__ */ decoration(LayoutGridDrawing);
+const BadgeCheck = /* @__PURE__ */ decoration(BadgeCheckDrawing);
+const Database = /* @__PURE__ */ decoration(DatabaseDrawing);
+const TrendingUp = /* @__PURE__ */ decoration(TrendingUpDrawing);
+const ShieldAlert = /* @__PURE__ */ decoration(ShieldAlertDrawing);
+const KeyRound = /* @__PURE__ */ decoration(KeyRoundDrawing);
+const FileSearch = /* @__PURE__ */ decoration(FileSearchDrawing);
+const Network = /* @__PURE__ */ decoration(NetworkDrawing);
 
 /** Twitter/X logo — lucide's `X` is a close-icon, not the logo, so we draw our own. */
 export function XLogo({ size = 16, className = "" }: { size?: number; className?: string }) {
@@ -101,28 +143,4 @@ export const FEATURE_ICON: Record<FeatureIconName, LucideIcon> = {
   Network,
   ShieldCheck,
   Globe,
-};
-
-export {
-  ArrowUpRight,
-  ArrowRight,
-  ArrowLeft,
-  Mail,
-  Menu,
-  X,
-  Globe,
-  Github,
-  Apple,
-  Play,
-  Instagram,
-  Youtube,
-  Linkedin,
-  FileText,
-  Eye,
-  Lock,
-  Cpu,
-  Microscope,
-  ShieldCheck,
-  Sparkles,
-  Receipt,
 };

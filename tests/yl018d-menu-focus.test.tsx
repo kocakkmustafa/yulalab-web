@@ -102,4 +102,63 @@ describe.each(["tr", "ar"] as const)("journey menu focus (%s)", (locale) => {
       if (!reduced) expect(document.activeElement?.getAttribute("aria-label")).toBe(copy.navigation[label]);
     }
   });
+
+  // YL-043: the menu line of a wide window and the main link of the opening do the same.
+  it.each([["3D journey", false], ["linear document, reduced motion", true]] as const)("the desktop menu lands on the chosen section: %s", async (_label, reduced) => {
+    const { container } = await open(locale, reduced);
+    const nav = container.querySelector<HTMLElement>("[data-yula-experience] header > nav")!;
+    for (const [id] of choices) {
+      const link = nav.querySelector<HTMLAnchorElement>(`a[href="#${id}"]`)!;
+      link.focus();
+      fireEvent.click(link, { metaKey: true }); // opens elsewhere: the focus stays
+      await flush(50);
+      expect(document.activeElement).toBe(link);
+      fireEvent.click(link);
+      await flush(50);
+      expect(document.activeElement?.id).toBe(id);
+    }
+  });
+
+  it("the main link of the 3D opening lands on the products", async () => {
+    const { container } = await open(locale, false);
+    const link = container.querySelector<HTMLAnchorElement>('[data-experience-stage="hero"] a[href="#experience-portfolio"]')!;
+    link.focus();
+    fireEvent.click(link);
+    await flush(50);
+    expect(document.activeElement?.id).toBe("experience-portfolio");
+  });
+
+  it("from a chosen section the next Tab goes into the stage that is shown, not back to the header", async () => {
+    const { container } = await open(locale, false);
+    const target = container.querySelector<HTMLElement>("#experience-portfolio")!;
+    target.focus();
+    expect(fireEvent.keyDown(target, { key: "Tab", shiftKey: true })).toBe(true); // backwards is the browser's
+    expect(document.activeElement).toBe(target);
+    expect(fireEvent.keyDown(target, { key: "Tab" })).toBe(false);
+    expect(document.activeElement?.closest("[data-experience-stage]")?.getAttribute("data-active")).toBe("true");
+    const link = document.activeElement as HTMLElement;
+    expect(fireEvent.keyDown(link, { key: "Tab" })).toBe(true); // elsewhere nothing is taken over
+  });
+
+  it("a control that cannot take the focus does not swallow the Tab key", async () => {
+    const { container } = await open(locale, false);
+    const target = container.querySelector<HTMLElement>("#experience-portfolio")!;
+    const controls = [...container.querySelectorAll<HTMLElement>('[data-experience-stage][data-active="true"] :is(a[href], button)')];
+    expect(controls.length).toBeGreaterThan(0);
+    for (const control of controls) control.focus = () => {}; // as the browser does with display: none
+    target.focus();
+    expect(fireEvent.keyDown(target, { key: "Tab" })).toBe(true);
+    expect(document.activeElement).toBe(target);
+  });
+
+  it("every section of the linear document says its own heading", async () => {
+    const { container } = await open(locale, true);
+    const sections = [...container.querySelectorAll<HTMLElement>("[data-experience-static] > section")].slice(1);
+    expect(sections.length).toBeGreaterThanOrEqual(6);
+    for (const section of sections) {
+      const heading = document.getElementById(section.getAttribute("aria-labelledby") ?? "");
+      expect(heading?.textContent?.trim(), section.id).toBeTruthy();
+      expect(section.contains(heading), section.id).toBe(true);
+    }
+  });
 });

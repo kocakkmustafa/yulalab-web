@@ -646,7 +646,10 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # rendered page is unchanged in all 14 languages, form open and closed (356476b4… → 8f5a3b3d…, `shasum -a 256`); founder approval it is NOT.
     # YL-038b (2026-12-23, Yulalab item brief): generateMetadata hands its title and description to withShareCard() (src/lib/share-card.ts), so a shared link shows them; text on the page unchanged (8f5a3b3d… → 85cb4972…, `shasum -a 256`); founder approval it is NOT.
     # YL-073 (2026-12-23, Yulalab item brief): the switched-off notice also gets the state of the home page's opening (openingEnabled()); rendered page unchanged in all 14 languages (85cb4972… → 37a59751…, `shasum -a 256`); founder approval it is NOT.
-    "src/app/[locale]/privacy/page.tsx": "37a597517cd99de5d7801c3e5826b0cbd1eb760f937d77174191c88cc3f045dd",
+    # YL-043 (2026-12-23, Yulalab item brief): one colour class, the small product label on the cards takes the stronger grey (contrast); no text changes; founder approval it is NOT (8f5a3b3d… → 6f09ded3…, `shasum -a 256`).
+    # Both of the above joined (merge of main into YL-043, 2026-12-23): 6f09ded3… and 85cb4972… → 9c605fbd…, `shasum -a 256`; founder approval it is NOT.
+    # YL-043 joined with main (2026-12-23): both changes above in one file (37a59751… → 535ddadb…, `shasum -a 256`); founder approval it is NOT.
+    "src/app/[locale]/privacy/page.tsx": "535ddadbe1604f19339367998b600bd9fdc60579b7523fcf9a464dfd8862456b",
     # WEB-200 (2026-12-15): 404 OG/twitter adresi 308 yerine dogrudan statik PNG (a9d32171… → 0f75bf2a…, `shasum -a 256`). Yulalab Orchestration karari (WEB-200); bagimsiz inceleme bekliyor; kurucu ya da hukuk onayi DEGILDIR.
     # WEB-226 (2026-12-16): 404 OG karti bilerek Turkce kalir; yalniz gerekce yorum satiri eklendi (0f75bf2a… → c5c91bd2…, `shasum -a 256`). Yulalab Orchestration karari (WEB-226).
     "src/app/global-not-found.tsx": "c5c91bd2add418ff1d96b3bf0e6d5ead8ea93f98aa4d25c50784bb7e4ac1a682",
@@ -660,21 +663,26 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (05c32ef0… → c43a8350…, `shasum -a 256`); founder approval it is NOT.
     # YL-041 (2026-12-23, night order): names (@utility home-...) for lists of utilities the home scenes repeat; same declarations, no other rule changed
     # (c43a8350… → dfcb2a9a…, `shasum -a 256`); not a founder or legal approval.
-    "src/app/globals.css": "dfcb2a9a4f6691d7a657f2c0085ef3112f631de101ed6530052614e37706724e",
+    # YL-043 (2026-12-23, Yulalab item brief): focus rings only: filled buttons take the ink, controls without a ring of their own get one; founder approval it is NOT (05c32ef0… → 44af02a6…, `shasum -a 256`).
+    # YL-043 joined with main (2026-12-23): both changes above in one file (dfcb2a9a… → 4c2aaf33…, `shasum -a 256`); founder approval it is NOT.
+    "src/app/globals.css": "4c2aaf3387d3f447f61705abafdc17863d9e891989a0b82877446a998abc5cd7",
     "src/components/experience/Experience.module.css": "f0ee8eb1346036b14b9e2d5a90ca4dc28c7ae9e30955a0246878fda3a7f91811",
     # WEB-133 (2026-12-13, Yulalab.com Design W8 alan sahibi izni 15:43): WEB-132 guarded r3f pointer events düzeltmesi main'e tasindi (8c0374da… → 5d38244d…, `shasum -a 256`).
     "src/components/experience/ExperienceCanvas.tsx": "5d38244d07bc755dc92e00010cb28ba30002c0a78e8eef08952db1f641812879",
     # YL-016 (2026-12-21, kurucu izni 20:44, yalniz bu dosya): Next 16 hash hedefine odak vermiyor; menudeki ayni-sayfa baglantisi hedefe odak verir, Escape/kapatma menu dugmesine doner (3b07024e… → f1bc5325…, `shasum -a 256`); degistirici tuslu tiklama hedefe odak vermez.
-    "src/components/experience/ExperienceOverlay.tsx": "f1bc53256cd8937d1d06bde26efe1bee73ebf79a06c9cc74a628edd4e217bb02",
+    # YL-043 (2026-12-22, founder decision of 21:25, question 17 a): the menu line and the main link of the opening take the keyboard focus to their section; no visible change (f1bc5325… → e73e7d87…, `shasum -a 256`).
+    "src/components/experience/ExperienceOverlay.tsx": "e73e7d87493023b8c39f2de3fd1db4f6a5a6a0bda3ce223d3f08d0f677f0e455",
     # YL-098 (2026-12-23, Yulalab item brief, question 17 b): the mouse effect fades out with the opening and stops computing after it (2e5e01b2… → 970fd8dc…, `shasum -a 256`).
     "src/components/experience/ExperienceWorld.tsx": "970fd8dc05852d7ac812e91aa6deb5045c8331f430592bb8ebc00ad1d95a0684",
     # YL-018d (2026-12-22, founder decision 1 of 10:31, only the menu focus of the 3D journey): the three section anchors of the menu take focus (tabIndex -1) and carry the section's existing menu name; no visible change (0ce24edf… → 4df085d2…, `shasum -a 256`).
     # YL-041d (2026-12-22, founder decision of 12:34, questions 14 and 15, only this file of the experience): title and main link stand on
     # the opening card from the first paint, focus and the followed link survive the hand-over, the linear document is never hidden once chosen
     # (4df085d2… → a43b2c49…, `shasum -a 256`).
-    "src/components/experience/YulaExperience.tsx": "a43b2c49e0089a1dbcbe59f65f300c067498590ae2284b7c0e6044a516f95f6b",
+    # YL-043 (2026-12-22, founder decision of 21:25, question 17 a): from a chosen section the next Tab goes into the stage that is shown; no visible change (a43b2c49… → e4363ee7…, `shasum -a 256`).
+    "src/components/experience/YulaExperience.tsx": "e4363ee7994cb57b81848c79d368e1c4aa2316469f5fe56edfedacdea7c9dc48",
     "src/components/experience/theme.ts": "b705f898b5bffada6b08850b55ae0f5bbd539d4b31030bdaefc6730120e8b8bc",
-    "src/components/layout/Header.tsx": "9ff6f02fd2785ffcdfb1fe08bf2912625b535fc76b2b392e9e2a57244b11b8b9",
+    # YL-043 (2026-12-22, Yulalab item brief): the doors panel stands on its button's side in Arabic, the navigation has a name, the scrolled header is 60 % instead of 50 % opaque (its text over a light picture); founder approval it is NOT (9ff6f02f… → 888afafa…, `shasum -a 256`).
+    "src/components/layout/Header.tsx": "888afafa07078e7e0a4f14d6ce8bf1c8a57d6cbe193653f2f074acb2a3d831d4",
     # YL-029b (2026-12-22, Yulalab item brief): the stat value is formatted by formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat (same options, same output) (1f044347… → d387b216…, `shasum -a 256`); founder approval it is NOT.
     "src/components/projects/StatCards.tsx": "d387b21605396c0b86731057f29df7349d9c6c0bb4579945c2b1a9738e161a9a",
     "src/components/theme/ThemeControl.tsx": "f587b1393b2484d5b36d0a8482dd3ce4a4e02b36d9bdb5c412144f20d8bcfc73",
