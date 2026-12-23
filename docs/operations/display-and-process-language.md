@@ -136,5 +136,5 @@ printed; an empty or unknown value sends the note without it. The mail role may 
 
 ### Before `LEADS_ENABLED` is switched on
 
-The privacy page has to describe both columns, the page language and the language of the record, in 14 languages (YL-073,
-text owner). `tests/privacy-lead-anchor.test.ts` lists `display_locale` as waiting for its wording: empty that list with the text.
+`PRIVACY_NOTICE_LIVE` is on. The wording of both columns, the page language and the language of the record, in 14 languages
+is checked in `tests/privacy-lead-anchor.test.ts`.

@@ -175,7 +175,7 @@ describe("present tense only for what is published (WEB-241)", () => {
   const trStart = supportSource.indexOf('"Motion uygulamaları isteğe bağlı tek bir hesabı paylaşır');
   const enStart = supportSource.indexOf('"The Motion apps share one optional account');
   const supportTr = supportSource.slice(trStart + 1, supportSource.indexOf('", "', trStart));
-  const supportEn = supportSource.slice(enStart + 1, supportSource.indexOf('")}', enStart));
+  const supportEn = supportSource.slice(enStart + 1, supportSource.indexOf('"))}', enStart));
   const supportAnswer = (locale: string): string => {
     if (locale === "tr") return supportTr;
     if (locale === "en") return supportEn;

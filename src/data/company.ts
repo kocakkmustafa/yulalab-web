@@ -1,4 +1,7 @@
 import type { CompanyConfig } from "@/lib/types";
+import { LEGAL_PLACES } from "@/data/legal-places";
+import { PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
+import { normalizeLocale } from "@/i18n/locales";
 import { text } from "@/lib/localized";
 
 export const company: CompanyConfig = {
@@ -82,5 +85,7 @@ export const CONTROLLER_LINE = company.publisher.controller.includes(company.leg
 /** Provider / data-controller line with the business type, as shown in the legal pages' contact sections. */
 export function providerLine(locale: string): string {
   const { tr, en } = company.publisher.businessType;
-  return `${CONTROLLER_LINE} — ${text(locale, tr, en)}`;
+  const line = `${CONTROLLER_LINE} — ${text(locale, tr, en)}`;
+  const more = PRIVACY_NOTICE_LIVE ? LEGAL_PLACES.line1?.[normalizeLocale(locale) ?? "en"] : undefined;
+  return more ? `${line}. ${more}` : line;
 }

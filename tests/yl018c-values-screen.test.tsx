@@ -27,7 +27,11 @@ describe("ValuesScreen", () => {
   });
 
   it("while on screen it lays the face out from the camera pose, and mobile differs from desktop", async () => {
-    vi.spyOn(TextureLoader.prototype, "load").mockImplementation(() => new Texture());
+    vi.spyOn(TextureLoader.prototype, "load").mockImplementation(((_url: string, onLoad: (t: Texture) => void) => {
+      const texture = new Texture();
+      onLoad(texture);
+      return texture;
+    }) as never);
     const faceOf = async (mode: "desktop" | "mobile") => {
       const m = await mountR3f(<ValuesScreen frame={evaluateTimeline(0.88, "desktop")} mode={mode} />);
       await m.frames(2);

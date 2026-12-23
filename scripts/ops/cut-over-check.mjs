@@ -163,12 +163,30 @@ export function namesRead(root) {
   };
 }
 
-/** Public words that name the old host: messages and every text of a page, its parts and its data. Comments do not count. */
-export function oldHostNamed(root) {
+/** The published paragraphs a page gives up for one of `legal-text.json` while the notice is live, and their English words. */
+function replacedTexts(root) {
+  const { paragraphs = {} } = JSON.parse(read(root, "src/data/legal-text.json") ?? "{}");
+  const whole = (id) => paragraphs[id]?.length > 0 && !paragraphs[id].some((part) => part.published);
+  const words = new Set();
+  const isReplaced = (node) => {
+    if (!ts.isCallExpression(node) || node.expression.getText() !== "nextText") return false;
+    const [id, , published] = node.arguments;
+    if (!id || !ts.isStringLiteral(id) || !whole(id.text)) return false;
+    const english = published && ts.isCallExpression(published) ? published.arguments[2] : undefined;
+    if (english && ts.isStringLiteralLike(english)) words.add(english.text);
+    return true;
+  };
+  return { words, isReplaced };
+}
+
+/**
+ * Public words that name the old host: messages and every text of a page, its parts and its data. Comments do not count,
+ * and with the notice live neither does what its switch takes off the pages.
+ */
+export function oldHostNamed(root, live = false) {
   const out = [];
-  for (const f of filesIn(root, "messages", /\.json$/)) {
-    read(root, f).split("\n").forEach((line, i) => { if (OLD_HOST.test(line)) out.push(`${f}:${i + 1}`); });
-  }
+  const replaced = replacedTexts(root);
+  const switched = (node) => live && (replaced.isReplaced(node) || (ts.isVariableDeclaration(node) && node.name.getText() === "PUBLISHED_RECIPIENTS"));
   for (const f of filesIn(root, "public", /(^|\/)[^.]+$|\.(txt|json|webmanifest|xml|html|svg|md)$/)) if (OLD_HOST.test(read(root, f))) out.push(f);
   for (const dir of ["src/app", "src/components", "src/data", "src/content", "src/lib", "src/i18n", "src/server"]) {
     // Of the server code only what writes mail: the rest names the old host as a platform it can run on.
@@ -177,6 +195,7 @@ export function oldHostNamed(root) {
       if (!OLD_HOST.test(text)) continue;
       const file = ts.createSourceFile(f, text, ts.ScriptTarget.Latest, true, f.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
       const visit = (node) => {
+        if (switched(node)) return;
         const words = ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node);
         if (words && OLD_HOST.test(node.text)) out.push(`${f}:${file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1}`);
         ts.forEachChild(node, visit);
@@ -184,6 +203,11 @@ export function oldHostNamed(root) {
       if (/\.(json|mdx?)$/.test(f)) out.push(f);
       else visit(file);
     }
+  }
+  // After the pages: a paragraph they give up lies in the catalogues under its English words.
+  const keys = [...replaced.words].map((words) => `${JSON.stringify(words)}:`);
+  for (const f of filesIn(root, "messages", /\.json$/)) {
+    read(root, f).split("\n").forEach((line, i) => { if (OLD_HOST.test(line) && !keys.some((key) => line.trim().startsWith(key))) out.push(`${f}:${i + 1}`); });
   }
   return out;
 }
@@ -409,11 +433,12 @@ export function checkCandidate(root, sheetText, { build = true, commit } = {}) {
   const live = constant(notice, "PRIVACY_NOTICE_LIVE") === true && noticeDay(constant(notice, "NEXT_NOTICE_VERSION"));
   if (!live) red.push(`code: the privacy notice is ${notice === null ? "not in this checkout" : "off, or its date is missing, not a day or still to come"}`);
   const facts = read(root, "src/data/privacy-facts.ts");
-  if (!["Cloudflare", "Cloudflare, Inc."].includes(constant(facts, "PRIVACY_RECIPIENTS", "host"))) red.push("code: the privacy notice does not name Cloudflare as the host");
-  if (!/\p{L}{2}/u.test(constant(facts, "PRIVACY_RECIPIENTS", "database") ?? "")) red.push("code: the privacy notice does not name the provider of the database");
+  if (!["Cloudflare", "Cloudflare, Inc."].includes(constant(facts, "NEXT_RECIPIENTS", "host"))) red.push("code: the privacy notice does not name Cloudflare as the host");
+  if (!/\p{L}{2}/u.test(constant(facts, "NEXT_RECIPIENTS", "database") ?? "")) red.push("code: the privacy notice does not name the provider of the database");
+  if (!/\bline1: \{/.test(read(root, "src/data/legal-places.ts") ?? "")) red.push("code: the legal texts are not ready");
   const expected = constant(read(root, "src/server/mail-identity.ts"), "APPROVED_MAIL_IDENTITY", "fromName");
   if (expected !== "Yula Lab") red.push("code: the mail code does not expect the sender name Yula Lab");
-  const old = oldHostNamed(root);
+  const old = oldHostNamed(root, Boolean(live));
   if (old.length) red.push(`text: ${old.length} public text(s) name the old host, first ${old.slice(0, 3).join(", ")}`);
   red.push(...triggerProblems(root), ...mailTimer(root), ...deletionTimer(root));
 

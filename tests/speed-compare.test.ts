@@ -114,7 +114,7 @@ describe("speed comparison", () => {
     };
     const run = () => spawnSync(process.execPath, [TOOL, "compare", "--root", dir, "--runs", "2", "--applied-runs", "1"], { encoding: "utf8" });
 
-    it("reads the folders of the workflow, leaves failed runs out, ends 0 when complete and 1 when a run is missing", () => {
+    it("reads the folders of the workflow, leaves failed runs and the warm-up out, ends 0 when complete and 1 when a run is missing", () => {
       dir = mkdtempSync(path.join(tmpdir(), "speed-compare-"));
       for (const state of ["old", "new"]) {
         write(`${state}/machine.json`, machine);
@@ -123,6 +123,7 @@ describe("speed comparison", () => {
         }
         for (const { asked } of PAGES.applied) write(`${state}/applied-1/raw/${asked.replaceAll("/", "") || "root"}-mobile-1.json`, report({ page: asked }));
         write(`${state}/modelled-2/raw/en-mobile-2-failed.json`, { runtimeError: { code: "NO_NAVSTART" } });
+        write(`${state}/modelled-1/raw/en-mobile-warmup.json`, report({ page: "/en" }));
         write(`${state}/modelled-2/results.json`, {});
       }
       expect(loadReports(dir)).toHaveLength(32);

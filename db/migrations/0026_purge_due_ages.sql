@@ -16,7 +16,7 @@
 -- Rights: SELECT for the count role, nothing for anybody else. The view belongs to the view owner of 0008 (no login). No table,
 -- row, function, policy or right that was there before changes; nothing is deleted.
 --
--- APPLY ORDER: after 0017 (the due dates it reads), with yulalab.count_role and yulalab.view_owner_role and the view-owner
+-- APPLY ORDER: after 0017 (the due dates it reads), with the five yulalab.*_role settings (three are only checked) and the view-owner
 -- membership exactly as 0017 (GRANT ... WITH ADMIN TRUE before, REVOKE after). It uses nothing of 0018 to 0025 and works with
 -- and without them. Running it again is safe, and every earlier file may still run again as its own header allows: the view
 -- follows the two it reads, so 0026 does not have to run after them.
@@ -31,11 +31,15 @@ DO $mig$
 DECLARE
     target_schema text := current_schema();
     owner_name text := current_user;
+    intake_role text := nullif(current_setting('yulalab.intake_role', true), '');
+    mail_role text := nullif(current_setting('yulalab.mail_role', true), '');
+    purge_role text := nullif(current_setting('yulalab.purge_role', true), '');
     count_role text := nullif(current_setting('yulalab.count_role', true), '');
     view_owner text := nullif(current_setting('yulalab.view_owner_role', true), '');
     schedule regclass;
     counts regclass;
     grantee oid;
+    name text;
 BEGIN
     IF target_schema IS NULL
        OR target_schema IN ('pg_catalog', 'information_schema', 'public')
@@ -48,10 +52,11 @@ BEGIN
     END IF;
     PERFORM set_config('search_path', format('%I, pg_catalog, pg_temp', target_schema), true);
     PERFORM set_config('lock_timeout', '5s', true);
-    IF count_role IS NULL OR view_owner IS NULL OR to_regrole(quote_ident(count_role)) IS NULL
-       OR to_regrole(quote_ident(view_owner)) IS NULL THEN
-        RAISE EXCEPTION 'yulalab.count_role and yulalab.view_owner_role must name existing roles';
-    END IF;
+    FOREACH name IN ARRAY ARRAY[intake_role, mail_role, purge_role, count_role, view_owner] LOOP
+        IF name IS NULL OR to_regrole(quote_ident(name)) IS NULL OR name = owner_name THEN
+            RAISE EXCEPTION 'the five yulalab.*_role settings must name existing roles that do not own the migrations';
+        END IF;
+    END LOOP;
     schedule := to_regclass(format('%I.purge_due_schedule', target_schema));
     counts := to_regclass(format('%I.purge_pending_counts', target_schema));
     IF schedule IS NULL OR counts IS NULL
@@ -61,6 +66,11 @@ BEGIN
     IF (SELECT count(*) FROM pg_class WHERE oid IN (schedule, counts) AND relowner = to_regrole(quote_ident(view_owner))) <> 2
        OR NOT has_table_privilege(count_role, counts, 'SELECT') OR has_table_privilege(count_role, schedule, 'SELECT') THEN
         RAISE EXCEPTION 'a yulalab.*_role setting does not name the role of 0008';
+    END IF;
+    IF (SELECT rolcanlogin OR rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = view_owner)
+       OR EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.roleid = to_regrole(quote_ident(view_owner)) AND m.inherit_option)
+       OR EXISTS (SELECT 1 FROM unnest(ARRAY[intake_role, mail_role, purge_role, count_role]) AS login (role) WHERE pg_has_role(login.role, view_owner, 'MEMBER')) THEN
+        RAISE EXCEPTION 'the view owner must have no login, no way past row security and no member that acts with its rights';
     END IF;
     IF to_regclass(format('%I.purge_due_ages', target_schema)) IS NOT NULL
        AND coalesce(obj_description(to_regclass(format('%I.purge_due_ages', target_schema)), 'pg_class'), '') !~ '^yulalab:migration=0026:' THEN
