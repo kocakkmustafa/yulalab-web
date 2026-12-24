@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-unknown-check.mjs",
   "publishedSha256": null,
-  "candidateSha256": "819481491a34f48a79599e7b0dfe39fca19184083b39b15bcac1a67ea5c44013",
+  "candidateSha256": "e278eb617892080f562d2746d9a11c1424ea8156e87bc629e4484f9b29be7127",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-091: an address that belongs to no page is answered from a ready not-found page of the build; when unsure the site answers as before YL-091 and YL-092 joined: ready not-found page and ready private pages in one Worker"
+  "reason": "YL-091: an address that belongs to no page is answered from a ready not-found page of the build; when unsure the site answers as before YL-091 and YL-092 joined: ready not-found page and ready private pages in one Worker YL-091 and YL-092 joined: findings of the reader"
 }
