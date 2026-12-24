@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { authorisedForMail } from "@/server/cron-auth";
 import { getPool, isDatabaseConfigured } from "@/server/db";
+import { withDatabase } from "@/server/database-scope";
 import { errorName, reportError, sqlState } from "@/server/error-report";
 import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
 import { parseTimerAnswers, recordTimerAnswers } from "@/server/timer-watch";
@@ -21,7 +22,7 @@ const answer = (body: Record<string, unknown>, status: number) => NextResponse.j
  *
  * 401 wrong secret · 400/408/413 not exactly the agreed message · 503 no storage · 200 one fixed word for each timer
  */
-export async function POST(request: Request): Promise<Response> {
+export const POST = withDatabase(async (request: Request): Promise<Response> => {
   if (!authorisedForMail(request)) return answer({ error: "unauthorized" }, 401);
   const read = await readBounded(request, MAX_BODY_BYTES);
   if (!read.ok) return answer({ error: read.reason }, BOUNDED_READ_STATUS[read.reason]);
@@ -42,7 +43,7 @@ export async function POST(request: Request): Promise<Response> {
     reportError(error, "/api/mail/timers");
     return answer({ error: "storage_unavailable" }, 503);
   }
-}
+});
 
 export async function GET(): Promise<Response> {
   return answer({ error: "method_not_allowed" }, 405);

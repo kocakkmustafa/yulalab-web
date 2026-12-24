@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { connectionsEndWithRequest, currentDatabaseScope } from "@/server/database-scope";
 import { errorName, reportError } from "@/server/error-report";
 
 /**
@@ -128,11 +129,14 @@ export function isDatabaseConfigured(role: DatabaseRole): boolean {
  * The database package is loaded here, with the first pool, and not with the route file: a request that is
  * refused, or whose form is closed, never pays for it (YL-039). After the `await` everything runs in one
  * piece, so two requests at the same moment still share one pool.
+ *
+ * On a Cloudflare Worker nothing is shared: the pool belongs to the request, and a caller outside `withDatabase` is
+ * refused instead of getting a connection that nobody closes (database-scope.ts, YL-092).
  */
 export async function getPool(role: DatabaseRole): Promise<Pool> {
   requireConfiguration(role);
   const { Pool } = await import("pg");
-  return sharedPool(role, Pool);
+  return poolFor(role, Pool);
 }
 
 function requireConfiguration(role: DatabaseRole): string {
@@ -144,43 +148,49 @@ function requireConfiguration(role: DatabaseRole): string {
   return url;
 }
 
-function sharedPool(role: DatabaseRole, PoolOfPackage: typeof Pool): Pool {
+function poolFor(role: DatabaseRole, PoolOfPackage: typeof Pool): Pool {
   const url = requireConfiguration(role);
   const schema = process.env.YULA_DATABASE_SCHEMA as string;
   const cacheKey = `${role}\u0000${schema}\u0000${url}`;
-  const existing = pools.get(cacheKey);
-  if (existing) return existing;
-
-  {
-    const pool = new PoolOfPackage({
-      connectionString: url,
-      max: 1,
-      idleTimeoutMillis: 10_000,
-      connectionTimeoutMillis: 5_000,
-      ...(role === "intake" ? { query_timeout: INTAKE_ANSWER_TIMEOUT_MS } : {}),
-      // Managed Postgres (Neon/Supabase/RDS) terminates plaintext; local
-      // development does not speak TLS at all. Decided by the URL rather
-      // than by NODE_ENV so a production-pointing local run still uses TLS.
-      //
-      // Matched against the parsed HOSTNAME, not the whole string: testing
-      // the connection string meant a production URL whose password or
-      // database name happened to contain "localhost" silently dropped TLS
-      // and sent those very credentials in the clear.
-      ssl: isLocalHost(url) ? undefined : { rejectUnauthorized: true },
-      options: `-c search_path=${schema}`,
-    });
-    // YL-078: a connection that breaks while idle is reported on the pool. Without a listener it
-    // becomes an uncaught exception that is printed whole, the connection object included. pg has
-    // already dropped the connection; the next query opens a new one.
-    pool.on("error", (error) => {
-      console.error("idle database connection lost", errorName(error));
-      reportError(error, null);
-    });
-    // The same for a connection in use: its statement already fails and is reported by its caller.
-    pool.on("connect", (client) => { client.on("error", () => {}); });
-    pools.set(cacheKey, pool);
-    return pool;
+  const make = () => makePool(role, schema, url, PoolOfPackage);
+  if (connectionsEndWithRequest()) {
+    const scope = currentDatabaseScope();
+    if (!scope) throw new Error("database used outside withDatabase");
+    return scope.pool(cacheKey, make);
   }
+  let pool = pools.get(cacheKey);
+  if (!pool) pools.set(cacheKey, pool = make());
+  return pool;
+}
+
+function makePool(role: DatabaseRole, schema: string, url: string, PoolOfPackage: typeof Pool): Pool {
+  const pool = new PoolOfPackage({
+    connectionString: url,
+    max: 1,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 5_000,
+    ...(role === "intake" ? { query_timeout: INTAKE_ANSWER_TIMEOUT_MS } : {}),
+    // Managed Postgres (Neon/Supabase/RDS) terminates plaintext; local
+    // development does not speak TLS at all. Decided by the URL rather
+    // than by NODE_ENV so a production-pointing local run still uses TLS.
+    //
+    // Matched against the parsed HOSTNAME, not the whole string: testing
+    // the connection string meant a production URL whose password or
+    // database name happened to contain "localhost" silently dropped TLS
+    // and sent those very credentials in the clear.
+    ssl: isLocalHost(url) ? undefined : { rejectUnauthorized: true },
+    options: `-c search_path=${schema}`,
+  });
+  // YL-078: a connection that breaks while idle is reported on the pool. Without a listener it
+  // becomes an uncaught exception that is printed whole, the connection object included. pg has
+  // already dropped the connection; the next query opens a new one.
+  pool.on("error", (error) => {
+    console.error("idle database connection lost", errorName(error));
+    reportError(error, null);
+  });
+  // The same for a connection in use: its statement already fails and is reported by its caller.
+  pool.on("connect", (client) => { client.on("error", () => {}); });
+  return pool;
 }
 
 /** Test-only: drop the cached pool so a suite can point at another database. */
