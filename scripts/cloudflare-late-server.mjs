@@ -35,6 +35,8 @@ export const NEW_MODULES_SINCE = "2026-11-17";
 /**
  * Most the Worker may weigh, in bytes: what is read at every start, and everything together. Reached with YL-093 plus a small
  * reserve. Raise it only in a reviewed change that says what came in and why it cannot be a file or be loaded late.
+
+ * @type {Readonly<{ start: number, all: number }>}
  */
 export const SIZE_LIMITS = Object.freeze({ start: 920_000, all: 13_600_000 });
 
@@ -196,4 +198,7 @@ async function main([what, profile, ...rest]) {
   return problems.length ? 1 : 0;
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await main(process.argv.slice(2));
+// Not awaited at the top level: the file of the profiles imports this one, and each would wait for the other for ever.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => { console.error(`stopped: ${error.message}`); process.exitCode = 1; });
+}

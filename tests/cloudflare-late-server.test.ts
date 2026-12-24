@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -161,6 +162,13 @@ describe("the size of the upload", () => {
     const ci = readFileSync(path.join(root, ".github/workflows/ci.yml"), "utf8");
     const steps = ["pnpm cf:build", "scripts/cloudflare-late-server.mjs size preview", "scripts/cloudflare-boundary.mjs local"].map((s) => ci.indexOf(s));
     expect(steps.every((n, i) => n > (steps[i - 1] ?? 0))).toBe(true);
+  });
+
+  // Run as the build runs it: this file and the profiles import each other, and a wait at the top level never ended (exit 13).
+  it("runs as a command of its own", () => {
+    const run = (...args: string[]) => spawnSync(process.execPath, ["scripts/cloudflare-late-server.mjs", ...args], { cwd: root, encoding: "utf8" });
+    expect(run()).toMatchObject({ status: 2, stderr: expect.stringMatching(/^usage: /) });
+    expect(run("split", "elsewhere").status).toBe(2);
   });
 
   it("the start stays far under what it was, 19.6 MB", () => expect(SIZE_LIMITS.start).toBeLessThan(1_000_000));
