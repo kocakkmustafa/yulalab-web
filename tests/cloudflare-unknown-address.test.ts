@@ -155,6 +155,9 @@ describe("the deploy guard", () => {
     rmSync(path.join(dir, "assets", UNKNOWN_DIR), { recursive: true });
     expect(problems(false)).toHaveLength(1);
     writeFileSync(path.join(dir, "server-functions/default/handler.mjs"), "export const handler = 0;\n");
+    // The server part of the build before is still there, and the guard of YL-093 would look at that one.
+    expect(problems(false)).toHaveLength(1);
+    rmSync(path.join(dir, "server-functions/default/next-handler.mjs"));
     expect(problems(false)).toEqual([]);
   });
 

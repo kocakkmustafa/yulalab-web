@@ -108,7 +108,7 @@ export function unknownAddressProblems(dir, workerPage, { locales, on }) {
   const found = existsSync(folder) ? readdirSync(folder, { recursive: true }).map(String).sort() : [];
   const at = (f) => path.join(dir, SERVER, f);
   const text = (f) => (existsSync(at(f)) ? readFileSync(at(f), "utf8") : "");
-  if (!on) return found.length || text("handler.mjs").startsWith(FIRST_LINE) ? ["build: unknown addresses are answered from a file although that is switched off (YL-091)"] : [];
+  if (!on) return found.length || text("handler.mjs").startsWith(FIRST_LINE) || existsSync(at("next-handler.mjs")) ? ["build: unknown addresses are answered from a file although that is switched off (YL-091)"] : [];
   const wanted = locales.map((l) => `${l}.html`).sort();
   const out = JSON.stringify(found) === JSON.stringify(wanted) ? [] : ["build: the ready not-found pages are not exactly one per language (YL-091)"];
   const other = locales.filter((l) => found.includes(`${l}.html`) && readFileSync(path.join(folder, `${l}.html`), "utf8") !== workerPage(`/${l}/${SOURCE_PAGE}`));

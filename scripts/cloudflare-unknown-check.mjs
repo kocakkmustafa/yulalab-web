@@ -31,7 +31,7 @@ const head = (html) => ["<html[^>]*lang=\"[^\"]*\"", "<title>[^<]*</title>", "<m
  */
 const seen = (html) => html.replace(/<script[\s\S]*?<\/script>|<link rel="(?:preload|modulepreload)"[^>]*>|<template[^>]*>|<\/template>|<!--[\s\S]*?-->|<meta name="robots" content="noindex, nofollow"\/>/g, "");
 /** The asset layer makes the ETag of a file from the copy it serves, and Next says "identity" for a page it streams. */
-const headers = (r) => JSON.stringify(Object.entries(r.headers).filter(([k]) => k !== "content-encoding" && !(k === "etag" && "cf-cache-status" in r.headers)).sort());
+const headers = (r) => JSON.stringify(Object.entries(r.headers).filter(([k, v]) => !(k === "content-encoding" && v === "identity") && !(k === "etag" && "cf-cache-status" in r.headers)).sort());
 const plain = (r) => JSON.stringify([r.status, headers(r), r.body]).replace(/nonce(-|=\\+")[\w+/=-]+/g, "nonce").replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "time");
 
 /** Every answer one server gives: name -> { status, headers, body }. `pages`: the addresses of all pages the build made. */

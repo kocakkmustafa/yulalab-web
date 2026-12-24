@@ -19,7 +19,6 @@ import { UNKNOWN_FROM_FILE, unknownAddressProblems } from "./cloudflare-unknown-
 import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 // The two files import each other: neither may use a name of the other before both are read, only inside functions.
 import { checkSigned } from "./ops/release-list.mjs";
-import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 
 const ORIGIN = "https://yulalab.com";
 // Written by `pnpm build` into public/, git-ignored, and never cleaned there.
