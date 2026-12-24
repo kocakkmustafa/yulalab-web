@@ -83,6 +83,7 @@ async function openInspector(inspectorPort) {
   const open = new Map();
   let id = 0;
   socket.onmessage = ({ data }) => {
+    if (data.startsWith('{"method":"HeapProfiler.')) return;
     const message = JSON.parse(data);
     open.get(message.id)?.(message.result);
     open.delete(message.id);
@@ -93,7 +94,7 @@ async function openInspector(inspectorPort) {
   });
 }
 
-/** Of all processes of the runtime. Reported only, no limit reads it. */
+/** Of all processes of the runtime. Reported only, no limit reads it; 0 where the wall of a Mac forbids the question. */
 function residentBytes(from) {
   try {
     const rows = execFileSync("ps", ["-axo", "pid=,ppid=,rss=,comm="], { encoding: "utf8" }).trim().split("\n").map((line) => line.trim().split(/\s+/));
@@ -188,7 +189,8 @@ async function main() {
   }, 1_000);
   process.on("message", (message) => {
     if (message !== "collect") return;
-    void inspect("HeapProfiler.collectGarbage").then(memory).then((now) => tell({ kind: "collected", ...now }));
+    // The runtime leaves "collectGarbage" without an answer; a snapshot collects first. Its content is thrown away.
+    void inspect("HeapProfiler.enable").then(() => inspect("HeapProfiler.takeHeapSnapshot")).then(memory).then((now) => tell({ kind: "collected", ...now }));
   });
   tell({ kind: "listening", port });
 }

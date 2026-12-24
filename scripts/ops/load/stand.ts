@@ -186,7 +186,8 @@ export async function startSite(settings: Readonly<Record<string, string>>, comm
   return {
     address, seen, stop, ended: () => ended,
     collect: () => new Promise<{ mb: number; rssMb: number }>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("load tool: no memory figure from the site")), 10_000);
+      // Asked while nobody visits. In the Workers runtime the answer is a whole snapshot and takes seconds.
+      const timer = setTimeout(() => reject(new Error("load tool: no memory figure from the site")), 60_000);
       collected = (memory) => { clearTimeout(timer); resolve(memory); };
       child.send("collect");
     }),
