@@ -782,7 +782,10 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # the window; no other rule changed (d8f08c60… → 639fe1c8…, `shasum -a 256`); not a founder or legal approval.
     # YL-043k (2026-12-24): the same below 360 px, where German was 16 px wider than the window (639fe1c8… → c64644fb…, `shasum -a 256`); not a founder or legal approval.
     # YL-043j (2026-12-24): both lines above joined in one file (e4c774a3… and c64644fb… → b4f1282e…, `shasum -a 256`).
-    "src/app/globals.css": "b4f1282edea72b3638ffa3b74636a3ad969eb8dca1c07484730a7a860a6c522e",
+    # YL-041 (2026-12-24): "Hanken Grotesk" no longer stands after the font list of the page's language; .font-hanken alone names it; no other rule changed
+    # (639fe1c8… → ca79bae5…, `shasum -a 256`); not a founder approval.
+    # Batch 112: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
+    "src/app/globals.css": "567aa83f352c6a720f5c28b4c6ae5a9b9818976de25ca58894749599b20d4198",
     # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): scroll cue on the other side in Arabic, a low window gets the plain page, "Skip intro" brighter, focus ring by the ground, a way out seen only with the focus (33ef6aa3… → 2435ab30…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the emblem hint and the phone's product card take the theme's own text and ground, the Arabic copy ends before the scroll cue on a phone; the look waits for the founder (2435ab30… → c18be5e7…, `shasum -a 256`).
@@ -850,7 +853,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-027 (2026-12-22): English as last choice on linked pages (96364014… -> c359961f…, `shasum -a 256`); not a founder approval.
     # YL-041l (2026-12-23, order of 19:30): the language list in the `link` response header is gone; every page for search engines has the same list in its HTML (c359961f… -> 6b0dd629…, `shasum -a 256`); not a founder approval.
     "src/middleware.ts": "6b0dd629f1983f88c3825c364914f70fc84a208e1300403f025c4747babb4b6e",
-    "tailwind.config.ts": "786bf138ffbde52a6b3c184095716a0cb086cac7675529a6abbd15890f7d5eba",
+    # YL-041 (2026-12-24): "Hanken Grotesk" no longer stands after the font list of the page's language; .font-hanken alone names it; no other rule changed
+    # (786bf138… → d8ecf2d5…, `shasum -a 256`); not a founder approval.
+    "tailwind.config.ts": "d8ecf2d54d7d3a6d28a3ba8f06e7ebd2ff5572d7c04838ce7f007cc56aabe929",
     # YL-041 (2026-12-23): the source of a claim is expected in the page data only when it is a public address, else empty; every other check as before
     # (a69253a8… → cafdea67…, `shasum -a 256`); not a founder approval.
     "tests/content-locale-wiring.test.tsx": "cafdea67c2eb8e75dcec8de86496046d8689eb05d80a1e993a91e6f7f3ad1676",

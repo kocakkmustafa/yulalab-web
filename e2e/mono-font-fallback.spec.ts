@@ -100,3 +100,40 @@ test("mono font: only the language's own Hanken files preloaded and served, Yula
   }
   expect([...families].filter((name) => /Courier New|Liberation Mono|Cousine/.test(name))).toEqual([]);
 });
+
+// The five languages set in the fonts of the device. A runner has few of those fonts, so it stands for a device that lacks them:
+// the Latin file must not be named by any element and not be asked for, otherwise it comes late and moves the page.
+for (const lang of ["ar", "hi", "ja", "ko", "zh-Hans"]) {
+  test(`${lang}: set in the device's own fonts, the Latin typeface file is never asked for and nothing moves`, async ({ browser }) => {
+    test.setTimeout(60_000); // five pages, each with its typeface files held back
+    const context = await browser.newContext({ viewport: { width: 412, height: 823 }, isMobile: true, hasTouch: true, locale: lang });
+    try {
+      const page = await context.newPage();
+      const asked: string[] = [];
+      page.on("request", (r) => { if (/hanken/i.test(r.url())) asked.push(new URL(r.url()).pathname); });
+      // Every typeface file comes well after the first paint, as on a slow line.
+      await page.route(/\.woff2(\?|$)/, (route) => { setTimeout(() => void route.continue().catch(() => {}), 700); });
+      await page.addInitScript(() => {
+        const moved: number[] = [];
+        (window as unknown as { __moved: number[] }).__moved = moved;
+        new PerformanceObserver((list) => {
+          for (const e of list.getEntries() as Array<PerformanceEntry & { value: number; hadRecentInput: boolean }>) if (!e.hadRecentInput) moved.push(e.value);
+        }).observe({ type: "layout-shift", buffered: true });
+      });
+      for (const path of ["", "/projects", "/projects/lifeos", "/contact", "/privacy"]) {
+        await page.goto(`/${lang}${path}`);
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        await expect.poll(() => page.evaluate(() => Array.from(document.fonts).some((f) => f.status === "loading"))).toBe(false);
+        const named = await page.evaluate(() => Array.from(document.querySelectorAll("body, body *")).filter((el) => /hanken/i.test(getComputedStyle(el).fontFamily)).length);
+        expect(named, `/${lang}${path}: elements that name Hanken`).toBe(0);
+        // A movement is reported after the frame that shows it.
+        await page.evaluate(() => new Promise<void>((done) => { requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 100))); }));
+        const total = await page.evaluate(() => (window as unknown as { __moved: number[] }).__moved.reduce((sum, v) => sum + v, 0));
+        expect(total, `/${lang}${path}: layout shift`).toBeLessThanOrEqual(0.1);
+      }
+      expect(asked).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+}
