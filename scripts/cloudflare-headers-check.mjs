@@ -41,7 +41,7 @@ const CLASSES = {
     ["/api/leads", ...JSON_POST, "{}"], ["/api/events", ...JSON_POST, "{}"], ["/api/data-request", ...JSON_POST, JSON.stringify({ token: TOKEN })], ["/api/leads", {}, "OPTIONS"]],
   "404 and 400 (Worker)": ["/yok-boyle", "/en/yok-boyle", "/sv/privacy", "/x.txt", "/api/none", "/_next/static/none.js", "/%ff", "/_next/data/x/index.json", "/_next/image?url=%2Ficon.svg&w=64&q=75"],
   // Build output and settings that must never have an address.
-  "not reachable": ["/_headers", "/_redirects", "/.env", "/worker.js", "/site-worker.js", "/answer-rules.mjs", "/private-answer.mjs", "/private-pages.mjs", "/wrangler.json", "/.next/BUILD_ID", "/server-functions/default/handler.mjs", "/_next/static/chunks/main.js.map", "/.open-next/worker.js"],
+  "not reachable": ["/_headers", "/_redirects", "/.env", "/worker.js", "/site-worker.js", "/answer-rules.mjs", "/private-answer.mjs", "/private-pages.mjs", "/wrangler.json", "/.next/BUILD_ID", "/server-functions/default/handler.mjs", "/late/server.mjs", "/_next/static/chunks/main.js.map", "/.open-next/worker.js"],
   "private page": ["/data-request/verify", "/motion/consent"].flatMap((p) => [p, `/en${p}`, `/tr${p}`, `/EN${p}`, `${p}/`, `/${p.slice(1).replace("/", "%2F")}`, `${p}?token=${TOKEN}`, `${p}/?token=${TOKEN}`,
     `${p.replace(/.(?=[^/]+$)/, "//")}?token=${TOKEN}`, `${DATA}${p}.json`, `${DATA}/en${p}.json?token=${TOKEN}`,
     `/tr${p}?token=${TOKEN}`, [p, {}, "HEAD"], [p, {}, "POST", `token=${TOKEN}`], [p, { rsc: "1" }]]),

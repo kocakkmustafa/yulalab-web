@@ -10,6 +10,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 import { WRAPPED_WORKER } from "./cloudflare-answer-rules.mjs";
+import { LATE_SETTINGS, lateServerProblems, NEW_MODULES_SINCE } from "./cloudflare-late-server.mjs";
 import { PRIVATE_FROM_FILE, privatePageProblems } from "./cloudflare-private-pages.mjs";
 import { STATIC_ANSWERS } from "./cloudflare-static-answers.mjs";
 import { turkishAddressProblems } from "./cloudflare-turkish-address.mjs";
@@ -80,7 +81,12 @@ export function checkConfig(profile, config) {
   if (!sameKeys(config.build, ["command"]) || config.build.command !== `node scripts/cloudflare-profile.mjs guard-${profile}`) {
     out.push(`${file}: "build" must run this guard and nothing else`);
   }
-  const allowed = [...Object.keys(expected), "$schema", "build", "compatibility_date", "compatibility_flags", "assets", "vars"];
+  // YL-093. An older date brings back the old way of loading modules: then the late server part is read at every start and fails.
+  for (const [key, value] of Object.entries(LATE_SETTINGS)) {
+    if (JSON.stringify(config[key]) !== JSON.stringify(value)) out.push(`${file}: "${key}" must be ${JSON.stringify(value)} (YL-093)`);
+  }
+  if (!(config.compatibility_date >= NEW_MODULES_SINCE) || config.compatibility_flags?.includes("legacy_module_registry")) out.push(`${file}: "compatibility_date" must be ${NEW_MODULES_SINCE} or later (YL-093)`);
+  const allowed = [...Object.keys(expected), ...Object.keys(LATE_SETTINGS), "$schema", "build", "compatibility_date", "compatibility_flags", "assets", "vars"];
   for (const key of Object.keys(config)) {
     if (!allowed.includes(key)) out.push(`${file}: "${key}" is not allowed in this profile`);
   }
@@ -200,6 +206,7 @@ export function checkArtifact(profile, root, head) {
     || !siteWide.every((h) => worker.includes(`${JSON.stringify(h.key)}: ${JSON.stringify(h.value)}`))) {
     out.push("build: the Worker answers without the header, cookie and cache rules (YL-033)");
   }
+  out.push(...lateServerProblems(dir));
   out.push(...privatePageProblems(dir, { locales: SUPPORTED_LOCALES, on: PRIVATE_FROM_FILE[profile] }));
   // YL-039: these are the same for everybody and finished at build time. Without its file each would call the Worker again.
   const answers = STATIC_ANSWERS.filter((url) => !existsSync(path.join(dir, `assets${url}`)));
@@ -322,6 +329,7 @@ export function buildProduction(root, { copy = false } = {}) {
   for (const command of [
     ["pnpm", "exec", "opennextjs-cloudflare", "build", "--config", PROFILES.production.file],
     [process.execPath, "scripts/cloudflare-static-config.mjs", "--out", ".open-next/assets", "--static-pages", ".next/server/app", "--turkish-pages"],
+    [process.execPath, "scripts/cloudflare-late-server.mjs", "split", "production"],
   ]) {
     const r = spawnSync(command[0], command.slice(1), { cwd: root, env, stdio: "inherit" });
     if (r.status !== 0) return [`build: ${command.slice(0, 4).join(" ")} failed`];
