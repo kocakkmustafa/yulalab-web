@@ -5,6 +5,8 @@
  *   pnpm exec tsx scripts/ops/rehearsal/run.ts order            every switch in the order it goes on
  *   pnpm exec tsx scripts/ops/rehearsal/run.ts sender commit|google|sendgrid|other   writes the mail switch of THIS checkout, a throw-away one
  *   pnpm exec tsx scripts/ops/rehearsal/run.ts walk --out <directory> --resting <checkout with the resting build> --other <checkout built with the other sender> [--act <name>] [--scene] [--worker]
+ *   pnpm exec tsx scripts/ops/rehearsal/run.ts walk ... --part <name,name>   only these acts, with an exit of their own
+ *   pnpm exec tsx scripts/ops/rehearsal/run.ts join --out <directory> <directory of each part ...>   one report and the verdict over all of them
  * The mails go to the sender this checkout was built with: `src/data/mail-provider-switch.ts`.
  * --scene: this computer has a graphics card, so the opening must be the 3D scene. Without it the scene is "not measured here".
  * --worker: the same acts against the Worker builds (`.open-next`) of the three checkouts in the Workers runtime, not `next start`.
@@ -20,7 +22,7 @@ import { refuseSettingsFiles, startPostgres } from "../load/stand";
 import { actClosing, actForms, actHalfSets, actPaths, actStaff } from "./acts";
 import { actMailFaults, actOtherSender } from "./mail-acts";
 import { otherThan, type Sender } from "./mailbox";
-import { type Act, ACTS, check, pathsCsv, type PathRow, type Report, toMarkdown, verdict } from "./record";
+import { type Act, ACTS, check, joinReports, pathsCsv, type PathRow, type Report, toMarkdown, verdict } from "./record";
 import { type Day, openBrowser, openDay } from "./stage";
 import { startSteps, within } from "./steps";
 import { BUILD, orderOf, RESTING_BUILD, STAY_OFF } from "./switches";
@@ -53,7 +55,9 @@ export async function walk({ postgres, sender, browser, resting, other, command,
         return play(day);
       }));
     } catch (error) {
-      done({ checks: [check("walked to its end", false, error instanceof Error ? error.message.slice(0, 600) : "broke off")], counts: {}, lines: day?.log().slice(-10) ?? [] });
+      const { checks = [], counts = {}, lines = [], notMeasured } = day?.notes ?? {};
+      const broke = check("walked to its end", false, error instanceof Error ? error.message.slice(0, 600) : "broke off");
+      done({ checks: [broke, ...checks], counts, lines: [...lines, ...day?.log().slice(-10) ?? []], ...(notMeasured ? { notMeasured } : {}) });
     } finally {
       stopped?.removeEventListener("abort", end);
       const left = await day?.close() ?? [];
@@ -100,15 +104,33 @@ function setSender(wanted: string | undefined) {
 
 const lines = (settings: Readonly<Record<string, string>>) => Object.entries(settings).map(([name, value]) => `${name}=${value}`).join("\n");
 
+function writeReport(out: string, report: Report) {
+  mkdirSync(out, { recursive: true });
+  writeFileSync(path.join(out, "rehearsal.json"), JSON.stringify(report, null, 2));
+  writeFileSync(path.join(out, "rehearsal.md"), toMarkdown(report));
+  writeFileSync(path.join(out, "paths.csv"), pathsCsv(report.paths));
+}
+function conclude(report: Report) {
+  const { passed, lost, red, notMeasured } = verdict(report);
+  console.log(`${passed ? "PASSED" : "RED"}${report.part ? ` (only ${report.part.join(", ")})` : ""}: ${report.paths.length} paths, ${lost} lost records${notMeasured.map((one) => `; ${one}: not measured here`).join("")}\n${red.map((one) => `- ${one}`).join("\n")}`);
+  process.exitCode = passed ? 0 : 1;
+}
+
 async function main() {
-  const { values, positionals: [what, which] } = parseArgs({ allowPositionals: true, options: { out: { type: "string" }, resting: { type: "string" }, other: { type: "string" }, act: { type: "string" }, scene: { type: "boolean" }, worker: { type: "boolean" } } });
+  const { values, positionals: [what, which, ...more] } = parseArgs({ allowPositionals: true, options: { out: { type: "string" }, resting: { type: "string" }, other: { type: "string" }, act: { type: "string" }, part: { type: "string" }, scene: { type: "boolean" }, worker: { type: "boolean" } } });
   if (what === "build" && (!which || which === "resting")) return console.log(lines(which ? RESTING_BUILD : BUILD));
   if (what === "sender") return setSender(which);
   if (what === "order") {
     console.log(orderOf(senderOf(ROOT)).map((step, i) => `${i + 1}. ${step.name}${step.needs.length ? ` (first ${step.needs.join(", ")})` : ""}: ${step.why}`).join("\n"));
     return console.log(`Stay off:\n${Object.entries(STAY_OFF).map(([name, why]) => `- ${name}: ${why}`).join("\n")}`);
   }
-  if (what !== "walk" || !values.out || (values.act && !(ACTS as readonly string[]).includes(values.act))) throw new Error("usage: run.ts build [resting] | order | sender commit|google|sendgrid|other | walk --out <directory> --resting <checkout> --other <checkout> [--act <name>] [--scene] [--worker]");
+  if (what === "join" && values.out && which) {
+    const report = joinReports([which, ...more].map((one) => JSON.parse(readFileSync(path.join(one, "rehearsal.json"), "utf8")) as Report));
+    writeReport(values.out, report);
+    return conclude(report);
+  }
+  const only = values.part?.split(",") ?? (values.act ? [values.act] : undefined);
+  if (what !== "walk" || !values.out || (values.act && values.part) || only?.some((id) => !(ACTS as readonly string[]).includes(id))) throw new Error("usage: run.ts build [resting] | order | sender commit|google|sendgrid|other | walk --out <directory> --resting <checkout> --other <checkout> [--act <name> | --part <name,name>] [--scene] [--worker] | join --out <directory> <directory of a part ...>");
   refuseSettingsFiles();
   const buildOf = (root: string) => readFileSync(path.join(root, ".next/BUILD_ID"), "utf8").trim();
   const build = `${values.worker ? "in the Workers runtime, " : ""}build ${buildOf(ROOT)}${values.resting ? `, resting build ${buildOf(values.resting)}` : ""}${values.other ? `, with the other sender ${buildOf(values.other)}` : ""}`;
@@ -138,19 +160,14 @@ async function main() {
   try {
     browser = await openBrowser(values.scene);
     const out = values.out;
-    mkdirSync(out, { recursive: true });
     // After every act: a walk that is stopped leaves what it saw, and says which acts are missing.
     const write = (walked: { acts: Act[]; paths: PathRow[] }) => {
-      const report: Report = { startedAt, commit: process.env.YULA_BUILD_SHA ?? null, build, sender: `${sender} (the commit says ${committed()})`, ...walked };
-      writeFileSync(path.join(out, "rehearsal.json"), JSON.stringify(report, null, 2));
-      writeFileSync(path.join(out, "rehearsal.md"), toMarkdown(report));
-      writeFileSync(path.join(out, "paths.csv"), pathsCsv(report.paths));
+      const report: Report = { startedAt, commit: process.env.YULA_BUILD_SHA ?? null, build, sender: `${sender} (the commit says ${committed()})`, ...(values.part ? { part: only } : {}), ...walked };
+      writeReport(out, report);
       return report;
     };
-    const report = write(await walk({ postgres: postgres.url, sender, browser, ...(values.worker ? { command: startOf(ROOT)! } : {}), resting: startOf(values.resting), other: startOf(values.other), scene: values.scene, traces: out, onAct: write, stopped: outside.signal, ...(values.act ? { only: [values.act] } : {}) }));
-    const { passed, lost, red, notMeasured } = verdict(report);
-    console.log(`${passed ? "PASSED" : "RED"}: ${report.paths.length} paths, ${lost} lost records${notMeasured.map((one) => `; ${one}: not measured here`).join("")}\n${red.map((one) => `- ${one}`).join("\n")}`);
-    process.exitCode = passed ? 0 : 1;
+    const report = write(await walk({ postgres: postgres.url, sender, browser, ...(values.worker ? { command: startOf(ROOT)! } : {}), resting: startOf(values.resting), other: startOf(values.other), scene: values.scene, traces: out, onAct: write, stopped: outside.signal, ...(only ? { only } : {}) }));
+    conclude(report);
   } finally {
     await stop();
   }

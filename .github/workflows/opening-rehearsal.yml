@@ -4,6 +4,9 @@ name: Opening rehearsal of one commit (made-up people, read-only)
 # A third build has the other mail sender, for the act in which it takes over with mails in the queue.
 # Twice, side by side: under Node (`next start`) and as the Worker in the Workers runtime. Every check is the same (YL-092).
 #
+# No job over ten minutes (YL-081): each build is made once, in a job of its own, and handed to the parts of the walk, which
+# run side by side. The last job joins the parts and is green only when every act was walked, once, on one and the same build.
+#
 # Nothing can be reached but this machine: site, browser, PostgreSQL and the two pretended mail senders run in a network
 # namespace of their own that has only the loopback device. There is no input for an address. Before that, installing and
 # building fetch packages and fonts as every other build here does.
@@ -37,19 +40,94 @@ concurrency:
   group: opening-rehearsal-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  rehearsal:
-    name: Opening rehearsal (${{ matrix.runtime }})
+  build:
+    name: Build for the rehearsal (${{ matrix.runtime }}, ${{ matrix.kind }})
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         runtime: [node, worker]
-    timeout-minutes: 60
+        kind: [open, resting, other]
+    timeout-minutes: 10
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_BUILD_SHA: ${{ inputs.commit || github.event.pull_request.head.sha }}
       MAIL_SENDER: ${{ inputs.sender || 'commit' }}
       RUNTIME: ${{ matrix.runtime }}
+      KIND: ${{ matrix.kind }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: The input is a full commit name
+      run: |
+        set -euo pipefail
+        [[ "$YULA_BUILD_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::a full lowercase 40-character commit is needed"; exit 1; }
+    - name: Checkout the commit to walk
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+        ref: ${{ inputs.commit || github.event.pull_request.head.sha }}
+    - name: Set up pinned pnpm
+      uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+      with:
+        version: 10.33.0
+    - name: Set up pinned Node
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 26.9.0
+    - name: Install frozen dependencies
+      run: pnpm install --frozen-lockfile
+    - name: Build with the forms open, with the forms closed, or with the other mail sender
+      run: |
+        set -euo pipefail
+        tool() { node --import tsx scripts/ops/rehearsal/run.ts "$@"; }
+        # The Worker is made from the same build, by the three commands of `build-production`. Its `--config` is left out: no
+        # workflow may name the production profile, and what the build reads of it is the same in both.
+        build() {
+          if [ "$RUNTIME" = node ]; then pnpm build; return; fi
+          pnpm exec opennextjs-cloudflare build
+          node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --turkish-pages
+          node scripts/cloudflare-late-server.mjs split production
+        }
+        open="$(tool build)"; closed="$(tool build resting)"
+        [ -n "$open" ] && [ -n "$closed" ] && [ "$open" != "$closed" ] || { echo "::error::no settings for the builds"; exit 1; }
+        tool sender "$MAIL_SENDER" | tee -a "$GITHUB_STEP_SUMMARY"
+        wanted="$open"
+        # Each is built where it is walked later: a build may hold the path of its folder.
+        if [ "$KIND" != open ]; then cp -a . "$RUNNER_TEMP/$KIND"; cd "$RUNNER_TEMP/$KIND"; fi
+        if [ "$KIND" = resting ]; then wanted="$closed"; fi
+        if [ "$KIND" = other ]; then tool sender other; fi
+        mapfile -t settings <<< "$wanted"
+        ( export "${settings[@]}"; build )
+        # What the walk starts, and nothing else. Links stay links.
+        if [ "$RUNTIME" = node ]; then tar -czf "$RUNNER_TEMP/build.tar.gz" --exclude=.next/cache --exclude=.next/standalone .next
+        else tar -czf "$RUNNER_TEMP/build.tar.gz" .open-next .next/BUILD_ID; fi
+    - name: Hand it to the walk
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: rehearsal-build-${{ matrix.runtime }}-${{ matrix.kind }}
+        path: ${{ runner.temp }}/build.tar.gz
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 1
+  walk:
+    name: Walk ${{ matrix.part }} (${{ matrix.runtime }})
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [node, worker]
+        part: ['paths', 'forms,staff', 'closing', 'half-sets,mail-faults,other-sender']
+    timeout-minutes: 10
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      YULA_BUILD_SHA: ${{ inputs.commit || github.event.pull_request.head.sha }}
+      MAIL_SENDER: ${{ inputs.sender || 'commit' }}
+      RUNTIME: ${{ matrix.runtime }}
+      PART: ${{ matrix.part }}
     defaults:
       run:
         shell: bash
@@ -83,34 +161,28 @@ jobs:
       run: pnpm install --frozen-lockfile
     - name: Install Chromium
       run: bash .github/ci/install-chromium.sh
-    - name: Three builds, forms open, forms closed, and the other mail sender
+    - name: Take the three builds of this commit
+      uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+      with:
+        pattern: rehearsal-build-${{ matrix.runtime }}-*
+        path: ${{ runner.temp }}/builds
+    - name: Put each build into a checkout of its own
       run: |
         set -euo pipefail
         tool() { node --import tsx scripts/ops/rehearsal/run.ts "$@"; }
-        # The Worker is made from the same build, by the three commands of `build-production`. Its `--config` is left out: no
-        # workflow may name the production profile, and what the build reads of it is the same in both.
-        build() {
-          if [ "$RUNTIME" = node ]; then pnpm build; return; fi
-          pnpm exec opennextjs-cloudflare build
-          node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --turkish-pages
-          node scripts/cloudflare-late-server.mjs split production
-        }
-        open="$(tool build)"; closed="$(tool build resting)"
-        [ -n "$open" ] && [ -n "$closed" ] && [ "$open" != "$closed" ] || { echo "::error::no settings for the builds"; exit 1; }
-        tool sender "$MAIL_SENDER" | tee -a "$GITHUB_STEP_SUMMARY"
+        tool sender "$MAIL_SENDER"
         cp -a . "$RUNNER_TEMP/resting"
         cp -a . "$RUNNER_TEMP/other"
-        mapfile -t settings <<< "$open"
-        ( export "${settings[@]}"; build )
-        cd "$RUNNER_TEMP/other"
-        tool sender other
-        ( export "${settings[@]}"; build )
-        cd "$RUNNER_TEMP/resting"
-        mapfile -t settings <<< "$closed"
-        ( export "${settings[@]}"; build )
+        ( cd "$RUNNER_TEMP/other"; tool sender other )
+        place() { tar -xzf "$RUNNER_TEMP/builds/rehearsal-build-$RUNTIME-$1/build.tar.gz" -C "$2"; }
+        place open .
+        place resting "$RUNNER_TEMP/resting"
+        place other "$RUNNER_TEMP/other"
     - name: Walk the opening day without a way out
       run: |
         set -euo pipefail
+        # Each act has an end of its own and names where it stood (run.ts). The six minutes only stop a tool that hangs itself;
+        # it then has a minute to close and to write what it saw.
         mkdir -p "$RUNNER_TEMP/rehearsal"
         worker=""; if [ "$RUNTIME" = worker ]; then worker=1; fi
         # Only the loopback device, and no road to anywhere: checked before the first page.
@@ -124,13 +196,74 @@ jobs:
           user="$1"; group="$2"; shift 2
           exec setpriv --reuid "$user" --regid "$group" --clear-groups --no-new-privs env "$@"
         ' wall "$(id -u)" "$(id -g)" HOME="$HOME" PATH="$PATH" YULA_BUILD_SHA="$YULA_BUILD_SHA" \
-          timeout --kill-after=60 30m node --import tsx scripts/ops/rehearsal/run.ts walk --out "$RUNNER_TEMP/rehearsal" --resting "$RUNNER_TEMP/resting" --other "$RUNNER_TEMP/other" ${worker:+--worker}
+          timeout --kill-after=60 6m node --import tsx scripts/ops/rehearsal/run.ts walk --part "$PART" --out "$RUNNER_TEMP/rehearsal" --resting "$RUNNER_TEMP/resting" --other "$RUNNER_TEMP/other" ${worker:+--worker}
     - name: Summary
       if: ${{ !cancelled() }}
       run: |
         set -euo pipefail
         report="$RUNNER_TEMP/rehearsal/rehearsal.md"
         if [ -s "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; else echo "# Opening rehearsal: no report" >> "$GITHUB_STEP_SUMMARY"; exit 1; fi
+    - name: Keep this part
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: rehearsal-part-${{ matrix.runtime }}-${{ strategy.job-index }}
+        path: ${{ runner.temp }}/rehearsal/
+        if-no-files-found: error
+        retention-days: 90
+  rehearsal:
+    name: Opening rehearsal (${{ matrix.runtime }})
+    # Also after a red part: the joined report then says which act is red or missing, and this job stays red.
+    needs: [build, walk]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [node, worker]
+    timeout-minutes: 10
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      YULA_BUILD_SHA: ${{ inputs.commit || github.event.pull_request.head.sha }}
+      MAIL_SENDER: ${{ inputs.sender || 'commit' }}
+      RUNTIME: ${{ matrix.runtime }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: The input is a full commit name
+      run: |
+        set -euo pipefail
+        [[ "$YULA_BUILD_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::a full lowercase 40-character commit is needed"; exit 1; }
+    - name: Checkout the commit to walk
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+        ref: ${{ inputs.commit || github.event.pull_request.head.sha }}
+    - name: Set up pinned pnpm
+      uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+      with:
+        version: 10.33.0
+    - name: Set up pinned Node
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 26.9.0
+    - name: Install frozen dependencies
+      run: pnpm install --frozen-lockfile
+    - name: Take every part
+      uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+      with:
+        pattern: rehearsal-part-${{ matrix.runtime }}-*
+        path: ${{ runner.temp }}/parts
+    - name: One report, and the verdict over every act
+      run: |
+        set -euo pipefail
+        done=0
+        node --import tsx scripts/ops/rehearsal/run.ts join --out "$RUNNER_TEMP/rehearsal" "$RUNNER_TEMP"/parts/*/ || done=$?
+        report="$RUNNER_TEMP/rehearsal/rehearsal.md"
+        if [ -s "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; else echo "# Opening rehearsal: no report" >> "$GITHUB_STEP_SUMMARY"; exit 1; fi
+        exit "$done"
     - name: Keep the table and the raw report
       if: ${{ !cancelled() }}
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

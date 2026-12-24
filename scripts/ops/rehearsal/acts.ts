@@ -136,7 +136,7 @@ async function walkDeletion(day: Day, browser: Browser, row: PathRow): Promise<v
 
 /** Act 1: the 42 paths. */
 export async function actPaths(day: Day, browser: Browser, rows: PathRow[]): Promise<Notes> {
-  const into = notes();
+  const into = day.notes;
   day.storeCompletionKey();
   day.front.show((await day.start()).address);
   for (const product of PATHS) for (const locale of SUPPORTED_LOCALES) {
@@ -184,7 +184,7 @@ async function leadArrived(day: Day, email: string, receipt: string, topic: stri
  * without it (.github/ci/README.md, "hardware-WebGL"); that is walked, and the scene stands in the report as not measured.
  */
 export async function actForms(day: Day, browser: Browser, scene: boolean): Promise<Notes> {
-  const into = notes();
+  const into = day.notes;
   if (!scene) into.notMeasured = ["3D scene"];
   day.front.show((await day.start()).address);
   const number = async (sql: string) => Number((await day.database.admin.query<{ n: string }>(sql)).rows[0].n);
@@ -273,7 +273,7 @@ export async function actForms(day: Day, browser: Browser, scene: boolean): Prom
 
 /** Act 3: our side. Notes, a mail provider that is away for a while, and a mail timer that stands still. */
 export async function actStaff(day: Day): Promise<Notes> {
-  const into = notes();
+  const into = day.notes;
   const say = (name: string, ok: boolean, says: unknown) => void into.checks.push(check(name, ok, says));
   day.storeCompletionKey();
   day.front.show((await day.start()).address);
@@ -408,7 +408,7 @@ async function change(day: Day, into: Notes, title: string, old: { address: stri
 
 /** Act 4: closing by switch and by the resting version, both in the middle of traffic, and opening again after each. */
 export async function actClosing(day: Day, browser: Browser | null, resting: readonly string[] | null): Promise<Notes> {
-  const into = notes();
+  const into = day.notes;
   const say = (name: string, ok: boolean, says: unknown) => void into.checks.push(check(name, ok, says));
   day.storeCompletionKey();
   let site = await day.start();
@@ -502,7 +502,7 @@ export async function actClosing(day: Day, browser: Browser | null, resting: rea
 
 /** Act 5: a start with half of the switches, one after the other, and what is caught up on once all are on. */
 export async function actHalfSets(day: Day): Promise<Notes> {
-  const into = notes();
+  const into = day.notes;
   const say = (name: string, ok: boolean, says: unknown) => void into.checks.push(check(name, ok, says));
   let site: Awaited<ReturnType<Day["start"]>> | undefined;
   const start = async (settings: Readonly<Record<string, string | undefined>>) => {

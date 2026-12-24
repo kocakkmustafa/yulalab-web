@@ -17,7 +17,7 @@ import { openRoleDatabase, type RoleDatabase } from "../../../tests/helpers/role
 import { createDriver, madeUpAddress, wait } from "../load/driver";
 import { keysOfQueue, siteSettings, startSite } from "../load/stand";
 import { type Mail, otherThan, type Sender, startBoxes } from "./mailbox";
-import { type Count, countRecords, type Kept, type Told } from "./record";
+import { type Act, type Count, countRecords, type Kept, type Told } from "./record";
 import { startSteps, type Steps, within } from "./steps";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
@@ -174,6 +174,8 @@ export async function openDay({ name, postgres, sender, command, traces, steps =
     const person = () => `rehearsal-${name.replaceAll("_", "-")}-${stranger += 1}@example.com`;
     const mailRun = () => driver.send("mail-run", "/api/mail", { ...MAIL_RUN, good: () => true });
     const day = {
+      /** What the act has read so far: kept also when it is ended before its end. */
+      notes: { checks: [], counts: {}, lines: [] } as Pick<Act, "checks" | "counts" | "lines" | "notMeasured">,
       name, steps, sender, database, mails, boxes, box: boxes[sender], otherBox: boxes[otherThan(sender)], twice, front, driver, on, told, elsewhere, as, versions, traces,
       /** The step of release-steps.md that is done once before the first request can be closed. */
       storeCompletionKey() {
