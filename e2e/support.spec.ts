@@ -94,3 +94,22 @@ test("Back works after a link on the page itself", async ({ page }) => {
   await expect(page).toHaveURL(/\/en\/support#ostinato$/);
   await expect(page.getByTestId("support-product-nav")).toBeAttached();
 });
+
+// YL-085: a section is chosen again, the last time after a plain anchor (the skip link) has changed the address.
+test("a product chosen again is shown again, and the next page begins at its top", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en/support");
+  const link = page.getByTestId("support-product-nav").getByRole("link", { name: "Ostinato" });
+  const distance = () => page.locator('[id="ostinato"]').evaluate((element) => Math.abs(element.getBoundingClientRect().top));
+  for (const time of ["first", "second", "after the skip link"]) {
+    if (time === "after the skip link") await page.locator('a[href="#main-content"]').evaluate((element: HTMLElement) => element.click());
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect.poll(distance).toBeGreaterThan(400);
+    await link.click();
+    await expect.poll(distance, { message: `choice: ${time}` }).toBeLessThan(200);
+    await expect(page).toHaveURL(/\/en\/support#ostinato$/);
+  }
+  await page.getByTestId("support-response-privacy").click();
+  await expect(page).toHaveURL(/\/en\/privacy$/);
+  await expect(page.locator("main h1")).toBeInViewport();
+});
