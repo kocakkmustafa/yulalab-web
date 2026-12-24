@@ -11,13 +11,16 @@ type Options = {
    * a pure CSS animation that starts at first paint (`.word:not(.is-ready)`),
    * so it never waits for hydration. Elements below the first screen are
    * unchanged: hidden once hydrated, revealed by the observer on scroll.
+   * Without it the same holds for the first document only.
    */
   skipInView?: boolean;
 };
 
 function isOnFirstScreen(node: HTMLElement) {
   const box = node.getBoundingClientRect();
-  return box.bottom > 0 && box.top < window.innerHeight;
+  // A block that waits for its entrance is drawn a little lower (globals.css): what counts is its own place.
+  const lower = parseFloat(getComputedStyle(node).transform.split(",")[5]) || 0;
+  return box.bottom - lower > 0 && box.top - lower < window.innerHeight;
 }
 
 /**
@@ -39,7 +42,10 @@ export function useReveal({
     if (!node || typeof IntersectionObserver === "undefined") return;
     // Server content remains visible until this optional enhancement exists.
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if (skipInView && isOnFirstScreen(node)) return;
+    // YL-085: what the first document already shows is never hidden again, or the first text would go and come back.
+    // After a change to another page (PageTransition says "nav") the entrance plays as before; the same page in another
+    // language still counts as the first one, as it does for the page fade.
+    if (isOnFirstScreen(node) && (skipInView || node.closest('[data-route-entry="initial"]'))) return;
     setReady(true);
     const io = new IntersectionObserver(
       (entries) => {
@@ -53,7 +59,20 @@ export function useReveal({
       { threshold, rootMargin },
     );
     io.observe(node);
-    return () => io.disconnect();
+    // YL-085: the observer leaves out the lowest part of the window, so after a change of page a block there stayed hidden
+    // until somebody scrolled. What the new page shows without scrolling comes in by itself. Two frames later the page has
+    // its scroll position and the start of the entrance is drawn.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        if (!isOnFirstScreen(node)) return;
+        setSeen(true);
+        io.disconnect();
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      io.disconnect();
+    };
   }, [threshold, rootMargin, skipInView]);
 
   return { ref, ready, seen, className: `reveal${ready ? " is-ready" : ""}${seen ? " is-in" : ""}` } as const;

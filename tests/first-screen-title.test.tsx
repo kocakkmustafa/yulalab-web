@@ -5,6 +5,7 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
 import { useLayoutEffect, useRef } from "react";
+import { Reveal } from "@/components/common/Reveal";
 import { StaggerWords } from "@/components/common/StaggerWords";
 import { PageTransition } from "@/components/layout/PageTransition";
 
@@ -103,6 +104,69 @@ describe("StaggerWords: first screen vs below the fold", () => {
     placeAt(2000, 2140);
     const { container } = render(<StaggerWords text="Alpha beta" />);
     for (const cls of wordClasses(container)) expect(cls).not.toContain("is-ready");
+  });
+});
+
+describe("Reveal: what the first load shows is not hidden again (YL-085)", () => {
+  const first = (container: HTMLElement) => container.querySelector(".reveal")!.className;
+  const Product = () => <PageTransition><Reveal key={nav.pathname}>text</Reveal></PageTransition>;
+
+  it("first load, on the first screen: left as the server rendered it, no observer", () => {
+    placeAt(440, 580);
+    const { container } = render(<Product />);
+    expect(first(container)).toBe("reveal");
+    expect(observers).toHaveLength(0);
+  });
+
+  it("first load, below the first screen: hidden once hydrated and revealed on scroll, as before", () => {
+    placeAt(2000, 2140);
+    const { container } = render(<Product />);
+    expect(first(container)).toBe("reveal is-ready");
+    act(() => observers[0].callback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver));
+    expect(first(container)).toBe("reveal is-ready is-in");
+  });
+
+  // Frames by hand: nothing here waits for the clock.
+  const frames: FrameRequestCallback[] = [];
+  const nextFrame = () => act(() => frames.splice(0).forEach((frame) => frame(0)));
+  const afterRouteChange = () => {
+    frames.length = 0;
+    vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) => frames.push(frame));
+    const view = render(<Product />);
+    frames.length = 0; // those of the first page
+    nav.pathname = "/projects/lifeos";
+    view.rerender(<Product />);
+    return view;
+  };
+
+  // jsdom's window is 768 px high, so the observer's line lies at 691: the second block is on the screen but under it.
+  it.each([[440, 580], [700, 790]])("after a route change a block at %i px starts hidden and comes in without a scroll and without the observer", (top, bottom) => {
+    placeAt(top, bottom);
+    const { container } = afterRouteChange();
+    expect(first(container)).toBe("reveal is-ready");
+    nextFrame();
+    expect(first(container), "its start is drawn before it moves").toBe("reveal is-ready");
+    nextFrame();
+    expect(first(container)).toBe("reveal is-ready is-in");
+  });
+
+  it("after a route change a block below the first screen still waits for the scroll", () => {
+    placeAt(780, 900);
+    const { container } = afterRouteChange();
+    nextFrame();
+    nextFrame();
+    expect(first(container)).toBe("reveal is-ready");
+    act(() => observers.at(-1)!.callback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver));
+    expect(first(container)).toBe("reveal is-ready is-in");
+  });
+
+  it("the place counts without the way a waiting block is drawn lower", () => {
+    placeAt(780, 900);
+    const { container } = afterRouteChange();
+    (container.querySelector(".reveal") as HTMLElement).style.transform = "matrix(1, 0, 0, 1, 0, 24)";
+    nextFrame();
+    nextFrame();
+    expect(first(container)).toBe("reveal is-ready is-in");
   });
 });
 
