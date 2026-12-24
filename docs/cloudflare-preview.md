@@ -187,7 +187,7 @@ Cloudflare gives a Worker 1 second to read and run its first file, on every plan
 Now the last step of both builds, `scripts/cloudflare-late-server.mjs split`, takes the finished server part apart:
 | Part | Size | Read |
 |---|---|---|
-| The Worker's first file: language step, redirects, answer rules, ready files | 0.87 MB | at every start |
+| The Worker's first file: language step, redirects, answer rules, ready files, the headers of the ready private and not-found pages (YL-091, YL-092) | 0.90 MB | at every start |
 | The server part, one file: Next, OpenNext, all pages and `/api/*` | 7.6 MB | with the first request that needs it |
 | 29 texts, a file for each: 26 of one language, 3 with data for all | 4.5 MB | when the server asks for it |
 
@@ -196,7 +196,7 @@ Now the last step of both builds, `scripts/cloudflare-late-server.mjs split`, ta
 - **After an update of Next or OpenNext:** the step stops the build when it no longer finds the texts in the known form (`x.exports=JSON.parse('...')`), when one gets lost or stands in another place than before, when the server part gives no `handler`, or when the server part brings a kind of file it does not know.
 - **The first request after a start pays for it.** What left the start is read there: with the figures below about 193 ms instead of 84 for the first answer, less in all (268 instead of 365). A paid plan allows 30 s for a request; on the free plan (10 ms) that first request was over the limit before too. Files, redirects and ready pages need none of it.
 - **Code at the top of the server part runs before the request is there:** until its first `await` the clock stands at 0, and random values and timers are refused. Nothing of ours needs them there; look at it after an update of Next or OpenNext.
-- **Size, checked in CI:** `node scripts/cloudflare-late-server.mjs size preview` reads a dry run of the upload; above `SIZE_LIMITS` the job `worker-size` is red (not part of the required check). `cloudflare-proof.mjs` does the same for both profiles. On 2026-12-24 the preview weighs 0.86 and 12.9 MB, the production form with the 3D opening 0.86 and 13.0; the limits are 0.92 and 13.6. Do not raise a limit to get green: a new part belongs into the late files or out of the Worker.
+- **Size, checked in CI:** `node scripts/cloudflare-late-server.mjs size preview` reads a dry run of the upload; above `SIZE_LIMITS` the job `worker-size` is red (not part of the required check). `cloudflare-proof.mjs` does the same for both profiles. On 2026-12-24 the preview weighs 0.86 and 12.9 MB, the production form with the 3D opening 0.86 and 13.0; with the ready private and not-found pages (YL-091, YL-092) the preview weighs 0.90 and 13.0, the production form was not weighed again on that day; the limits are 0.92 and 13.6. Do not raise a limit to get green: a new part belongs into the late files or out of the Worker.
 - **Measure the start:** `python3 -I -B scripts/quality/worker-start.py 20 before=<folder> after=<folder>`, each folder an output of `wrangler deploy --dry-run --outdir`. Processor time of a new process each time, in turns, less an empty Worker. On 2026-12-24, 10 starts each: 281 ms before, 75 after; together with the first answer of `/api/health` 365 before, 268 after. That is a comparison on one machine, not Cloudflare's figure; that one is "Startup time" in the panel after an upload.
 
 ## The early start of YL-039 (2026-12-23; taken back 2026-12-24)
