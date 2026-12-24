@@ -64,6 +64,7 @@ describe("judgeNames", () => {
 
 describe("judgeBuilt", () => {
   const off = { YULA_BUILD_SHA: "a", LIFEOS_DEMO_ENABLED: "1", NEXT_PUBLIC_ATTRIBUTION_ENABLED: "0", NEXT_PUBLIC_FIELD_SPEED_ENABLED: "0" };
+  const LOOK = "NEXT_PUBLIC_JOURNEY_PAGES";
   const on = { ...off, NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1" };
   it("the count and the speed measurement are off, or as the production profile says", () => {
     expect(judgeBuilt("preview", off)).toEqual([]);
@@ -72,9 +73,17 @@ describe("judgeBuilt", () => {
   it("knows every name next.config.mjs writes into a build: a new switch belongs on the list in the same change", async () => {
     const written = (await import("../next.config.mjs")).default.env as Record<string, string>;
     const names = Object.keys(written);
-    expect(names).toContain("NEXT_PUBLIC_JOURNEY_PAGES");
-    expect(judgeBuilt("preview", Object.fromEntries(names.map((name) => [name, "0"])))).toEqual([]);
-    expect(judgeBuilt("preview", { NEXT_PUBLIC_JOURNEY_PAGES: "1" })).toEqual(["build value NEXT_PUBLIC_JOURNEY_PAGES must be 0"]);
+    expect(names).toContain(LOOK);
+    const built = Object.fromEntries(names.map((name) => [name, "0"]));
+    expect(judgeBuilt("production", built)).toEqual([]);
+    expect(judgeBuilt("preview", { ...built, [LOOK]: "1" })).toEqual([]);
+  });
+  it("the new look: on in the preview, in the production build as its file says; the scene nowhere (YL-104)", () => {
+    expect(judgeBuilt("preview", { [LOOK]: "0" })).toEqual([`build value ${LOOK} must be 1`]);
+    expect(judgeBuilt("production", { [LOOK]: "1" }, { [LOOK]: "1" })).toEqual([]);
+    expect(judgeBuilt("production", { [LOOK]: "0" }, { [LOOK]: "1" })).toEqual([`build value ${LOOK} must be 1`]);
+    expect(judgeBuilt("production", { [LOOK]: "1" })).toEqual([`build value ${LOOK} must be 0`]);
+    for (const profile of ["preview", "production"]) expect(judgeBuilt(profile, { NEXT_PUBLIC_JOURNEY_SCENE: "1" })).toEqual(["build value NEXT_PUBLIC_JOURNEY_SCENE must be 0"]);
   });
   it.each<[string, "preview" | "production", Record<string, string>, Record<string, string>, string]>([
     ["on in the preview, also when its file says so", "preview", on, { NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1" }, "build value NEXT_PUBLIC_ATTRIBUTION_ENABLED must be 0"],

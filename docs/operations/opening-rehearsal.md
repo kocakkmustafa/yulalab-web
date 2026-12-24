@@ -62,7 +62,8 @@ It is the runtime, not the network of Cloudflare: its limits of processor time a
 together with [the list of the day of the move](cut-over.md). What a form needs stands before the form; the mail timer
 opens last of the mail steps.
 
-Stay off here too: automatic deletion (only counted, nothing deleted), the monthly mail limits, the press page.
+Stay off here too: automatic deletion (only counted, nothing deleted), the monthly mail limits, the press page,
+the scroll scene of the products list.
 
 **The rehearsal has more on than the day of the move.** That list keeps the visit count, the speed measurement, our own mail
 texts and the error reports off at first. Here they are on, because the question is whether everything together holds.

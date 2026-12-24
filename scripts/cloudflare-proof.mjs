@@ -11,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { copyBuild, get, PORT, serve } from "./cloudflare-local.mjs";
 import { uploadSize } from "./cloudflare-late-server.mjs";
-import { CANDIDATE_VARS, checkSource, DEMO_FLAGS, NOINDEX_META, PROFILES, readProfile, SIGNED_LIST } from "./cloudflare-profile.mjs";
+import { CANDIDATE_VARS, checkSource, DEMO_FLAGS, NOINDEX_META, PREVIEW_BUILD, PROFILES, readProfile, SIGNED_LIST } from "./cloudflare-profile.mjs";
 import { SOURCE_PAGE } from "./cloudflare-unknown-address.mjs";
 import { localePath, SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 
@@ -52,7 +52,7 @@ export function judgeNames(profile, given, file) {
 
 /**
  * Names in the build itself. The switches of the count, the speed measurement and the new look (YL-104) are always written into it: they must say "0", or
- * in the production build what the profile file says. Any other name does not belong there.
+ * in the production build what the profile file says, in the preview what its build command sets. Any other name does not belong there.
  */
 const BUILT = ["NEXT_PUBLIC_W8_EXPERIENCE", "YULA_IMG_VARIANTS", "YULA_BUILD_SHA", ...DEMO_FLAGS];
 const BUILT_SWITCHES = ["NEXT_PUBLIC_ATTRIBUTION_ENABLED", "NEXT_PUBLIC_FIELD_SPEED_ENABLED", "NEXT_PUBLIC_JOURNEY_PAGES", "NEXT_PUBLIC_JOURNEY_SCENE"];
@@ -60,7 +60,7 @@ export function judgeBuilt(profile, env, vars = {}) {
   return Object.entries(env).flatMap(([name, value]) => {
     if (BUILT.includes(name)) return [];
     if (!BUILT_SWITCHES.includes(name)) return [`build value ${name} is not on the list`];
-    const wanted = profile === "production" && vars[name] === "1" ? "1" : "0";
+    const wanted = (profile === "production" ? vars : PREVIEW_BUILD)[name] === "1" ? "1" : "0";
     return value === wanted ? [] : [`build value ${name} must be ${wanted}`];
   });
 }

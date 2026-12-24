@@ -46,6 +46,9 @@ export default defineConfig({
     { name: "both-sets", testDir: __dirname, testMatch: /candidate\.e2e\.ts$/, use: { ...devices["Desktop Chrome"], baseURL: `http://127.0.0.1:${port}` } },
     { name: "forms", testDir: path.join(root, "e2e"), testMatch: spec("contact", "deletion-form", "form-no-js"), use: checkOff },
     { name: "opening", testDir: path.join(root, "e2e"), testMatch: spec("experience-menu-focus", "experience-section-focus", "home-scene-7"), grepInvert: /@hardware-webgl/, use: checkOff },
+    // YL-104: the products list as it goes out, without the scene that CI job measurement-e2e has on. The walk by keyboard needs the
+    // question about counting, which is off on the day: it stays in that job.
+    { name: "new-look", testDir: path.join(root, "e2e"), testMatch: spec("journey-projects"), grepInvert: /every row by keyboard/, use: checkOff },
     // The form cases of these two specs exist only with LEADS_ENABLED=1; the 3D shards build without it.
     { name: "opening-form", testDir: path.join(root, "e2e"), testMatch: spec("experience-everyone-keyboard", "experience-everyone-tree"), grep: /contact form/, use: checkOff },
   ],

@@ -1194,6 +1194,9 @@ jobs:
       # The checks below run all the same; the job worker-size is red then.
       continue-on-error: true
       run: node scripts/cloudflare-late-server.mjs size preview
+    - name: JS byte budget in the look that goes out (YL-104; production-mode asks it of today's look)
+      if: ${{ !cancelled() }}
+      run: pnpm budget:js
     - name: Boundary matrix on the local Worker
       run: node --import tsx scripts/cloudflare-boundary.mjs local --report boundary-report/boundary.json
     - name: Headers, cookies and cache on the local Worker

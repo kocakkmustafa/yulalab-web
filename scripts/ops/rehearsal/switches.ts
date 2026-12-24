@@ -19,6 +19,7 @@ export const orderOf = (sender: MailProvider): readonly Step[] => [
   { name: "REQUEST_GATE_ENABLED", needs: [], read: "both", why: "request limit that all servers share" },
   { name: "MAIL_SITE_TEXT_ENABLED", needs: [], read: "run", why: sender === "google" ? "not read with Google: every mail is our own text" : "our own mail text in the language of the page" },
   { name: "NEXT_PUBLIC_W8_EXPERIENCE", needs: [], read: "build", why: "3D opening" },
+  { name: "NEXT_PUBLIC_JOURNEY_PAGES", needs: [], read: "build", why: "new look of the products list and the text pages" },
   { name: "LEADS_ENABLED", needs: ["YULA_INTAKE_DATABASE_URL", "DATA_REQUEST_TOKEN_CURRENT_KEY_ID", "DATA_REQUEST_TOKEN_CURRENT_SECRET"], read: "both", why: "contact, consulting and deletion forms" },
   { name: "STUDIO_ENABLED", needs: ["LEADS_ENABLED"], read: "both", why: "studio form" },
   { name: "MAIL_CRON_SECRET", needs: ["YULA_MAIL_DATABASE_URL", ...SENDER_SETTINGS[sender]], read: "run", why: "the mail timer may call; it opens last of the mail steps" },
@@ -33,12 +34,11 @@ export const STAY_OFF: Readonly<Record<string, string>> = {
   YULA_PURGE_ENABLED: "automatic deletion: the founder's own word; here only counted, nothing deleted",
   MAIL_QUOTA_ENABLED: "needs the provider's real numbers; off = the fixed limits",
   NEXT_PUBLIC_PRESS_PAGE_ENABLED: "press page: off until the founder says otherwise",
-  NEXT_PUBLIC_JOURNEY_PAGES: "new look of the list and content pages: off until the founder says otherwise",
   NEXT_PUBLIC_JOURNEY_SCENE: "scroll scene of the projects list: off until the founder says otherwise",
 };
 /** The build the rehearsal needs: switches that are read while building. */
 export const BUILD: Readonly<Record<string, string>> = {
-  NEXT_PUBLIC_W8_EXPERIENCE: "1", LEADS_ENABLED: "1", STUDIO_ENABLED: "true", ALTCHA_ENABLED: "1", REQUEST_GATE_ENABLED: "1",
+  NEXT_PUBLIC_W8_EXPERIENCE: "1", NEXT_PUBLIC_JOURNEY_PAGES: "1", LEADS_ENABLED: "1", STUDIO_ENABLED: "true", ALTCHA_ENABLED: "1", REQUEST_GATE_ENABLED: "1",
   NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1", NEXT_PUBLIC_FIELD_SPEED_ENABLED: "1",
 };
 /** The same build with the forms closed: the resting version of cut-over.md. */

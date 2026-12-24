@@ -3054,7 +3054,7 @@
 }
 .stellaTitle {
   margin: 0;
-  font-family: var(--font-grotesk), "Hanken Grotesk", system-ui, sans-serif;
+  font-family: var(--font-grotesk), system-ui, sans-serif;
   font-size: clamp(56px, 12.5vw, 210px);
   font-weight: 800;
   line-height: 1;
