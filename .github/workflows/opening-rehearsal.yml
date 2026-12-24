@@ -27,6 +27,9 @@ name: Opening rehearsal of one commit (made-up people, read-only)
     paths:
     - 'scripts/ops/rehearsal/**'
     - 'scripts/ops/load/worker-*.mjs'
+    - 'scripts/ops/load/stand.ts'
+    - 'src/server/database-scope.ts'
+    - 'src/server/db.ts'
     - '.github/workflows/opening-rehearsal.yml'
 permissions:
   contents: read
@@ -84,7 +87,8 @@ jobs:
       run: |
         set -euo pipefail
         tool() { node --import tsx scripts/ops/rehearsal/run.ts "$@"; }
-        # The Worker is made from the same build, by the same three commands as `build-production`.
+        # The Worker is made from the same build, by the three commands of `build-production`. Its `--config` is left out: no
+        # workflow may name the production profile, and what the build reads of it is the same in both.
         build() {
           if [ "$RUNTIME" = node ]; then pnpm build; return; fi
           pnpm exec opennextjs-cloudflare build

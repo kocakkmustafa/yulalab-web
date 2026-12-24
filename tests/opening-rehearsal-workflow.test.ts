@@ -18,11 +18,11 @@ const job = workflow.jobs.rehearsal;
 const step = (name: string) => job.steps.find((one) => one.name.startsWith(name))!;
 
 describe("opening-rehearsal.yml", () => {
-  it("starts by hand, or for a change of its own files; read-only, without a secret and with a time limit", () => {
+  it("starts by hand, or for a change of its own files or of the database connections; read-only, without a secret and with a time limit", () => {
     expect(Object.keys(workflow.on)).toEqual(["workflow_dispatch", "pull_request"]);
     expect(Object.keys(workflow.on.workflow_dispatch.inputs)).toEqual(["commit", "sender"]); // No address.
     expect(workflow.on.workflow_dispatch.inputs.sender).toMatchObject({ type: "choice", default: "commit", options: ["commit", "google", "sendgrid"] });
-    expect(workflow.on.pull_request).toEqual({ paths: ["scripts/ops/rehearsal/**", "scripts/ops/load/worker-*.mjs", ".github/workflows/opening-rehearsal.yml"] });
+    expect(workflow.on.pull_request).toEqual({ paths: ["scripts/ops/rehearsal/**", "scripts/ops/load/worker-*.mjs", "scripts/ops/load/stand.ts", "src/server/database-scope.ts", "src/server/db.ts", ".github/workflows/opening-rehearsal.yml"] });
     expect(workflow.permissions).toEqual({ contents: "read" });
     expect(Object.keys(workflow.jobs)).toEqual(["rehearsal"]);
     expect(job["timeout-minutes"]).toBeLessThanOrEqual(60);

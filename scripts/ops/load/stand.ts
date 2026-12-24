@@ -33,6 +33,11 @@ export function walled(command: readonly string[], sandbox = existsSync("/usr/bi
   return sandbox ? ["/usr/bin/sandbox-exec", "-p", rule, ...command] : [...command];
 }
 
+/** Where Debian and the machines of GitHub keep `initdb` and `pg_ctl`: not in PATH. The newest first; what PATH names goes before. */
+const DEBIAN = "/usr/lib/postgresql";
+const postgresPrograms = () => (existsSync(DEBIAN) ? readdirSync(DEBIAN) : []).filter((name) => /^\d+$/.test(name))
+  .sort((a, b) => Number(b) - Number(a)).map((name) => path.join(DEBIAN, name, "bin"));
+
 /** `tls`: with a certificate it makes for itself, for a test of the encryption. */
 export async function startPostgres({ tls = false } = {}): Promise<{ url: string; stop: () => Promise<void> }> {
   const home = mkdtempSync(path.join(tmpdir(), "yl-load-pg-"));
@@ -40,7 +45,7 @@ export async function startPostgres({ tls = false } = {}): Promise<{ url: string
   const probe = net.createServer();
   const port = await listen(probe);
   await new Promise((resolve) => probe.close(resolve));
-  const env = { PATH: process.env.PATH, HOME: process.env.HOME, LC_ALL: "C" } as unknown as NodeJS.ProcessEnv;
+  const env = { PATH: [process.env.PATH, ...postgresPrograms()].join(path.delimiter), HOME: process.env.HOME, LC_ALL: "C" } as unknown as NodeJS.ProcessEnv;
   const stop = async () => {
     await run("pg_ctl", ["-D", data, "-m", "immediate", "-w", "stop"], { env }).catch(() => {});
     rmSync(home, { recursive: true, force: true });

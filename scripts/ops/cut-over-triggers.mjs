@@ -75,7 +75,7 @@ export const TRIGGERS = Object.freeze([
   t(".github/workflows/clean-builds.yml · on pull_request", "keeps", "the same, when one of its own files changes", CHECKS_ONLY),
   t(".github/workflows/proof-run.yml · by workflow_dispatch", "keeps", "builds one commit on the runner and proves the output there, also a made-up candidate with the forms on; publishes nothing", BY_HAND),
   t(".github/workflows/load-scenarios.yml · by workflow_dispatch", "keeps", "load test of a site started on the runner itself, cut off from the network", BY_HAND),
-  t(".github/workflows/opening-rehearsal.yml · on pull_request", "keeps", "rehearsal of the opening on the runner itself, for a change of its own files only", CHECKS_ONLY),
+  t(".github/workflows/opening-rehearsal.yml · on pull_request", "keeps", "rehearsal of the opening on the runner itself, for a change of its own files or of the database connections", CHECKS_ONLY),
   t(".github/workflows/opening-rehearsal.yml · by workflow_dispatch", "keeps", "rehearsal of the opening with made-up people on the runner itself, cut off from the network", BY_HAND),
   t(".github/workflows/ci.yml · on pull_request", "keeps", "checks of a change", CHECKS_ONLY),
   t(".github/workflows/ci.yml · on push", "keeps", "checks of main", CHECKS_ONLY),

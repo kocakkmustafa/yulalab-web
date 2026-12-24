@@ -41,7 +41,8 @@ is Hyperdrive, which takes the authority's certificate as an upload and keeps a 
 Off means: no binding in `wrangler.production.jsonc`, and the role's address is an ordinary one. To switch it on:
 
 1. In the database, as its owner, for each of the two roles: `ALTER ROLE <role> SET search_path = <schema>`. Hyperdrive's documents do
-   not say that the startup option we send otherwise reaches the database.
+   not say that the startup option we send otherwise reaches the database. The order counts: a connection Hyperdrive already holds keeps the
+   old path, and the check below asks only one of them. So a role whose path changes later gets a new configuration, not the old one.
 2. In Cloudflare one configuration per role, `intake` and `mail`, never the purge or count role: direct address of the database (not the
    provider's pooler), **caching off** (`--caching-disabled`; it is on by default, and some of our SELECTs change rows),
    `verify-full` with the provider's certificate uploaded.
@@ -50,10 +51,12 @@ Off means: no binding in `wrangler.production.jsonc`, and the role's address is 
 4. The secrets `YULA_INTAKE_DATABASE_URL` and `YULA_MAIL_DATABASE_URL` become `postgres://<role>@hyperdrive.invalid/<database>`: no
    password, only the name of the role. That host exists nowhere, so the address opens nothing by itself.
 
-On every new connection, before any statement of ours, the code asks the database for its login, its name, `search_path` and encryption.
+On every new connection of a request, before any statement of ours, the code asks the database for its login, its name, `search_path` and encryption.
 A wrong answer stops it: `database behind Hyperdrive refused: login`, `database`, `schema` or `encryption` in the log, 503 for the visitor.
-It does not see whether caching is off or whether the certificate was verified: both are read in Cloudflare's panel.
+It does not see whether caching is off or whether the certificate was verified: both are read in Cloudflare's panel. With the bindings
+in place but ordinary addresses in the secrets the site connects directly, as if Hyperdrive were off: step 4 belongs to step 3.
 
 What our code needs of a pooler in transaction mode, and has: `SET LOCAL` and `set_config(..., true)` inside a transaction,
-`pg_advisory_xact_lock` and `pg_try_advisory_xact_lock`. It uses no session lock, no `LISTEN`, no named prepared statement and no
+`pg_advisory_xact_lock` and `pg_try_advisory_xact_lock`. Hyperdrive names all of them as supported ("Connection pooling", read
+2026-12-24); locks of a session, `LISTEN` and `PREPARE` it does not. Our code uses no session lock, no `LISTEN`, no named prepared statement and no
 session `SET`. Tried with wrangler's local stand-in, which passes a connection through and pools nothing. **Not tried: a real Hyperdrive.**
