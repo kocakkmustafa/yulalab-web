@@ -27,7 +27,7 @@ const VISITORS = {
 };
 const THROW = "export const handler = async () => { throw new Error('broken on purpose'); };\n";
 const HANG = "export const handler = () => new Promise(() => {});\n";
-// The same while the server part loads (YL-039: that happens at the start of the Worker, before any request).
+// The same while the server part loads (YL-093: a file of its own, loaded inside the first request that needs it).
 const THROW_LOADING = "throw new Error('broken on purpose');\nexport const handler = 0;\n";
 const HANG_LOADING = "await new Promise(() => {});\nexport const handler = 0;\n";
 // What is broken in each copy: file of `.open-next` -> its new text.
@@ -49,10 +49,10 @@ const CASES = {
     entry: "scripts/cloudflare-worker.mjs", noCache: true, broken: { "server-functions/default/handler.mjs": THROW },
   },
   "pages do not load, language choice works": {
-    entry: "scripts/cloudflare-worker.mjs", noCache: true, broken: { "server-functions/default/handler.mjs": THROW_LOADING },
+    entry: "scripts/cloudflare-worker.mjs", noCache: true, broken: { "server-functions/default/late/server.mjs": THROW_LOADING },
   },
   "pages never finish loading, language choice works": {
-    entry: "scripts/cloudflare-worker.mjs", few: true, noCache: true, broken: { "server-functions/default/handler.mjs": HANG_LOADING },
+    entry: "scripts/cloudflare-worker.mjs", few: true, noCache: true, broken: { "server-functions/default/late/server.mjs": HANG_LOADING },
   },
 };
 

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { SOURCE_PAGE, writeUnknownPages } from "../../scripts/cloudflare-unknown-address.mjs";
@@ -33,7 +33,8 @@ export function writeNextBuild(next: string, html = '<html><head><meta name="rob
 /** Adds to a made-up `.open-next` what the build step leaves there, and the page cache of build `b1` it was made from. */
 export function writeUnknownBuild(dir: string, html: string) {
   const app = mkdtempSync(path.join(tmpdir(), "yl091-app-"));
-  put(path.join(dir, "server-functions/default/handler.mjs"), "export const handler = async () => new Response('site');\n");
+  const site = path.join(dir, "server-functions/default/handler.mjs");
+  if (!existsSync(site)) put(site, "export const handler = async () => new Response('site');\n");
   const pages = SUPPORTED_LOCALES.map((locale, i) => {
     const source = path.join(app, `${locale}.html`);
     put(source, html);
