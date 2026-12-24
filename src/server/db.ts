@@ -237,9 +237,10 @@ function makePool(role: DatabaseRole, schema: string, url: string, PoolOfPackage
   // YL-078: a connection that breaks while idle is reported on the pool. Without a listener it
   // becomes an uncaught exception that is printed whole, the connection object included. pg has
   // already dropped the connection; the next query opens a new one.
-  // YL-092: one we are ending ourselves is not lost. pg passes over that by the error codes of Node; the Workers runtime has none.
-  pool.on("error", (error, client) => {
-    if ((client as { _ending?: boolean } | undefined)?._ending) return;
+  // YL-092: while we end the pool ourselves nothing is lost. pg passes over that by the error codes of Node; the Workers
+  // runtime has none. The client cannot say it: pg-pool ends it before it tells of any error.
+  pool.on("error", (error) => {
+    if (pool.ending) return;
     console.error("idle database connection lost", errorName(error));
     reportError(error, null);
   });
