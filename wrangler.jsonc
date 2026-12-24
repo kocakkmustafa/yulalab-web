@@ -6,6 +6,16 @@
   // YL-032: the generated Worker behind a wrapper that answers 11 Turkish legal and support pages from
   // ready files only when the site's own answer failed. docs/cloudflare-preview.md, "Turkish pages".
   "main": "scripts/cloudflare-worker.mjs",
+  // YL-093: the server part and the language texts are uploaded beside the Worker and read only when a request needs them.
+  // The guard asks for exactly these three. docs/cloudflare-preview.md, "Start".
+  "find_additional_modules": true,
+  "base_dir": ".open-next/server-functions/default",
+  "rules": [
+    { "type": "ESModule", "globs": ["**/late/*.mjs"] },
+    { "type": "Text", "globs": ["**/late/*.txt"] },
+    { "type": "Data", "globs": ["**/late/*.bin"] },
+    { "type": "CompiledWasm", "globs": ["**/late/*.wasm"] }
+  ],
   // YL-031: wrangler runs this before it bundles (deploy, dev, --dry-run). It stops a preview that is
   // not noindex or that uses a production name, binding or token variable.
   "build": { "command": "node scripts/cloudflare-profile.mjs guard-preview" },
