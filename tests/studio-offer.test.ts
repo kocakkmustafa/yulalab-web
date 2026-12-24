@@ -296,9 +296,9 @@ describe("home page CTA precedence", () => {
   it("keeps the existing primary CTA as the home page's primary action", () => {
     expect(home).toContain("<YulaExperience");
     for (const renderer of renderers) {
-      // The spatial renderer uses native NextLink to retain its journey
-      // document and history. The linear renderer still uses TrackedLink.
-      const candidates = [...renderer.matchAll(/<(TrackedLink|NextLink)\s+href="#experience-portfolio"[\s\S]*?<\/\1>/g)]
+      // The spatial renderer uses SectionLink (next/link inside) to retain its
+      // journey document and history. The linear renderer still uses TrackedLink.
+      const candidates = [...renderer.matchAll(/<(TrackedLink|NextLink|SectionLink)\s+href="#experience-portfolio"[\s\S]*?<\/\1>/g)]
         .map(match => match[0]).filter(link => link.includes("home_primary_cta"));
       expect(candidates).toHaveLength(1);
       const primary = candidates[0];

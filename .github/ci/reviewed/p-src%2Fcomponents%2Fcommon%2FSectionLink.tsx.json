@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/common/SectionLink.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "de6aea13bd01691aaeb96c4f64564415c6cb66ab500995d2d873057739294971",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-085: a section link works a second time, the next page begins at its top, and Back returns to a page after a plain link to one of its sections"
+}

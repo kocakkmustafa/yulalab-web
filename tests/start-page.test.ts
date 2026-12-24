@@ -81,6 +81,6 @@ describe("/start doors page (WEB-UX-05g)", () => {
     // The /start page itself renders its door targets as plain anchors, never a prefetching Link.
     const gates = source("src/components/landing/GatesPage.tsx");
     expect(gates).not.toMatch(/from "next\/link"|from "@\/i18n\/navigation"/);
-    expect(gates).not.toMatch(/<Link\b/);
+    expect(gates).not.toMatch(/<(?:Next|Section)?Link\b/);
   });
 });
