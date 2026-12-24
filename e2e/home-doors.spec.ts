@@ -7,8 +7,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-// WEB-UX-05d. `/lab` (05e) and `/contact#yollar` (05f) are not on this base:
-// only their href attribute is checked, no test navigates to them.
+// WEB-UX-05d. Here only the href attribute of these doors is checked; the last tests of this file open `/contact#yollar`.
 const DOOR_HREFS = ["/projects", "/consulting", "/contact#yollar", "/lab", "/transparency"];
 
 test.describe("home doors strip", () => {
@@ -213,5 +212,6 @@ for (const width of [1440, 390]) {
     await choose("work");
     await expect(page).toHaveURL(/\/en\/consulting$/);
     await expect(page.locator("main h1")).toBeInViewport();
+    await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(0);
   });
 }

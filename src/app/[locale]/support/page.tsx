@@ -275,7 +275,7 @@ function FAQ({ id, q, a, links = [], linkLabel, product }: { id: string; q: stri
           ))}
         </ul>
       )}
-      {/* next/link, not a plain anchor: the router ignores Back to a history entry it did not write. */}
+      {/* SectionLink, not a plain anchor: the router ignores Back to a history entry it does not know. */}
       <SectionLink href={`#${id}`} prefetch={false} aria-label={linkName} className="mt-2 inline-flex min-h-11 items-center text-[13px] text-ink-400 underline underline-offset-4 hover:text-ink-100 focusable">
         {linkLabel}
       </SectionLink>

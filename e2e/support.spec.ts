@@ -112,4 +112,5 @@ test("a product chosen again is shown again, and the next page begins at its top
   await page.getByTestId("support-response-privacy").click();
   await expect(page).toHaveURL(/\/en\/privacy$/);
   await expect(page.locator("main h1")).toBeInViewport();
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(0);
 });
