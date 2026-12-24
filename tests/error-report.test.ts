@@ -233,7 +233,7 @@ describe("a database connection that breaks while idle", () => {
     expect(lines).toEqual([["idle database connection lost", "error"]]);
     await resetPool("intake");
   });
-  it("YL-092: is a loss when the other side closes it, and none while we end the pool ourselves", async () => {
+  it("YL-092: is a loss when the other side closes it, and none when we end it ourselves", async () => {
     // A real pool and a real connection: pg-pool ends the client itself before it tells of the error.
     const sockets: import("node:net").Socket[] = [];
     const server = (await import("node:net")).createServer((socket) => {
@@ -250,12 +250,17 @@ describe("a database connection that breaks while idle", () => {
       (await pool.connect()).release();
       sockets[0].destroy();
       await vi.waitFor(() => expect(lines).toEqual([["idle database connection lost", "Error"]]));
+      const closed = new TypeError("This socket has been closed."); // What the Workers runtime says to our own goodbye: no code.
+      const thrownAway = await pool.connect();
+      thrownAway.release(true); // As after a time limit.
+      thrownAway.emit("error", closed);
+      expect(lines).toHaveLength(1);
       const client = await pool.connect();
       client.release();
       const ended = resetPool("intake");
-      client.emit("error", new TypeError("This socket has been closed.")); // What the Workers runtime says to our own goodbye: no code.
+      client.emit("error", closed);
       expect(lines).toHaveLength(1);
-      sockets[1].destroy();
+      for (const socket of sockets) socket.destroy();
       await ended;
     } finally {
       server.close();
