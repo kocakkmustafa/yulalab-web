@@ -35,7 +35,10 @@ const freePort = async () => {
   await new Promise((resolve) => probe.close(resolve));
   return free;
 };
-const tell = (message) => { if (process.connected) process.send(message); };
+// local-only.cjs is loaded into this process too. Its refusals count; its memory and times are not the site's.
+const send = process.send?.bind(process);
+process.send = (message) => (message.kind === "blocked" ? send(message) : true);
+const tell = (message) => { if (process.connected) send(message); };
 
 let samples = [];
 const connections = { now: 0, most: 0, all: 0 };
