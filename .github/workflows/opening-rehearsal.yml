@@ -17,7 +17,7 @@ name: Opening rehearsal of one commit (made-up people, read-only)
   workflow_dispatch:
     inputs:
       commit:
-        description: Commit to walk, full 40 characters (it must contain scripts/ops/rehearsal/)
+        description: Commit to walk, full 40 characters (it must hold scripts/ops/rehearsal/steps.ts)
         required: true
         type: string
       sender:
@@ -120,7 +120,7 @@ jobs:
       fail-fast: false
       matrix:
         runtime: [node, worker]
-        part: ['paths', 'forms,staff', 'closing', 'half-sets,mail-faults,other-sender']
+        part: ['paths,forms', 'closing', 'half-sets', 'staff,mail-faults,other-sender']
     timeout-minutes: 10
     env:
       NEXT_TELEMETRY_DISABLED: '1'

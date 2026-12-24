@@ -182,8 +182,10 @@ async function leadArrived(day: Day, email: string, receipt: string, topic: stri
  * Act 2: from the opening page to a form with and without a yes to counting, then every topic in three languages.
  * `scene`: this computer has a graphics card, so the opening must be the 3D scene. Without one the site shows the same page
  * without it (.github/ci/README.md, "hardware-WebGL"); that is walked, and the scene stands in the report as not measured.
+ * `files`: the pages lie ready as files, as on Cloudflare. A link then loads the whole new page (a decision of 2026-12-16,
+ * scripts/cloudflare-static-config.mjs); from `next start` the page changes in place, and nothing else will do.
  */
-export async function actForms(day: Day, browser: Browser, scene: boolean): Promise<Notes> {
+export async function actForms(day: Day, browser: Browser, scene: boolean, files = false): Promise<Notes> {
   const into = day.notes;
   if (!scene) into.notMeasured = ["3D scene"];
   day.front.show((await day.start()).address);
@@ -209,9 +211,13 @@ export async function actForms(day: Day, browser: Browser, scene: boolean): Prom
       into.checks.push(check(`"${count}": the opening is ${scene ? "the 3D scene" : "the page for a computer without a graphics card"}`, scene ? drawn && !flat : flat && !drawn, `scene ${drawn ? "drawn" : "not drawn"}, page without a scene ${flat ? "shown" : "not shown"}`));
       const link = page.locator('[data-site-footer="true"] a[href="/en/contact"]:visible').first();
       await link.scrollIntoViewIfNeeded();
+      await day.steps.step("a mark on the opening page", 30_000, () => page.evaluate(() => { document.documentElement.dataset.leaves = "1"; }));
       await Promise.all([page.waitForURL(/\/en\/contact$/, { waitUntil: "commit", timeout: 90_000 }), link.click({ noWaitAfter: true })]);
       // The page that leaves already shows the new form while it fades out, and takes it away again.
-      await page.locator('main [data-route-entry="nav"] form').waitFor({ timeout: 90_000 });
+      const inPlace = page.locator('main [data-route-entry="nav"] form');
+      const loaded = page.locator('html:not([data-leaves]) main [data-route-entry="initial"] form'); // A new document: the mark is gone.
+      await (files ? inPlace.or(loaded) : inPlace).waitFor({ timeout: 90_000 });
+      into.lines.push(`"${count}": the link to the form ${await inPlace.count() ? "changes the page in place" : "loads the new page whole"}.`);
       await fillLead(page, email, { intent: "product", productSlug: "lifeos" });
       await pressSend(page);
       const { receipt } = await readLeadAnswer(page);

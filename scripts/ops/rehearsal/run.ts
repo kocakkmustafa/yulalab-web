@@ -34,11 +34,11 @@ const TITLES: Record<(typeof ACTS)[number], string> = {
   "mail-faults": "Act 6: a mail sender with faults", "other-sender": "Act 7: the other mail sender takes over and hands back",
 };
 
-type Options = { postgres: string; sender: Sender; browser: Browser | null; resting: readonly string[] | null; /** A build with the other sender. */ other: readonly string[] | null; command?: readonly string[]; only?: readonly string[]; scene?: boolean; traces?: string; onAct?: (walked: { acts: Act[]; paths: PathRow[] }) => void; /** Somebody ends the walk from outside. */ stopped?: AbortSignal; /** Of one act, in place of its own. */ limitMs?: number };
+type Options = { postgres: string; sender: Sender; browser: Browser | null; resting: readonly string[] | null; /** A build with the other sender. */ other: readonly string[] | null; command?: readonly string[]; only?: readonly string[]; scene?: boolean; /** The pages lie ready as files, as on Cloudflare. */ files?: boolean; traces?: string; onAct?: (walked: { acts: Act[]; paths: PathRow[] }) => void; /** Somebody ends the walk from outside. */ stopped?: AbortSignal; /** Of one act, in place of its own. */ limitMs?: number };
 /** Of each act, in seconds: far above what it needs (docs/operations/opening-rehearsal.md), far below the end of the job. */
 export const LIMITS: Record<(typeof ACTS)[number], number> = { paths: 300, forms: 300, staff: 180, closing: 300, "half-sets": 300, "mail-faults": 240, "other-sender": 240 };
 /** Every act on a day of its own. An act that breaks off is red with its reason; the others are walked all the same. */
-export async function walk({ postgres, sender, browser, resting, other, command, only = ACTS, scene = false, traces, onAct, stopped, limitMs }: Options): Promise<{ acts: Act[]; paths: PathRow[] }> {
+export async function walk({ postgres, sender, browser, resting, other, command, only = ACTS, scene = false, files = false, traces, onAct, stopped, limitMs }: Options): Promise<{ acts: Act[]; paths: PathRow[] }> {
   const acts: Act[] = [];
   const paths: PathRow[] = [];
   const act = async (id: (typeof ACTS)[number], play: (day: Day) => Promise<Omit<Act, "id" | "title" | "seconds">>) => {
@@ -68,7 +68,7 @@ export async function walk({ postgres, sender, browser, resting, other, command,
   };
   if (browser) {
     await act("paths", (day) => actPaths(day, browser, paths));
-    await act("forms", (day) => actForms(day, browser, scene));
+    await act("forms", (day) => actForms(day, browser, scene, files));
   }
   await act("staff", actStaff);
   await act("closing", (day) => actClosing(day, browser, resting));
@@ -166,7 +166,7 @@ async function main() {
       writeReport(out, report);
       return report;
     };
-    const report = write(await walk({ postgres: postgres.url, sender, browser, ...(values.worker ? { command: startOf(ROOT)! } : {}), resting: startOf(values.resting), other: startOf(values.other), scene: values.scene, traces: out, onAct: write, stopped: outside.signal, ...(only ? { only } : {}) }));
+    const report = write(await walk({ postgres: postgres.url, sender, browser, ...(values.worker ? { command: startOf(ROOT)!, files: true } : {}), resting: startOf(values.resting), other: startOf(values.other), scene: values.scene, traces: out, onAct: write, stopped: outside.signal, ...(only ? { only } : {}) }));
     conclude(report);
   } finally {
     await stop();
