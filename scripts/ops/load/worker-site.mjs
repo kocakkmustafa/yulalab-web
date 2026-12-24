@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { copyBuild } from "../../cloudflare-local.mjs";
+import { devArguments } from "./worker-arguments.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../../..");
@@ -143,8 +144,7 @@ async function main() {
 
   const inspectorPort = await freePort();
   child = spawn(process.execPath, [
-    path.join(root, "node_modules/wrangler/bin/wrangler.js"), "dev", "--local", "--ip", "127.0.0.1", "--port", String(port),
-    "--inspector-port", String(inspectorPort), "--persist-to", path.join(dir, "state"), "--show-interactive-dev-session=false", "--config", file,
+    path.join(root, "node_modules/wrangler/bin/wrangler.js"), ...devArguments({ port, inspectorPort, state: path.join(dir, "state"), config: file }),
   ], {
     cwd: dir, detached: true, stdio: ["ignore", "pipe", "pipe"],
     env: { PATH: process.env.PATH, HOME: dir, TMPDIR: process.env.TMPDIR, CI: "1", NO_COLOR: "1", FORCE_COLOR: "0", WRANGLER_SEND_METRICS: "false", WRANGLER_HIDE_BANNER: "true", CLOUDFLARE_CF_FETCH_ENABLED: "false" },
