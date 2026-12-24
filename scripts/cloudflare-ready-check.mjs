@@ -131,8 +131,8 @@ for (const [name, options] of Object.entries(CASES)) {
       console.log(`  a visitor asking for /${READY_DIR}/privacy gets ${(await get(`/${READY_DIR}/privacy`)).status} here; on Cloudflare /cdn-cgi/ is reserved`);
     }
   });
-  // YL-039: this line is the proof that the entry loads the server part at the start, and that a working one loads there.
-  check(log.includes("server part did not load at the start: Error") === (options.broken["server-functions/default/handler.mjs"] === THROW_LOADING), `${name}: the log on loading at the start is wrong`);
+  // YL-039, step back of 2026-12-24: the start took 871 ms (p99) of the 1 s Cloudflare allows, so nothing is loaded early.
+  check(!log.includes("server part did not load at the start"), `${name}: the server part is loaded at the start`);
   if (!/^(today|working)$/.test(name)) check((options.few ? /ready file for \/privacy: no answer in time/ : /ready file for \/privacy: /).test(log), `${name}: the failure is not in the log`);
   console.log(`${name}\n${Object.entries(table).map(([v, t]) => `  ${v}: ${JSON.stringify(t)}`).join("\n")}`);
 }
