@@ -19,7 +19,7 @@ import { goodTurkishPage, writeTurkishPage, writeTurkishPages } from "./helpers/
 
 const root = path.resolve(__dirname, "..");
 const listed = Object.keys(TURKISH_STATIC_PAGES);
-const appDir = () => writeTurkishPages(mkdtempSync(path.join(tmpdir(), "cf-tr-app-")));
+const appDir = () => writeTurkishPages(mkdtempSync(path.join(tmpdir(), "cf-tr-app-")), Object.keys(TURKISH_STATIC_PAGES));
 
 let redirectsFile: string;
 beforeAll(async () => {

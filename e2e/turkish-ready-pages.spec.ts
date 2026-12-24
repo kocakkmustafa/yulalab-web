@@ -16,7 +16,7 @@ for (const [url, contact] of Object.entries(TURKISH_STATIC_PAGES)) {
     expect(turkishPageProblems(await res.text(), url, { contact, formsOpen })).toEqual([]);
   });
 
-  // The server's own answer. In the Cloudflare build a file lies before it at ten of these addresses (YL-039); Netlify
+  // The server's own answer. In the Cloudflare build a file lies before it at every one of these addresses (YL-039); Netlify
   // and `next start` have none, and there the language is chosen as ever.
   test(`${url} still follows the visitor's language when the server answers`, async ({ request }) => {
     const byBrowser = await request.get(url, { ...get, headers: { "accept-language": "en" } });
@@ -26,7 +26,7 @@ for (const [url, contact] of Object.entries(TURKISH_STATIC_PAGES)) {
   });
 }
 
-// YL-039: the same pages as files at their own address (legal pages on, products off). Here the browser gets the file instead of the server's page.
+// YL-039: the same pages as files at their own address (legal and product pages, both on). Here the browser gets the file instead of the server's page.
 for (const url of turkishAddresses(Object.keys(TURKISH_GROUPS))) {
   test(`${url} as a file: one line for an English browser, none for a Turkish one, and the page still comes alive`, async ({ browser, request, baseURL }) => {
     const built = await (await request.get(url, { ...get, headers: { "accept-language": "tr" } })).text();
