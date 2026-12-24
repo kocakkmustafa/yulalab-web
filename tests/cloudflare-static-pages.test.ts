@@ -273,9 +273,10 @@ describe("cloudflare-static-config.mjs --static-pages", () => {
     expect(r.status, r.stderr).toBe(0);
     // YL-032: the Turkish list is checked in every build, copied only with the switch.
     expect(r.stdout).toMatch(/Turkish pages: 11 on the list are complete, NOT copied/);
-    // YL-039: the ten legal and support pages lie at their own address, the project list does not.
+    // YL-039: the legal, support and product pages and the project list lie at their own address, the home page never.
     expect(turkishAddresses().filter((url) => !existsSync(path.join(out, `${url}.html`)))).toEqual([]);
-    expect(existsSync(path.join(out, "projects.html"))).toBe(false);
+    expect(existsSync(path.join(out, "projects.html"))).toBe(true);
+    expect(existsSync(path.join(out, "index.html"))).toBe(false);
     expect(existsSync(path.join(out, "cdn-cgi"))).toBe(false);
     const sparse = writeTurkishPages(fixture());
     const early = run(["--out", mkdtempSync(path.join(tmpdir(), "cf-static-cli-")), "--preview", "--static-pages", sparse]);
@@ -283,7 +284,7 @@ describe("cloudflare-static-config.mjs --static-pages", () => {
     const withTurkish = mkdtempSync(path.join(tmpdir(), "cf-static-cli-"));
     // One prefixed page is missing, so a language link would be dead: refused.
     const refused = run(["--out", withTurkish, "--static-pages", writeTurkishPages(fixture(LEGAL, ["en/projects.html"])), "--turkish-pages"]);
-    expect([refused.status, refused.stderr]).toEqual([1, expect.stringMatching(/no ready page behind the language links/)]);
+    expect([refused.status, refused.stderr]).toEqual([1, expect.stringMatching(/\/projects: no ready page in en\n/)]);
     expect(existsSync(path.join(withTurkish, "privacy.html"))).toBe(false);
     expect(existsSync(path.join(withTurkish, "cdn-cgi"))).toBe(false);
     expect(run(["--out", withTurkish, "--turkish-pages"]).status).toBe(2);
@@ -293,7 +294,7 @@ describe("cloudflare-static-config.mjs --static-pages", () => {
       run(["--out", mkdtempSync(path.join(tmpdir(), "cf-static-cli-")), "--static-pages", app, ...args]);
     expect(again("--preview").status).toBe(0);
     expect(again().stderr).toMatch(/\/terms: is marked noindex/);
-    expect(r.stdout).toMatch(/copied 169 prerendered pages of 13 prefixed locales/);
+    expect(r.stdout).toMatch(/copied 247 prerendered pages of 13 prefixed locales/);
     expect(existsSync(path.join(out, "_headers"))).toBe(true);
     expect(existsSync(path.join(out, "zh-Hans/projects/lifeos.html"))).toBe(true);
     expect(existsSync(path.join(out, "tr.html"))).toBe(false);

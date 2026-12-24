@@ -131,7 +131,7 @@ describe("the rehearsal of the cut-over makes these files as the real build does
       const built = buildTurkish(out, formsOpen);
       const withForms = htmlFiles(out).filter((f) => /<form\b/.test(readFileSync(path.join(out, f), "utf8"))).sort();
       expect(withForms).toEqual(formsOpen ? [LIFEOS, MOTION].flatMap((url) => [`${READY_DIR}${url}.html`, `${url.slice(1)}.html`]).sort() : []);
-      expect(built.map((p) => p.url).sort()).toEqual(Object.keys(TURKISH_STATIC_PAGES).sort());
+      expect(built.map((p) => p.url).sort()).toEqual([...new Set([...Object.keys(TURKISH_STATIC_PAGES), ...turkishAddresses()])].sort());
     }
   });
 
