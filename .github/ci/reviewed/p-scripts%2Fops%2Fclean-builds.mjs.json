@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/clean-builds.mjs",
   "publishedSha256": null,
-  "candidateSha256": "a1d3f30b154618819fc2571406c9b439d4d07cba84501b70ad2eaddb26fa44d8",
+  "candidateSha256": "f6b8075ebb6c8b9b4985c050e3b1e7caee039428d67e1bdac00847f60100af88",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-084: two clean outputs of one commit compared, signed file list, reading list for the last commit; the production build may be made as a copy to compare. Two independent reviews of the diff. YL-084 return: the adapter lists files in one order (pnpm patch), a production deploy asks for the signed file list, the reading list counts the newest runs only. Two independent reviews of the diff. YL-039: robots.txt, sitemap, feeds and version.json are copied as files, guards and checks ask for them"
+  "reason": "YL-084: two clean outputs of one commit compared, signed file list, reading list for the last commit; the production build may be made as a copy to compare. Two independent reviews of the diff. YL-084 return: the adapter lists files in one order (pnpm patch), a production deploy asks for the signed file list, the reading list counts the newest runs only. Two independent reviews of the diff. YL-039: robots.txt, sitemap, feeds and version.json are copied as files, guards and checks ask for them YL-093: the server part and the language texts of the Worker are loaded with the first request that needs them, not at the start; the build splits them, the guards and CI hold the size"
 }

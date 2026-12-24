@@ -159,6 +159,13 @@ describe("publishers", () => {
     expect(publishers({ "a.mjs": text })).toEqual([]);
   });
 
+  it("knows the dry run of the late server part, and nothing else in that file", () => {
+    const file = "scripts/cloudflare-late-server.mjs";
+    const line = (args: string) => `const r = spawnSync(path.join(root, "node_modules/.bin/wrangler"), [${args}], {`;
+    expect(publishers({ [file]: line('"deploy", "--dry-run", "--outdir", out') })).toEqual([]);
+    expect(publishers({ [file]: line('"deploy", "--outdir", out') })).toEqual([`${file}:1`]);
+  });
+
   it("reads a very long line quickly", () => {
     const started = Date.now();
     expect(publishers({ "a.js": "wrangler ".repeat(40_000) })).toEqual([]);

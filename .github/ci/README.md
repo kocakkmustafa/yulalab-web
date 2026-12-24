@@ -437,6 +437,7 @@ Numbers: minutes, from five finished green main runs read job by job (`projects/
 | `leads-open-e2e` | 4.9 | 10 | 10 | three runs; the five-run maximum is 5.2, see the open point |
 | `candidate-e2e` | 9.0 | 20 | new | estimate, never run before 2026-12-22; its first runs decide; reports, does not block |
 | `worker-boundary` | 12.0 | 30 | new | estimate, never run before 2026-12-22; its first runs decide; reports, does not block |
+| `worker-size` | 0.5 | 5 | new | estimate (YL-093): reads one result of `worker-boundary`, no checkout; red when the Worker grew, not part of the required check |
 | `mobile-e2e` (2 shards, slowest) | 5.6 | 20 | 20 | estimate (YL-081d): 202 s of tests per shard plus setup 2.2 (shard 1/2 took 7.3 with count-balanced shards) |
 | `measurement-e2e` | 5.0 | 10 | 10 | estimate: setup and build 2.3; tests measured in run 51317536311: 28 s for `measurement-on`, 15 s for `journey-on` (YL-104); room for about two minutes of YL-105 and YL-106 in `journey-on` |
 | `w8-unit` | 0.5 | 5 | 5 | five runs |

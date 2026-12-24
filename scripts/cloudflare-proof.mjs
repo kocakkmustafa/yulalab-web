@@ -10,6 +10,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { copyBuild, get, PORT, serve } from "./cloudflare-local.mjs";
+import { uploadSize } from "./cloudflare-late-server.mjs";
 import { CANDIDATE_VARS, checkSource, DEMO_FLAGS, NOINDEX_META, PROFILES, readProfile, SIGNED_LIST } from "./cloudflare-profile.mjs";
 
 /** Secrets of the live site, by name. None may have a value in any build. */
@@ -83,8 +84,9 @@ const COMMENT = /^\s*(?:\/\/|\*|\/\*|#)/;
 const TOOL = "(?:\\bwrangler|opennextjs-cloudflare|@opennextjs\\/cloudflare)";
 const NAMES_TOOL = new RegExp(`${TOOL}|cloudflare\\/(?:wrangler|pages)-action|api\\.cloudflare\\.com`);
 const PUBLISH = new RegExp(`${TOOL}[^;]{0,200}?["'\`,\\s[](?:deploy|versions|upload|rollback|triggers|publish|delete|secret)(?![\\w-])|cloudflare\\/(?:wrangler|pages)-action|api\\.cloudflare\\.com`);
-// The only two lines of code that name such a command without publishing: this file's dry run and the guard's message.
-const KNOWN = { "scripts/cloudflare-proof.mjs": /, \["deploy", "--dry-run", /, "scripts/cloudflare-profile.mjs": /"build: page cache not filled; / };
+// The only three lines of code that name such a command without publishing: two dry runs and the guard's message.
+const DRY_RUN = /, \["deploy", "--dry-run", /;
+const KNOWN = { "scripts/cloudflare-proof.mjs": DRY_RUN, "scripts/cloudflare-late-server.mjs": DRY_RUN, "scripts/cloudflare-profile.mjs": /"build: page cache not filled; / };
 /** Lines of code that would publish or change a Worker. The command may go on in the next three lines. */
 export function publishers(files) {
   return Object.entries(files).flatMap(([file, text]) => {
@@ -326,6 +328,9 @@ async function main(profile) {
   row(profile === "preview" ? "guard lets this build through" : "guard misses nothing but the signature", "real guard, local dry run", good.problems);
   if (failed) return end(); // the rows below read what this one makes
   row("the Worker gets only these names", names.join(" "), [...judgeNames(profile, names, ["ASSETS", ...Object.keys(readProfile(root, profile).vars ?? {})]), ...(good.text.match(CONNECTION) ? ["a database address is among the values"] : [])]);
+
+  const size = uploadSize(good.out);
+  row("small enough to start in time", `${size.start} bytes at every start, ${size.all} in all`, size.problems);
 
   const other = profile === "preview" ? "production" : "preview";
   const parts = [[path.join(bench, ".open-next/assets"), "assets"], ...(good.bundled ? [[good.out, "Worker"]] : [])];
