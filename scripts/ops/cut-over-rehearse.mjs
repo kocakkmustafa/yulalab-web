@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { WRAPPED_WORKER } from "../cloudflare-answer-rules.mjs";
+import { writeSampleServer } from "../cloudflare-late-server.mjs";
 import { STATIC_ANSWERS } from "../cloudflare-static-answers.mjs";
 import { buildRecord, PROFILES, readProfile, RECORD } from "../cloudflare-profile.mjs";
 import { listTurkishPages, plainPrerender, writeReadyFiles } from "../cloudflare-static-config.mjs";
@@ -112,6 +113,7 @@ function writeBuild(root, write, head) {
   write(`${next}/routes-manifest.json`, JSON.stringify({ headers: [{ source: "/:path*", headers: [{ key: "X-A", value: "1" }] }] }));
   write(".open-next/worker.js", `${WRAPPED_WORKER}\n{ "X-A": "1" }\n`);
   write(".open-next/site-worker.js", "export default {};\n");
+  writeSampleServer(root);
   write(".open-next/answer-rules.mjs", readFileSync(path.join(SOURCE, "scripts/cloudflare-answer-rules.mjs"), "utf8"));
   write(".open-next/cloudflare/next-env.mjs", "export const production = {};\nexport const development = {};\nexport const test = {};\n");
   write(".open-next/assets/_headers", `/*\n  X-A: 1\n${STATIC_ANSWERS.map((url) => `${url}\n  Content-Type: x\n`).join("")}`);
