@@ -10,6 +10,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { copyBuild, get, PORT, serve } from "./cloudflare-local.mjs";
+import { uploadSize } from "./cloudflare-late-server.mjs";
 import { CANDIDATE_VARS, checkSource, DEMO_FLAGS, NOINDEX_META, PROFILES, readProfile, SIGNED_LIST } from "./cloudflare-profile.mjs";
 
 /** Secrets of the live site, by name. None may have a value in any build. */
@@ -326,6 +327,9 @@ async function main(profile) {
   row(profile === "preview" ? "guard lets this build through" : "guard misses nothing but the signature", "real guard, local dry run", good.problems);
   if (failed) return end(); // the rows below read what this one makes
   row("the Worker gets only these names", names.join(" "), [...judgeNames(profile, names, ["ASSETS", ...Object.keys(readProfile(root, profile).vars ?? {})]), ...(good.text.match(CONNECTION) ? ["a database address is among the values"] : [])]);
+
+  const size = uploadSize(good.out);
+  row("small enough to start in time", `${size.start} bytes at every start, ${size.all} in all`, size.problems);
 
   const other = profile === "preview" ? "production" : "preview";
   const parts = [[path.join(bench, ".open-next/assets"), "assets"], ...(good.bundled ? [[good.out, "Worker"]] : [])];
