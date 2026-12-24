@@ -7,6 +7,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 import { copyBuild, get, serve } from "./cloudflare-local.mjs";
+import { askPrivate, comparePrivate, withoutReadyPages } from "./cloudflare-private-check.mjs";
+import { PRIVATE_FROM_FILE } from "./cloudflare-private-pages.mjs";
 import { LATE_MS } from "./cloudflare-ready-files.mjs";
 import { checkServerOff, DEAD_WORKER } from "./cloudflare-server-off.mjs";
 import { TURKISH_GROUPS, turkishAddresses } from "./cloudflare-turkish-address.mjs";
@@ -166,6 +168,19 @@ if (UNKNOWN_FROM_FILE.preview) {
   }
   const file = (locale) => readFileSync(path.join(root, ".open-next/assets", UNKNOWN_DIR, `${locale}.html`), "utf8");
   console.log(`unknown addresses: ${answers[0].size} answers compared, ${compareUnknown(...answers, file, check)} of them from a file`);
+}
+
+// YL-092: the two private pages from their files and, in a second copy, from Next.
+if (PRIVATE_FROM_FILE.preview) {
+  const answers = [];
+  for (const name of ["old-way", "ready"]) {
+    const dir = path.join(work, `private-${name}`);
+    const worker = path.join(copyBuild(dir), "worker.js");
+    if (name === "old-way") writeFileSync(worker, withoutReadyPages(readFileSync(worker, "utf8")));
+    const log = await serve(dir, async () => { answers.push(await askPrivate(get)); });
+    check(!log.includes("c0ffee42"), `private pages, ${name}: the token is in the log`);
+  }
+  console.log(`private pages: ${answers[0].size} answers compared, ${comparePrivate(...answers, check)} of them from a file`);
 }
 if (!process.argv.includes("--keep")) rmSync(work, { recursive: true, force: true });
 for (const p of problems) console.error(`  x ${p}`);

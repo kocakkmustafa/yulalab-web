@@ -12,6 +12,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { WRAPPED_WORKER } from "../cloudflare-answer-rules.mjs";
 import { writeSampleServer } from "../cloudflare-late-server.mjs";
+import { makePrivatePages, PRIVATE_CALL, writePrivatePages } from "../cloudflare-private-pages.mjs";
 import { STATIC_ANSWERS } from "../cloudflare-static-answers.mjs";
 import { buildRecord, PROFILES, readProfile, RECORD } from "../cloudflare-profile.mjs";
 import { listTurkishPages, plainPrerender, writeReadyFiles } from "../cloudflare-static-config.mjs";
@@ -103,6 +104,9 @@ export function buildTurkish(out, formsOpen, page = turkishPage) {
   }
 }
 
+const LANGUAGES = ["tr", ...Object.keys(NAMES)];
+const PRIVATE = await makePrivatePages(LANGUAGES);
+
 /** The parts of a finished build that the check reads, in the places where the real one puts them. */
 function writeBuild(root, write, head) {
   const next = path.dirname(SERVER);
@@ -112,7 +116,8 @@ function writeBuild(root, write, head) {
   write(`${next}/BUILD_ID`, "b1");
   write(SERVER, JSON.stringify({ config: { env: { NEXT_PUBLIC_W8_EXPERIENCE: "1", YULA_BUILD_SHA: head } } }));
   write(`${next}/routes-manifest.json`, JSON.stringify({ headers: [{ source: "/:path*", headers: [{ key: "X-A", value: "1" }] }] }));
-  write(".open-next/worker.js", `${WRAPPED_WORKER}\n{ "X-A": "1" }\n`);
+  write(".open-next/worker.js", `${WRAPPED_WORKER}\n{ "X-A": "1" }\n${PRIVATE_CALL}\n`);
+  writePrivatePages(path.join(root, ".open-next"), path.join(root, ".open-next/assets"), PRIVATE, LANGUAGES);
   write(".open-next/site-worker.js", "export default {};\n");
   writeSampleServer(root);
   write(".open-next/answer-rules.mjs", readFileSync(path.join(SOURCE, "scripts/cloudflare-answer-rules.mjs"), "utf8"));

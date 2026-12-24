@@ -113,7 +113,12 @@ async function readyPicture(request, env) {
   return new Response(file.body, { status: file.status, headers });
 }
 
-export const withAnswerRules = (app, security) => ({
+/**
+ * @param {{ fetch: Function }} app
+ * @param {Record<string, string>} security
+ * @param {(request: Request, env: any) => Promise<Response | null>} [ready] YL-092: the private pages from their files, or null; asked before the site is loaded
+ */
+export const withAnswerRules = (app, security, ready = async () => null) => ({
   fetch: async (request, env, ctx) =>
-    applyAnswerRules(request, refusal(request) ?? await readyPicture(request, env) ?? await app.fetch(request, env, ctx), security),
+    applyAnswerRules(request, refusal(request) ?? await readyPicture(request, env) ?? await ready(request, env) ?? await app.fetch(request, env, ctx), security),
 });

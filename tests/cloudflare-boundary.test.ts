@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -259,6 +260,18 @@ describe("each fault is red", () => {
     const first = find(SECRET);
     const again = find("verification /en/motion/consent, reload");
     expect(rules({ ...again, answer: first.answer })).toEqual(["nonce"]);
+  });
+
+  it("a verification page from a ready file: the fingerprints of its own text are green, anything else is red (YL-092)", () => {
+    const print = (text: string) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
+    const ready = (change: (body: string) => string = (b) => b, script = print("location.hash")) => (r: Raw): Raw => ({
+      ...r, body: Buffer.from(change(r.body.toString().replace(/ nonce="[^"]*"/g, ""))),
+      headers: { ...r.headers, "content-security-policy": `default-src 'none'; script-src ${script}; style-src ${print("")}; connect-src ${find(SECRET).secretPage.connect}` },
+    });
+    expect(broken(SECRET, ready())).toEqual([]);
+    expect(broken("verification /en/motion/consent, reload", ready())).not.toContain("nonce");
+    for (const change of [ready((b) => b.replace("location.hash", "location.hash ")), ready((b) => b.replace("</main>", "<script>1</script></main>")), ready((b) => b.replace("<style>", "<style>a{}")),
+      ready(undefined, `${print("location.hash")} 'unsafe-inline'`), ready(undefined, `${print("location.hash")} ${print("1")}`), ready(undefined, "'none'")]) expect(broken(SECRET, change)).toEqual(["nonce"]);
   });
 
   it("the token in a redirect to anywhere is red too", () => {
