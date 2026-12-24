@@ -8,7 +8,7 @@
  * elsewhere, and a build that holds settings of a file, are refused before the start. Around all of it lies the wall of
  * `walled()` on a Mac and, on GitHub, a network namespace without a road. This file itself sends nothing: the way to the
  * database is the wire of stand.ts, the question to the inspector goes through driver.ts, and the inspector's socket is
- * opened on 127.0.0.1 and nowhere else.
+ * opened on this computer whatever the inspector answers (target.ts).
  *
  * The site's own log lines are passed on as they are; what wrangler itself says is not the site's word and is left out.
  */
@@ -24,6 +24,7 @@ import { copyBuild } from "../../cloudflare-local.mjs";
 register(); // The two files that may send are TypeScript, and this process is plain Node.
 const { createDriver } = await import("./driver.ts");
 const { startWire } = await import("./stand.ts");
+const { inspectorSocket } = await import("./target.ts");
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../../..");
@@ -63,8 +64,7 @@ async function openInspector(inspectorPort) {
   const driver = createDriver(`http://127.0.0.1:${inspectorPort}`, { run: "inspector" });
   const [target] = JSON.parse((await driver.send("read", "/json")).body);
   driver.close();
-  // Of what it answers only the path is taken; the address stands here.
-  const socket = new WebSocket(`ws://127.0.0.1:${inspectorPort}${new URL(target.webSocketDebuggerUrl).pathname}`, { headers: { Origin: "http://localhost" } });
+  const socket = new WebSocket(inspectorSocket(inspectorPort, target.webSocketDebuggerUrl), { headers: { Origin: "http://localhost" } });
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = () => reject(new Error("no inspector")); });
   const open = new Map();
   let id = 0;
