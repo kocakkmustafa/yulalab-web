@@ -52,7 +52,8 @@ describe("language texts taken out of the code", () => {
 });
 
 describe("the server part of a build", () => {
-  const code = `export const handler=()=>1;a.exports=JSON.parse(${single});b.exports=JSON.parse(${single})`;
+  beforeEach(() => put(`${SERVER}/.next/BUILD_ID`, "b1\n"));
+  const code = `export const handler=()=>"b1";a.exports=JSON.parse(${single});b.exports=JSON.parse(${single})`;
 
   it("becomes a module of its own; what is read at the start only names it", () => {
     put(`${SERVER}/handler.mjs`, code);
@@ -112,10 +113,16 @@ describe("the deploy guard", () => {
     expect(problems()).toMatch(/read at every start/);
   });
 
-  it("refuses the server part of another build, or a damaged one", () => {
-    const server = readFileSync(at(`${late}/server.mjs`), "utf8");
-    put(`${late}/server.mjs`, `${server}//`);
-    expect(problems()).toMatch(/not the server part this build was made with/);
+  it("refuses the server part of another build, and a build without a name", () => {
+    put(`${SERVER}/.next/BUILD_ID`, "another");
+    expect(problems()).toMatch(/not the server part of this build/);
+    rmSync(at(`${SERVER}/.next/BUILD_ID`));
+    expect(problems()).toMatch(/not the server part of this build/);
+  });
+
+  it("refuses a second folder of that name, which the pattern of the profile would upload too", () => {
+    mkdirSync(at(`${SERVER}/node_modules/x/late`), { recursive: true });
+    expect(problems()).toContain("node_modules/x/late");
   });
 
   it("refuses a missing server module, a missing, changed or additional text", () => {
@@ -172,8 +179,20 @@ describe("the size of the upload", () => {
 
   it("is red when the server part is no module of its own", () => expect(upload(5, 0).problems).toEqual([expect.stringMatching(/no late server part/)]));
 
+  const ci = readFileSync(path.join(root, ".github/workflows/ci.yml"), "utf8");
+  it("a job of its own is red unless the size was measured and is small enough; the job that measures only reports", () => {
+    const job = ci.slice(ci.indexOf("\n  worker-size:\n"), ci.indexOf("\n  measurement-e2e:\n"));
+    expect(job).toContain("needs: [worker-boundary]");
+    expect(job).not.toContain("continue-on-error");
+    expect(ci).toContain("      size: ${{ steps.size.outcome }}\n");
+    const script = /run: \|\n([^]*)$/.exec(job)![1].replace(/^ {8}/gm, "");
+    const run = (SIZE: string) => spawnSync("bash", ["-e", "-c", script], { encoding: "utf8", env: { PATH: process.env.PATH, SIZE } as unknown as NodeJS.ProcessEnv });
+    expect(run("success").status).toBe(0);
+    expect(run("failure")).toMatchObject({ status: 1, stdout: expect.stringContaining("too large") });
+    for (const none of ["skipped", "cancelled", ""]) expect(run(none)).toMatchObject({ status: 1, stdout: expect.stringContaining("not measured") });
+  });
+
   it("CI asks for it on the real build, after the build and before the checks", () => {
-    const ci = readFileSync(path.join(root, ".github/workflows/ci.yml"), "utf8");
     const steps = ["pnpm cf:build", "scripts/cloudflare-late-server.mjs size preview", "scripts/cloudflare-boundary.mjs local"].map((s) => ci.indexOf(s));
     expect(steps.every((n, i) => n > (steps[i - 1] ?? 0))).toBe(true);
   });

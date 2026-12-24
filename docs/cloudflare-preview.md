@@ -161,19 +161,21 @@ Before the first preview, on a clean checkout: `YULA_BUILD_SHA=$(git rev-parse H
 Check: after `pnpm cf:build`, `node scripts/cloudflare-headers-check.mjs` (local `wrangler dev`, four visitors per address; also status and which path answered). Read 2026-12-22: [H] https://developers.cloudflare.com/workers/static-assets/headers/, [V] https://developers.cloudflare.com/cache/concepts/cache-control/ (2026-06-30), [W] https://developers.cloudflare.com/workers/cache/ (2026-11-28).
 
 ## Start: the server part comes late (YL-093, 2026-12-24)
-Cloudflare gives a Worker 1 second to read and run its first file, on every plan (https://developers.cloudflare.com/workers/platform/limits/, read 2026-12-24). That file held everything: 19.6 MB, of it 13.4 MB language texts (every text twice, and written by wrangler with six bytes for one Hindi or Arabic letter) and 6 MB code of Next and the pages. A request for a file or a redirect needs none of it.
+Cloudflare gives a Worker 1 second to read and run its first file, on every plan (https://developers.cloudflare.com/workers/platform/limits/, read 2026-12-24). That file held everything: 19.6 MB, of it 10.7 MB texts (nearly every one twice, with six bytes for one Hindi or Arabic letter) and the rest code, most of it Next and the pages. A request for a file or a redirect needs none of it.
 
 Now the last step of both builds, `scripts/cloudflare-late-server.mjs split`, takes the finished server part apart:
 | Part | Size | Read |
 |---|---|---|
 | The Worker's first file: language step, redirects, answer rules, ready files | 0.87 MB | at every start |
 | The server part, one file: Next, OpenNext, all pages and `/api/*` | 7.6 MB | with the first request that needs it |
-| 29 language texts, a file for each | 4.5 MB | when the server asks for that language |
+| 29 texts, a file for each: 26 of one language, 3 with data for all | 4.5 MB | when the server asks for it |
 
 - **How:** `find_additional_modules`, `base_dir` and `rules` in both profiles make wrangler upload the files beside the Worker; its documents name this as the way to load large files late (https://developers.cloudflare.com/workers/wrangler/bundling/). The server part goes through wrangler once by itself, so it gets the same Node modules as before. No package is changed.
-- **It needs the module loading of Cloudflare that is the default from `compatibility_date` 2026-11-17 on.** With an older date the server part is read at the start again and then fails. The guard refuses such a date, a profile without the three settings, and a build whose server part was not taken apart, is not the one its first file names (sha256), or lacks a text.
+- **It needs the module loading of Cloudflare that is the default from `compatibility_date` 2026-11-17 on.** With an older date the server part is read at the start again and then fails. The guard refuses such a date, a profile without the three settings, and a build whose server part was not taken apart, is of another build, or lacks a text.
 - **After an update of Next or OpenNext:** the step stops the build when it no longer finds the texts in the known form (`x.exports=JSON.parse('...')`), when one gets lost or stands in another place than before, when the server part gives no `handler`, or when the server part brings a kind of file it does not know.
-- **Size, checked in CI:** `node scripts/cloudflare-late-server.mjs size preview` reads a dry run of the upload and is red above `SIZE_LIMITS`; `cloudflare-proof.mjs` does the same for both profiles. Do not raise a limit to get green: a new part belongs into the late files or out of the Worker.
+- **The first request after a start pays for it.** What left the start is read there: with the figures below about 193 ms instead of 84 for the first answer, less in all (268 instead of 365). A paid plan allows 30 s for a request; on the free plan (10 ms) that first request was over the limit before too. Files, redirects and ready pages need none of it.
+- **Code at the top of the server part runs before the request is there:** until its first `await` the clock stands at 0, and random values and timers are refused. Nothing of ours needs them there; look at it after an update of Next or OpenNext.
+- **Size, checked in CI:** `node scripts/cloudflare-late-server.mjs size preview` reads a dry run of the upload; above `SIZE_LIMITS` the job `worker-size` is red (not part of the required check). `cloudflare-proof.mjs` does the same for both profiles. Do not raise a limit to get green: a new part belongs into the late files or out of the Worker.
 - **Measure the start:** `python3 -I -B scripts/quality/worker-start.py 20 before=<folder> after=<folder>`, each folder an output of `wrangler deploy --dry-run --outdir`. Processor time of a new process each time, in turns, less an empty Worker. On 2026-12-24, 10 starts each: 281 ms before, 75 after; together with the first answer of `/api/health` 365 before, 268 after. That is a comparison on one machine, not Cloudflare's figure; that one is "Startup time" in the panel after an upload.
 
 ## The early start of YL-039 (2026-12-23; taken back 2026-12-24)

@@ -1159,6 +1159,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     continue-on-error: true
+    outputs:
+      size: ${{ steps.size.outcome }}
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       # Read while the pages are built, as at Cloudflare and in netlify.toml.
@@ -1188,6 +1190,9 @@ jobs:
     - name: Build the Worker (preview form, closed for search)
       run: YULA_BUILD_SHA="$EXPECTED_COMMIT" pnpm cf:build
     - name: Size of the Worker, at every start and in all (YL-093)
+      id: size
+      # The checks below run all the same; the job worker-size is red then.
+      continue-on-error: true
       run: node scripts/cloudflare-late-server.mjs size preview
     - name: Boundary matrix on the local Worker
       run: node --import tsx scripts/cloudflare-boundary.mjs local --report boundary-report/boundary.json
@@ -1208,6 +1213,25 @@ jobs:
         path: boundary-report/
         if-no-files-found: warn
         retention-days: 14
+
+  worker-size:
+    # YL-093: worker-boundary only reports; a Worker that grew past its size has to be red. Measured there, so no second build.
+    name: Size of the Worker (red when it grew)
+    needs: [worker-boundary]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+    - name: The size was measured and is small enough
+      shell: bash
+      env:
+        SIZE: ${{ needs.worker-boundary.outputs.size }}
+      run: |
+        case "$SIZE" in
+          success) echo "The Worker is within its size." ;;
+          failure) echo "::error::The Worker is too large to start in time. What grew and by how much: job worker-boundary, step 'Size of the Worker'. Explained in docs/cloudflare-preview.md, 'Start'."; exit 1 ;;
+          *) echo "::error::The size of the Worker was not measured: job worker-boundary did not get that far."; exit 1 ;;
+        esac
 
   measurement-e2e:
     # YL-079: the visitor's choice with the visit count and the speed measurement switched on. Both switches are read while
