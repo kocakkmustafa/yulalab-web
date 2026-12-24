@@ -20,6 +20,12 @@ const jobs = [build, walk, rehearsal];
 const step = (job: { steps: Step[] }, name: string) => job.steps.find((one) => one.name.startsWith(name))!;
 
 describe("opening-rehearsal.yml", () => {
+  it("hands on every picture the build makes and the commit does not hold", () => {
+    const made = [...readFileSync(".gitignore", "utf8").matchAll(/^\/(public\/\S+?)\/$/gm)].map(([, folder]) => folder);
+    expect(made).toHaveLength(3);
+    const packed = text.match(/tar -czf .*--exclude=\S+ (\.next .*)$/m)![1].split(" ");
+    expect(packed.sort()).toEqual([".next", ...made].sort());
+  });
   it("starts by hand, or for a change of its own files or of the database connections; read-only, without a secret and with a time limit", () => {
     expect(Object.keys(workflow.on)).toEqual(["workflow_dispatch", "pull_request"]);
     expect(Object.keys(workflow.on.workflow_dispatch.inputs)).toEqual(["commit", "sender"]); // No address.
@@ -109,7 +115,7 @@ describe("opening-rehearsal.yml", () => {
     { kind: "open", at: "open", settings: "open", other: [] }, { kind: "resting", at: "resting", settings: "resting", other: [] }, { kind: "other", at: "other", settings: "open", other: ["other sender other"] },
   ] as const;
   const RUNTIMES = [
-    { runtime: "node", commands: ["pnpm build"], packed: "--exclude=.next/cache --exclude=.next/standalone .next" }, { runtime: "worker", commands: OF_WORKER, packed: ".open-next .next/BUILD_ID" },
+    { runtime: "node", commands: ["pnpm build"], packed: "--exclude=.next/cache --exclude=.next/standalone .next public/_img public/og public/opengraph-image" }, { runtime: "worker", commands: OF_WORKER, packed: ".open-next .next/BUILD_ID" },
   ] as const;
   it("has these three builds and no other", () => {
     expect(build.strategy.matrix).toEqual({ runtime: ["node", "worker"], kind: KINDS.map(({ kind }) => kind) });

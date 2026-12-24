@@ -178,11 +178,12 @@ export async function startSite(settings: Readonly<Record<string, string>>, comm
     clearTimeout(hard);
   };
   const address = `http://127.0.0.1:${port}`;
+  const until = performance.now() + 100_000; // Before the one who waits gives up, so that no process stays behind.
   for (let tries = 0; ; tries += 1) {
     // Only once the site itself says that it holds the port: another program could have taken it in between.
     const up = holdsPort && await new Promise<boolean>((resolve) => http.get(`${address}/api/health`, { agent: false, signal: AbortSignal.timeout(5_000) }, (r) => { r.resume(); resolve(r.statusCode === 200); }).on("error", () => resolve(false)));
     if (up && !ended) break;
-    if (ended || tries >= 120) {
+    if (ended || tries >= 120 || performance.now() > until) {
       await stop();
       throw new Error(`load tool: the site did not start\n${[...seen.log.keys()].slice(-10).join("\n")}`);
     }

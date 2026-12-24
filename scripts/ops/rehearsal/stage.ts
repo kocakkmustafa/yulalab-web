@@ -132,8 +132,11 @@ export async function openDay({ name, postgres, sender, command, traces, steps =
     return left;
   };
   try {
-    const database = await steps.step("the database with every migration", 120_000, () => openRoleDatabase(prefix));
-    closers.push({ what: "the end of the database", end: database.close });
+    const database = await steps.step("the database with every migration", 120_000, () => {
+      const opened = openRoleDatabase(prefix);
+      closers.push({ what: "the end of the database", end: () => opened.then((one) => one.close()) });
+      return opened;
+    });
     // A question of ours that waits for a lock the site holds would wait for ever.
     for (const pool of [database.admin, database.mail]) {
       const ask = pool.query.bind(pool) as (...all: unknown[]) => Promise<unknown>;

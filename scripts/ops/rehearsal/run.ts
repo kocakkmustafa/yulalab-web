@@ -60,6 +60,7 @@ export async function walk({ postgres, sender, browser, resting, other, command,
       done({ checks: [broke, ...checks], counts, lines: [...lines, ...day?.log().slice(-10) ?? []], ...(notMeasured ? { notMeasured } : {}) });
     } finally {
       stopped?.removeEventListener("abort", end);
+      onAct?.({ acts, paths }); // Before the goodbyes: they take their time, and somebody may be stopping us.
       const left = await day?.close() ?? [];
       if (left.length) acts[acts.length - 1].checks.push(check("what the act opened has ended", false, `still there after 20 s: ${left.join(", ")}`));
     }
@@ -125,7 +126,7 @@ async function main() {
     return console.log(`Stay off:\n${Object.entries(STAY_OFF).map(([name, why]) => `- ${name}: ${why}`).join("\n")}`);
   }
   if (what === "join" && values.out && which) {
-    const report = joinReports([which, ...more].map((one) => JSON.parse(readFileSync(path.join(one, "rehearsal.json"), "utf8")) as Report));
+    const report = joinReports([which, ...more].map((one) => JSON.parse(readFileSync(path.join(one, "rehearsal.json"), "utf8")) as Report), process.env.YULA_BUILD_SHA ?? null);
     writeReport(values.out, report);
     return conclude(report);
   }
@@ -156,7 +157,7 @@ async function main() {
     console.error(`the rehearsal: ${error instanceof Error ? error.name : "an error"} outside of every step`);
     interrupted();
   };
-  process.once("SIGINT", interrupted).once("SIGTERM", interrupted).on("uncaughtException", stray).on("unhandledRejection", stray);
+  process.on("SIGINT", interrupted).on("SIGTERM", interrupted).on("uncaughtException", stray).on("unhandledRejection", stray);
   try {
     browser = await openBrowser(values.scene);
     const out = values.out;

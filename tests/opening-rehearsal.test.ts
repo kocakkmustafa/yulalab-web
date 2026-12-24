@@ -114,13 +114,14 @@ describe("the report", () => {
       const broken = partOf("staff", "closing");
       broken.acts.pop();
       expect(verdict(broken).red).toEqual(["closing: not walked"]);
-      expect(joinReports(both())).toEqual(report());
+      expect(joinReports(both(), report().commit)).toEqual(report());
     });
     it("a part that is missing is red, and nothing else is ever joined", () => {
-      expect(verdict(joinReports(both().slice(0, 1))).red).toEqual(["paths: not walked", "forms: not walked", "mail-faults: not walked", "other-sender: not walked"]);
-      expect(() => joinReports([])).toThrow("no part");
-      expect(() => joinReports([...both(), partOf("staff")])).toThrow("in two parts");
-      for (const name of ["commit", "build", "sender"] as const) expect(() => joinReports([both()[0], { ...both()[1], [name]: "other" }])).toThrow(`another ${name}`);
+      expect(verdict(joinReports(both().slice(0, 1), report().commit)).red).toEqual(["paths: not walked", "forms: not walked", "mail-faults: not walked", "other-sender: not walked"]);
+      expect(() => joinReports([], null)).toThrow("no part");
+      expect(() => joinReports(both(), "f".repeat(40))).toThrow("not of the commit asked for");
+      expect(() => joinReports([...both(), partOf("staff")], report().commit)).toThrow("in two parts");
+      for (const name of ["commit", "build", "sender"] as const) expect(() => joinReports([both()[0], { ...both()[1], [name]: "other" }], report().commit)).toThrow(`another ${name}`);
     });
   });
   it("says what was not measured, in the first line and by itself, and never as a green check", () => {

@@ -101,8 +101,9 @@ jobs:
         if [ "$KIND" = other ]; then tool sender other; fi
         mapfile -t settings <<< "$wanted"
         ( export "${settings[@]}"; build )
-        # What the walk starts, and nothing else. Links stay links.
-        if [ "$RUNTIME" = node ]; then tar -czf "$RUNNER_TEMP/build.tar.gz" --exclude=.next/cache --exclude=.next/standalone .next
+        # What the walk starts, and nothing else. Links stay links. The pictures `pnpm build` makes are part of the site and
+        # not of the commit; the Worker holds them in its assets.
+        if [ "$RUNTIME" = node ]; then tar -czf "$RUNNER_TEMP/build.tar.gz" --exclude=.next/cache --exclude=.next/standalone .next public/_img public/og public/opengraph-image
         else tar -czf "$RUNNER_TEMP/build.tar.gz" .open-next .next/BUILD_ID; fi
     - name: Hand it to the walk
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -182,7 +183,7 @@ jobs:
       run: |
         set -euo pipefail
         # Each act has an end of its own and names where it stood (run.ts). The six minutes only stop a tool that hangs itself;
-        # it then has a minute to close and to write what it saw.
+        # it then has 45 seconds to close and to write what it saw.
         mkdir -p "$RUNNER_TEMP/rehearsal"
         worker=""; if [ "$RUNTIME" = worker ]; then worker=1; fi
         # Only the loopback device, and no road to anywhere: checked before the first page.
@@ -196,7 +197,7 @@ jobs:
           user="$1"; group="$2"; shift 2
           exec setpriv --reuid "$user" --regid "$group" --clear-groups --no-new-privs env "$@"
         ' wall "$(id -u)" "$(id -g)" HOME="$HOME" PATH="$PATH" YULA_BUILD_SHA="$YULA_BUILD_SHA" \
-          timeout --kill-after=60 6m node --import tsx scripts/ops/rehearsal/run.ts walk --part "$PART" --out "$RUNNER_TEMP/rehearsal" --resting "$RUNNER_TEMP/resting" --other "$RUNNER_TEMP/other" ${worker:+--worker}
+          timeout --kill-after=45 6m node --import tsx scripts/ops/rehearsal/run.ts walk --part "$PART" --out "$RUNNER_TEMP/rehearsal" --resting "$RUNNER_TEMP/resting" --other "$RUNNER_TEMP/other" ${worker:+--worker}
     - name: Summary
       if: ${{ !cancelled() }}
       run: |

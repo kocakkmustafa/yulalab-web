@@ -116,9 +116,10 @@ export function verdict(report: Report): { passed: boolean; lost: number; red: s
 }
 
 /** YL-092: the parts of one rehearsal, walked side by side, as the one report they are. Never of two commits, builds or senders. */
-export function joinReports(parts: readonly Report[]): Report {
+export function joinReports(parts: readonly Report[], /** The commit asked for. */ commit: string | null): Report {
   const [first] = parts;
   if (!first) throw new Error("rehearsal: no part to join");
+  if (first.commit !== commit) throw new Error("rehearsal: the parts are not of the commit asked for");
   for (const name of ["commit", "build", "sender"] as const) if (parts.some((one) => one[name] !== first[name])) throw new Error(`rehearsal: the parts have another ${name}`);
   const acts = parts.flatMap((one) => one.acts);
   if (new Set(acts.map(({ id }) => id)).size !== acts.length) throw new Error("rehearsal: an act was walked in two parts");
