@@ -157,6 +157,20 @@
       "expiresAt": "2027-02-20"
     }
   ],
+  "knownDifferences": [
+    {
+      "store": "apple",
+      "product": "lifeos",
+      "region": "de",
+      "language": "de",
+      "field": "name",
+      "standsToday": "LifeOS: Kişisel Yaşam Takibi",
+      "wanted": "LifeOS: Personal Life Tracker",
+      "reason": "The store page has no German text of its own and shows the one of another language.",
+      "addedAt": "2026-12-24",
+      "lastDay": "2027-02-22"
+    }
+  ],
   "notPublic": [
     {
       "product": "lifeos",

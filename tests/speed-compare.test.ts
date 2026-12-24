@@ -1,10 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { asExpected, builtWith, compare, leaveFirstViewOpen, limitMet, loadReports, machineDifferences, machineOf, medianRange, modelledBeside, NUMBERS, PAGES, pagesOf, readReport, summary, toMarkdown, verdict } from "../scripts/speed-compare.mjs";
+import { asExpected, builtWith, compare, decides, failures, limitMet, loadReports, machineDifferences, machineOf, medianRange, modelledBeside, NUMBERS, PAGES, pagesOf, readReport, summary, toMarkdown, verdict } from "../scripts/speed-compare.mjs";
 import http from "node:http";
 import http2 from "node:http2";
 import { http2Front, passedOn } from "../scripts/speed-http2.mjs";
@@ -60,12 +60,12 @@ describe("speed comparison", () => {
   });
 
   it("judges the median of the new state and says whether the ranges touch, without a threshold of its own", () => {
-    const apart = compare([...runs("old", [3000, 3100, 3200]), ...runs("new", [2400, 2500, 2900])], { old: machine, new: machine }, { modelled: 3 }, EN);
+    const apart = compare([...runs("old", [3000, 3100, 3200], "applied"), ...runs("new", [2400, 2500, 2900], "applied")], { old: machine, new: machine }, { applied: 3 }, EN);
     expect(apart).toMatchObject({ comparable: true, missing: [] });
     expect(lcpOf(apart)).toMatchObject({ rangesTouch: false, met: true, limit: "<= 2500", old: { median: 3100 }, new: { median: 2500 } });
-    const touching = compare([...runs("old", [2900, 3100, 3200]), ...runs("new", [2600, 2700, 2900])], { old: machine, new: machine }, { modelled: 3 }, EN);
+    const touching = compare([...runs("old", [2900, 3100, 3200], "applied"), ...runs("new", [2600, 2700, 2900], "applied")], { old: machine, new: machine }, { applied: 3 }, EN);
     expect(lcpOf(touching)).toMatchObject({ rangesTouch: true, met: false });
-    expect(toMarkdown(touching)).toContain("| modelled | mobile | /en | LCP ms | 3100 (2900 to 3200) | 2700 (2600 to 2900) | yes | <= 2500 | NOT MET | 0 of 3 | too few runs |");
+    expect(toMarkdown(touching)).toContain("| applied | mobile | /en | LCP ms | 3100 (2900 to 3200) | 2700 (2600 to 2900) | yes | <= 2500 | NOT MET | 0 of 3 | too few runs |");
   });
 
   it("is not comparable when the machines differ, are not recorded or have no known processor", () => {
@@ -75,7 +75,7 @@ describe("speed comparison", () => {
     }
     expect(machineDifferences(machine, null)).toEqual(["machine record missing"]);
     expect(machineDifferences({ ...machine, processor: null }, { ...machine, processor: null })).toEqual(["processor unknown"]);
-    const result = compare([...runs("old", [3000]), ...runs("new", [2000])], { old: machine, new: { ...machine, cores: 2 } }, { modelled: 1 }, EN);
+    const result = compare([...runs("old", [3000], "applied"), ...runs("new", [2000], "applied")], { old: machine, new: { ...machine, cores: 2 } }, { applied: 1 }, EN);
     expect(result.comparable).toBe(false);
     const text = toMarkdown(result);
     expect(text).toContain("**NOT COMPARABLE**: cores: 4 / 2");
@@ -106,7 +106,7 @@ describe("speed comparison", () => {
     expect(verdict(score, "mobile", Array(9).fill(80))).toBe("sure");
     expect(verdict(score, "mobile", [79, 79, 90, 90, 90, 90, 90, 90, 90])).toBe("not sure");
     expect(verdict(NUMBERS.find((n) => n.key === "tbt")!, "mobile", Array(9).fill(1))).toBe("-");
-    const result = compare([...runs("old", Array(9).fill(3000)), ...runs("new", values(6, 3))], { old: machine, new: machine }, { modelled: 9 }, EN);
+    const result = compare([...runs("old", Array(9).fill(3000), "applied"), ...runs("new", values(6, 3), "applied")], { old: machine, new: machine }, { applied: 9 }, EN);
     expect(toMarkdown(result)).toContain("| LCP ms | 3000 (3000 to 3000) | 2300 (2300 to 2800) | no | <= 2500 | met | 6 of 9 | not sure |");
   });
 
@@ -147,20 +147,98 @@ describe("speed comparison", () => {
     expect(toMarkdown(result, "off")).not.toContain("3D scene");
   });
 
-  it("shows the switches of both sides, and calls no reading of the first view met on the product list (YL-104)", () => {
-    const result = compare([...runs("old", [2000]), ...runs("new", [2000])], { old: machine, new: machine }, { modelled: 1 }, EN);
+  describe("the first view on the phone", () => {
+    const wanted = Object.fromEntries(["modelled", "applied", "http2"].map((kind) => [kind, [{ preset: "mobile", asked: "/en" }]]));
+    const same = { old: machine, new: machine };
+    const judged = (values: { modelled?: number[]; applied?: number[]; http2?: number[] }) => {
+      const reports = Object.entries(values).flatMap(([kind, list]) => [...runs("old", list.map(() => 4000), kind), ...runs("new", list, kind)]);
+      return compare(reports, same, { modelled: values.modelled?.length ?? 11, applied: values.applied?.length ?? 11, http2: values.http2?.length ?? 11 }, wanted);
+    };
+    const eleven = (ms: number) => Array<number>(11).fill(ms);
+    const state = (result: ReturnType<typeof compare>) => result.firstViews.map((v: { asked: string; state: string }) => `${v.asked} ${v.state}`);
+
+    it("is judged by the slowed line and by HTTP/2; the figure over HTTP/1.1 stays with its limit, for comparison, and fails nothing", () => {
+      const result = judged({ modelled: eleven(2800), applied: eleven(1900), http2: eleven(2400) });
+      expect(state(result)).toEqual(["/en met"]);
+      expect(failures(result)).toEqual([]);
+      expect(lcpOf(result)).toMatchObject({ limit: "<= 2500", met: null, forComparison: false, kept: 0, new: { median: 2800 } });
+      const text = toMarkdown(result);
+      expect(text).toContain("| /en | met | 1900 ms | 2400 ms |");
+      expect(text).toContain("| modelled | mobile | /en | LCP ms | 4000 (4000 to 4000) | 2800 (2800 to 2800) | no | <= 2500 | for comparison: over | 0 of 11 | sure |");
+      expect(text).not.toContain("NOT MET");
+      expect(toMarkdown(judged({ modelled: eleven(2300), applied: eleven(1900), http2: eleven(2400) }))).toMatch(/\| for comparison: within \|/);
+    });
+
+    it("is not met when either of the two is over the limit, however good the old figure is", () => {
+      for (const over of ["applied", "http2"]) {
+        const result = judged({ modelled: eleven(1500), applied: eleven(1900), http2: eleven(2400), [over]: eleven(2501) });
+        expect(state(result), over).toEqual(["/en NOT MET"]);
+        expect(failures(result), over).toEqual([`${over} mobile /en: LCP ms <= 2500`]);
+        expect(toMarkdown(result), over).toContain(`**NOT MET OR NOT DECIDED** (new state): ${over} mobile /en: LCP ms <= 2500`);
+      }
+      expect(failures(judged({ applied: eleven(2500), http2: eleven(2500), modelled: eleven(2500) }))).toEqual([]);
+    });
+
+    it("is not decided without HTTP/2 or without the slowed line: the old figure never stands in", () => {
+      for (const absent of ["applied", "http2"] as const) {
+        const values = { modelled: eleven(1500), applied: eleven(1900), http2: eleven(2400) };
+        delete (values as Partial<typeof values>)[absent];
+        const result = judged(values);
+        expect(state(result), absent).toEqual(["/en not decided"]);
+        expect(failures(result), absent).toEqual(["/en: first view not decided"]);
+        expect(toMarkdown(result), absent).toContain("not measured");
+      }
+      // The same when nobody asked for that kind at all: then no run is missing, and still nothing is decided.
+      const old = compare([...runs("old", [1500]), ...runs("new", [1500])], same, { modelled: 1 }, wanted);
+      expect(old.missing).toEqual([]);
+      expect(failures(old)).toEqual(["/en: first view not decided"]);
+      // Over the limit in one of them is an answer already.
+      expect(state(judged({ applied: eleven(2600) }))).toEqual(["/en NOT MET"]);
+    });
+
+    it("shows met but not sure as such, and does not fail for it", () => {
+      const result = judged({ modelled: eleven(2800), applied: eleven(2471), http2: [...Array<number>(9).fill(2409), 2620, 2635] });
+      expect(state(result)).toEqual(["/en met, not sure"]);
+      expect(failures(result)).toEqual([]);
+      expect(toMarkdown(result)).toMatch(/\| http2 \| mobile \| \/en \| LCP ms \|[^\n]*\| met \| 9 of 11 \| not sure \|/);
+      expect(state(judged({ applied: [1900], http2: [2400] }))).toEqual(["/en met, not sure"]);
+      expect(state(judged({ applied: [...Array<number>(9).fill(2471), 2620, 2635], http2: eleven(2100) }))).toEqual(["/en met, not sure"]);
+    });
+
+    it("changes nothing else: every other number, also of the modelled runs, and the desktop keep their limits and fail", () => {
+      const open = ["modelled", "applied", "http2", "taps"].flatMap((kind) => ["mobile", "desktop"].flatMap((preset) => NUMBERS.filter((n) => !decides(kind, preset, n.key)).map((n) => [kind, preset, n.key])));
+      expect(open).toEqual([["modelled", "mobile", "lcp"]]);
+      const page = (kind: string, preset: string, change: object) => ["old", "new"].map((s) => ({ state: s, kind, ...readReport(report({ device: preset })), ...change }));
+      const failed = (kind: string, preset: string, change: object) => failures(compare(page(kind, preset, change), same, { [kind]: 1 }, { [kind]: [{ preset, asked: "/en" }] })).filter((f) => !f.includes("first view"));
+      expect(failed("modelled", "mobile", { lcp: 9999 })).toEqual([]);
+      expect(failed("modelled", "desktop", { lcp: 2501 })).toEqual(["modelled desktop /en: LCP ms <= 2500"]);
+      expect(failed("modelled", "mobile", { performance: 79, accessibility: 94, cls: 0.11, htmlKb: 40.1 })).toEqual([
+        "modelled mobile /en: Performance >= 80", "modelled mobile /en: Accessibility >= 95", "modelled mobile /en: CLS <= 0.1", "modelled mobile /en: HTML KB <= 40"]);
+      const taps = (inp: number) => ["old", "new"].map((s) => ({ state: s, kind: "taps", preset: "mobile", asked: "/en", shown: "/en", inp }));
+      const tapped = (inp: number) => failures(compare(taps(inp), same, { taps: 1 }, { taps: [{ preset: "mobile", asked: "/en" }] }));
+      expect([tapped(200), tapped(208)]).toEqual([[], ["taps mobile /en: Slowest tap or key ms <= 200"]]);
+    });
+
+    it("does not count a run without one of the numbers that have a limit: it is missing, and the run is red", () => {
+      for (const key of ["lcp", "cls", "htmlKb"]) {
+        const reports = ["old", "new"].map((s) => ({ state: s, kind: "applied", ...readReport(report({})), lcp: 2000, ...(s === "new" ? { [key]: null } : {}) }));
+        expect(compare(reports, same, { applied: 1 }, { applied: [{ preset: "mobile", asked: "/en" }] }).missing, key).toEqual(["applied mobile /en new: 0 of 1 runs"]);
+      }
+    });
+
+    it("judges the new state only: the old one may be over", () => {
+      expect(failures(judged({ modelled: eleven(2000), applied: eleven(2000), http2: eleven(2000) }))).toEqual([]);
+    });
+  });
+
+  it("shows the switches of both sides, and judges the product list like every other page (YL-104)", () => {
+    const result = compare([...runs("old", [2000], "applied"), ...runs("new", [2000], "applied")], { old: machine, new: machine }, { applied: 1 }, EN);
     const built = { old: { NEXT_PUBLIC_JOURNEY_PAGES: "0", NEXT_PUBLIC_JOURNEY_SCENE: "0" }, new: { NEXT_PUBLIC_JOURNEY_PAGES: "1", NEXT_PUBLIC_JOURNEY_SCENE: "0" } };
-    const open = leaveFirstViewOpen(result);
-    expect(open.rows[0].numbers.filter((n: { met: unknown; side?: string }) => n.side).map((n: { key: string; met: unknown; side?: string }) => [n.key, n.met, n.side])).toEqual([["performance", null, "within"], ["lcp", null, "within"]]);
-    expect(toMarkdown(leaveFirstViewOpen(compare([...runs("old", [2000]), ...runs("new", [2600])], { old: machine, new: machine }, { modelled: 1 }, EN)), "off", { set: "projects", built })).toMatch(/\| LCP ms \|[^\n]*\| <= 2500 \| OVER \|/);
-    const text = toMarkdown(open, "off", { set: "projects", built });
+    const text = toMarkdown(result, "off", { set: "projects", built });
     expect(text).toContain("## Speed, product list with the new look off (old) and on (new), 3D opening off");
     expect(text).toContain("Built with (old): NEXT_PUBLIC_JOURNEY_PAGES=0, NEXT_PUBLIC_JOURNEY_SCENE=0");
     expect(text).toContain("Built with (new): NEXT_PUBLIC_JOURNEY_PAGES=1, NEXT_PUBLIC_JOURNEY_SCENE=0");
-    expect(text).toMatch(/\| LCP ms \|[^\n]*\| <= 2500 \| within \|/);
-    expect(text).toMatch(/\| Performance \|[^\n]*\| within \|/);
-    expect(text).toMatch(/\| CLS \|[^\n]*\| <= 0.1 \| met \|/);
-    expect(toMarkdown(result, "off")).toMatch(/\| LCP ms \|[^\n]*\| <= 2500 \| met \|/);
+    for (const title of ["LCP ms", "Performance", "CLS"]) expect(text).toMatch(new RegExp(`\\| ${title} \\|[^\\n]*\\| met \\|`));
   });
 
   it("reads from a build which look it has, and does not trust the setting alone (YL-104)", () => {
@@ -197,7 +275,7 @@ describe("speed comparison", () => {
       mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
       writeFileSync(path.join(dir, file), JSON.stringify(value));
     };
-    const run = (set = "") => spawnSync(process.execPath, [TOOL, "compare", "--root", dir, "--runs", "2", "--applied-runs", "1", "--taps-runs", "1", "--http2-runs", "1"], { encoding: "utf8", env: { ...process.env, SPEED_SET: set } });
+    const run = (set = "", http2 = "1") => spawnSync(process.execPath, [TOOL, "compare", "--root", dir, "--runs", "2", "--applied-runs", "1", "--taps-runs", "1", "--http2-runs", http2], { encoding: "utf8", env: { ...process.env, SPEED_SET: set } });
 
     it("compares the product list with the new look off and on, and is red when a build was the wrong one or is not recorded (YL-104)", () => {
       dir = mkdtempSync(path.join(tmpdir(), "speed-compare-"));
@@ -207,21 +285,36 @@ describe("speed comparison", () => {
         write(`${state}/machine.json`, machine);
         write(`${state}/built.json`, switches(state === "new" ? "1" : "0"));
         const file = (asked: string) => asked.replaceAll("/", "");
-        for (const { asked } of wanted.modelled) for (const set of ["modelled-1", "modelled-2", "applied-1", "http2-1"]) write(`${state}/${set}/raw/${file(asked)}-mobile-1.json`, report({ page: asked, lcp: 2600 }));
+        for (const { asked } of wanted.modelled) for (const set of ["modelled-1", "modelled-2", "applied-1", "http2-1"]) write(`${state}/${set}/raw/${file(asked)}-mobile-1.json`, report({ page: asked, lcp: set.startsWith("modelled") ? 2600 : 2400 }));
         for (const { asked } of wanted.taps) write(`${state}/taps-1/raw/${file(asked)}.json`, { asked, shown: asked, inp: 40, actions: [] });
       }
       const good = run("projects");
       expect([good.status, good.stderr]).toEqual([0, ""]);
-      expect(good.stdout.match(/\| LCP ms \|[^\n]*\| OVER \|/g)).toHaveLength(9);
-      const kept = JSON.parse(readFileSync(path.join(dir, "comparison.json"), "utf8"));
-      expect(kept.rows.flatMap((r: { numbers: { key: string; met: unknown }[] }) => r.numbers).filter((n: { key: string }) => n.key === "lcp").every((n: { met: unknown }) => n.met === null)).toBe(true);
+      expect(good.stdout.match(/\| LCP ms \|[^\n]*\| for comparison: over \|/g)).toHaveLength(3);
+      expect(good.stdout.match(/^\| \S+ \| met, not sure \| 2400 ms \| 2400 ms \|$/gm)).toHaveLength(3);
+      // One page over the limit over HTTP/2: red, although every run is there.
+      write("new/http2-1/raw/enprojects-mobile-1.json", report({ page: "/en/projects", lcp: 2501 }));
+      const over = run("projects");
+      expect(over.status).toBe(1);
+      expect(over.stdout).toContain("**NOT MET OR NOT DECIDED** (new state): http2 mobile /en/projects: LCP ms <= 2500");
+      expect(over.stdout).not.toMatch(/INCOMPLETE|NOT COMPARABLE/);
+      write("new/http2-1/raw/enprojects-mobile-1.json", report({ page: "/en/projects", lcp: 2400 }));
+      // Nobody asked for HTTP/2: no run is missing, and still the run is red.
+      for (const side of ["old", "new"]) renameSync(path.join(dir, side, "http2-1"), path.join(dir, side, "aside"));
+      const undecided = run("projects", "0");
+      for (const side of ["old", "new"]) renameSync(path.join(dir, side, "aside"), path.join(dir, side, "http2-1"));
+      expect(undecided.status).toBe(1);
+      expect(undecided.stdout).toContain("/en/projects: first view not decided");
+      expect(undecided.stdout).not.toMatch(/INCOMPLETE|NOT COMPARABLE/);
+      expect(run("projects").status).toBe(0);
+      expect(JSON.parse(readFileSync(path.join(dir, "comparison.json"), "utf8")).firstViews).toHaveLength(3);
       write("new/built.json", switches("0"));
       const wrong = run("projects");
       expect(wrong.status).toBe(1);
       expect(wrong.stdout).toContain("**NOT COMPARABLE**: the two states were not built with the new look off (old) and on (new)");
       rmSync(path.join(dir, "new/built.json"));
       expect(run("projects").status).toBe(1);
-    }, 30_000); // three processes of their own
+    }, 30_000); // six processes of their own
 
     it("reads the folders of the workflow, leaves failed runs and the warm-up out, ends 0 when complete and 1 when a run is missing", () => {
       dir = mkdtempSync(path.join(tmpdir(), "speed-compare-"));

@@ -9,7 +9,7 @@
  *                                        <dir>/applied-<n> with a modelled-<n> beside it: three modelled phone runs of
  *                                        "/" go there too. lighthouse.mjs only asks for "/tr", which leads to "/" and
  *                                        so costs one more request
- *   http2 --out <dir> [--runs 1]         the modelled phone runs once more, over HTTP/2 as every real host speaks it
+ *   http2 --out <dir> [--runs 1]         the modelled phone runs once more, over HTTP/2, a newer kind of connection
  *                                        (speed-http2.mjs). Rows of their own: they never replace "modelled"
  *   traced --out <dir>                   run inside a built state: one modelled phone run per page with the recording of the
  *                                        browser kept beside it, to look into a surprise. Never part of the numbers
@@ -22,8 +22,11 @@
  *
  * The limits are the ones of the roadmap; a difference between the states gets no limit of its own: median, smallest and
  * largest value are shown, and whether the two ranges touch. The modelled largest paint has two levels some 500 ms apart
- * (see the document), so the table also says how many runs kept the limit and whether the median is sure. Exit 1 only when a run is missing or the machines differ;
- * a limit that is not met is a result, not a failure of the measurement.
+ * (see the document), so the table also says how many runs kept the limit and whether the median is sure.
+ * The largest paint on the phone is judged by "applied" and "http2", both; the "modelled" one assumes HTTP/1.1, the older kind
+ * of connection, and stands beside them for comparison. Every other number of every kind of run is judged as before.
+ * Exit 1 when a run is missing, the machines differ, a limit that decides is not met in the new state, or the first view of a page
+ * is not decided because one of the two kinds has no value.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -60,10 +63,13 @@ export const NUMBERS = [
   { key: "scriptKb", title: "Scripts KB", digits: 1 },
   { key: "inp", title: "Slowest tap or key ms", digits: 0, max: () => 200, taps: true },
 ];
-/** The numbers that hang on the way the first view is read; the performance score is made of the same calculation. */
-const FIRST_VIEW = ["performance", "lcp"];
+/** The largest paint calculated for HTTP/1.1 on the phone is kept for comparison; everything else with a limit decides. */
+export const decides = (kind, preset, key) => !(kind === "modelled" && preset === "mobile" && key === "lcp");
+/** The kinds of run that judge the largest paint on the phone, both of them. */
+const FIRST_VIEW = ["applied", "http2"];
 const numbersOf = (kind) => NUMBERS.filter((n) => Boolean(n.taps) === (kind === "taps"));
-const valid = (r) => (r.kind === "taps" ? Number.isFinite(r.inp) : Number.isFinite(r.performance) && Number.isFinite(r.accessibility));
+/** A run counts only with every number that has a limit; otherwise a limit could stay unjudged unseen. */
+const valid = (r) => numbersOf(r.kind).filter((n) => n.min || n.max).every((n) => Number.isFinite(r[n.key]));
 
 export function machineOf({ cpus = os.cpus(), total = os.totalmem(), env = process.env, system = `${os.platform()} ${os.arch()}` } = {}) {
   return {
@@ -86,11 +92,27 @@ export function builtWith(dir = process.cwd()) {
 
 export const asExpected = (built, pagesSwitch) => built?.NEXT_PUBLIC_JOURNEY_PAGES === pagesSwitch && built?.NEXT_PUBLIC_JOURNEY_SCENE === "0";
 
-/** Question of the founder still open: which reading of the first view counts. Until then none of them is `met` on the product list. */
-export function leaveFirstViewOpen(result) {
-  const open = (n) => (FIRST_VIEW.includes(n.key) ? { ...n, met: null, side: n.met === null ? null : n.met ? "within" : "OVER" } : n);
-  return { ...result, rows: result.rows.map((row) => ({ ...row, numbers: row.numbers.map(open) })) };
+/**
+ * The first view of every phone page of the rows: "NOT MET" when one of the two kinds is over the limit, "not decided" when one
+ * has no value (the modelled figure never stands in for it), "met, not sure" when a median could lie on the other side.
+ */
+export function firstViews(rows) {
+  const pages = [...new Set(rows.filter((r) => r.preset === "mobile" && r.kind !== "taps").map((r) => r.asked))];
+  return pages.map((asked) => {
+    const [applied, http2] = FIRST_VIEW.map((kind) => rows.find((r) => r.kind === kind && r.preset === "mobile" && r.asked === asked)?.numbers.find((n) => n.key === "lcp"));
+    const both = [applied, http2];
+    const state = both.some((n) => n?.met === false) ? "NOT MET"
+      : both.some((n) => typeof n?.met !== "boolean") ? "not decided"
+        : both.every((n) => n.verdict === "sure") ? "met" : "met, not sure";
+    return { asked, state, applied: applied?.new?.median ?? null, http2: http2?.new?.median ?? null };
+  });
 }
+
+/** What makes a complete and comparable run red: the limits that decide and are not met, and the first views not decided. */
+export const failures = (result) => [
+  ...result.rows.flatMap((r) => r.numbers.filter((n) => n.met === false).map((n) => `${r.kind} ${r.preset} ${r.asked}: ${NUMBERS.find((x) => x.key === n.key).title} ${n.limit}`)),
+  ...result.firstViews.filter((v) => v.state === "not decided").map((v) => `${v.asked}: first view not decided`),
+];
 
 /** Why the two states must not be compared; an empty list = same machine. An unknown processor is never "the same". */
 export function machineDifferences(old, fresh) {
@@ -180,7 +202,8 @@ export function compare(reports, machines, expected, wanted = PAGES) {
         key: n.key, old, new: fresh,
         rangesTouch: old && fresh ? old.low <= fresh.high && fresh.low <= old.high : null,
         limit: n.min ? `>= ${n.min(cell.preset)}` : n.max ? `<= ${n.max(cell.preset)}` : null,
-        met: limitMet(n, cell.preset, fresh?.median),
+        met: decides(cell.kind, cell.preset, n.key) ? limitMet(n, cell.preset, fresh?.median) : null,
+        ...(decides(cell.kind, cell.preset, n.key) ? {} : { forComparison: limitMet(n, cell.preset, fresh?.median) }),
         kept: n.min || n.max ? values.filter((v) => limitMet(n, cell.preset, v)).length : null,
         verdict: verdict(n, cell.preset, values),
       };
@@ -188,7 +211,7 @@ export function compare(reports, machines, expected, wanted = PAGES) {
     return { kind: cell.kind, preset: cell.preset, asked: cell.asked, shown: [...cell.shown].sort(), numbers };
   });
   const differences = machineDifferences(machines.old, machines.new);
-  return { comparable: differences.length === 0, differences, missing, machines, rows };
+  return { comparable: differences.length === 0, differences, missing, machines, rows, firstViews: firstViews(rows) };
 }
 
 /** @param {any} result @param {string} [opening] @param {{set?: string, built?: Record<string, any>}} [look] */
@@ -201,13 +224,21 @@ export function toMarkdown(result, opening = "", { set = "site", built = {} } = 
   }
   for (const state of STATES) if (built[state]) lines.push(`Built with (${state}): ${Object.entries(built[state]).map(([name, value]) => `${name}=${value}`).join(", ")}`, "");
   if (list) {
-    lines.push("One commit measured against itself: old = today's list, new = the new look.",
-      "The first view is read in three ways (modelled, applied, http2). All three are shown and say only on which side of the limit they lie; no single one of them says that the criterion is met.", "");
+    lines.push("One commit measured against itself: old = today's list, new = the new look.", "");
   }
   const m = result.machines.new;
   if (m) lines.push(`Machine: ${m.processor}, ${m.cores} cores, ${m.memoryMiB} MiB, ${m.system}, image ${m.image} ${m.imageVersion}`, "");
   if (!result.comparable) lines.push(`**NOT COMPARABLE**: ${result.differences.join("; ")}`, "");
   if (result.missing.length) lines.push(`**INCOMPLETE**: ${result.missing.join("; ")}`, "");
+  const failed = failures(result);
+  if (failed.length) lines.push(`**NOT MET OR NOT DECIDED** (new state): ${failed.join("; ")}`, "");
+  if (result.firstViews.length) {
+    const ms = (value) => (value === null ? "not measured" : `${value.toFixed(0)} ms`);
+    lines.push("First view on the phone: the largest paint of the new state with the line really slowed down (applied) and calculated over HTTP/2 (http2); both have to be at most 2500 ms.", "",
+      "| Page | First view | applied | http2 |", "|---|---|---|---|",
+      ...result.firstViews.map((v) => `| ${v.asked} | ${v.state} | ${ms(v.applied)} | ${ms(v.http2)} |`), "",
+      "The modelled largest paint on the phone assumes HTTP/1.1. It stands in the table below for comparison and decides nothing.", "");
+  }
   lines.push("Median (smallest to largest). The limit is judged on the median of the new state. Kept: new runs within the limit. Sure: the median lies on this side of the limit with 95 % certainty.", "",
     "| Runs | Device | Page | Number | Old | New | Ranges touch | Limit | New state | Kept | Sure |", "|---|---|---|---|---|---|---|---|---|---|---|");
   for (const row of result.rows) {
@@ -216,7 +247,7 @@ export function toMarkdown(result, opening = "", { set = "site", built = {} } = 
       const { title, digits } = NUMBERS.find((x) => x.key === n.key);
       const show = (s) => (s ? `${s.median.toFixed(digits)} (${s.low.toFixed(digits)} to ${s.high.toFixed(digits)})` : "-");
       const touch = !result.comparable || n.rangesTouch === null ? "-" : n.rangesTouch ? "yes" : "no";
-      lines.push(`| ${row.kind} | ${row.preset} | ${page} | ${title} | ${show(n.old)} | ${show(n.new)} | ${touch} | ${n.limit ?? "-"} | ${n.side ?? (n.met === null ? "-" : n.met ? "met" : "NOT MET")} | ${n.kept === null || !n.new ? "-" : `${n.kept} of ${n.new.count}`} | ${n.verdict} |`);
+      lines.push(`| ${row.kind} | ${row.preset} | ${page} | ${title} | ${show(n.old)} | ${show(n.new)} | ${touch} | ${n.limit ?? "-"} | ${typeof n.forComparison === "boolean" ? `for comparison: ${n.forComparison ? "within" : "over"}` : n.met === null ? "-" : n.met ? "met" : "NOT MET"} | ${n.kept === null || !n.new ? "-" : `${n.kept} of ${n.new.count}`} | ${n.verdict} |`);
     });
   }
   return lines.join("\n") + "\n";
@@ -318,19 +349,16 @@ function runCompare() {
     return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
   };
   const built = { old: kept("old", "built.json"), new: kept("new", "built.json") };
-  let result = compare(loadReports(root), { old: kept("old", "machine.json"), new: kept("new", "machine.json") }, { modelled: Number(arg("runs", "9")), applied: Number(arg("applied-runs", "3")), taps: Number(arg("taps-runs", "3")), http2: Number(arg("http2-runs", "3")) }, pagesOf(SET));
-  if (SET === "projects") {
-    result = leaveFirstViewOpen(result);
-    if (!(asExpected(built.old, "0") && asExpected(built.new, "1"))) {
-      result.comparable = false;
-      result.differences.push("the two states were not built with the new look off (old) and on (new)");
-    }
+  const result = compare(loadReports(root), { old: kept("old", "machine.json"), new: kept("new", "machine.json") }, { modelled: Number(arg("runs", "9")), applied: Number(arg("applied-runs", "3")), taps: Number(arg("taps-runs", "3")), http2: Number(arg("http2-runs", "3")) }, pagesOf(SET));
+  if (SET === "projects" && !(asExpected(built.old, "0") && asExpected(built.new, "1"))) {
+    result.comparable = false;
+    result.differences.push("the two states were not built with the new look off (old) and on (new)");
   }
   writeFileSync(path.join(out, "comparison.json"), JSON.stringify({ ...result, built }, null, 2) + "\n");
   const text = toMarkdown(result, arg("opening", ""), { set: SET, built });
   writeFileSync(path.join(out, "comparison.md"), text);
   console.log(text);
-  process.exitCode = result.comparable && result.missing.length === 0 ? 0 : 1;
+  process.exitCode = result.comparable && result.missing.length === 0 && failures(result).length === 0 ? 0 : 1;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

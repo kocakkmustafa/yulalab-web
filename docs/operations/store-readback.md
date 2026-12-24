@@ -1,7 +1,7 @@
 # Store readback
 
 YL-030 (WEB-195, 219, 220). One run reads everything the stores show about our products and compares it with our records.
-It only reads public pages: no account, no secret, nothing written. **The daily timer is off.** The last days of the records are watched already: `record-dates.yml`, every day, without asking a store (`--dates`).
+It only reads public pages: no account, no secret, nothing written. **It runs every day at 07:17 in Istanbul**, and by hand.
 
 ## What one run reads
 
@@ -24,7 +24,8 @@ red, so none can drop out quietly. Research products have no store row until the
 - **could not be read** (`unread`): nobody knows. No answer, refused, too many requests, cut off, time used up, a page in a
   form we do not know (also a consent, waiting or sign-in page), an ended record, or a target missing in one file. **It is never counted as right.**
 
-Only "everything right and nothing to renew" is green. The report has, per target, what was expected, what was found and when.
+A **known difference** (below) is counted apart, never as right.
+Only "everything right or known, and nothing to renew" is green. The report has, per target, what was expected, what was found and when.
 
 ## Starting it by hand
 
@@ -33,6 +34,7 @@ Only "everything right and nothing to renew" is green. The report has, per targe
 2. **On GitHub:** Actions > "Daily store readback" > Run workflow. This proves that GitHub's machines can read the stores,
    which the timer needs. The log is public: unless everything is right it says only how many targets are
    wrong or could not be read, not which.
+3. **Only the last days of the records:** `python3 -I scripts/release/store-readback.py --dates` asks no store and takes a second.
 
 Politeness: each address is asked once per run, with at most two more attempts after a passing fault, 2 seconds between
 two requests to a host (4 at Apple's lookup). A wait the server asks for is kept up to 30 seconds; a host that asks for
@@ -47,6 +49,23 @@ holds no contact.
 3. **wrong, and the record is right:** the store entry or our page is repaired by the product's owner.
 4. **could not be read:** try again an hour later. `unknown_layout` twice means that the store changed its page: the
    reading in the script is adapted, with a new made-up answer in `.github/ci/test-store-readback.py`. Never widen it until it passes.
+
+## A known difference
+
+`knownDifferences` in the manifest holds a difference whose repair takes its time and whose owner knows it. Without it, one such
+row would make every run red, and a second, new fault would go unseen. One entry covers **one value of one field** (name,
+version or price) of one App Store row: what stands there today, what is wanted, a neutral reason, the day it was added and a last day.
+
+- The run stays green and says "42 right, 1 known difference", never "43 right". A red run in public says "right or known" in one number,
+  so that the count does not tell which row is the faulty one.
+- **Any other value** of this field, on either of the two pages that are read, and every other field are red as ever. A known name
+  must be the whole name on the store page, with only the ending the store itself writes behind it.
+- **The wanted value is there:** red too, "take the entry out". A notice in a green run would be read by nobody, and an entry
+  that stays would let the old value come back unseen. Take the entry out, receipts and pin, done.
+- **After the last day** it is red. The last day is at most 60 days after `addedAt`; a longer time needs a new decision, not a moved day.
+- An entry that fits no row, has no day or another fault stops the run before anything is read (exit code 2).
+
+The repository is public: the reason says what the page shows, no plan and no name.
 
 ## Renewal
 
@@ -68,21 +87,31 @@ address and the claims of the registry (`registry-expiry.md` has the first dates
   `verifiedAt`, when it runs longer than 60 days, or when it lies in the future. `tests/registry-single-source.test.ts` and
   `tests/store-address-records.test.ts` hold the registry to the same. Nothing moves a date by itself. Neither check can see whether the evidence is real; that stays the work of the two roles.
 
-## The daily timer: prepared, off
+## The daily timer
 
-Before it goes on: one green run by hand in both places, and the founder's word on who gets the alarm and how.
-Then, in one change:
+`17 4 * * *` in `.github/workflows/store-readback.yml`: 07:17 in Istanbul; GitHub may start it hours late. The first timed run
+is read by a person.
 
-1. `.github/workflows/store-readback.yml`: take the `#` away from the `schedule:` and the `- cron: '17 4 * * *'` line
-   (07:17 in Istanbul).
-2. `scripts/ops/job-heartbeat.mjs`: take `manualUntilScheduled: true` from the line of this workflow (a test forces it).
-3. `.github/ci/test-store-readback.py`: turn the "manual only" test around (`assertIn` instead of `assertNotIn` for `schedule`).
-4. The sentences that say it is off: the header of the workflow, the top and this section here, `registry-expiry.md`
-   (clock 2) and `runbook.md` (section 4).
-5. `.github/workflows/record-dates.yml` goes out, with its lines in `job-heartbeat.mjs`, `job-alarm.mjs`, `cut-over-triggers.mjs`,
-   `settings.md`, `job-alarms.md`, `components-and-exceptions.md` and the tests: it watches the last days only until this timer does.
+**A red day is a mail every day** until the cause is repaired or the record is renewed. No target is taken out
+to get silence; the only exception is a known difference, one value with a last day.
 
-The first timed run is read by a person. **Way back:** put the `#` back and undo 2 to 5; nothing else depends on it.
+**Way back**, in one change (nothing else depends on it):
+
+1. `.github/workflows/store-readback.yml`: a `#` at the start of the `schedule:` line and of the `cron` line.
+2. `scripts/ops/job-heartbeat.mjs`: `manualUntilScheduled: true` on the line of this workflow (a test forces it).
+3. `.github/ci/test-store-readback.py`: the test of the two triggers.
+4. `scripts/ops/cut-over-triggers.mjs` and the table in `settings.md`: "prepared timer" instead of "timer" (a test forces it).
+5. The sentences that say it is on: the header of the workflow, the top and this section here, `registry-expiry.md` (clock 2),
+   `runbook.md` (section 4) and `docs/security/components-and-exceptions.md` (scheduled workflows).
+6. `tests/components-allowlist.test.ts` (list of scheduled workflows) and `tests/public-run-output.test.ts` (the print of
+   `job-heartbeat.mjs`), then receipts and tree pin (`.github/ci/README.md`).
+7. Without this timer nobody warns before a record ends. The workflow "Records that end soon", which this timer replaced,
+   comes back from the git history, with its lines in the watcher, the alarm, the list of triggers, `settings.md`,
+   `job-alarms.md`, `components-and-exceptions.md` and the tests.
+
+**After switching it on**, until the first timed run, `job-heartbeat.yml` counts from the later of the two dates GitHub keeps for
+the workflow (created, updated). If both are older than 30 hours it says `never_ran` and is red. That ends with the first timed
+run; a run by hand does not count.
 
 **Who hears of a red run.** GitHub notifies the account that last changed the `cron` line, by mail if that account has mail for
 Actions switched on. Once the alarms of `job-alarms.md` are on, the private alarm tells the responsible person too, when no
