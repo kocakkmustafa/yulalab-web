@@ -70,8 +70,9 @@ NOT_PUBLIC_KEYS = ("product", "surface", "url", "source", "verifiedAt", "expires
 SITE_KEYS = ("finalHost", "lang", "title")
 KNOWN_KEYS = ("store", "product", "region", "language", "field", "standsToday", "wanted", "reason", "addedAt", "lastDay")
 KNOWN_FIELDS = ("name", "version", "price")
-# What the store itself writes behind the name in the title of its page.
-STORE_ENDING = re.compile(r"(\s+App)?\s+(-|–|—|on the|im)\s+App Store")
+# What the store itself writes behind the name in the title of its page. The German store joins its "App" to the name
+# with a hyphen that does not break (U+2011) and writes spaces that do not break (U+00A0), read on 2026-12-24.
+STORE_ENDING = re.compile(r"((\s+|\u2011)App)?\s+(-|–|—|on the|im)\s+App\sStore")
 LANGUAGES = {"us": "en", "tr": "tr", "de": "de"}  # the language a store page is read in, per country
 MAX_WINDOW_DAYS = 60  # the same limit as tests/registry-single-source.test.ts
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")

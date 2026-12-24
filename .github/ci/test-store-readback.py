@@ -858,6 +858,7 @@ class KnownDifference(unittest.TestCase):
 
     def test_the_endings_of_the_store_behind_the_known_name(self):
         for title, code in ((self.TODAY, 0), (self.TODAY + " App – App Store", 0), (self.TODAY + " on the App Store", 0), (self.TODAY + " im App Store", 0),
+                            (self.TODAY + "\u2011App\u00a0– App\u00a0Store", 0), (self.TODAY + "\u2011Apps – App Store", 1), (self.TODAY + "\u2011Pro\u2011App – App Store", 1),
                             (self.TODAY + " Pro on the App Store", 1), (self.TODAY + "s App - App Store", 1), (self.TODAY + " App - App Store Pro", 1)):
             world = self.world()
             world.change[self.PAGE] = (200, html_page("https://apps.apple.com/de/app/some-name/id6771527233", "en-GB", title, title), self.PAGE)
