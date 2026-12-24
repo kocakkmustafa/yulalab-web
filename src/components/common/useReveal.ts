@@ -10,7 +10,8 @@ type Options = {
    * it as the server rendered it (no hide-then-show). Its entrance, if any, is
    * a pure CSS animation that starts at first paint (`.word:not(.is-ready)`),
    * so it never waits for hydration. Elements below the first screen are
-   * unchanged: hidden once hydrated, revealed by the observer on scroll.
+   * hidden once hydrated and revealed on scroll: by the observer, or when
+   * the page comes to rest with them in the window.
    * Without it the same holds for the first document only.
    */
   skipInView?: boolean;
@@ -64,8 +65,8 @@ export function useReveal({
     );
     io.observe(node);
     // YL-085: the observer leaves out the lowest part of the window, so a block that came to rest there stayed hidden until
-    // somebody scrolled on, after a click even the name of a product. At rest nothing in the window waits any more: asked
-    // two frames after the start, as early as the observer reports, and again when a scroll, a change of the window, a late
+    // somebody scrolled on, after a click even the name of a product. At rest nothing in the window waits any more. Asked
+    // two frames after the start, as early as the observer reports (the page may still be on its way up), and again when a scroll, a change of the window, a late
     // move of the page (a typeface, a picture) or the fade of a new page is over.
     const showIfInWindow = () => {
       if (!isOnFirstScreen(node)) return;

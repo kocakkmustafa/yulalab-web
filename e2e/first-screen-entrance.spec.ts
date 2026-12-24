@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 // WEB-008 P1+P2: the first-screen title and the page are visible from the first
 // paint (no wait for hydration, no hide-then-show), while route changes, below-
-// the-fold entrances and reduced motion behave exactly as before.
+// the-fold entrances and reduced motion behave exactly as before. YL-085: but
+// no block in the window stays hidden once the page is at rest.
 
 const HYDRATION_NOISE = /hydrat|did not match|Minified React error|#418|#423|#425|#422/i;
 
@@ -155,10 +156,14 @@ for (const { block, width, silent } of [
     await page.goto("/en/projects");
     // The script marks the footer once it runs; an earlier click would load a whole new document.
     await expect(page.locator("[data-reveal-state]").first()).toBeAttached();
-    await page.locator('main a[href$="/en/projects/ostinato"]').first().click();
+    const link = page.locator('main a[href$="/en/projects/ostinato"]').first();
+    // From the top of the list the new page never moves, so no block passes the observer's zone by chance. The silent case
+    // goes the visitor's way: down to the link, and the page comes up again by itself.
+    if (silent) await link.click();
+    else await link.evaluate((a: HTMLAnchorElement) => a.click());
     await expect(page).toHaveURL(/\/en\/projects\/ostinato$/);
     await expect(page.locator("main [data-route-entry]").first()).toHaveAttribute("data-route-entry", "nav");
-    // Nobody scrolls: the page goes to its top by itself, and then everything on the screen is there and stays there.
+    // Nobody scrolls: the page is at its top or goes there by itself, and then everything on the screen is there and stays there.
     await expect(last).toHaveClass(/is-ready is-in/);
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
     await expect.poll(() => page.locator("main .reveal").evaluateAll((nodes) =>

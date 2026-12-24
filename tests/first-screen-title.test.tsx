@@ -194,6 +194,30 @@ describe("Reveal: what the first load shows is not hidden again (YL-085)", () =>
     }
   });
 
+  it("a block that goes away or has come in leaves nothing behind", () => {
+    const open = new Set<unknown>();
+    for (const target of [window, document]) {
+      const { addEventListener: add, removeEventListener: remove } = target;
+      vi.spyOn(target, "addEventListener").mockImplementation((...args: unknown[]) => {
+        if (["scroll", "resize", "animationend"].includes(args[0] as string)) open.add(args[1]);
+        (add as (...a: unknown[]) => void).apply(target, args);
+      });
+      vi.spyOn(target, "removeEventListener").mockImplementation((...args: unknown[]) => {
+        (remove as (...a: unknown[]) => void).apply(target, args);
+        if (args[0] === "animationend") open.delete(args[1]);
+      });
+    }
+    placeAt(2000, 2140);
+    const gone = render(<Product />);
+    expect(open.size).toBe(1);
+    gone.unmount();
+    expect(open.size).toBe(0);
+    render(<Product />);
+    expect(open.size).toBe(1);
+    act(() => observers.at(-1)!.callback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver));
+    expect(open.size).toBe(0);
+  });
+
   it("the place counts without the way a waiting block is drawn lower", () => {
     placeAt(780, 900);
     const { container } = afterRouteChange();
