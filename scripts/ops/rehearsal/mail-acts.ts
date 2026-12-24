@@ -5,7 +5,7 @@
  */
 import { wait } from "../load/driver";
 import { byRecoveryPage } from "../load/stand";
-import { counted, finished, mailTimer, noteAbout, type Notes, quiet, requestOf, someoneAccepted, STAND_IN, traffic } from "./acts";
+import { counted, finished, mailTimer, noteAbout, type Notes, quiet, someoneAccepted, STAND_IN, theRequest, traffic } from "./acts";
 import type { Fault, Mail, Sender } from "./mailbox";
 import { check } from "./record";
 import { type Day, linkIn, STAFF, tokenIn } from "./stage";
@@ -206,7 +206,7 @@ export async function actOtherSender(day: Day, other: readonly string[] | null):
 
   // A link of the first sender's days, confirmed now: the note to us leaves through the new one.
   const confirmed = await day.confirm(tokenIn(linkIn(day.mailTo(before.key)[0] ?? { text: "", data: {} })));
-  const [request] = await requestOf(day, before.key);
+  const request = await theRequest(day, before.key);
   const handled = await byHand(day, "it is there", (await rowOf(day, heldLead.key)).id);
   const left = await day.emptyQueue();
   const about = day.mails.filter(noteAbout(request.id));

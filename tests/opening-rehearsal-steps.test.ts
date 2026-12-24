@@ -1,3 +1,4 @@
+import { theRequest } from "../scripts/ops/rehearsal/acts";
 import { describe, expect, it } from "vitest";
 import { wait } from "../scripts/ops/load/driver";
 import { ACTS } from "../scripts/ops/rehearsal/record";
@@ -46,5 +47,14 @@ describe("an act", () => {
   it("has a limit of its own, and none is longer than five minutes", () => {
     expect(Object.keys(LIMITS)).toEqual([...ACTS]);
     for (const limit of Object.values(LIMITS)) expect(limit).toBeLessThanOrEqual(300);
+  });
+});
+
+describe("the request a person sent", () => {
+  const day = (rows: unknown[], told: unknown[]) => ({ database: { admin: { query: async () => ({ rows }) } }, told }) as unknown as Parameters<typeof theRequest>[0];
+  it("is refused or missing: the act says what the form was answered", async () => {
+    await expect(theRequest(day([], [{ key: "a", said: "again" }]), "a")).rejects.toThrow('0 requests stored for one person; the form was answered "again"');
+    await expect(theRequest(day([{ id: "1" }, { id: "2" }], []), "a")).rejects.toThrow("2 requests stored");
+    await expect(theRequest(day([{ id: "1" }], []), "a")).resolves.toEqual({ id: "1" });
   });
 });

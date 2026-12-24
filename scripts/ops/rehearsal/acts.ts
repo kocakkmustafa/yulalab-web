@@ -60,6 +60,12 @@ export function quiet(day: Day, into: Notes, expected: RegExp = STAND_IN, { oneS
 const emailOf = async (day: Day, id: string) => (await day.database.admin.query<{ email: string }>("SELECT email FROM data_requests WHERE id::text = $1", [id])).rows[0]?.email ?? "";
 export const requestOf = async (day: Day, email: string) => (await day.database.admin.query<{ id: string; state: string; done: boolean; product: string; locale: string }>(
   "SELECT id::text, verification_state AS state, completed_at IS NOT NULL AS done, product, display_locale AS locale FROM data_requests WHERE email = $1", [email])).rows;
+/** The one request of this person. Without it the act ends, and says what the site answered to the form. */
+export async function theRequest(day: Pick<Day, "database" | "told">, email: string) {
+  const rows = await requestOf(day as Day, email);
+  if (rows.length !== 1) throw new Error(`${rows.length} requests stored for one person; the form was answered "${day.told.findLast(({ key }) => key === email)?.said ?? "nothing"}"`);
+  return rows[0];
+}
 export const noteAbout = (id: string) => (mail: Mail) => mail.text.includes(`Talep numarası: ${id}`);
 
 /** A proof mail in our own words of this language. */
@@ -107,7 +113,7 @@ async function walkDeletion(day: Day, browser: Browser, row: PathRow): Promise<v
     row.confirmed = (await page.locator("#status").innerText()).trim();
     want(row.confirmed === VERIFICATION_COPY[locale].verified, "not confirmed");
 
-    const [record] = await requestOf(day, email);
+    const record = await theRequest(day, email);
     const note = await day.waitForMail(noteAbout(record.id)); // By itself, without waiting for the timer.
     if (!note) throw new Error("no note to us");
     row.number = /Talep numarası: (\S+)/.exec(note.text)?.[1] ?? "";
@@ -287,7 +293,7 @@ export async function actStaff(day: Day): Promise<Notes> {
   const first = await day.submit("request");
   await day.mailRun();
   await day.box.away(true);
-  const [request] = await requestOf(day, first.key);
+  const request = await theRequest(day, first.key);
   const confirmed = await day.confirm(tokenIn(linkIn(day.mailTo(first.key)[0] ?? { text: "", data: {} })));
   const second = await day.submit("request");
   const lead = await day.submit("contact");
@@ -479,7 +485,7 @@ export async function actClosing(day: Day, browser: Browser | null, resting: rea
       }
 
       const confirmed = await day.confirm(link);
-      const [request] = await requestOf(day, early.key);
+      const request = await theRequest(day, early.key);
       const left = await day.emptyQueue();
       const note = day.mails.filter(noteAbout(request.id));
       const done = await day.complete(request.id, "lifeos");
