@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/job-alarm.mjs",
   "publishedSha256": null,
-  "candidateSha256": "a541700a18d77ca4e48bfa133dba9c3f4e3bd64a9c1cb5de2842f68f4d552943",
+  "candidateSha256": "5436c2cd0fbfa8df199112a8c926bd9c57ae2026acb9e8f21a5deb06e806e607",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-077/078: job ages, one alarm per event (off), control error at server start (off) YL-110: daily look at the renewal of security.txt; the deletion form may stand on its two ready pages; the staff note belongs to the day of the move YL-110 joined with YL-030: two daily looks"
+  "reason": "YL-077/078: job ages, one alarm per event (off), control error at server start (off) YL-110: daily look at the renewal of security.txt; the deletion form may stand on its two ready pages; the staff note belongs to the day of the move YL-110 joined with YL-030: two daily looks YL-030: daily store timer on; one known difference counted apart"
 }
