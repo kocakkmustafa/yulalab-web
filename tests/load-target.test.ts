@@ -51,6 +51,12 @@ describe("target", () => {
     expect(sources["stand.ts"]).toContain("const address = `http://127.0.0.1:${port}`");
     expect(sources["run.ts"]).toContain('options: { out: { type: "string" }, scale: { type: "string", default: "1" } }');
     expect(sources["run.ts"]).toContain("createDriver(site.address,");
+    // A socket of the browser's kind is a way out as well: one, to the inspector of the run's own Worker, on this computer.
+    const all = Object.values(sources).join("\n");
+    expect(all.match(/\bnew WebSocket\b/g)).toHaveLength(1);
+    expect(sources["worker-site.mjs"].match(/new WebSocket\(`ws:\/\/127\.0\.0\.1:\$\{inspectorPort\}\$\{new URL\(target\.webSocketDebuggerUrl\)\.pathname\}`,/g)).toHaveLength(1);
+    expect(sources["worker-site.mjs"].match(/createDriver\(/g)).toHaveLength(1);
+    expect(sources["worker-site.mjs"]).toContain("createDriver(`http://127.0.0.1:${inspectorPort}`,");
   });
 
   it("does not follow a redirect and takes paths only", async () => {

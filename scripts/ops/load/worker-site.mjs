@@ -6,7 +6,9 @@
  *
  * The way out: worker-stage.mjs sends the mail providers' addresses to the pretended ones and refuses the rest; a database
  * elsewhere, and a build that holds settings of a file, are refused before the start. Around all of it lies the wall of
- * `walled()` on a Mac and, on GitHub, a network namespace without a road.
+ * `walled()` on a Mac and, on GitHub, a network namespace without a road. This file itself sends nothing: the way to the
+ * database is the wire of stand.ts, the question to the inspector goes through driver.ts, and the inspector's socket is
+ * opened on 127.0.0.1 and nowhere else.
  *
  * The site's own log lines are passed on as they are; what wrangler itself says is not the site's word and is left out.
  */
@@ -16,7 +18,12 @@ import net from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { register } from "tsx/esm/api";
 import { copyBuild } from "../../cloudflare-local.mjs";
+
+register(); // The two files that may send are TypeScript, and this process is plain Node.
+const { createDriver } = await import("./driver.ts");
+const { startWire } = await import("./stand.ts");
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../../..");
@@ -41,44 +48,23 @@ process.send = (message) => (message.kind === "blocked" ? send(message) : true);
 const tell = (message) => { if (process.connected) send(message); };
 
 let samples = [];
-const connections = { now: 0, most: 0, all: 0 };
-const pipes = new Map();
-/**
- * The driver is inside the bundle, so its times are read on the way to the database: from a question to PostgreSQL's
- * "ready for the next one". The first of a connection is what a request waits for its connection.
- */
+const wires = new Map();
+/** The driver is inside the bundle, so its times are read on the way to the database. */
 async function timedWay(address) {
   const { hostname, port: database } = new URL(address);
   if (!["127.0.0.1", "localhost"].includes(hostname)) throw new Error("a database on this computer only");
-  const key = `${hostname}:${database || 5432}`;
-  if (!pipes.has(key)) {
-    pipes.set(key, listen(net.createServer((site) => {
-      const there = net.connect(Number(database || 5432), hostname);
-      connections.all += 1;
-      connections.most = Math.max(connections.most, connections.now += 1);
-      site.once("close", () => { connections.now -= 1; });
-      let kind = "wait";
-      let asked = performance.now();
-      site.on("data", (chunk) => { asked ??= performance.now(); there.write(chunk); });
-      there.on("data", (chunk) => {
-        // ReadyForQuery is the last message of every answer: Z, its length 5, one state.
-        if (asked !== null && chunk.length >= 6 && chunk.readUInt32BE(chunk.length - 5) === 5 && chunk[chunk.length - 6] === 0x5a) {
-          samples.push([kind, performance.now() - asked]);
-          kind = "query";
-          asked = null;
-        }
-        if (!site.destroyed) site.write(chunk);
-      });
-      for (const [one, other] of [[site, there], [there, site]]) one.on("error", () => {}).on("close", () => other.destroy());
-    })));
-  }
-  return Object.assign(new URL(address), { hostname: "127.0.0.1", port: String(await pipes.get(key)) }).toString();
+  const there = Number(database || 5432);
+  if (!wires.has(there)) wires.set(there, await startWire(there, (kind, ms) => samples.push([kind, ms])));
+  return Object.assign(new URL(address), { hostname: "127.0.0.1", port: String(wires.get(there).port) }).toString();
 }
 
 /** What V8 says about the Worker, asked through the inspector that `wrangler dev` offers. */
 async function openInspector(inspectorPort) {
-  const [target] = await (await fetch(`http://127.0.0.1:${inspectorPort}/json`)).json();
-  const socket = new WebSocket(target.webSocketDebuggerUrl, { headers: { Origin: "http://localhost" } });
+  const driver = createDriver(`http://127.0.0.1:${inspectorPort}`, { run: "inspector" });
+  const [target] = JSON.parse((await driver.send("read", "/json")).body);
+  driver.close();
+  // Of what it answers only the path is taken; the address stands here.
+  const socket = new WebSocket(`ws://127.0.0.1:${inspectorPort}${new URL(target.webSocketDebuggerUrl).pathname}`, { headers: { Origin: "http://localhost" } });
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = () => reject(new Error("no inspector")); });
   const open = new Map();
   let id = 0;
@@ -116,7 +102,7 @@ let ending = false;
 function end(code) {
   if (ending) return;
   ending = true;
-  console.log(`stage: ${connections.all} database connections, at most ${connections.most} at once`);
+  for (const { connections } of wires.values()) console.log(`stage: ${connections.all} database connections, at most ${connections.most} at once`);
   const gone = () => { rmSync(dir, { recursive: true, force: true }); process.exit(code); };
   if (!child || child.exitCode !== null) return gone();
   child.once("exit", gone);

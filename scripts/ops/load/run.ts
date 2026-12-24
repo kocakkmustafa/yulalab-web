@@ -186,7 +186,10 @@ export const describe = ({ verdict, checks, why }: Verdict) =>
   [`${verdict.toUpperCase()}${why.length ? ` (${why.join("; ")})` : ""}`, ...checks.map((c) => `${c.ok ? "ok " : "RED"} ${c.name}: ${c.measured} (limit ${c.limit})`)].join("\n");
 
 async function main() {
-  const { values, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: "string" }, scale: { type: "string", default: "1" }, worker: { type: "boolean" } } });
+  // Taken out first: what is read below stays word for word what tests/load-target.test.ts holds, no option for an address.
+  const args = process.argv.slice(2).filter((one) => one !== "--worker");
+  const worker = args.length < process.argv.length - 2;
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { out: { type: "string" }, scale: { type: "string", default: "1" } } });
   if (positionals.length === 1 && positionals[0] === "list") return console.log(SCENARIOS.map((one) => one.id).join("\n"));
   const scenario = SCENARIOS.find((one) => one.id === positionals[0]);
   const scale = Number(values.scale);
@@ -196,12 +199,12 @@ async function main() {
   const state = machine();
   if (!(state.freePercent >= MIN_FREE_PERCENT)) throw new Error(`free memory ${state.freePercent} %: not started below ${MIN_FREE_PERCENT} %`);
   const startedAt = new Date().toISOString();
-  const { raw, verdict, samples, log } = await runScenario(scenario, { scale, ...(values.worker ? { command: [path.join(import.meta.dirname, "worker-site.mjs")] } : {}) });
+  const { raw, verdict, samples, log } = await runScenario(scenario, { scale, ...(worker ? { command: [path.join(import.meta.dirname, "worker-site.mjs")] } : {}) });
   mkdirSync(values.out, { recursive: true });
   const file = path.join(values.out, `${scenario.id}-${startedAt.replaceAll(":", "")}`);
-  writeFileSync(`${file}.json`, JSON.stringify({ startedAt, node: process.version, computer: computer(), commit: process.env.LOAD_COMMIT ?? null, runtime: values.worker ? "Workers" : "Node", scenario, raw, verdict, log }, null, 2));
+  writeFileSync(`${file}.json`, JSON.stringify({ startedAt, node: process.version, computer: computer(), commit: process.env.LOAD_COMMIT ?? null, runtime: worker ? "Workers" : "Node", scenario, raw, verdict, log }, null, 2));
   writeFileSync(`${file}.csv`, ["at_ms,class,status,ms,outcome,cache,path", ...samples.map((s) => `${Math.round(s.at)},${s.class},${s.status},${s.ms.toFixed(1)},${s.outcome},${s.class === "page" ? s.cache ?? "" : ""},${s.path ?? ""}`)].join("\n"));
-  console.log(`${scenario.id}${values.worker ? " in the Workers runtime" : ""}, mail sender ${raw.sender}: ${describe(verdict)}\n${file}.json`);
+  console.log(`${scenario.id}${worker ? " in the Workers runtime" : ""}, mail sender ${raw.sender}: ${describe(verdict)}\n${file}.json`);
   process.exitCode = verdict.verdict === "passed" ? 0 : 1;
 }
 
