@@ -9,6 +9,7 @@ import http from "node:http";
 import http2 from "node:http2";
 import { http2Front, passedOn } from "../scripts/speed-http2.mjs";
 import { interactionCounter, interactionsIn, partsOf, readVisit, SCENARIOS, SETS, slowestInteraction } from "../scripts/speed-taps.mjs";
+import { getProjectSlugs } from "@/data/projects";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const TOOL = path.join(ROOT, "scripts/speed-compare.mjs");
@@ -352,6 +353,34 @@ describe("speed-compare.yml", () => {
   const flow: { on: object; permissions: object; jobs: { measure: { strategy: { matrix: object }; steps: Step[]; permissions?: object } } } = parse(text);
   const steps = flow.jobs.measure.steps;
 
+  /** What the workflow makes of its inputs. Its expressions read the same in JavaScript, but for the two functions. */
+  const chosen = (inputs: Record<string, string>, matrix = { opening: "on", part: "-" }) => {
+    const value = (expression: unknown) => new Function("inputs", "matrix", "fromJSON", "format", `return ${/^\$\{\{ (.+) \}\}$/.exec(String(expression))![1]}`)(
+      inputs, matrix, JSON.parse, (text: string, first: string) => text.replace("{0}", first));
+    const job = flow.jobs.measure as unknown as { name: string; env: Record<string, string>; strategy: { matrix: Record<string, string> } };
+    return {
+      opening: value(job.strategy.matrix.opening), part: value(job.strategy.matrix.part), name: value(job.name), set: value(job.env.SPEED_SET),
+      artifact: value(steps.find((s) => s.uses?.startsWith("actions/upload-artifact"))!.with!.name),
+    };
+  };
+
+  it("keeps the usual pages and the product list as they were, and takes the product pages in four jobs (YL-085)", () => {
+    const { inputs } = (flow.on as { workflow_dispatch: { inputs: Record<string, object> } }).workflow_dispatch;
+    expect(inputs.page_set).toMatchObject({ type: "choice", options: ["site", "products"], default: "site" });
+    expect(chosen({ journey_pages: "0", page_set: "site" })).toEqual({ opening: ["on", "off"], part: ["-"], name: "Old and new state, 3D opening on", set: "site", artifact: "speed-3d-on" });
+    expect(chosen({ journey_pages: "1", page_set: "site" }, { opening: "off", part: "-" })).toEqual({ opening: ["off"], part: ["-"], name: "Product list, new look off and on", set: "projects", artifact: "speed-product-list" });
+    const all = chosen({ journey_pages: "0", page_set: "products" }, { opening: "on", part: "3" });
+    expect(all).toEqual({ opening: ["on"], part: ["1", "2", "3", "4"], name: "Product pages and contact, part 3", set: "products-3", artifact: "speed-products-3" });
+    expect(all.part.map((n: string) => `products-${n}`)).toEqual(Object.keys(SETS).filter((name) => name.startsWith("products-")));
+    // The look of the list and the product pages are two runs: both together are refused before anything is fetched.
+    const check = (look: string, set: string, old = "b") =>
+      spawnSync("bash", ["-c", steps[0].run!], { env: { ...process.env, LOOK: look, PAGE_SET: set, ROUNDS: "11", NEW_COMMIT: "a".repeat(40), OLD_COMMIT: old.repeat(40) }, encoding: "utf8" }).status;
+    expect([check("0", "site"), check("0", "products"), check("1", "site", "a")]).toEqual([0, 0, 0]);
+    expect([check("1", "products"), check("0", "products", "a")]).toEqual([1, 1]);
+    const measure = steps.find((s) => s.run?.includes("listed=()"))!.run!;
+    expect(measure).toMatch(/if \[ "\$PAGE_SET" = products \]; then\n\s*routes="\$\(node "\$tools\/speed-compare\.mjs" routes\)"\n\s*listed=\(--routes "\$routes" --presets mobile\)\n\s*fi/);
+  });
+
   it("starts by hand only, may only read, and uses no secret", () => {
     expect(Object.keys(flow.on)).toEqual(["workflow_dispatch"]);
     expect(flow.permissions).toEqual({ contents: "read" });
@@ -378,7 +407,8 @@ describe("speed-compare.yml", () => {
 
   it("measures both modes in turns, up to eleven rounds, with the unchanged script of the new state for both", () => {
     // Both openings, but only the one without the 3D opening when the look of the product list is compared.
-    expect(flow.jobs.measure.strategy.matrix).toEqual({ opening: "${{ fromJSON(inputs.journey_pages == '1' && '[\"off\"]' || '[\"on\",\"off\"]') }}" });
+    expect(chosen({ journey_pages: "0", page_set: "site" })).toMatchObject({ opening: ["on", "off"], part: ["-"] });
+    expect(chosen({ journey_pages: "1", page_set: "site" })).toMatchObject({ opening: ["off"], part: ["-"] });
     const measure = steps.find((s) => s.run?.includes("lighthouse.mjs\" \"${listed[@]}\" --out"))!.run!;
     expect(measure).toMatch(/for run in \$\(seq 1 "\$ROUNDS"\); do\n[^\n]*\|\| break\n\s*for state in old new; do/);
     // Eleven unless somebody asks for fewer, never more.
@@ -395,7 +425,7 @@ describe("speed-compare.yml", () => {
     expect(inputs.journey_pages).toMatchObject({ type: "choice", options: ["0", "1"], default: "0" });
     const env = (flow.jobs.measure as unknown as { env: Record<string, string> }).env;
     expect(env.OLD_COMMIT).toBe("${{ inputs.journey_pages == '1' && (inputs.new_commit || github.sha) || inputs.old_commit }}");
-    expect(env.SPEED_SET).toBe("${{ inputs.journey_pages == '1' && 'projects' || 'site' }}");
+    expect(chosen({ journey_pages: "1", page_set: "site" }).set).toBe("projects");
     expect(steps[0].run).toContain('[[ "$LOOK" =~ ^[01]$ ]] ||');
     expect(steps[0].run).toContain('[ "$LOOK" = 1 ] || [ "$NEW_COMMIT" != "$OLD_COMMIT" ] ||');
     const build = steps.find((s) => s.run?.includes("pnpm build"))!.run!;
@@ -564,6 +594,27 @@ describe("speed-taps.mjs", () => {
     expect([SETS.projects.turkish, ...SETS.projects.listed]).toEqual(wanted);
     for (const { steps } of SETS.projects.scenarios) expect(steps.map((s) => s.name)).toEqual(["tap during loading", "open the menu", "change the language", "open a product"]);
     expect(pagesOf("site")).toEqual(PAGES);
+  });
+
+  it("measures the page of every product and the contact page, in Turkish and English, each once (YL-085)", () => {
+    const parts = Object.entries(SETS).filter(([name]) => name.startsWith("products-"));
+    const wanted = [...getProjectSlugs().map((slug) => `/projects/${slug}`), "/contact"].flatMap((page) => [page, `/en${page}`]);
+    expect(parts.flatMap(([, set]) => set.routes).sort()).toEqual(wanted.sort());
+    for (const [name, set] of parts) {
+      // Some 92 seconds per page, state and round (run of 2026-12-24): eleven rounds have to end within the 195 minutes of a job.
+      expect((set.routes.length * 2 * 11 * 92) / 60).toBeLessThan(195);
+      // lighthouse.mjs cannot ask in Turkish, so it gets only the pages with a language in their address.
+      expect(set.listed.every((page: string) => page.startsWith("/en/"))).toBe(true);
+      expect([set.turkish, set.listed].flat()).toEqual(set.routes);
+      for (const rows of Object.values(pagesOf(name))) expect(rows).toEqual(set.routes.map((asked: string) => ({ preset: "mobile", asked })));
+      expect(spawnSync(process.execPath, [TOOL, "routes"], { encoding: "utf8", env: { ...process.env, SPEED_SET: name } }).stdout.trim()).toBe(set.listed.join(","));
+      for (const { asked, steps } of set.scenarios) {
+        expect(steps.map((s) => s.name)).toEqual(asked.endsWith("/contact") ? ["tap the name field", "type in the name field"] : ["tap during loading", "open the menu", "close the menu", "open a section"]);
+      }
+    }
+    const result = compare([...runs("old", [2000], "applied"), ...runs("new", [2000], "applied")], { old: machine, new: machine }, { applied: 1 }, EN);
+    expect(toMarkdown(result, "on", { set: "products-2" })).toContain("## Speed, product pages and contact (part 2 of 4), old and new state, 3D opening on");
+    expect(toMarkdown(result, "on")).toContain("## Speed, old and new state, 3D opening on");
   });
 
   /** The language step against a page that answers like the site: `opensAt` is the key that changes the language of the page. */

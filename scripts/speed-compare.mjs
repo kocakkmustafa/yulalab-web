@@ -5,13 +5,15 @@
  *
  *   machine --out <file>                 writes what this machine is (processor, cores, memory, image)
  *   applied --out <dir> [--runs 1]       run inside a built state: phone runs with the slow line and processor really
- *                                        applied (lighthouse.mjs only models them); "/" is asked for in Turkish
+ *                                        applied (lighthouse.mjs only models them); "/" is asked for in Turkish, and so are
+ *                                        the Turkish pages of the other sets: what is said of "/" here holds for them
  *                                        <dir>/applied-<n> with a modelled-<n> beside it: three modelled phone runs of
  *                                        "/" go there too. lighthouse.mjs only asks for "/tr", which leads to "/" and
  *                                        so costs one more request
  *   http2 --out <dir> [--runs 1]         the modelled phone runs once more, over HTTP/2, a newer kind of connection
  *                                        (speed-http2.mjs). Rows of their own: they never replace "modelled"
- *   traced --out <dir>                   run inside a built state: one modelled phone run per page with the recording of the
+ *   routes                               prints the pages of the set that lighthouse.mjs opens itself, for its --routes
+ *   traced --out <dir>                 run inside a built state: one modelled phone run per page with the recording of the
  *                                        browser kept beside it, to look into a surprise. Never part of the numbers
  *   built --out <file> --expect 0|1      run inside a built state: writes which switches of the new look it was really built with;
  *                                        exit 1 when NEXT_PUBLIC_JOURNEY_PAGES is not the expected one or the scroll scene is on
@@ -217,7 +219,9 @@ export function compare(reports, machines, expected, wanted = PAGES) {
 /** @param {any} result @param {string} [opening] @param {{set?: string, built?: Record<string, any>}} [look] */
 export function toMarkdown(result, opening = "", { set = "site", built = {} } = {}) {
   const list = set === "projects";
-  const lines = [`## Speed, ${list ? "product list with the new look off (old) and on (new)" : "old and new state"}${opening ? `, 3D opening ${opening}` : ""}`, ""];
+  const part = /^products-(\d)$/.exec(set)?.[1];
+  const measured = list ? "product list with the new look off (old) and on (new)" : `${part ? `product pages and contact (part ${part} of 4), ` : ""}old and new state`;
+  const lines = [`## Speed, ${measured}${opening ? `, 3D opening ${opening}` : ""}`, ""];
   if (opening === "on") {
     lines.push("This machine has no graphics card. The site then shows its plain page: the 3D file is not fetched and no scene runs.",
       "These numbers say nothing about the speed of the 3D scene. That needs a machine with a graphics card.", "");
@@ -302,10 +306,11 @@ async function applied({ traced = false, http2 = false } = {}) {
   const plain = "http://localhost:4192";
   const base = http2 ? "https://localhost:4193" : plain;
   const out = path.resolve(arg("out"));
-  const { routes, turkish } = SETS[SET];
+  const { routes } = SETS[SET];
+  const turkish = [SETS[SET].turkish].flat();
   const sets = [{ raw: path.join(out, "raw"), routes, runs: Number(arg("runs", "1")), method: traced || http2 ? "simulate" : "devtools" }];
   const modelled = modelledBeside(out);
-  if (modelled && existsSync(modelled)) sets.push({ raw: path.join(modelled, "raw"), routes: [turkish], runs: 3, method: "simulate" });
+  if (modelled && existsSync(modelled)) sets.push({ raw: path.join(modelled, "raw"), routes: turkish, runs: 3, method: "simulate" });
   for (const { raw } of sets) mkdirSync(raw, { recursive: true });
   const server = spawn(process.execPath, [path.resolve("node_modules/next/dist/bin/next"), "start", "-p", "4192"], { stdio: "ignore" });
   let front;
@@ -323,7 +328,7 @@ async function applied({ traced = false, http2 = false } = {}) {
         const args = ["--yes", `lighthouse@${LIGHTHOUSE_VERSION}`, `${base}${route}`, "--output=json", `--output-path=${file}`, `--throttling-method=${method}`,
           "--only-categories=performance,accessibility", "--quiet", `--chrome-flags=--headless=new --no-sandbox${http2 ? " --ignore-certificate-errors" : ""}`];
         if (traced) args.push("--save-assets");
-        if (route === turkish) args.push(`--extra-headers=${JSON.stringify({ "Accept-Language": "tr" })}`);
+        if (turkish.includes(route)) args.push(`--extra-headers=${JSON.stringify({ "Accept-Language": "tr" })}`);
         const { status } = spawnSync("npx", args, { stdio: ["ignore", "ignore", "inherit"], timeout: 180_000 });
         let report = null;
         try { report = JSON.parse(readFileSync(file, "utf8")); } catch {}
@@ -363,7 +368,8 @@ function runCompare() {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const command = process.argv[2];
-  if (command === "machine") writeFileSync(path.resolve(arg("out")), JSON.stringify(machineOf(), null, 2) + "\n");
+  if (command === "routes") console.log(SETS[SET].listed.join(","));
+  else if (command === "machine") writeFileSync(path.resolve(arg("out")), JSON.stringify(machineOf(), null, 2) + "\n");
   else if (command === "applied") await applied();
   else if (command === "http2") await applied({ http2: true });
   else if (command === "traced") await applied({ traced: true });
@@ -374,7 +380,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exitCode = asExpected(built, arg("expect")) ? 0 : 1;
   } else if (command === "compare") runCompare();
   else {
-    console.error("speed-compare: machine | applied | http2 | traced | built | compare");
+    console.error("speed-compare: routes | machine | applied | http2 | traced | built | compare");
     process.exitCode = 2;
   }
 }

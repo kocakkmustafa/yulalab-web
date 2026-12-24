@@ -18,8 +18,24 @@ whose version of the workflow is wanted.
   both builds, and the run is red when a build did not take its switch. Its artifact is `speed-product-list`. It is
   judged like every other run.
 
-Two jobs run: built with the 3D opening on and off (with `journey_pages` 1 only one, with it off). Each builds both states and
-measures them in turns.
+- `page_set`: `site` (default) or `products`. With `products` the pages of all seven products and `/contact` are measured
+  instead of the usual pages, each in Turkish and English, on the phone, `old_commit` against `new_commit`. The contact form is
+  in the page, because both states are built with it. `journey_pages` stays 0; both together are refused. The pages do not
+  fit into one job, so four jobs take four each (artifacts `speed-products-1` to `speed-products-4`):
+
+  | Part | Pages, each also under `/en` |
+  |---|---|
+  | 1 | `/projects/lifeos`, `/projects/ostinato` |
+  | 2 | `/projects/braavolabs`, `/projects/gravita` |
+  | 3 | `/projects/lissom`, `/projects/jablab` |
+  | 4 | `/projects/choreia`, `/contact` |
+
+  Taps on a product page: one while the page loads, menu open and closed, and a folded section opened; on `/contact` the name
+  field, as in the usual set. Not covered: the other twelve languages, the desktop, and the build with the 3D opening off. The
+  pages are judged like every other page. All four jobs have to be green; compare only rows of the same part.
+
+Two jobs run: built with the 3D opening on and off (with `journey_pages` 1 only one, with it off; with `page_set` `products` the
+four parts, with it on). Each builds both states and measures them in turns.
 
 **The job "on" does not measure the 3D scene.** The machine has no graphics card; the site then shows its plain page and never
 asks for the 3D file. The scene needs a run on a machine with a graphics card.
@@ -44,11 +60,11 @@ run can still be read the old way.
 - Only this one figure changed. Performance (also the modelled one), accessibility, layout shift, HTML and taps keep their limits in every row,
   and so does the largest paint on the desktop, which is only modelled.
 - The job `lighthouse` of CI has limits for performance and accessibility only. It reports the largest paint and never judged it, so nothing changes there.
-- `/contact` is only tapped in this workflow; its first view is not measured here. A run that judges it has to measure it both ways too.
+- In the usual set `/contact` is only tapped. Its first view, and that of the product pages, is measured with `page_set` `products`.
 - Runs before this rule were red only for a missing run or a different machine; their tables call the modelled row "NOT MET".
 
 ## What is measured
-The usual pages; with `journey_pages` 1 the same tools and numbers of runs take the pages named above, on the phone only.
+The usual pages; with `journey_pages` 1 or `page_set` `products` the same tools and numbers of runs take the pages named above, on the phone only.
 
 | Name in the table | Tool | Pages |
 |---|---|---|
