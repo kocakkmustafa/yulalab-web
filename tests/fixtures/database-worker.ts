@@ -4,9 +4,13 @@ import { getPool } from "../../src/server/db";
 
 type Context = { waitUntil(work: Promise<unknown>): void };
 
+/** OpenNext keeps the settings and bindings of a request here. */
+let bindings: Record<string, unknown> = {};
+Object.defineProperty(globalThis, Symbol.for("__cloudflare-context__"), { get: () => ({ env: bindings }) });
+
 async function answer(request: Request, context: Context): Promise<Response> {
   const { pathname, searchParams } = new URL(request.url);
-  const pool = await getPool("intake");
+  const pool = await getPool(pathname === "/mail" ? "mail" : "intake");
   if (pathname === "/transaction") {
     const client = await pool.connect();
     try {
@@ -41,8 +45,9 @@ async function answer(request: Request, context: Context): Promise<Response> {
 const wrapped = withDatabase((request: Request, context: Context) => answer(request, context));
 
 const worker = {
-  async fetch(request: Request, env: Record<string, string>, context: Context): Promise<Response> {
-    Object.assign(process.env, env);
+  async fetch(request: Request, env: Record<string, unknown>, context: Context): Promise<Response> {
+    bindings = env;
+    for (const [name, value] of Object.entries(env)) if (typeof value === "string") process.env[name] = value;
     try {
       return await (new URL(request.url).pathname === "/unwrapped" ? answer : wrapped)(request, context);
     } catch (error) {

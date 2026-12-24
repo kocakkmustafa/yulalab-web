@@ -3,9 +3,9 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { Pool } from "pg";
+import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { startWire } from "../scripts/ops/load/stand";
+import { startPostgres, startWire } from "../scripts/ops/load/stand";
 import { createIsolatedSchema, dropSchema, testDatabaseUrl } from "./helpers/attribution-db";
 
 /*
@@ -16,61 +16,75 @@ const root = path.resolve(import.meta.dirname, "..");
 const SCHEMA = "t_database_scope";
 const APPLICATION = "yl092-scope";
 
+type Answer = { status: number; body: Record<string, unknown> };
+/** The Worker as `wrangler dev` bundles it, with these settings and bindings. */
+async function startWorker(settings: Record<string, unknown>) {
+  const out = mkdtempSync(path.join(tmpdir(), "yl092-scope-"));
+  const port = await new Promise<number>((resolve, reject) => {
+    const probe = createServer().once("error", reject).listen(0, "127.0.0.1", () => {
+      const { port: free } = probe.address() as { port: number };
+      probe.close(() => resolve(free));
+    });
+  });
+  writeFileSync(path.join(out, "wrangler.json"), JSON.stringify({
+    name: "database-scope", main: path.join(root, "tests/fixtures/database-worker.ts"),
+    compatibility_date: "2026-12-01", compatibility_flags: ["nodejs_compat"], ...settings,
+  }));
+  const server: ChildProcess = spawn(process.execPath, [
+    path.join(root, "node_modules/wrangler/bin/wrangler.js"), "dev", "--config", path.join(out, "wrangler.json"),
+    "--local", "--ip", "127.0.0.1", "--port", String(port), "--inspector-port", "0", "--persist-to", out, "--show-interactive-dev-session=false",
+  ], { cwd: out, env: { PATH: process.env.PATH, HOME: out, CI: "1", WRANGLER_SEND_METRICS: "false" } as unknown as NodeJS.ProcessEnv });
+  let log = "";
+  for (const stream of [server.stdout!, server.stderr!]) stream.on("data", (chunk) => (log += chunk));
+  const stop = async () => {
+    if (server.exitCode === null) {
+      const ended = new Promise((resolve) => server.once("exit", resolve));
+      server.kill("SIGINT");
+      await ended;
+    }
+    rmSync(out, { recursive: true, force: true });
+  };
+  try {
+    await vi.waitFor(() => {
+      if (server.exitCode !== null) throw new Error("ended");
+      expect(log).toContain("Ready on");
+    }, { timeout: 60_000, interval: 200 });
+  } catch (cause) {
+    await stop();
+    throw new Error(`wrangler did not start:\n${log.slice(-2_000)}`, { cause });
+  }
+  return {
+    stop, log: () => log,
+    async ask(where: string): Promise<Answer> {
+      const answer = await fetch(`http://127.0.0.1:${port}${where}`, { signal: AbortSignal.timeout(20_000) });
+      return { status: answer.status, body: await answer.json() as Record<string, unknown> };
+    },
+  };
+}
+type Worker = Awaited<ReturnType<typeof startWorker>>;
+
 describe("database connections in the Workers runtime", () => {
   let pool: Pool;
-  let out: string;
   let wire: Awaited<ReturnType<typeof startWire>>;
-  let server: ChildProcess;
-  let base: string;
-  let log = "";
+  let worker: Worker;
+  const ask = (where: string) => worker.ask(where);
 
   beforeAll(async () => {
-    out = mkdtempSync(path.join(tmpdir(), "yl092-scope-"));
     pool = await createIsolatedSchema(SCHEMA);
     await pool.query("CREATE TABLE notes (note text NOT NULL)");
     const url = new URL(testDatabaseUrl(SCHEMA));
     wire = await startWire(Number(url.port || 5432));
     url.host = `127.0.0.1:${wire.port}`;
     url.searchParams.set("application_name", APPLICATION);
-    const port = await new Promise<number>((resolve, reject) => {
-      const probe = createServer().once("error", reject).listen(0, "127.0.0.1", () => {
-        const { port: free } = probe.address() as { port: number };
-        probe.close(() => resolve(free));
-      });
-    });
-    base = `http://127.0.0.1:${port}`;
-    writeFileSync(path.join(out, "wrangler.json"), JSON.stringify({
-      name: "database-scope", main: path.join(root, "tests/fixtures/database-worker.ts"),
-      compatibility_date: "2026-12-01", compatibility_flags: ["nodejs_compat"],
-      vars: { YULA_DATABASE_SCHEMA: SCHEMA, YULA_INTAKE_DATABASE_URL: String(url) },
-    }));
-    server = spawn(process.execPath, [
-      path.join(root, "node_modules/wrangler/bin/wrangler.js"), "dev", "--config", path.join(out, "wrangler.json"),
-      "--local", "--ip", "127.0.0.1", "--port", String(port), "--inspector-port", "0", "--persist-to", out,
-      "--show-interactive-dev-session=false",
-    ], { cwd: out, env: { PATH: process.env.PATH, HOME: out, CI: "1", WRANGLER_SEND_METRICS: "false" } as unknown as NodeJS.ProcessEnv });
-    for (const stream of [server.stdout!, server.stderr!]) stream.on("data", (chunk) => (log += chunk));
-    await vi.waitFor(() => {
-      if (server.exitCode !== null) throw new Error(`wrangler ended:\n${log}`);
-      expect(log).toContain("Ready on");
-    }, { timeout: 60_000, interval: 200 });
+    worker = await startWorker({ vars: { YULA_DATABASE_SCHEMA: SCHEMA, YULA_INTAKE_DATABASE_URL: String(url) } });
   }, 90_000);
 
   afterAll(async () => {
-    if (server && server.exitCode === null) {
-      const ended = new Promise((resolve) => server.once("exit", resolve));
-      server.kill("SIGINT");
-      await ended;
-    }
+    await worker?.stop();
     await wire?.stop();
-    rmSync(out, { recursive: true, force: true });
     await dropSchema(pool, SCHEMA);
   }, 30_000);
 
-  async function ask(where: string): Promise<{ status: number; body: Record<string, unknown> }> {
-    const answer = await fetch(base + where, { signal: AbortSignal.timeout(20_000) });
-    return { status: answer.status, body: await answer.json() as Record<string, unknown> };
-  }
   const notes = async (note: string) => (await pool.query("SELECT 1 FROM notes WHERE note = $1", [note])).rowCount;
   const noneOpen = () => vi.waitFor(async () => {
     const { rows } = await pool.query("SELECT count(*)::int AS n FROM pg_stat_activity WHERE application_name = $1", [APPLICATION]);
@@ -115,6 +129,51 @@ describe("database connections in the Workers runtime", () => {
   }, 60_000);
 
   it("never waits for anything of another request", () => {
-    expect(log).not.toMatch(/different request|code had hung|will never generate a response/i);
+    expect(worker.log()).not.toMatch(/different request|code had hung|will never generate a response/i);
   });
+});
+
+describe("through a Hyperdrive binding (switched off on the site)", () => {
+  let postgres: Awaited<ReturnType<typeof startPostgres>>;
+  let admin: Pool;
+  let worker: Worker;
+
+  beforeAll(async () => {
+    postgres = await startPostgres({ tls: true });
+    admin = new Pool({ connectionString: postgres.url, max: 1 });
+    await admin.query(`CREATE SCHEMA ${SCHEMA}; CREATE TABLE ${SCHEMA}.notes (note text NOT NULL);
+      CREATE ROLE scope_intake LOGIN; CREATE ROLE scope_mail LOGIN; CREATE ROLE scope_other LOGIN;
+      GRANT USAGE ON SCHEMA ${SCHEMA} TO scope_intake, scope_mail, scope_other; GRANT SELECT, INSERT ON ${SCHEMA}.notes TO scope_intake, scope_mail, scope_other;
+      ALTER ROLE scope_other SET search_path = ${SCHEMA}`);
+    const through = (binding: string, user: string) => ({
+      binding, id: "0".repeat(32), localConnectionString: Object.assign(new URL(postgres.url), { username: user, password: "x", search: "?sslmode=require" }).toString(),
+    });
+    worker = await startWorker({
+      vars: {
+        YULA_DATABASE_SCHEMA: SCHEMA, YULA_INTAKE_DATABASE_URL: "postgres://scope_intake@hyperdrive.invalid/postgres",
+        YULA_MAIL_DATABASE_URL: "postgres://scope_mail@hyperdrive.invalid/postgres",
+      },
+      hyperdrive: [through("YULA_INTAKE_HYPERDRIVE", "scope_intake"), through("YULA_MAIL_HYPERDRIVE", "scope_other")],
+    });
+  }, 120_000);
+
+  afterAll(async () => {
+    await worker?.stop();
+    await admin?.end();
+    await postgres?.stop();
+  }, 30_000);
+
+  it("sends no statement before the database has named the right login and our schema", async () => {
+    expect(await worker.ask("/")).toEqual({ status: 503, body: { error: "database behind Hyperdrive refused: schema" } });
+    expect(await worker.ask("/mail")).toEqual({ status: 503, body: { error: "database behind Hyperdrive refused: login" } });
+    expect((await admin.query(`SELECT 1 FROM ${SCHEMA}.notes`)).rowCount).toBe(0);
+  }, 60_000);
+
+  it("then serves requests as the direct way does", async () => {
+    await admin.query(`ALTER ROLE scope_intake SET search_path = ${SCHEMA}`);
+    for (let i = 0; i < 3; i += 1) expect(await worker.ask("/")).toEqual({ status: 200, body: { path: SCHEMA } });
+    const answers = await Promise.all(Array.from({ length: 5 }, () => worker.ask("/transaction")));
+    expect(answers).toEqual(Array.from({ length: 5 }, () => ({ status: 200, body: { oneConnection: true } })));
+    expect((await admin.query(`SELECT 1 FROM ${SCHEMA}.notes`)).rowCount).toBe(3);
+  }, 60_000);
 });

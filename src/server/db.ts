@@ -1,4 +1,4 @@
-import type { Pool } from "pg";
+import type { Pool, PoolClient } from "pg";
 import { connectionsEndWithRequest, currentDatabaseScope } from "@/server/database-scope";
 import { errorName, reportError } from "@/server/error-report";
 
@@ -60,6 +60,25 @@ export function databaseUrl(role: DatabaseRole): string | undefined {
   return process.env[ROLE_ENV[role]] || undefined;
 }
 
+/**
+ * YL-092: the way through Cloudflare Hyperdrive, off unless a role's address names this host, which exists nowhere:
+ * `postgres://<role>@hyperdrive.invalid/<database>`. The address then holds no password; it says who the role is, so every
+ * rule below stays as it is, and the binding holds the access. docs/operations/database-connections.md.
+ * The purge has no binding: its access never lies on the site.
+ */
+const HYPERDRIVE_HOST = "hyperdrive.invalid";
+const ROLE_BINDING: Partial<Record<DatabaseRole, string>> = { intake: "YULA_INTAKE_HYPERDRIVE", mail: "YULA_MAIL_HYPERDRIVE" };
+
+const throughHyperdrive = (connectionString: string) => new URL(connectionString).hostname === HYPERDRIVE_HOST;
+
+/** What the binding of a role says, or nothing. OpenNext keeps the bindings of a request under this symbol. */
+function hyperdriveAddress(role: DatabaseRole): string | undefined {
+  const name = ROLE_BINDING[role];
+  const context = (globalThis as Record<symbol, unknown>)[Symbol.for("__cloudflare-context__")] as { env?: Record<string, unknown> } | undefined;
+  const address = name && (context?.env?.[name] as { connectionString?: unknown } | undefined)?.connectionString;
+  return typeof address === "string" && address ? address : undefined;
+}
+
 type DatabaseRoleConfiguration =
   | { ready: true }
   | {
@@ -68,6 +87,7 @@ type DatabaseRoleConfiguration =
         | "missing_role_database_url"
         | "invalid_role_database_url"
         | "shared_role_database_identity"
+        | "missing_database_binding"
         | "missing_database_schema"
         | "unsafe_database_schema"
         | "connection_schema_override";
@@ -108,8 +128,14 @@ export function validateDatabaseRoleConfiguration(role?: DatabaseRole): Database
   if (new Set(identities).size !== urls.length) {
     return { ready: false, reason: "shared_role_database_identity" };
   }
-  for (const connectionString of urls) {
+  for (const one of DATABASE_ROLES) {
+    const connectionString = databaseUrl(one);
+    if (!connectionString) continue;
     const url = new URL(connectionString);
+    if (throughHyperdrive(connectionString)) {
+      if (url.password || url.search) return { ready: false, reason: "invalid_role_database_url" };
+      if (!hyperdriveAddress(one)) return { ready: false, reason: "missing_database_binding" };
+    }
     if (url.searchParams.has("search_path")) {
       return { ready: false, reason: "connection_schema_override" };
     }
@@ -163,9 +189,38 @@ function poolFor(role: DatabaseRole, PoolOfPackage: typeof Pool): Pool {
   return pool;
 }
 
+/** What a database behind Hyperdrive has proved in this process. Words only, no connection. */
+const proven = new Set<string>();
+
+/**
+ * Hyperdrive's documents do not say that a startup option reaches the database, nor can this side see how the way behind it
+ * is encrypted. So the database itself is asked, before the first statement of a role: the right login, exactly our schema
+ * (set on the role, `ALTER ROLE ... SET search_path`) and an encrypted connection. Anything else gets no statement at all.
+ */
+function proveFirst(role: DatabaseRole, schema: string, url: string) {
+  const key = `${role}\u0000${schema}\u0000${url}`;
+  const login = decodeURIComponent(new URL(url).username);
+  return (client: PoolClient, done: (error?: Error) => void) => {
+    if (proven.has(key)) return done();
+    client.query<{ login: string; path: string; encrypted: boolean | null }>(`
+      SELECT current_user::text AS login, current_setting('search_path') AS path,
+             (SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()) AS encrypted`).then(({ rows: [said] }) => {
+      const wrong = said?.login !== login ? "login" : said.path !== schema ? "schema" : said.encrypted !== true ? "encryption" : null;
+      if (wrong) {
+        console.error("database behind Hyperdrive refused:", role === "mail" ? "mail" : "intake",
+          wrong === "login" ? "login" : wrong === "schema" ? "schema" : "encryption");
+        return done(new Error(`database behind Hyperdrive refused: ${wrong}`));
+      }
+      proven.add(key);
+      done();
+    }, done);
+  };
+}
+
 function makePool(role: DatabaseRole, schema: string, url: string, PoolOfPackage: typeof Pool): Pool {
+  const hyperdrive = throughHyperdrive(url);
   const pool = new PoolOfPackage({
-    connectionString: url,
+    connectionString: hyperdrive ? hyperdriveAddress(role) : url,
     max: 1,
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 5_000,
@@ -178,8 +233,10 @@ function makePool(role: DatabaseRole, schema: string, url: string, PoolOfPackage
     // the connection string meant a production URL whose password or
     // database name happened to contain "localhost" silently dropped TLS
     // and sent those very credentials in the clear.
-    ssl: isLocalHost(url) ? undefined : { rejectUnauthorized: true },
-    options: `-c search_path=${schema}`,
+    ...(hyperdrive ? { verify: proveFirst(role, schema, url) } : {
+      ssl: isLocalHost(url) ? undefined : { rejectUnauthorized: true },
+      options: `-c search_path=${schema}`,
+    }),
   });
   // YL-078: a connection that breaks while idle is reported on the pool. Without a listener it
   // becomes an uncaught exception that is printed whole, the connection object included. pg has

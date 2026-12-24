@@ -54,6 +54,18 @@ export const CANDIDATE_VARS = Object.freeze({
   YULA_LEADS_INTERNAL_ADDRESS: { values: ["yula@yulalab.com"] },
 });
 
+/**
+ * YL-092: the ways to the database the production file may name, both or none: a form writes with one role and its mail
+ * leaves with the other. The access that may delete has none. docs/operations/database-connections.md.
+ */
+export const DATABASE_BINDINGS = Object.freeze(["YULA_INTAKE_HYPERDRIVE", "YULA_MAIL_HYPERDRIVE"]);
+
+function databaseBindingsRight(value) {
+  if (!Array.isArray(value) || value.length !== DATABASE_BINDINGS.length) return false;
+  const shaped = value.every((b) => sameKeys(b, ["binding", "id"]) && /^[0-9a-f]{32}$/.test(b.id) && !/^0+$/.test(b.id));
+  return shaped && DATABASE_BINDINGS.every((name) => value.some((b) => b.binding === name)) && new Set(value.map((b) => b.id)).size === value.length;
+}
+
 /** Parsed profile file. Throws on a syntax error. */
 export function readProfile(root, profile) {
   const file = path.join(root, PROFILES[profile].file);
@@ -78,13 +90,17 @@ export function checkConfig(profile, config) {
   if (!sameKeys(config.build, ["command"]) || config.build.command !== `node scripts/cloudflare-profile.mjs guard-${profile}`) {
     out.push(`${file}: "build" must run this guard and nothing else`);
   }
-  const allowed = [...Object.keys(expected), "$schema", "build", "compatibility_date", "compatibility_flags", "assets", "vars"];
+  const allowed = [...Object.keys(expected), "$schema", "build", "compatibility_date", "compatibility_flags", "assets", "vars",
+    ...(profile === "production" ? ["hyperdrive"] : [])];
   for (const key of Object.keys(config)) {
     if (!allowed.includes(key)) out.push(`${file}: "${key}" is not allowed in this profile`);
   }
   if (!sameKeys(config.assets, ["directory", "binding", "html_handling", "not_found_handling"])
     || config.assets.binding !== "ASSETS" || config.assets.directory !== ".open-next/assets") {
     out.push(`${file}: "assets" must be the ASSETS binding on .open-next/assets only`);
+  }
+  if (profile === "production" && "hyperdrive" in config && !databaseBindingsRight(config.hyperdrive)) {
+    out.push(`${file}: "hyperdrive" must be exactly ${DATABASE_BINDINGS.join(" and ")}, each with its own id and nothing else`);
   }
   const extra = profile === "production" ? CANDIDATE_VARS : {};
   const names = Object.keys(config.vars ?? {});

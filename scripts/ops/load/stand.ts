@@ -3,7 +3,7 @@
  * pretended mail provider, a wire between site and database that can be slowed or cut, and the built site.
  */
 import { type ChildProcess, execFile, spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import http from "node:http";
 import net, { type AddressInfo, type Socket } from "node:net";
 import { tmpdir } from "node:os";
@@ -33,7 +33,8 @@ export function walled(command: readonly string[], sandbox = existsSync("/usr/bi
   return sandbox ? ["/usr/bin/sandbox-exec", "-p", rule, ...command] : [...command];
 }
 
-export async function startPostgres(): Promise<{ url: string; stop: () => Promise<void> }> {
+/** `tls`: with a certificate it makes for itself, for a test of the encryption. */
+export async function startPostgres({ tls = false } = {}): Promise<{ url: string; stop: () => Promise<void> }> {
   const home = mkdtempSync(path.join(tmpdir(), "yl-load-pg-"));
   const data = path.join(home, "data");
   const probe = net.createServer();
@@ -46,7 +47,9 @@ export async function startPostgres(): Promise<{ url: string; stop: () => Promis
   };
   try {
     await run("initdb", ["-D", data, "-U", "load", "-A", "trust", "-E", "UTF8", "--no-sync"], { env });
-    await run("pg_ctl", ["-D", data, "-w", "-l", path.join(home, "log"), "-o", `-p ${port} -c listen_addresses=127.0.0.1 -c unix_socket_directories=''`, "start"], { env });
+    if (tls) await run("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=localhost", "-keyout", path.join(data, "server.key"), "-out", path.join(data, "server.crt")], { env });
+    if (tls) chmodSync(path.join(data, "server.key"), 0o600);
+    await run("pg_ctl", ["-D", data, "-w", "-l", path.join(home, "log"), "-o", `-p ${port} -c listen_addresses=127.0.0.1 -c unix_socket_directories=''${tls ? " -c ssl=on" : ""}`, "start"], { env });
   } catch (error) {
     await stop();
     throw error;

@@ -202,3 +202,52 @@ describe("isLocalHost (cases not in db-tls.test.ts)", () => {
     expect(isLocalHostForTest("postgres://u:p@[2001:db8::1]:5432/db")).toBe(false);
   });
 });
+
+describe("the way through Hyperdrive (YL-092)", () => {
+  const context = Symbol.for("__cloudflare-context__");
+  const bind = (names: string[]) => Object.defineProperty(globalThis, context, {
+    configurable: true, value: { env: Object.fromEntries(names.map((name) => [name, { connectionString: `postgresql://made:up@${name.toLowerCase()}.hyperdrive.local:5432/x?sslmode=disable` }])) },
+  });
+  const named = { YULA_INTAKE_DATABASE_URL: "postgres://intake_user@hyperdrive.invalid/x", YULA_MAIL_DATABASE_URL: "postgres://mail_user@hyperdrive.invalid/x", YULA_PURGE_DATABASE_URL: "" };
+  beforeEach(() => { created.length = 0; vi.unstubAllEnvs(); });
+  afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); Reflect.deleteProperty(globalThis, context); });
+
+  it("is open only with the binding, and keeps every rule for the names of the roles", () => {
+    configure(named);
+    expect(validateDatabaseRoleConfiguration("intake")).toEqual({ ready: false, reason: "missing_database_binding" });
+    bind(["YULA_INTAKE_HYPERDRIVE"]);
+    expect(validateDatabaseRoleConfiguration("intake")).toEqual({ ready: false, reason: "missing_database_binding" });
+    bind(["YULA_INTAKE_HYPERDRIVE", "YULA_MAIL_HYPERDRIVE"]);
+    expect(isDatabaseConfigured("intake") && isDatabaseConfigured("mail")).toBe(true);
+    configure({ ...named, YULA_MAIL_DATABASE_URL: "postgres://INTAKE_user@hyperdrive.invalid/x" });
+    expect(validateDatabaseRoleConfiguration("intake")).toEqual({ ready: false, reason: "shared_role_database_identity" });
+    for (const wrong of ["postgres://intake_user:secret@hyperdrive.invalid/x", "postgres://intake_user@hyperdrive.invalid/x?sslmode=disable"]) {
+      configure({ ...named, YULA_INTAKE_DATABASE_URL: wrong });
+      expect(validateDatabaseRoleConfiguration("intake")).toEqual({ ready: false, reason: "invalid_role_database_url" });
+    }
+    configure({ ...named, YULA_PURGE_DATABASE_URL: "postgres://purge_user@hyperdrive.invalid/x" });
+    bind(["YULA_INTAKE_HYPERDRIVE", "YULA_MAIL_HYPERDRIVE", "YULA_PURGE_HYPERDRIVE"]);
+    expect(validateDatabaseRoleConfiguration("purge")).toEqual({ ready: false, reason: "missing_database_binding" });
+  });
+
+  it("asks the database for login, schema and encryption before the first statement, once a process", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    configure(named);
+    bind(["YULA_INTAKE_HYPERDRIVE", "YULA_MAIL_HYPERDRIVE"]);
+    await getPool("intake");
+    const { verify, ...opts } = created[0].opts as Record<string, unknown> & { verify: (client: unknown, done: (error?: Error) => void) => void };
+    expect(opts.connectionString).toContain("yula_intake_hyperdrive.hyperdrive.local");
+    expect("options" in opts || "ssl" in opts).toBe(false);
+    const right = { login: "intake_user", path: "yula_test", encrypted: true };
+    const query = vi.fn();
+    const ask = (said?: object) => { query.mockResolvedValueOnce({ rows: said ? [said] : [] }); return new Promise((resolve) => { verify({ query }, (error) => resolve(error?.message)); }); };
+    expect(await ask()).toBe("database behind Hyperdrive refused: login");
+    expect(await ask({ ...right, login: "mail_user" })).toBe("database behind Hyperdrive refused: login");
+    expect(await ask({ ...right, path: "yula_test, public" })).toBe("database behind Hyperdrive refused: schema");
+    for (const encrypted of [false, null]) expect(await ask({ ...right, encrypted })).toBe("database behind Hyperdrive refused: encryption");
+    expect(await ask(right)).toBeUndefined();
+    expect(await ask()).toBeUndefined();
+    expect(query).toHaveBeenCalledTimes(6);
+    await resetPool("intake");
+  });
+});
