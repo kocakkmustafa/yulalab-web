@@ -5,7 +5,7 @@
  *
  *   node <new>/scripts/speed-taps.mjs --out <dir>     run inside a built state; writes <dir>/raw/<page>.json
  *   node <new>/scripts/speed-taps.mjs --recording --out <dir>     no number that counts: one visit of the first page of the set
- *                                                   (home, or projects) with the browser's own recording, <dir>/<set>.trace.json,
+ *                                                   (home, projects or product) with the browser's own recording, <dir>/<set>.trace.json,
  *                                                   and what it read, <set>.json
  *
  * Real touches and keys through the browser's own protocol (not events made by a script), a phone-sized page, the
@@ -17,6 +17,7 @@
  * the next frame, and the long frames of that time with their scripts. The number itself does not depend on it.
  *
  * SPEED_SET=projects (YL-104) visits the product list in three languages instead; default is `site`.
+ * SPEED_SET=products-1 to products-4 (YL-085): the product pages and the contact page, four pages each, so that every part ends in time.
  *
  * A visit that breaks off is written with `inp: null` and the reason; speed-compare.mjs then calls the run incomplete.
  */
@@ -113,13 +114,38 @@ const LIST_SCENARIOS = ["/projects", "/en/projects", "/hi/projects"].map((asked)
   steps: [SCENARIOS[0].steps[0], openMenu, changeLanguage, openProduct],
 }));
 
-/** What is measured. `turkish` is asked for in Turkish and by speed-compare.mjs, `listed` are the pages lighthouse.mjs opens itself. */
+/** YL-085: a section every product page has; on a phone it is folded and the touch opens it. */
+const openSection = {
+  name: "open a section",
+  run: async (page) => {
+    await page.locator("#gizlilik:not([open]) > summary").tap();
+    await page.waitForFunction(() => document.querySelector("#gizlilik[open]"));
+  },
+};
+const PRODUCT_STEPS = [SCENARIOS[0].steps[0], openMenu, closeMenu, openSection];
+const CONTACT_STEPS = SCENARIOS.find((s) => s.asked === "/contact").steps;
+/** Every page in Turkish and in English. Four pages fill a job of the workflow; a new product needs a place here (tests/speed-compare.test.ts). */
+const PRODUCT_PARTS = [
+  ["/projects/lifeos", "/projects/ostinato"],
+  ["/projects/braavolabs", "/projects/gravita"],
+  ["/projects/lissom", "/projects/jablab"],
+  ["/projects/choreia", "/contact"],
+];
+const PRODUCT_SETS = Object.fromEntries(PRODUCT_PARTS.map((turkish, i) => {
+  const listed = turkish.map((page) => `/en${page}`);
+  const routes = [...turkish, ...listed];
+  const scenarios = routes.map((asked) => ({ asked, steps: asked.endsWith("/contact") ? CONTACT_STEPS : PRODUCT_STEPS }));
+  return [`products-${i + 1}`, { turkish, listed, routes, desktop: false, scenarios, recorded: "product" }];
+}));
+
+/** What is measured. `turkish` (one page or several) is asked for in Turkish and by speed-compare.mjs, `listed` are the pages lighthouse.mjs opens itself. */
 export const SETS = {
+  ...PRODUCT_SETS,
   site: { turkish: "/", listed: ["/tr", "/en", "/en/lab"], routes: ["/", "/tr", "/en", "/en/lab"], desktop: true, scenarios: SCENARIOS, recorded: "home" },
   projects: { turkish: "/projects", listed: ["/en/projects", "/hi/projects"], routes: ["/projects", "/en/projects", "/hi/projects"], desktop: false, scenarios: LIST_SCENARIOS, recorded: "projects" },
 };
 export const SET = process.env.SPEED_SET || "site";
-if (!Object.hasOwn(SETS, SET)) throw new Error("SPEED_SET: site or projects");
+if (!Object.hasOwn(SETS, SET)) throw new Error(`SPEED_SET: one of ${Object.keys(SETS).join(", ")}`);
 
 /** Entries of the browser -> the slowest interaction in ms. */
 export function slowestInteraction(entries) {
