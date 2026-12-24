@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/lib/anchor-entries.ts",
+  "publishedSha256": null,
+  "candidateSha256": "e08835a55f70eaecb5555f190e47034563821fee86f2d26ff42810781dd5335c",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-085: a section link works a second time, the next page begins at its top, and Back returns to a page after a plain link to one of its sections"
+}
