@@ -1,16 +1,23 @@
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { SETTINGS } from "../scripts/ops/cut-over-list.mjs";
+import { MAIL_PROVIDER } from "@/data/mail-provider-switch";
+import { googleTransport } from "@/server/mail-google";
+import { forgetGoogleToken, googleMailSetup } from "@/server/mail-google-auth";
 import { reason } from "../scripts/ops/rehearsal/acts";
+import { FAULTS } from "../scripts/ops/rehearsal/mail-acts";
+import { type Mail, readMail, startBoxes } from "../scripts/ops/rehearsal/mailbox";
+import { senderIn, withSender } from "../scripts/ops/rehearsal/run";
 import {
   ACTS, type Count, countRecords, emptyRow, judgeCount, judgePaths, type Kept, OWN_SITE, PATHS, pathsCsv, type PathRow, type Report, resultOf, type Told, toMarkdown, verdict,
 } from "../scripts/ops/rehearsal/record";
-import { askFront, linkIn, pagePath, readCookie, readMail, redirectTo, saidBy, startFront, tokenIn } from "../scripts/ops/rehearsal/stage";
-import { BUILD, CLOSED, HALF_SETS, ORDER, RESTING_BUILD, STAY_OFF } from "../scripts/ops/rehearsal/switches";
+import { askFront, HIDDEN, hideIn, linkIn, pagePath, readCookie, redirectTo, saidBy, startFront, tokenIn } from "../scripts/ops/rehearsal/stage";
+import { BUILD, CLOSED, halfSetsOf, orderOf, RESTING_BUILD, SENDER_SETTINGS, STAY_OFF } from "../scripts/ops/rehearsal/switches";
 
 /** YL-080: when the opening rehearsal is red. Nothing here starts a site. */
 const rows = (): PathRow[] => PATHS.flatMap(({ id, form }, p) => SUPPORTED_LOCALES.map((locale, l) => {
@@ -70,6 +77,11 @@ describe("lost records", () => {
     const waiting = countRecords(told, kept, new Map([["1", 1], ["2", 1]]));
     expect([red(waiting, true), red(waiting)]).toEqual([[], ["mails that never left"]]);
   });
+  it("a proof mail with an open outcome has to be there exactly twice, and only that one", () => {
+    const times = (n: number) => red(countRecords(told, kept, new Map([...sent, ["2", n]]), new Set(["2"])));
+    expect([times(1), times(2), times(3)]).toEqual([["mails sent twice"], [], ["mails sent twice"]]);
+    expect(red(countRecords(told, kept, new Map([...sent, ["1", 2], ["2", 2]]), new Set(["2"])))).toEqual(["mails sent twice"]);
+  });
   it("a mail that belongs to no record is red once it is quiet", () => {
     const stray = countRecords(told, kept, new Map([...sent, ["9", 1]]));
     expect([red(stray, true), red(stray)]).toEqual([[], ["mails without a record"]]);
@@ -81,14 +93,14 @@ describe("lost records", () => {
 
 describe("the report", () => {
   const report = (): Report => ({
-    startedAt: "2026-12-23T00:00:00.000Z", commit: null, build: "b", paths: rows(),
+    startedAt: "2026-12-23T00:00:00.000Z", commit: null, build: "b", sender: "google (the commit says sendgrid)", paths: rows(),
     acts: ACTS.map((id) => ({ id, title: id, seconds: 1, checks: [{ name: "one", ok: true, says: "yes" }], counts: { end: countRecords([{ key: "a", said: "accepted" }], [{ key: "a", mails: [], missing: [] }], new Map()) }, lines: [] })),
   });
   it("passes only with every act walked, and adds up what was lost", () => {
     expect(verdict(report())).toEqual({ passed: true, lost: 0, red: [], notMeasured: [] });
     const short = report();
     short.acts.pop();
-    expect(verdict(short)).toMatchObject({ passed: false, red: ["half-sets: not walked"] });
+    expect(verdict(short)).toMatchObject({ passed: false, red: ["other-sender: not walked"] });
     const lost = report();
     lost.acts[1].counts.end.lost = 1;
     expect(verdict(lost).lost).toBe(1);
@@ -99,6 +111,7 @@ describe("the report", () => {
     const text = toMarkdown(made);
     expect(text.split("\n")[0]).toBe("# Opening rehearsal: PASSED, without: 3D scene");
     expect(text).toContain("- 3D scene: not measured here");
+    expect(text).toContain("Mail sender: google (the commit says sendgrid)."); // Which of the two kinds was walked.
     expect(text).not.toMatch(/\| ok \|.*3D scene/);
   });
   it("names what the browser waited for", () => {
@@ -116,7 +129,9 @@ describe("the report", () => {
   });
 });
 
-describe("the switches", () => {
+describe.each(["sendgrid", "google"] as const)("the switches, mail sender %s", (sender) => {
+  const ORDER = orderOf(sender);
+  const HALF_SETS = halfSetsOf(sender);
   const known = new Set(SETTINGS.map(({ name }: { name: string }) => name));
   it("knows every switch of the day, and none the day does not know", () => {
     const outside = ["NEXT_PUBLIC_W8_EXPERIENCE", "YULA_BUILD_SHA"]; // Of the build, not of the list of the day.
@@ -125,6 +140,13 @@ describe("the switches", () => {
     const switches = SETTINGS.filter(({ place, kind }: { place: string; kind: string }) => place === "file" && kind === "switch").map(({ name }: { name: string }) => name);
     expect(switches.filter((name: string) => !ORDER.some((step) => step.name === name) && !(name in STAY_OFF))).toEqual([]);
     expect(Object.keys(STAY_OFF).filter((name) => ORDER.some((step) => step.name === name))).toEqual([]);
+  });
+  it("asks for the settings of this sender and of no other, and takes each away once", () => {
+    const [own, foreign] = [SENDER_SETTINGS[sender], SENDER_SETTINGS[sender === "google" ? "sendgrid" : "google"]];
+    const needs = ORDER.flatMap((step) => step.needs);
+    expect(own.filter((name) => !needs.includes(name))).toEqual([]);
+    expect(foreign.filter((name) => needs.includes(name))).toEqual([]);
+    for (const name of own) expect(HALF_SETS.filter(({ change }) => name in change && change[name] === undefined)).toHaveLength(1);
   });
   it("puts what a switch needs before it", () => {
     const at = (name: string) => ORDER.findIndex((step) => step.name === name);
@@ -160,6 +182,79 @@ describe("the mailbox", () => {
     expect(own).toMatchObject({ id: "1", to: "a@example.com", from: "F <f>", subject: "s", html: "<p>", template: "" });
     expect([linkIn(own), linkIn(readMail({ ...handed, personalizations: [handed.personalizations[0]] as never, template_id: "d-1" })), tokenIn(link)]).toEqual([link, link, "a".repeat(64)]);
     expect(linkIn({ text: "no link", data: {} })).toBe("");
+  });
+});
+
+describe("the pretended Google", () => {
+  const identity = { fromEmail: "yula@yulalab.com", fromName: "Yula Läb", replyToEmail: "reply@yulalab.com" };
+  const link = `https://yulalab.com/ar/data-request/verify#token=${"a".repeat(64)}`;
+  const proof = { eventType: "data_request_verification", to: "a@example.com", locale: "en", displayLocale: "ar", data: { requestType: "delete", verificationUrl: link.replace("/ar/", "/en/") } };
+  /** The site's own sender, led to the pretended one as local-only.cjs does it. */
+  async function open() {
+    forgetGoogleToken(); // Of the test before.
+    const mails: Mail[] = [];
+    const boxes = await startBoxes((mail) => mails.push(mail));
+    const setup = googleMailSetup(boxes.google.settings);
+    if (!setup.ready) throw new Error("not set up");
+    const at = boxes.google.settings.LOAD_GOOGLE_URL;
+    const lead = (input: string | URL | Request, init?: RequestInit) => fetch(new URL(new URL(String(input)).pathname, at), init);
+    const send = (value = setup.value) => googleTransport(value, identity as never, lead as typeof fetch).send(proof as never);
+    return { mails, box: boxes.google, send, value: setup.value, stop: () => Promise.all([boxes.sendgrid.stop(), boxes.google.stop()]) };
+  }
+  it("takes a mail of the site's own sender, reads it as a person would, and refuses another key, user or token", async () => {
+    const one = await open();
+    try {
+      await one.send();
+      expect(one.mails).toMatchObject([{ via: "google", id: "", about: "request a@example.com", to: "a@example.com", from: "Yula Läb <yula@yulalab.com>", html: "" }]);
+      expect(linkIn(one.mails[0])).toBe(link);
+      one.box.forgetTokens();
+      await expect(one.send()).rejects.toMatchObject({ status: 401 }); // The access token of before.
+      await expect(one.send({ ...one.value, user: "somebody@example.com" })).rejects.toMatchObject({ status: 401 });
+      const other = await open();
+      await other.stop();
+      await expect(one.send({ ...one.value, privateKey: other.value.privateKey })).rejects.toMatchObject({ status: 401 });
+      expect(one.mails).toHaveLength(1);
+      await one.send();
+      expect(one.mails).toHaveLength(2);
+      await one.box.away(true);
+      await expect(one.send()).rejects.toMatchObject({ status: 503 });
+      await one.box.away(false);
+      await one.send();
+      expect(one.mails).toHaveLength(3);
+    } finally {
+      await one.stop();
+    }
+  });
+  it("shows no line of the site that holds a piece of the key, a token or an address", async () => {
+    const one = await open();
+    try {
+      await one.send();
+      const { private_key: pem } = JSON.parse(one.box.settings.MAIL_GOOGLE_KEY) as { private_key: string };
+      const bare = pem.split("\n").slice(1, -2).join("");
+      const token = one.box.secrets().at(-1)!;
+      for (const line of [`x ${bare}`, `x ${bare.slice(200, 300)}`, `Bearer ${token}`, "to a@example.com", "-----BEGIN PRIVATE KEY"]) expect(hideIn(line, one.box.secrets()) === HIDDEN).toBe(true);
+      expect(hideIn("mail drain aborted", one.box.secrets())).toBe("mail drain aborted");
+    } finally {
+      await one.stop();
+    }
+  });
+  it("has every fault for Google, and says for SendGrid which one has no counterpart", () => {
+    expect(new Set(FAULTS.map(({ fault }) => fault)).size).toBe(FAULTS.length);
+    expect(FAULTS.filter(({ google }) => typeof google !== "string")).toEqual([]);
+    expect(FAULTS.filter(({ sendgrid }) => typeof sendgrid !== "string").map(({ fault }) => fault)).toEqual(["token-refused", "token-silent", "limit"]);
+  });
+});
+
+describe("the mail switch of a checkout", () => {
+  const file = readFileSync(path.resolve(import.meta.dirname, "../src/data/mail-provider-switch.ts"), "utf8");
+  it("is read and written in the file as it stands, and nowhere else in it", () => {
+    expect(senderIn(file)).toBe(MAIL_PROVIDER);
+    for (const sender of ["google", "sendgrid"] as const) {
+      const text = withSender(file, sender);
+      expect(senderIn(text)).toBe(sender);
+      expect(withSender(text, MAIL_PROVIDER)).toBe(file);
+    }
+    for (const broken of ["", `${file}${file}`, file.replaceAll('"', "'")]) expect(() => senderIn(broken)).toThrow("names no sender");
   });
 });
 
@@ -224,14 +319,18 @@ describe("the browser's way to the front", () => {
   });
 });
 
-describe("the command, started as the workflow starts it", () => {
+// Each starts a program of its own: a second of work, and on a busy computer more than the usual five of waiting.
+describe("the command, started as the workflow starts it", { timeout: 60_000 }, () => {
   const run = (...words: string[]) => spawnSync(process.execPath, ["--import", "tsx", "scripts/ops/rehearsal/run.ts", ...words], { cwd: path.resolve(import.meta.dirname, ".."), encoding: "utf8" });
   const lines = (settings: Readonly<Record<string, string>>) => Object.entries(settings).map(([name, value]) => `${name}=${value}\n`).join("");
   it.each([[["build"], BUILD], [["build", "resting"], RESTING_BUILD]] as const)("%j prints its settings and nothing else", (words, settings) => {
     const { status, stdout, stderr } = run(...words);
     expect([status, stdout, stderr]).toEqual([0, lines(settings), ""]);
   });
-  it("an unknown word is red", () => {
-    expect(run("walk")).toMatchObject({ status: 1, stderr: expect.stringContaining("usage: run.ts") });
+  it.each([["walk"], ["sender", "Google"]])("an unknown word is red: %s %s", (...words) => {
+    expect(run(...words)).toMatchObject({ status: 1, stderr: expect.stringContaining(`usage: run.ts ${words[0] === "sender" ? "sender" : "build"}`) });
+  });
+  it("names the sender and leaves the switch of the commit alone", () => {
+    expect(run("sender", "commit")).toMatchObject({ status: 0, stdout: expect.stringMatching(new RegExp(`^mail sender ${MAIL_PROVIDER}, the commit says (?:google|sendgrid)\n$`)) });
   });
 });

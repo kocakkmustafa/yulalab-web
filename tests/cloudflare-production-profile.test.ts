@@ -369,13 +369,17 @@ it.each(["production", "preview"] as const)("%s guard requires the ready Turkish
   const run = () => guard(profile, dir, profile === "production" ? goodEnv : {});
   writeBuild(profile);
   expect(run()).toEqual(profile === "production" ? UNSIGNED : []);
-  write(".open-next/assets/projects/lifeos.html", "x");
-  expect(run()).toEqual([expect.stringMatching(/\/projects\/lifeos lies at its own address/)]);
-  rmSync(path.join(dir, ".open-next/assets/projects"), { recursive: true });
-  edit(".open-next/assets/privacy/lifeos.html", (s) => `${s}x`);
-  expect(run()).toEqual([expect.stringMatching(/\/privacy\/lifeos is not the page of the Worker/)]);
-  rmSync(path.join(dir, ".open-next/assets/privacy/lifeos.html"));
-  expect(run()).toEqual([expect.stringMatching(/\/privacy\/lifeos is switched on.*missing/)]);
+  write(".open-next/assets/index.html", "x");
+  expect(run()).toEqual([expect.stringMatching(/ \/ is a file and would answer before the language choice/)]);
+  rmSync(path.join(dir, ".open-next/assets/index.html"));
+  for (const url of ["/privacy/lifeos", "/projects", "/projects/lifeos"]) {
+    const file = `.open-next/assets${url}.html`;
+    edit(file, (s) => `${s}x`);
+    expect(run()).toEqual([expect.stringMatching(new RegExp(`${url} is not the page of the Worker`))]);
+    rmSync(path.join(dir, file));
+    expect(run()).toEqual([expect.stringMatching(new RegExp(`${url} is switched on.*missing`))]);
+    writeBuild(profile);
+  }
   writeBuild(profile);
   rmSync(path.join(dir, `${READY}/terms.html`));
   expect(run()).toEqual([expect.stringMatching(/ready files are missing: terms\.html/)]);

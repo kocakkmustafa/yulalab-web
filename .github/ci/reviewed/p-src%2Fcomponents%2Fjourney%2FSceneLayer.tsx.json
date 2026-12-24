@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/journey/SceneLayer.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "f32d5fb0a7d0963d4ae3e57ba712d58036aec3081599da328efa93dd52f3dec8",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-106 (2026-12-23, Yulalab item brief): optional scroll scene of the projects list behind NEXT_PUBLIC_JOURNEY_SCENE, off YL-106 (review): new canvas memory only on a new size, never fetched while the page is loading YL-106 (2026-12-23): layer contained, measurement waits for named states"
+}

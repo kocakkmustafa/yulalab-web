@@ -23,6 +23,7 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `NEXT_PUBLIC_FIELD_SPEED_ENABLED` | file | switch | 0 | speed measurement; own step later, the last one |
 | `NEXT_PUBLIC_PRESS_PAGE_ENABLED` | file | switch | 0 | press page (YL-108); OFF until the founder says otherwise |
 | `NEXT_PUBLIC_JOURNEY_PAGES` | file | switch | 0 | new look of the list and content pages (YL-104); OFF until the founder says otherwise |
+| `NEXT_PUBLIC_JOURNEY_SCENE` | file | switch | 0 | scroll scene of the projects list (YL-106); OFF until the founder says otherwise |
 | `ERROR_REPORTS_ENABLED` | file | switch | 0 | error reports; own step later |
 | `MAIL_SITE_TEXT_ENABLED` | file | switch | 0 | our own mail texts; off = the texts stored at the mail provider |
 | `MAIL_QUOTA_ENABLED` | file | switch | 0 | mail limits from the provider's numbers; off = the fixed budgets |
@@ -141,7 +142,6 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `.github/workflows/job-heartbeat.yml` | prepared timer | `7,22,37,52 * * * *` | keeps | the same watcher every 15 minutes, for the alarm about late mail; written down but not active |
 | `.github/workflows/db-backup.yml` | prepared timer | `17 */6 * * *` | keeps | encrypted backup every 6 hours, written down but not active |
 | `.github/workflows/backup-age.yml` | prepared timer | `47 * * * *` | keeps | hourly look at the age of the newest encrypted copy, written down but not active |
-| `.github/workflows/record-dates.yml` | timer | `27 5 * * *` | keeps | daily look at the last days of our own records; asks no store |
-| `.github/workflows/store-readback.yml` | prepared timer | `17 4 * * *` | keeps | daily look at the store pages, written down but not active |
+| `.github/workflows/store-readback.yml` | timer | `17 4 * * *` | keeps | daily look at the store pages; it changes nothing |
 | `.github/workflows/renewal-watch.yml` | timer | `25 5 * * *` | keeps | daily look whether security.txt is renewed in time; reads one file, calls nothing |
 | `scripts/ops/alarm-repository/watch.yml` | timer | `10 */3 * * *` | opens | second watcher, in its own repository |

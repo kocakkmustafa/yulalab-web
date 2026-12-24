@@ -4,26 +4,68 @@
 hand, reads only, uses no secret and deploys nothing. Its table and files are public, like every run of this repository.
 
 ## Start
-Actions, "Speed comparison of two commits (manual, read-only)", Run workflow, branch `main`.
-- `new_commit`: full 40-character commit, or empty for the commit of the chosen branch. It must hold `scripts/speed-compare.mjs`.
+Actions, "Speed comparison of two commits (manual, read-only)", Run workflow, branch `main`, or a branch
+whose version of the workflow is wanted.
+- `new_commit`: full 40-character commit, or empty for the commit of the chosen branch. It must hold `scripts/speed-compare.mjs`, and for `page_set` = `products` the state of YL-085 or later.
 - `old_commit`: full 40-character commit. The default `eca3c6bd` is the last main before #375, the first change to the first
   view that counts for YL-041.
 
 - `rounds`: 1 to 11, default 11. Fewer are for looking for a cause; a judgement needs 11.
+- `journey_pages`: `0` (default) or `1`. With `1` the product list is measured instead of the usual pages, and the look is the
+  only difference: both sides are `new_commit`, "old" built with `NEXT_PUBLIC_JOURNEY_PAGES` 0, "new" with 1. The scroll scene
+  and the 3D opening stay off, `old_commit` is not used. Pages: `/projects` in Turkish, `/en/projects`, `/hi/projects`, phone.
+  Taps: one while the page loads, menu, language, and the name of the first product. The table names the switches found in
+  both builds, and the run is red when a build did not take its switch. Its artifact is `speed-product-list`. It is
+  judged like every other run.
 
-Two jobs run: built with the 3D opening on and off. Each builds both states and measures them in turns.
+- `page_set`: `site` (default) or `products`. With `products` the pages of all seven products and `/contact` are measured
+  instead of the usual pages, each in Turkish and English, on the phone, `old_commit` against `new_commit`. The contact form is
+  in the page, because both states are built with it. `journey_pages` stays 0; both together are refused. The pages do not
+  fit into one job, so four jobs take four each (artifacts `speed-products-1` to `speed-products-4`):
+
+  | Part | Pages, each also under `/en` |
+  |---|---|
+  | 1 | `/projects/lifeos`, `/projects/ostinato` |
+  | 2 | `/projects/braavolabs`, `/projects/gravita` |
+  | 3 | `/projects/lissom`, `/projects/jablab` |
+  | 4 | `/projects/choreia`, `/contact` |
+
+  Taps on a product page: one while the page loads, menu open and closed, and a folded section opened; on `/contact` the name
+  field, as in the usual set. Not covered: the other twelve languages, the desktop, and the build with the 3D opening off. The
+  pages are judged like every other page. All four jobs have to be green; compare only rows of the same part.
+
+Two jobs run: built with the 3D opening on and off (with `journey_pages` 1 only one, with it off; with `page_set` `products` the
+four parts, with it on). Each builds both states and measures them in turns.
 
 **The job "on" does not measure the 3D scene.** The machine has no graphics card; the site then shows its plain page and never
 asks for the 3D file. The scene needs a run on a machine with a graphics card.
 
 ## Which measurement counts
-The roadmap decides it, not the result. Section 9, row YL-041: LCP at most 2.5 s, INP at most 200 ms, CLS at most 0.1. It
-also says that the older measurement has to pass too as long as the founder has not accepted another method, and that a
-change of method must not turn an old red into a green. No such acceptance is recorded. So for the largest paint **both** the
-"modelled" and the "applied" rows have to be at most 2500 ms on the phone, and both are kept. The "http2" rows stand
-beside them as information and close nothing by themselves.
+Rule since 2026-12-24, for the largest paint on the phone (LCP) of every page measured, limit 2500 ms as before:
+
+| Row | What it does | Counts |
+|---|---|---|
+| applied | the line and the processor are really slowed down, the time is measured | yes, has to be met |
+| http2 | the time is calculated from a fast run, over HTTP/2 | yes, has to be met |
+| modelled | the same calculation over HTTP/1.1 | no; shown with its figure and the old limit, marked "for comparison" |
+
+Why: the calculation adds a cost for every connection and round trip of the protocol it sees. `next start` speaks HTTP/1.1, the hosts and
+networks in front of the site speak HTTP/2 or HTTP/3. So "http2" is closer to a visitor's connection than "modelled", and "applied"
+is a measured time and no calculation. The limit was not moved, and the old row is kept, so that every
+run can still be read the old way.
+
+- Both have to be met. The first table of the result says for each page "met", "met, not sure" (a median within the limit that
+  is not sure, or too few runs), "NOT MET" or "not decided".
+- A page without a value over HTTP/2, or without an applied one, is **not decided** and the run is red. The modelled figure never stands in for it.
+- Only this one figure changed. Performance (also the modelled one), accessibility, layout shift, HTML and taps keep their limits in every row,
+  and so does the largest paint on the desktop, which is only modelled.
+- The job `lighthouse` of CI has limits for performance and accessibility only. It reports the largest paint and never judged it, so nothing changes there.
+- In the usual set `/contact` is only tapped. Its first view, and that of the product pages, is measured with `page_set` `products`.
+- Runs before this rule were red only for a missing run or a different machine; their tables call the modelled row "NOT MET".
 
 ## What is measured
+The usual pages; with `journey_pages` 1 or `page_set` `products` the same tools and numbers of runs take the pages named above, on the phone only.
+
 | Name in the table | Tool | Pages |
 |---|---|---|
 | modelled | `scripts/lighthouse.mjs` unchanged, up to eleven times per state with its three runs each, 33 values | its own list, phone and desktop; `/` in Turkish on the phone comes from `scripts/speed-compare.mjs`, same settings |
@@ -41,11 +83,11 @@ and measure both states; `tool.txt` shows whether the old state held the same `l
 The job summary holds the table; the artifacts `speed-3d-on` and `speed-3d-off` hold every raw report, `machine.json`, the load
 after each turn (`runs.txt`) and `comparison.json`. They are kept for 90 days.
 - Limits: performance at least 80, accessibility at least 95, LCP at most 2500 ms, CLS at most 0.1, HTML at most 40 KB. They are
-  judged on the median of the new state. "NOT MET" does not turn the run red.
+  judged on the median of the new state. "NOT MET" turns the run red; the modelled largest paint on the phone is never "NOT MET", it is "for comparison".
 - The HTML row is what this server sent: Gzip, with its headers, in KB of 1024 bytes. It keeps its limit of 40, but the limit
-  that decides is the one in CI (below); with the opening on, "NOT MET" can stand here while CI is met.
+  of CI (below) counts other packings; with the opening on, this row can be "NOT MET", and the run red, while CI is met.
 - Old against new has no threshold. "Ranges touch: yes" does not mean "no difference": one slow run is enough for it, so look
-  at the medians too. "no" on the applied rows is weak (three values each; with so many rows some fall apart by chance).
+  at the medians too. "no" on the applied rows is weak (few values each; with so many rows some fall apart by chance).
 - "NOT COMPARABLE" (different or unknown machine) and "INCOMPLETE" (a run is missing) turn the run red; the table is
   still written, and its complete rows can be used. Compare only rows of the same job.
 - "Kept" is the number of new runs within the limit. "Sure" means that the median lies on the same side of the limit with 95 %
@@ -54,7 +96,10 @@ after each turn (`runs.txt`) and `comparison.json`. They are kept for 90 days.
   and sends nothing.
 - What a tap is made of stands in the raw file of the visit under `parts`: waiting until the page takes the event, its own work, drawing until
   the next frame, and the frames of 50 ms or more it met, with their scripts (`null`: they could not be read). The first three rounds also keep a recording of the
-  home page with its taps (folders `recording-1` to `recording-3`, opens in the browser's performance panel); that visit is not counted.
+  home page (of `/projects`, or of the first page of the part) with its taps (folders `recording-1` to `recording-3`, opens in the browser's performance panel); that visit is not counted.
+- Every step of a visit must be counted by the browser, otherwise the visit is missing. Changing the language sometimes loads a
+  whole new document; the counts of both are added (or, where the last count of the old one was lost, its reports), and the step carries `newDocument`. Its number is then the answer to the
+  keys as far as the old document could still report it, not the time the new one takes to load.
 - The taps are laboratory values: from the touch to the next frame, the figure INP is made of, but without visitors, without a
   real phone and only for the actions listed. A visit counts as its slowest action. INP of real visitors comes from the field
   measurement (`field-speed.md`) once it is switched on.

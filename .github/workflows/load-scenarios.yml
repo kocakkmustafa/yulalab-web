@@ -3,7 +3,7 @@ name: Load and failure scenarios of one commit (manual, read-only)
 # other, on this one machine. The tool, the scenarios and the verdict come from the measured commit; this file only gives
 # them a quiet computer and closes the way out.
 #
-# Nothing can be reached but this machine: site, tool, PostgreSQL and the pretended mail provider run in a network
+# Nothing can be reached but this machine: site, tool, PostgreSQL and the two pretended mail senders run in a network
 # namespace of their own that has only the loopback device. There is no input for an address, and the tool refuses every
 # address that is not this computer; its test for that runs first, inside. The scenarios cannot gain the rights to leave.
 # Before that, installing and building fetch packages and fonts as every other build here does.
@@ -21,10 +21,16 @@ name: Load and failure scenarios of one commit (manual, read-only)
         required: true
         type: string
       scenarios:
-        description: Names with a space between them, or all
+        description: Names with a space between them, or all (not to start between 20:00 and 24:00 UTC, the day of quota-day must not end)
         required: false
         default: all
         type: string
+      sender:
+        description: Who sends the mails (commit = what src/data/mail-provider-switch.ts of that commit says)
+        required: true
+        default: commit
+        type: choice
+        options: [commit, google, sendgrid]
 permissions:
   contents: read
 concurrency:
@@ -40,6 +46,7 @@ jobs:
       NEXT_PUBLIC_W8_EXPERIENCE: '1'
       LOAD_COMMIT: ${{ inputs.commit }}
       LOAD_SCENARIOS: ${{ inputs.scenarios }}
+      MAIL_SENDER: ${{ inputs.sender || 'commit' }}
     defaults:
       run:
         shell: bash
@@ -73,7 +80,11 @@ jobs:
     - name: Install frozen dependencies
       run: pnpm install --frozen-lockfile
     - name: Build as 2.0 ships
-      run: pnpm build
+      run: |
+        set -euo pipefail
+        # An older commit has no such command; what it says about its sender stays as it is.
+        if [ "$MAIL_SENDER" != commit ]; then node --import tsx scripts/ops/rehearsal/run.ts sender "$MAIL_SENDER" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+        pnpm build
     - name: Run the scenarios without a way out
       run: |
         set -euo pipefail

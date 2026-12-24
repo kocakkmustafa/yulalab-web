@@ -5,21 +5,30 @@
  *
  *   machine --out <file>                 writes what this machine is (processor, cores, memory, image)
  *   applied --out <dir> [--runs 1]       run inside a built state: phone runs with the slow line and processor really
- *                                        applied (lighthouse.mjs only models them); "/" is asked for in Turkish
+ *                                        applied (lighthouse.mjs only models them); "/" is asked for in Turkish, and so are
+ *                                        the Turkish pages of the other sets: what is said of "/" here holds for them
  *                                        <dir>/applied-<n> with a modelled-<n> beside it: three modelled phone runs of
  *                                        "/" go there too. lighthouse.mjs only asks for "/tr", which leads to "/" and
  *                                        so costs one more request
- *   http2 --out <dir> [--runs 1]         the modelled phone runs once more, over HTTP/2 as every real host speaks it
+ *   http2 --out <dir> [--runs 1]         the modelled phone runs once more, over HTTP/2, a newer kind of connection
  *                                        (speed-http2.mjs). Rows of their own: they never replace "modelled"
+ *   routes                               prints the pages of the set that lighthouse.mjs opens itself, for its --routes
  *   traced --out <dir>                   run inside a built state: one modelled phone run per page with the recording of the
  *                                        browser kept beside it, to look into a surprise. Never part of the numbers
+ *   built --out <file> --expect 0|1      run inside a built state: writes which switches of the new look it was really built with;
+ *                                        exit 1 when NEXT_PUBLIC_JOURNEY_PAGES is not the expected one or the scroll scene is on
  *   compare --root <dir> [--runs 9] [--applied-runs 3] [--taps-runs 3] [--http2-runs 3] [--opening on|off] [--out <dir>]
- *       <root>/<old|new>/machine.json, <root>/<old|new>/<modelled|applied|http2|taps>-<n>/raw/*.json (taps: speed-taps.mjs)
+ *       <root>/<old|new>/machine.json, built.json, <root>/<old|new>/<modelled|applied|http2|taps>-<n>/raw/*.json (taps: speed-taps.mjs)
+ *
+ * SPEED_SET=projects (YL-104) takes the product list instead of the usual pages; speed-taps.mjs reads it too.
  *
  * The limits are the ones of the roadmap; a difference between the states gets no limit of its own: median, smallest and
  * largest value are shown, and whether the two ranges touch. The modelled largest paint has two levels some 500 ms apart
- * (see the document), so the table also says how many runs kept the limit and whether the median is sure. Exit 1 only when a run is missing or the machines differ;
- * a limit that is not met is a result, not a failure of the measurement.
+ * (see the document), so the table also says how many runs kept the limit and whether the median is sure.
+ * The largest paint on the phone is judged by "applied" and "http2", both; the "modelled" one assumes HTTP/1.1, the older kind
+ * of connection, and stands beside them for comparison. Every other number of every kind of run is judged as before.
+ * Exit 1 when a run is missing, the machines differ, a limit that decides is not met in the new state, or the first view of a page
+ * is not decided because one of the two kinds has no value.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -27,17 +36,21 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { classifyRun, extractRun, LIGHTHOUSE_VERSION, measureCell, median, THRESHOLDS } from "./lighthouse.mjs";
-import { SCENARIOS } from "./speed-taps.mjs";
+import { SET, SETS } from "./speed-taps.mjs";
 
 export const STATES = ["old", "new"];
 /** What has to be measured: a page that failed in BOTH states leaves no report and must still be missed. */
 const pages = (preset, routes) => routes.map((asked) => ({ preset, asked }));
-export const PAGES = {
-  modelled: [...pages("mobile", ["/", "/tr", "/en", "/en/lab"]), ...pages("desktop", ["/tr", "/en", "/en/lab"])],
-  applied: pages("mobile", ["/", "/tr", "/en", "/en/lab"]),
-  http2: pages("mobile", ["/", "/tr", "/en", "/en/lab"]),
-  taps: pages("mobile", SCENARIOS.map((s) => s.asked)),
+export const pagesOf = (set) => {
+  const { routes, listed, desktop, scenarios } = SETS[set];
+  return {
+    modelled: [...pages("mobile", routes), ...(desktop ? pages("desktop", listed) : [])],
+    applied: pages("mobile", routes),
+    http2: pages("mobile", routes),
+    taps: pages("mobile", scenarios.map((s) => s.asked)),
+  };
 };
+export const PAGES = pagesOf("site");
 const MACHINE_KEYS = ["processor", "cores", "memoryMiB", "system", "image", "imageVersion"];
 
 /** key, title, digits, limit: {max} or {min}; no limit = shown only. */
@@ -52,8 +65,13 @@ export const NUMBERS = [
   { key: "scriptKb", title: "Scripts KB", digits: 1 },
   { key: "inp", title: "Slowest tap or key ms", digits: 0, max: () => 200, taps: true },
 ];
+/** The largest paint calculated for HTTP/1.1 on the phone is kept for comparison; everything else with a limit decides. */
+export const decides = (kind, preset, key) => !(kind === "modelled" && preset === "mobile" && key === "lcp");
+/** The kinds of run that judge the largest paint on the phone, both of them. */
+const FIRST_VIEW = ["applied", "http2"];
 const numbersOf = (kind) => NUMBERS.filter((n) => Boolean(n.taps) === (kind === "taps"));
-const valid = (r) => (r.kind === "taps" ? Number.isFinite(r.inp) : Number.isFinite(r.performance) && Number.isFinite(r.accessibility));
+/** A run counts only with every number that has a limit; otherwise a limit could stay unjudged unseen. */
+const valid = (r) => numbersOf(r.kind).filter((n) => n.min || n.max).every((n) => Number.isFinite(r[n.key]));
 
 export function machineOf({ cpus = os.cpus(), total = os.totalmem(), env = process.env, system = `${os.platform()} ${os.arch()}` } = {}) {
   return {
@@ -65,6 +83,38 @@ export function machineOf({ cpus = os.cpus(), total = os.totalmem(), env = proce
     imageVersion: env.ImageVersion ?? null,
   };
 }
+
+/** The switches of the new look in a built state: what the build recorded, and whether the list in the HTML is the new one. */
+export function builtWith(dir = process.cwd()) {
+  const env = JSON.parse(readFileSync(path.join(dir, ".next/required-server-files.json"), "utf8")).config?.env ?? {};
+  const shown = readFileSync(path.join(dir, ".next/server/app/en/projects.html"), "utf8").includes('data-journey="projects"') ? "1" : "0";
+  const recorded = env.NEXT_PUBLIC_JOURNEY_PAGES ?? "0"; // a state from before the switch has no such line
+  return { NEXT_PUBLIC_JOURNEY_PAGES: recorded === shown ? shown : `${recorded}, but the page shows ${shown}`, NEXT_PUBLIC_JOURNEY_SCENE: env.NEXT_PUBLIC_JOURNEY_SCENE ?? "0" };
+}
+
+export const asExpected = (built, pagesSwitch) => built?.NEXT_PUBLIC_JOURNEY_PAGES === pagesSwitch && built?.NEXT_PUBLIC_JOURNEY_SCENE === "0";
+
+/**
+ * The first view of every phone page of the rows: "NOT MET" when one of the two kinds is over the limit, "not decided" when one
+ * has no value (the modelled figure never stands in for it), "met, not sure" when a median could lie on the other side.
+ */
+export function firstViews(rows) {
+  const pages = [...new Set(rows.filter((r) => r.preset === "mobile" && r.kind !== "taps").map((r) => r.asked))];
+  return pages.map((asked) => {
+    const [applied, http2] = FIRST_VIEW.map((kind) => rows.find((r) => r.kind === kind && r.preset === "mobile" && r.asked === asked)?.numbers.find((n) => n.key === "lcp"));
+    const both = [applied, http2];
+    const state = both.some((n) => n?.met === false) ? "NOT MET"
+      : both.some((n) => typeof n?.met !== "boolean") ? "not decided"
+        : both.every((n) => n.verdict === "sure") ? "met" : "met, not sure";
+    return { asked, state, applied: applied?.new?.median ?? null, http2: http2?.new?.median ?? null };
+  });
+}
+
+/** What makes a complete and comparable run red: the limits that decide and are not met, and the first views not decided. */
+export const failures = (result) => [
+  ...result.rows.flatMap((r) => r.numbers.filter((n) => n.met === false).map((n) => `${r.kind} ${r.preset} ${r.asked}: ${NUMBERS.find((x) => x.key === n.key).title} ${n.limit}`)),
+  ...result.firstViews.filter((v) => v.state === "not decided").map((v) => `${v.asked}: first view not decided`),
+];
 
 /** Why the two states must not be compared; an empty list = same machine. An unknown processor is never "the same". */
 export function machineDifferences(old, fresh) {
@@ -154,7 +204,8 @@ export function compare(reports, machines, expected, wanted = PAGES) {
         key: n.key, old, new: fresh,
         rangesTouch: old && fresh ? old.low <= fresh.high && fresh.low <= old.high : null,
         limit: n.min ? `>= ${n.min(cell.preset)}` : n.max ? `<= ${n.max(cell.preset)}` : null,
-        met: limitMet(n, cell.preset, fresh?.median),
+        met: decides(cell.kind, cell.preset, n.key) ? limitMet(n, cell.preset, fresh?.median) : null,
+        ...(decides(cell.kind, cell.preset, n.key) ? {} : { forComparison: limitMet(n, cell.preset, fresh?.median) }),
         kept: n.min || n.max ? values.filter((v) => limitMet(n, cell.preset, v)).length : null,
         verdict: verdict(n, cell.preset, values),
       };
@@ -162,19 +213,36 @@ export function compare(reports, machines, expected, wanted = PAGES) {
     return { kind: cell.kind, preset: cell.preset, asked: cell.asked, shown: [...cell.shown].sort(), numbers };
   });
   const differences = machineDifferences(machines.old, machines.new);
-  return { comparable: differences.length === 0, differences, missing, machines, rows };
+  return { comparable: differences.length === 0, differences, missing, machines, rows, firstViews: firstViews(rows) };
 }
 
-export function toMarkdown(result, opening = "") {
-  const lines = [`## Speed, old and new state${opening ? `, 3D opening ${opening}` : ""}`, ""];
+/** @param {any} result @param {string} [opening] @param {{set?: string, built?: Record<string, any>}} [look] */
+export function toMarkdown(result, opening = "", { set = "site", built = {} } = {}) {
+  const list = set === "projects";
+  const part = /^products-(\d)$/.exec(set)?.[1];
+  const measured = list ? "product list with the new look off (old) and on (new)" : `${part ? `product pages and contact (part ${part} of 4), ` : ""}old and new state`;
+  const lines = [`## Speed, ${measured}${opening ? `, 3D opening ${opening}` : ""}`, ""];
   if (opening === "on") {
     lines.push("This machine has no graphics card. The site then shows its plain page: the 3D file is not fetched and no scene runs.",
       "These numbers say nothing about the speed of the 3D scene. That needs a machine with a graphics card.", "");
+  }
+  for (const state of STATES) if (built[state]) lines.push(`Built with (${state}): ${Object.entries(built[state]).map(([name, value]) => `${name}=${value}`).join(", ")}`, "");
+  if (list) {
+    lines.push("One commit measured against itself: old = today's list, new = the new look.", "");
   }
   const m = result.machines.new;
   if (m) lines.push(`Machine: ${m.processor}, ${m.cores} cores, ${m.memoryMiB} MiB, ${m.system}, image ${m.image} ${m.imageVersion}`, "");
   if (!result.comparable) lines.push(`**NOT COMPARABLE**: ${result.differences.join("; ")}`, "");
   if (result.missing.length) lines.push(`**INCOMPLETE**: ${result.missing.join("; ")}`, "");
+  const failed = failures(result);
+  if (failed.length) lines.push(`**NOT MET OR NOT DECIDED** (new state): ${failed.join("; ")}`, "");
+  if (result.firstViews.length) {
+    const ms = (value) => (value === null ? "not measured" : `${value.toFixed(0)} ms`);
+    lines.push("First view on the phone: the largest paint of the new state with the line really slowed down (applied) and calculated over HTTP/2 (http2); both have to be at most 2500 ms.", "",
+      "| Page | First view | applied | http2 |", "|---|---|---|---|",
+      ...result.firstViews.map((v) => `| ${v.asked} | ${v.state} | ${ms(v.applied)} | ${ms(v.http2)} |`), "",
+      "The modelled largest paint on the phone assumes HTTP/1.1. It stands in the table below for comparison and decides nothing.", "");
+  }
   lines.push("Median (smallest to largest). The limit is judged on the median of the new state. Kept: new runs within the limit. Sure: the median lies on this side of the limit with 95 % certainty.", "",
     "| Runs | Device | Page | Number | Old | New | Ranges touch | Limit | New state | Kept | Sure |", "|---|---|---|---|---|---|---|---|---|---|---|");
   for (const row of result.rows) {
@@ -183,7 +251,7 @@ export function toMarkdown(result, opening = "") {
       const { title, digits } = NUMBERS.find((x) => x.key === n.key);
       const show = (s) => (s ? `${s.median.toFixed(digits)} (${s.low.toFixed(digits)} to ${s.high.toFixed(digits)})` : "-");
       const touch = !result.comparable || n.rangesTouch === null ? "-" : n.rangesTouch ? "yes" : "no";
-      lines.push(`| ${row.kind} | ${row.preset} | ${page} | ${title} | ${show(n.old)} | ${show(n.new)} | ${touch} | ${n.limit ?? "-"} | ${n.met === null ? "-" : n.met ? "met" : "NOT MET"} | ${n.kept === null || !n.new ? "-" : `${n.kept} of ${n.new.count}`} | ${n.verdict} |`);
+      lines.push(`| ${row.kind} | ${row.preset} | ${page} | ${title} | ${show(n.old)} | ${show(n.new)} | ${touch} | ${n.limit ?? "-"} | ${typeof n.forComparison === "boolean" ? `for comparison: ${n.forComparison ? "within" : "over"}` : n.met === null ? "-" : n.met ? "met" : "NOT MET"} | ${n.kept === null || !n.new ? "-" : `${n.kept} of ${n.new.count}`} | ${n.verdict} |`);
     });
   }
   return lines.join("\n") + "\n";
@@ -238,9 +306,11 @@ async function applied({ traced = false, http2 = false } = {}) {
   const plain = "http://localhost:4192";
   const base = http2 ? "https://localhost:4193" : plain;
   const out = path.resolve(arg("out"));
-  const sets = [{ raw: path.join(out, "raw"), routes: ["/", "/tr", "/en", "/en/lab"], runs: Number(arg("runs", "1")), method: traced || http2 ? "simulate" : "devtools" }];
+  const { routes } = SETS[SET];
+  const turkish = [SETS[SET].turkish].flat();
+  const sets = [{ raw: path.join(out, "raw"), routes, runs: Number(arg("runs", "1")), method: traced || http2 ? "simulate" : "devtools" }];
   const modelled = modelledBeside(out);
-  if (modelled && existsSync(modelled)) sets.push({ raw: path.join(modelled, "raw"), routes: ["/"], runs: 3, method: "simulate" });
+  if (modelled && existsSync(modelled)) sets.push({ raw: path.join(modelled, "raw"), routes: turkish, runs: 3, method: "simulate" });
   for (const { raw } of sets) mkdirSync(raw, { recursive: true });
   const server = spawn(process.execPath, [path.resolve("node_modules/next/dist/bin/next"), "start", "-p", "4192"], { stdio: "ignore" });
   let front;
@@ -258,7 +328,7 @@ async function applied({ traced = false, http2 = false } = {}) {
         const args = ["--yes", `lighthouse@${LIGHTHOUSE_VERSION}`, `${base}${route}`, "--output=json", `--output-path=${file}`, `--throttling-method=${method}`,
           "--only-categories=performance,accessibility", "--quiet", `--chrome-flags=--headless=new --no-sandbox${http2 ? " --ignore-certificate-errors" : ""}`];
         if (traced) args.push("--save-assets");
-        if (route === "/") args.push(`--extra-headers=${JSON.stringify({ "Accept-Language": "tr" })}`);
+        if (turkish.includes(route)) args.push(`--extra-headers=${JSON.stringify({ "Accept-Language": "tr" })}`);
         const { status } = spawnSync("npx", args, { stdio: ["ignore", "ignore", "inherit"], timeout: 180_000 });
         let report = null;
         try { report = JSON.parse(readFileSync(file, "utf8")); } catch {}
@@ -279,27 +349,38 @@ async function applied({ traced = false, http2 = false } = {}) {
 function runCompare() {
   const root = path.resolve(arg("root"));
   const out = path.resolve(arg("out", root));
-  const machine = (state) => {
-    const file = path.join(root, state, "machine.json");
+  const kept = (state, name) => {
+    const file = path.join(root, state, name);
     return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
   };
-  const result = compare(loadReports(root), { old: machine("old"), new: machine("new") }, { modelled: Number(arg("runs", "9")), applied: Number(arg("applied-runs", "3")), taps: Number(arg("taps-runs", "3")), http2: Number(arg("http2-runs", "3")) });
-  writeFileSync(path.join(out, "comparison.json"), JSON.stringify(result, null, 2) + "\n");
-  const text = toMarkdown(result, arg("opening", ""));
+  const built = { old: kept("old", "built.json"), new: kept("new", "built.json") };
+  const result = compare(loadReports(root), { old: kept("old", "machine.json"), new: kept("new", "machine.json") }, { modelled: Number(arg("runs", "9")), applied: Number(arg("applied-runs", "3")), taps: Number(arg("taps-runs", "3")), http2: Number(arg("http2-runs", "3")) }, pagesOf(SET));
+  if (SET === "projects" && !(asExpected(built.old, "0") && asExpected(built.new, "1"))) {
+    result.comparable = false;
+    result.differences.push("the two states were not built with the new look off (old) and on (new)");
+  }
+  writeFileSync(path.join(out, "comparison.json"), JSON.stringify({ ...result, built }, null, 2) + "\n");
+  const text = toMarkdown(result, arg("opening", ""), { set: SET, built });
   writeFileSync(path.join(out, "comparison.md"), text);
   console.log(text);
-  process.exitCode = result.comparable && result.missing.length === 0 ? 0 : 1;
+  process.exitCode = result.comparable && result.missing.length === 0 && failures(result).length === 0 ? 0 : 1;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const command = process.argv[2];
-  if (command === "machine") writeFileSync(path.resolve(arg("out")), JSON.stringify(machineOf(), null, 2) + "\n");
+  if (command === "routes") console.log(SETS[SET].listed.join(","));
+  else if (command === "machine") writeFileSync(path.resolve(arg("out")), JSON.stringify(machineOf(), null, 2) + "\n");
   else if (command === "applied") await applied();
   else if (command === "http2") await applied({ http2: true });
   else if (command === "traced") await applied({ traced: true });
-  else if (command === "compare") runCompare();
+  else if (command === "built") {
+    const built = builtWith();
+    writeFileSync(path.resolve(arg("out")), JSON.stringify(built, null, 2) + "\n");
+    console.log(JSON.stringify(built));
+    process.exitCode = asExpected(built, arg("expect")) ? 0 : 1;
+  } else if (command === "compare") runCompare();
   else {
-    console.error("speed-compare: machine | applied | http2 | traced | compare");
+    console.error("speed-compare: routes | machine | applied | http2 | traced | built | compare");
     process.exitCode = 2;
   }
 }

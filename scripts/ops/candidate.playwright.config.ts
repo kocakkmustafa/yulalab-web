@@ -46,6 +46,8 @@ export default defineConfig({
     { name: "both-sets", testDir: __dirname, testMatch: /candidate\.e2e\.ts$/, use: { ...devices["Desktop Chrome"], baseURL: `http://127.0.0.1:${port}` } },
     { name: "forms", testDir: path.join(root, "e2e"), testMatch: spec("contact", "deletion-form", "form-no-js"), use: checkOff },
     { name: "opening", testDir: path.join(root, "e2e"), testMatch: spec("experience-menu-focus", "experience-section-focus", "home-scene-7"), grepInvert: /@hardware-webgl/, use: checkOff },
+    // The form cases of these two specs exist only with LEADS_ENABLED=1; the 3D shards build without it.
+    { name: "opening-form", testDir: path.join(root, "e2e"), testMatch: spec("experience-everyone-keyboard", "experience-everyone-tree"), grep: /contact form/, use: checkOff },
   ],
   webServer: [server(port, { ALTCHA_HMAC_KEY: TEST_KEY }), server(port + 1, { ALTCHA_ENABLED: "0" })],
 });

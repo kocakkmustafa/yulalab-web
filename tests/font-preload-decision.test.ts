@@ -208,6 +208,17 @@ describe("Hanken Grotesk: each language asks early only for the files it is set 
     expect([...systemFont].sort()).toEqual(["ar", "hi", "ja", "ko", "zh-Hans"]);
   });
 
+  it("only the class font-hanken names Hanken: a language with system fonts never comes to it, and so never fetches it late", async () => {
+    // At the end of such a list the browser asks for the file when the system fonts lack one character, after the first
+    // layout: the text above grows or shrinks and the page moves.
+    const lists = [...stripCss(css).replace(/@font-face\s*\{[^}]*\}/g, "").matchAll(/([^{};]+)\{([^{}]*Hanken Grotesk[^{}]*)\}/g)].map((m) => m[1].trim());
+    expect(lists).toEqual([".font-hanken"]);
+    const { default: tailwind } = await import("../tailwind.config");
+    const families = (tailwind.theme!.extend as { fontFamily: Record<string, string[]> }).fontFamily;
+    for (const name of ["sans", "display", "grotesk"]) expect(families[name], name).toEqual([`var(--font-${name})`, "system-ui", "sans-serif"]);
+    expect(JSON.stringify(families)).not.toContain("Hanken");
+  });
+
   it("the small file has every letter it is declared for, and no other file is declared for them (YL-041)", () => {
     const { file, range } = faceOf("latin-tr-pl");
     expect([...range].sort((a, b) => a - b).filter((c) => !codePoints(path.join(fontDir, file)).has(c))).toEqual([]);

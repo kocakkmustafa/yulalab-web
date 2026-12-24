@@ -10,8 +10,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import type { Pool } from "pg";
-import type { Mails, Row } from "./evaluate";
-import type { Fault } from "./scenarios";
+import type { Box, Mail } from "../rehearsal/mailbox";
+import type { MailKinds, Mails, Row } from "./evaluate";
+import { type Fault, QUOTA_OF_DAY } from "./scenarios";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 const run = promisify(execFile);
@@ -61,20 +62,23 @@ export type HandedMail = {
 /** Accepts what the site would hand to the real provider, and remembers which queue id it accepted; `onMail` sees each accepted mail. */
 export async function startProvider(onMail?: (mail: HandedMail) => void) {
   const accepted = new Map<string, number>();
-  const state = { status: 202, delayMs: 0, asked: 0 };
+  /** `next`: answers of the next requests, before `status` counts again. `cut`: the mail is taken, its answer never comes. */
+  const state = { status: 202, delayMs: 0, asked: 0, next: [] as number[], cut: false };
   const server = http.createServer((request, response) => {
     const chunks: Buffer[] = [];
     state.asked += 1;
     request.on("data", (chunk: Buffer) => chunks.push(chunk));
     request.on("end", () => {
       setTimeout(() => {
-        if (state.status === 202) {
+        const status = state.next.shift() ?? state.status;
+        if (status === 202) {
           const mail = JSON.parse(Buffer.concat(chunks).toString("utf8")) as HandedMail;
           const id = mail.personalizations[0].custom_args.yulalab_outbox_id;
           accepted.set(id, (accepted.get(id) ?? 0) + 1);
           onMail?.(mail);
         }
-        response.writeHead(state.status).end();
+        if (state.cut) return void request.socket.destroy();
+        response.writeHead(status).end();
       }, state.delayMs);
     });
   });
@@ -206,7 +210,37 @@ export function siteSettings(database: { url: string; schema: string; role: Reco
       MAIL_QUOTA_ENABLED: "1", MAIL_QUOTA_MONTH: "100", MAIL_QUOTA_MONTH_START: `${now.toISOString().slice(0, 7)}:100`,
       MAIL_QUOTA_OTHER_PRODUCTS_PERCENT: "0", MAIL_QUOTA_TIME_ZONE: "UTC",
     } as Record<string, string>,
+    quotaOfDay: { MAIL_QUOTA_ENABLED: "1", MAIL_QUOTA_DAY: String(QUOTA_OF_DAY), MAIL_QUOTA_OTHER_PRODUCTS_PERCENT: "0", MAIL_QUOTA_TIME_ZONE: "UTC" } as Record<string, string>,
   };
+}
+
+/** The words of the operator's page itself, run with the same access: a statement that no longer works is red here. */
+export async function byRecoveryPage(mail: Pick<Pool, "query">, schema: string, what: "it is there" | "release it", ids: readonly string[]): Promise<number> {
+  const page = readFileSync(path.join(ROOT, "docs/operations/mail-recovery.md"), "utf8");
+  const begins = what === "it is there" ? "SET delivered_at = now()," : "SET send_started_at = NULL, attempts = 0\n";
+  const found = [...page.matchAll(/```sql\n([^]*?)```/g)].map(([, sql]) => sql).filter((sql) => sql.includes(begins));
+  if (found.length !== 1) throw new Error(`mail-recovery.md: ${found.length} statements for "${what}"`);
+  const { rowCount } = await mail.query(found[0].replaceAll("yulalab_private", schema).replace("{<checked ids>}", `{${ids.join(",")}}`));
+  return rowCount ?? 0;
+}
+
+/** Queue id by what a mail of Google says about itself: the person of a proof mail, the number of a note or of a message. */
+export async function keysOfQueue(admin: Pick<Pool, "query">): Promise<Map<string, string>> {
+  const { rows } = await admin.query<{ id: string; about: string }>(`
+    SELECT id::text, CASE event_type WHEN 'data_request_verification' THEN 'request ' || (SELECT email FROM data_requests AS one WHERE one.id = aggregate_id)
+                                     WHEN 'data_request_staff_notice' THEN 'note ' || aggregate_id ELSE payload_json->>'receiptId' END AS about
+      FROM event_outbox`);
+  return new Map(rows.map(({ id, about }) => [about, id]));
+}
+/** Which row of the queue each arrived mail belongs to, and how often it came. One without a row (the summary of Google) stands for itself. */
+export async function acceptedOf(admin: Pick<Pool, "query">, mails: readonly Pick<Mail, "id" | "about" | "via">[]): Promise<Map<string, number>> {
+  const keys = await keysOfQueue(admin);
+  const accepted = new Map<string, number>();
+  for (const { id, about, via } of mails) {
+    const row = id || keys.get(about) || `${via}: ${about}`;
+    accepted.set(row, (accepted.get(row) ?? 0) + 1);
+  }
+  return accepted;
 }
 
 /** Every row of the two forms, by the made-up address, product and receipt it carries. */
@@ -240,14 +274,31 @@ export async function readMails(admin: Pick<Pool, "query">, accepted: ReadonlyMa
   return { lost: rows.filter(({ id }) => !accepted.has(id)).length, accepted: accepted.size, twice: [...accepted.values()].filter((times) => times > 1).length, waiting, unknown, summary };
 }
 
-type Controls = { wire: Awaited<ReturnType<typeof startWire>>; provider: Awaited<ReturnType<typeof startProvider>>; admin: Pick<Pool, "query"> };
-export async function setFault(fault: Fault, on: boolean, { wire, provider, admin }: Controls): Promise<void> {
+/** Of what kind the accepted mails are. A summary carries the id of a deferred note (SendGrid) or none (Google). */
+export async function readMailKinds(admin: Pick<Pool, "query">, accepted: ReadonlyMap<string, number>): Promise<MailKinds> {
+  const { rows } = await admin.query<{ id: string; kind: keyof MailKinds }>(`
+    SELECT id::text, CASE WHEN event_type <> 'lead_internal_route' THEN 'others'
+                          WHEN payload_json->>'deferred' = 'true' OR payload_json ? 'alert' THEN 'summaries' ELSE 'notes' END AS kind FROM event_outbox`);
+  const kindOf = new Map(rows.map(({ id, kind }) => [id, kind]));
+  const kinds: MailKinds = { notes: 0, summaries: 0, others: 0 };
+  for (const [id, times] of accepted) kinds[kindOf.get(id) ?? "summaries"] += times;
+  return kinds;
+}
+/** Mails whose outcome nobody knows. */
+export const openMails = async (admin: Pick<Pool, "query">) =>
+  (await admin.query<{ id: string }>("SELECT id::text FROM event_outbox WHERE delivered_at IS NULL AND send_started_at IS NOT NULL")).rows.map(({ id }) => id);
+export const attemptsSpent = async (admin: Pick<Pool, "query">) =>
+  (await admin.query<{ spent: number }>("SELECT coalesce(sum(attempts), 0)::int AS spent FROM event_outbox WHERE delivered_at IS NULL")).rows[0].spent;
+
+type Controls = { wire: Awaited<ReturnType<typeof startWire>>; box: Pick<Box, "sender" | "delay" | "fault">; admin: Pick<Pool, "query"> };
+export async function setFault(fault: Fault, on: boolean, { wire, box, admin }: Controls): Promise<void> {
   switch (fault) {
     case "db-slow": return wire.set(on ? "slow" : "clear");
     case "db-away": return wire.set(on ? "away" : "clear");
     case "submit-timeout": return wire.set(on ? "lost-commit" : "clear");
-    case "mail-slow": return void (provider.state.delayMs = on ? 3_000 : 0);
-    case "mail-503": return void (provider.state.status = on ? 503 : 202);
+    case "mail-slow": return box.delay(on ? 3_000 : 0);
+    case "mail-503": return box.fault(on ? "broken" : null);
+    case "mail-limit": return box.fault(on ? (box.sender === "google" ? "limit" : "too-fast") : null);
     // Not the table of the counts: the proof of work keeps its used ones there and would close the form first. The site
     // keeps the day's value once it has read it, so this fault must come before the first submission.
     case "counter-away":

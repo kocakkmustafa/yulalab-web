@@ -140,7 +140,7 @@ Mağaza panellerinde (App Store Connect / Google Play) girili adres listesi **ok
 **Sınırlar:**
 - Upptime'ın `Setup CI` ve `Update Template CI` iş akışları kapalıdır (varsayılan belirteçte `workflows` izni yok; çözüm bir kişisel belirteç sırrı girmektir, bu kurucu kararıdır). `.upptimerc.yml` değişirse iş akışları yeniden üretilmez; adres listesi değişikliği kurucu işidir.
 - Alarm bir insana yalnız GitHub bildirimiyle ulaşır (web, mobil uygulama ya da e-posta; kurucunun bildirim ayarına bağlı). İkinci bir kanal yok. Öneri: kurucu GitHub bildirimini e-posta ve mobil için açar, bir test issue'suyla kanıtlar.
-- `store-readback` zamanlaması şu an kapalıdır (`workflow_dispatch`); elle yeşil bir çalışma ve kurucunun alıcı/yöntem sözünden sonra zamanlama (`17 4 * * *`) açılır: `store-readback.md`.
+- `store-readback` her gün 07:17'de (İstanbul; `17 4 * * *`) kendiliğinden çalışır, elle de başlatılabilir. Kırmızı çalışmayı GitHub, zamanlama satırını son değiştiren hesaba bildirir: `store-readback.md`.
 - **Netlify zamanlı işlevlerin hataları bu kanala bağlı değildir:** `mail-drain`/`purge-daily` hatası yalnız Netlify işlev günlüğünde görünür (§6).
 
 **Müdahale (issue açıldı):**
@@ -277,7 +277,7 @@ Yayın dalı üretime çıkar ve `CRON_SECRET` girilirse işlev, formlar kapalı
 The order of the day, the list of settings, all old triggers and the stop rules: [`cut-over.md`](cut-over.md). This section
 holds the details of two of its steps. Rollback rehearsal and DNS return: [`cloudflare-rollback.md`](cloudflare-rollback.md).
 
-**URL matrix check.** `node scripts/verify-switch.mjs <origin> [--expect-sha <40-hex>]` sends one GET per path
+**URL matrix check.** `node scripts/verify-switch.mjs <origin> [--expect-sha <40-hex> [--settle [--old-host-minutes <n>]]]` sends one GET per path
 (no redirect followed, no credentials) and prints one row per path; exit 0 only when every row matches. Rows:
 `/`, the 13 prefixed locale homes, the 7 product pages in `tr` and `en`, `/accessibility`, the redirects
 `/delete-account/braavolabs` (308 to Braavolabs), `/case-studies` (307 to `/lab`) and `/projects/burunfarki`
@@ -289,9 +289,13 @@ sends it. Each expectation is copied from an existing test; `tests/verify-switch
 **Checklist (operator; the manual rows are ticked by hand):**
 1. Before the switch, against the preview: `node scripts/verify-switch.mjs https://yulalab-web-preview.kocakmkaan.workers.dev --expect-sha <commit of the preview build>` (the commit is on the Workers Builds row in the dashboard). Without `--expect-sha` the script only checks that `/version.json` and `/api/health` name the same commit (or null). Known differences are written down before the "go".
 2. Right after the DNS change, against the live host from two networks (mobile data and a fixed line):
-   `node scripts/verify-switch.mjs https://yulalab.com --expect-sha <commit of the switch build>`. Also
-   `curl -sI https://yulalab.com/` shows Cloudflare (`server: cloudflare`), not Netlify. Any failing row:
-   first a Workers rollback, then if needed the DNS return (`cloudflare-rollback.md` sections 1 and 3).
+   `node scripts/verify-switch.mjs https://yulalab.com --expect-sha <commit of the switch build> --settle --old-host-minutes <the old record's time in minutes, plus 15>`. Also
+   `curl -sI https://yulalab.com/` shows Cloudflare (`server: cloudflare`), not Netlify.
+   For about two minutes after a change single addresses may still answer from the old build: `--settle`
+   waits for them, counts from the third minute and is green after two clean runs in a row. Never go back for one old
+   answer before that. A 5xx of the new host, no answer or another site is red at once. Answers of the old host
+   (known by their headers, a 5xx too) are waited out for the given minutes; with that option "no answer" is red in the second run in a row (once the count has begun, one such run is waited out and the next is red); exit 3 means "not decided from this network", never
+   "go back". When it ends red: first a Workers rollback, then if needed the DNS return (`cloudflare-rollback.md` sections 1 and 3).
 3. Mail out (manual): with forms open, one test request produces its receipt mail within about 5 minutes (the
    mail trigger below), and the `Mail drain` backup run (Run workflow) is green.
 4. Mail in (manual): a mail to `support@yulalab.com` arrives (MX records must not change with the switch).
