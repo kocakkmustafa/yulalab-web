@@ -152,8 +152,10 @@ body {
    Plex Mono files. src/lib/mono-later.ts sets the attribute and takes it away. Same list as `fallback` in layout.tsx. */
 html[data-mono-later] { --font-mono: "Yula Mono Fallback", "Yula Mono Glyph Fallback", ui-monospace, monospace; }
 
+/* YL-041: Hanken is named only by .font-hanken. After the list of a language with system fonts it was still asked for, late,
+   where those fonts lack a character, and the page moved. */
 body {
-  font-family: var(--font-sans), "Hanken Grotesk", system-ui, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
