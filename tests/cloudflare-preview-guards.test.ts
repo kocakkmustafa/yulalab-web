@@ -146,17 +146,18 @@ describe("wrangler.jsonc preview guards", () => {
 });
 
 describe("cf:* scripts", () => {
-  it("cf:build runs both steps, fails if either fails, and turns noindex on", () => {
+  it("cf:build runs all three steps, fails if one fails, and turns noindex on", () => {
     const s = pkg.scripts["cf:build"];
     expect(s).toBeTruthy();
     const steps = s.split("&&").map((x) => x.trim());
-    expect(steps).toHaveLength(2);
+    expect(steps).toHaveLength(3);
     expect(steps[0]).toMatch(/^YULA_PREVIEW_NOINDEX=1 opennextjs-cloudflare build$/);
     expect(steps[1]).toMatch(/cloudflare-static-config\.mjs/);
     expect(steps[1]).toMatch(/--out \.open-next\/assets/);
     expect(steps[1]).toMatch(/--preview/);
     expect(steps[1]).toMatch(/--static-pages \.next\/server\/app(\s|$)/);
     expect(steps[1]).toMatch(/--turkish-pages(\s|$)/);
+    expect(steps[2]).toBe("node scripts/cloudflare-late-server.mjs split preview"); // YL-093
     expect(s).not.toMatch(/;|\|\||\|/);
   });
 

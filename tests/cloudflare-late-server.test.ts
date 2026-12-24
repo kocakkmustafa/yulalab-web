@@ -33,8 +33,8 @@ const backtick = `\`${json.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/
 describe("language texts taken out of the code", () => {
   it.each([["single quotes", single], ["double quotes", double], ["backticks", backtick]])("%s: the text comes out letter by letter", (_name, literal) => {
     const { code, texts, places } = takeTextsOut(`a=>{a.exports=JSON.parse(${literal})},7`);
-    expect(places).toBe(1);
     const [[name, text]] = [...texts];
+    expect(places).toEqual([name]);
     expect(JSON.parse(text)).toEqual(words);
     expect(code).toBe(`a=>{a.exports=JSON.parse(__yulaLateText("./${name}"))},7`);
   });
@@ -42,7 +42,7 @@ describe("language texts taken out of the code", () => {
   it("keeps a text that stands twice once, and leaves short ones and other code alone", () => {
     const short = `c.exports=JSON.parse('{"a":1}');d=JSON.parse(${single})`;
     const { code, texts, places } = takeTextsOut(`a.exports=JSON.parse(${single});b.exports=JSON.parse(${double});${short}`);
-    expect([texts.size, places]).toEqual([1, 2]);
+    expect([texts.size, places.length]).toEqual([1, 2]);
     expect(code.endsWith(short)).toBe(true);
   });
 
@@ -73,10 +73,18 @@ describe("the server part of a build", () => {
     expect(lateServerProblems(at(".open-next"))).toEqual([]);
   });
 
+  it("stops when two texts changed places on the way through wrangler", () => {
+    const other = JSON.stringify(JSON.stringify({ x: "y".repeat(12_000) }));
+    put(`${SERVER}/handler.mjs`, `export const handler=1;a.exports=JSON.parse(${single});b.exports=JSON.parse(${other})`);
+    const swap = (_r: string, c: string) => { const [a, b] = c.match(/[0-9a-f]{16}\.txt/g)!; return c.replace(a, "#").replace(b, a).replace("#", b); };
+    expect(() => writeLateServer(dir, SETTINGS, swap)).toThrow(/their order changed/);
+  });
+
   it.each([
     ["no build", null, same, /no server part/],
     ["no text in the known form: Next or OpenNext writes them in another way", "export const handler=1", same, /another way now/],
     ["a text lost on the way through wrangler", code, (_r: string, c: string) => c.replace(/b\.exports.*/, ""), /asks for 1 texts, 2 were taken out/],
+    ["a server part without its handler", code, (_r: string, c: string) => c.replace("const handler", "const other"), /no handler any more/],
   ])("stops: %s", (_name, text, bundle, message) => {
     if (text !== null) put(`${SERVER}/handler.mjs`, text);
     expect(() => writeLateServer(dir, SETTINGS, bundle)).toThrow(message);
@@ -102,6 +110,12 @@ describe("the deploy guard", () => {
     expect(problems()).toMatch(/read at every start/);
     rmSync(at(`${SERVER}/handler.mjs`));
     expect(problems()).toMatch(/read at every start/);
+  });
+
+  it("refuses the server part of another build, or a damaged one", () => {
+    const server = readFileSync(at(`${late}/server.mjs`), "utf8");
+    put(`${late}/server.mjs`, `${server}//`);
+    expect(problems()).toMatch(/not the server part this build was made with/);
   });
 
   it("refuses a missing server module, a missing, changed or additional text", () => {

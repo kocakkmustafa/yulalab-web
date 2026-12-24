@@ -2,7 +2,7 @@
 
   python3 -I -B scripts/quality/worker-start.py <rounds> [--first /api/health] <name>=<folder> <name>=<folder>
 
-A folder is the output of `wrangler deploy --dry-run --outdir <folder>`. Every start is a new workerd process; the uploads
+A folder is what a dry run writes with `--outdir <folder>` (docs/cloudflare-preview.md, "Start"). Every start is a new workerd process; the uploads
 take turns in a new random order each round, so a busy machine hits all of them alike. Counted is the processor time of the
 process until it listens (with --first: until it has answered that address too), less that of an empty Worker ("floor").
 
