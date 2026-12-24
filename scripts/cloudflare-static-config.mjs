@@ -32,6 +32,8 @@ import { WRAPPED_WORKER } from "./cloudflare-answer-rules.mjs";
 import { copyStaticAnswers, listStaticAnswers, staticAnswerRules } from "./cloudflare-static-answers.mjs";
 import { listTurkishAddresses, writeTurkishAddresses } from "./cloudflare-turkish-address.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES, turkishListProblems, turkishPageProblems, withLanguageLinks } from "./cloudflare-turkish-pages.mjs";
+import { listUnknownPages, UNKNOWN_FROM_FILE, writeUnknownPages } from "./cloudflare-unknown-address.mjs";
+import { UNKNOWN_DIR } from "./cloudflare-unknown-answer.mjs";
 
 export const LIMITS = Object.freeze({
   headerRules: 100,
@@ -498,7 +500,9 @@ async function main() {
     const turkish = listTurkishPages(appDir, { redirectsFile, ...pageRules });
     const copyTurkish = argv.includes("--turkish-pages");
     const own = listTurkishAddresses(appDir, { pages, isPlain: plainPrerender, ...pageRules });
-    assertStylesAllowed(appDir, [...pages, ...own.map((p) => ({ ...p, file: p.source }))], siteWideHeaders(generated.headers)["Content-Security-Policy"]);
+    const unknown = UNKNOWN_FROM_FILE[pageRules.preview ? "preview" : "production"] ? listUnknownPages(appDir, SUPPORTED_LOCALES) : [];
+    const checked = [...pages, ...own.map((p) => ({ ...p, file: p.source })), ...unknown.map((p) => ({ url: `/${p.locale}, not found`, file: path.relative(appDir, p.source) }))];
+    assertStylesAllowed(appDir, checked, siteWideHeaders(generated.headers)["Content-Security-Policy"]);
     copyStaticPages(appDir, out, pages);
     copyStaticAnswers(answers, out);
     if (copyTurkish) writeReadyFiles(appDir, out, turkish.pages, pages, LOCALE_LABELS);
@@ -507,11 +511,13 @@ async function main() {
     // Only OpenNext's own output folder has a Worker beside the assets; the deploy guards refuse a bare one.
     if (existsSync(path.join(out, "../worker.js"))) {
       wrapWorker(path.dirname(out), siteWideHeaders(generated.headers, { preview: argv.includes("--preview") }));
+      if (unknown.length) writeUnknownPages(path.dirname(out), out, unknown);
     }
     console.log(`copied ${pages.length} prerendered pages of ${SUPPORTED_LOCALES.length - 1} prefixed locales into ${out}`);
     console.log(`ready answers without the Worker: ${answers.map((a) => a.url).join(" ")}`);
     console.log(`Turkish pages: ${turkish.pages.length} on the list are complete, ${copyTurkish ? `ready in ${READY_DIR}` : "NOT copied (switch off)"}; not on the list: ${turkish.unlisted.join(" ")}`);
     console.log(`Turkish pages at their own address (YL-039): ${own.map((p) => p.url).join(" ") || "none, switch off"}`);
+    console.log(`not-found pages for unknown addresses (YL-091): ${unknown.length ? `${unknown.length} ready in ${UNKNOWN_DIR}` : "none, switch off"}`);
   }
 }
 

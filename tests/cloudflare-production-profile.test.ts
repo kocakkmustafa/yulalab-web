@@ -10,6 +10,7 @@ import { WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
 import { STATIC_ANSWERS } from "../scripts/cloudflare-static-answers.mjs";
 import { buildRecord, CANDIDATE_VARS, checkConfig, clearBuildOutput, guard, productionBuildEnv, PROFILES, readProfile, RECORD, SIGNED_LIST } from "../scripts/cloudflare-profile.mjs";
 import { makeList, PURPOSE, SIGNER, SIGNERS } from "../scripts/ops/release-list.mjs";
+import { writeUnknownBuild } from "./helpers/unknown-pages";
 
 // YL-031: production and preview profiles. Every guard test starts from a synthetic checkout and build
 // that pass every rule, changes one thing, and expects exactly that rule to refuse.
@@ -70,6 +71,7 @@ function writeBuild(profile: Profile) {
   }
   write(WORKER, `${WRAPPED_WORKER}\n{ "X-A": "1"${noindex ? ', "X-Robots-Tag": "noindex, nofollow"' : ""} }\n`);
   write(".open-next/site-worker.js", "export default {};\n");
+  writeUnknownBuild(path.join(dir, ".open-next"), html);
   write(".open-next/answer-rules.mjs", readFileSync(path.join(root, "scripts/cloudflare-answer-rules.mjs"), "utf8"));
   write(DOTENV, "export const production = {};\nexport const development = {};\nexport const test = {};\n");
   const robots = "User-Agent: *\nAllow: /\nDisallow: /api/\n\nHost: https://yulalab.com\nSitemap: https://yulalab.com/sitemap.xml\n";
@@ -507,7 +509,9 @@ describe("nothing deploys production by itself", () => {
   it("a refused build-production leaves no artifact that could be deployed later", () => {
     mkdirSync(path.join(dir, "scripts"));
     mkdirSync(path.join(dir, "scripts/ops"));
-    for (const f of ["cloudflare-profile", "cloudflare-turkish-address", "cloudflare-turkish-pages", "cloudflare-answer-rules", "cloudflare-static-answers", "ops/release-list", "ops/output-files"].map((n) => `scripts/${n}.mjs`)) copyFileSync(path.join(root, f), path.join(dir, f));
+    for (const f of ["cloudflare-profile", "cloudflare-turkish-address", "cloudflare-turkish-pages", "cloudflare-answer-rules", "cloudflare-static-answers", "cloudflare-unknown-address", "cloudflare-unknown-answer", "ops/release-list", "ops/output-files"].map((n) => `scripts/${n}.mjs`)) copyFileSync(path.join(root, f), path.join(dir, f));
+    mkdirSync(path.join(dir, "src/i18n"), { recursive: true });
+    copyFileSync(path.join(root, "src/i18n/locales.ts"), path.join(dir, "src/i18n/locales.ts"));
     rmSync(path.join(dir, "node_modules"), { recursive: true });
     symlinkSync(path.join(root, "node_modules"), path.join(dir, "node_modules"));
     writeBuild("production");

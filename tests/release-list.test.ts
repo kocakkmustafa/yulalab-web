@@ -9,6 +9,7 @@ import { WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
 import { STATIC_ANSWERS } from "../scripts/cloudflare-static-answers.mjs";
 import { buildProduction, buildRecord, NOT_ON_MAIN, PROFILES, RECORD } from "../scripts/cloudflare-profile.mjs";
 import { checkList, checkSignature, makeList, PURPOSE, readList, SIGNER, SIGNERS } from "../scripts/ops/release-list.mjs";
+import { writeUnknownBuild } from "./helpers/unknown-pages";
 
 /* YL-084: the file list of an output, the check against it, and the signature over it. Every key here is made up and thrown away. */
 
@@ -56,6 +57,7 @@ beforeEach(() => {
   for (const url of STATIC_ANSWERS) write(`.open-next/assets${url}`, url === "/robots.txt" ? robots : "x");
   write(".open-next/worker.js", `${WRAPPED_WORKER}\n{ "X-A": "1" }\n`);
   write(".open-next/site-worker.js", "export default {};\n");
+  writeUnknownBuild(path.join(dir, ".open-next"), "<html></html>");
   write(".open-next/answer-rules.mjs", readFileSync(path.join(root, "scripts/cloudflare-answer-rules.mjs"), "utf8"));
   write(".open-next/cloudflare/next-env.mjs", "export const production = {};\n");
   symlinkSync("worker.js", path.join(dir, ".open-next/link"));
@@ -207,7 +209,7 @@ describe("the signature", () => {
 
   it("through the command: signed is exit 0, a wrong signature or a rehearsal is not", () => {
     // The tool reads the checkout it lies in, so it is put into the made-up one, together with the made-up key.
-    for (const f of ["scripts/cloudflare-profile.mjs", "scripts/cloudflare-answer-rules.mjs", "scripts/cloudflare-static-answers.mjs", "scripts/cloudflare-turkish-address.mjs", "scripts/cloudflare-turkish-pages.mjs", "scripts/ops/release-list.mjs", "scripts/ops/output-files.mjs"]) {
+    for (const f of ["scripts/cloudflare-profile.mjs", "scripts/cloudflare-answer-rules.mjs", "scripts/cloudflare-static-answers.mjs", "scripts/cloudflare-turkish-address.mjs", "scripts/cloudflare-turkish-pages.mjs", "scripts/cloudflare-unknown-address.mjs", "scripts/cloudflare-unknown-answer.mjs", "src/i18n/locales.ts", "scripts/ops/release-list.mjs", "scripts/ops/output-files.mjs"]) {
       mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
       copyFileSync(path.join(root, f), path.join(dir, f));
     }

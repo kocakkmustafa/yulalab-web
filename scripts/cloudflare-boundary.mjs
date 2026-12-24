@@ -159,6 +159,8 @@ export async function buildMatrix() {
       ...(e.path === "/portfolio-registry.json" ? { cors: HUB.slice(0, -1) } : {}),
     });
   }
+  // YL-091: the page every unknown address is answered with; at its own address it is not found either.
+  for (const locale of SUPPORTED_LOCALES) add("not-found", localePath(locale, "/page-not-found"), { status: [404], cache: CACHE.never, script: "to be read", type: /^text\/html/ });
   for (const feed of FEEDS) add("static-file", feed, { cache: CACHE.feed, type: /application\/rss\+xml/, day: feed });
   add("static-file", "/robots.txt", { method: "HEAD", name: "HEAD /robots.txt", cache: CACHE.file, type: /text\/plain/ });
   return rows;

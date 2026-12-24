@@ -14,6 +14,7 @@ import { WRAPPED_WORKER } from "../cloudflare-answer-rules.mjs";
 import { STATIC_ANSWERS } from "../cloudflare-static-answers.mjs";
 import { buildRecord, PROFILES, readProfile, RECORD } from "../cloudflare-profile.mjs";
 import { listTurkishPages, plainPrerender, writeReadyFiles } from "../cloudflare-static-config.mjs";
+import { SOURCE_PAGE, writeUnknownPages } from "../cloudflare-unknown-address.mjs";
 import { listTurkishAddresses, NAMES, turkishAddresses, writeTurkishAddresses } from "../cloudflare-turkish-address.mjs";
 import { DELETION_FORMS, TURKISH_STATIC_PAGES } from "../cloudflare-turkish-pages.mjs";
 import { checkCandidate, FORM_PAGES, languages, namesRead, rowsFor } from "./cut-over-check.mjs";
@@ -120,6 +121,15 @@ function writeBuild(root, write, head) {
   // The setting the real build gets, from the same file (productionBuildEnv).
   const turkish = buildTurkish(path.join(root, ".open-next/assets"), readProfile(root, "production").vars?.LEADS_ENABLED === "1");
   for (const [i, page] of turkish.entries()) write(`${cache}/APP_PAGE/l${i}/$/tr${page.url}.cache`, JSON.stringify({ type: "app", html: page.html }));
+  // YL-091: the not-found page of each language, in the page cache and in front of the site.
+  const unknown = ["tr", ...Object.keys(NAMES)].map((locale, i) => {
+    const file = `${cache}/APP_PAGE/u${i}/$/${locale}/${SOURCE_PAGE}`;
+    write(`${file}.cache`, JSON.stringify({ type: "app", html }));
+    write(`${file}.html`, html);
+    return { locale, source: path.join(root, `${file}.html`) };
+  });
+  write(".open-next/server-functions/default/handler.mjs", "export const handler = () => new Response();\n");
+  writeUnknownPages(path.join(root, ".open-next"), path.join(root, ".open-next/assets"), unknown);
   const robots = "User-Agent: *\nAllow: /\nSitemap: https://yulalab.com/sitemap.xml\n";
   write(`${cache}/APP_ROUTE/h1/$/robots.txt.cache`, JSON.stringify({ type: "route", body: robots }));
   for (const url of STATIC_ANSWERS) write(`.open-next/assets${url}`, url === "/robots.txt" ? robots : "x");

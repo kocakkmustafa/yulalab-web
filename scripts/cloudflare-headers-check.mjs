@@ -12,6 +12,8 @@ import { copyBuild, get, serve } from "./cloudflare-local.mjs";
 import { STATIC_ANSWERS } from "./cloudflare-static-answers.mjs";
 import { turkishAddresses } from "./cloudflare-turkish-address.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
+import { UNKNOWN_FROM_FILE } from "./cloudflare-unknown-address.mjs";
+import { UNKNOWN_DIR } from "./cloudflare-unknown-answer.mjs";
 import { generate, listStaticPages, siteWideHeaders } from "./cloudflare-static-config.mjs";
 
 process.env.NODE_ENV = "production"; // next.config.mjs relaxes the CSP in development
@@ -36,9 +38,9 @@ const CLASSES = {
   "image (Worker)": ["/_next/image?url=%2Fbrand%2Fyulalab-banner.png&w=640&q=75", ["/_next/image?url=%2Fprojects%2Flifeos%2Ficon.png&w=640&q=75", { accept: "image/webp" }]],
   API: ["/api/health", "/api/health/deep", "/api/health/jobs", "/api/challenge?purpose=lead", "/api/leads", "/api/events", "/api/data-request", "/api/data-request/complete", "/api/mail", "/api/mail/events", "/api/mail/timers", "/api/purge",
     ["/api/leads", ...JSON_POST, "{}"], ["/api/events", ...JSON_POST, "{}"], ["/api/data-request", ...JSON_POST, JSON.stringify({ token: TOKEN })], ["/api/leads", {}, "OPTIONS"]],
-  "404 and 400 (Worker)": ["/yok-boyle", "/en/yok-boyle", "/sv/privacy", "/x.txt", "/api/none", "/_next/static/none.js", "/%ff", "/_next/data/x/index.json", "/_next/image?url=%2Ficon.svg&w=64&q=75"],
+  "404 and 400 (Worker)": ["/yok-boyle", "/en/yok-boyle", "/yok/boyle?x=1", ["/yok-boyle", {}, "HEAD"], "/page-not-found", "/en/page-not-found", "/projects/yok-boyle", "/sv/privacy", "/x.txt", "/api/none", "/_next/static/none.js", "/%ff", "/_next/data/x/index.json", "/_next/image?url=%2Ficon.svg&w=64&q=75"],
   // Build output and settings that must never have an address.
-  "not reachable": ["/_headers", "/_redirects", "/.env", "/worker.js", "/site-worker.js", "/answer-rules.mjs", "/wrangler.json", "/.next/BUILD_ID", "/server-functions/default/handler.mjs", "/_next/static/chunks/main.js.map", "/.open-next/worker.js"],
+  "not reachable": ["/_headers", "/_redirects", "/.env", "/worker.js", "/site-worker.js", "/answer-rules.mjs", "/wrangler.json", "/.next/BUILD_ID", "/server-functions/default/handler.mjs", "/server-functions/default/next-handler.mjs", "/_next/static/chunks/main.js.map", "/.open-next/worker.js"],
   "private page": ["/data-request/verify", "/motion/consent"].flatMap((p) => [p, `/en${p}`, `/tr${p}`, `/EN${p}`, `${p}/`, `/${p.slice(1).replace("/", "%2F")}`, `${p}?token=${TOKEN}`, `${p}/?token=${TOKEN}`,
     `${p.replace(/.(?=[^/]+$)/, "//")}?token=${TOKEN}`, `${DATA}${p}.json`, `${DATA}/en${p}.json?token=${TOKEN}`,
     `/tr${p}?token=${TOKEN}`, [p, {}, "HEAD"], [p, {}, "POST", `token=${TOKEN}`], [p, { rsc: "1" }]]),
@@ -149,6 +151,7 @@ const pages = new Set(listStaticPages(path.join(root, ".next/server/app"), { loc
 const tracked = new Set(execFileSync("git", ["ls-files", "-z", "public"], { cwd: root, encoding: "utf8" }).split("\0").map((f) => f.slice("public/".length)));
 // The ready files of YL-032: these names and no other in that folder.
 const ready = new Set(Object.keys(TURKISH_STATIC_PAGES).map((url) => `${READY_DIR}${url}.html`));
+if (UNKNOWN_FROM_FILE.preview) for (const l of SUPPORTED_LOCALES) ready.add(`${UNKNOWN_DIR}/${l}.html`); // YL-091
 const assets = path.join(out, "assets");
 const files = readdirSync(assets, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => path.relative(assets, path.join(e.parentPath, e.name)));
 for (const f of files) {

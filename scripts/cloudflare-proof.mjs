@@ -11,6 +11,8 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { copyBuild, get, PORT, serve } from "./cloudflare-local.mjs";
 import { CANDIDATE_VARS, checkSource, DEMO_FLAGS, NOINDEX_META, PROFILES, readProfile, SIGNED_LIST } from "./cloudflare-profile.mjs";
+import { SOURCE_PAGE } from "./cloudflare-unknown-address.mjs";
+import { localePath, SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 
 /** Secrets of the live site, by name. None may have a value in any build. */
 export const SECRET_NAMES = ["YULA_HEALTH_SECRET", "YULA_INTAKE_DATABASE_URL", "YULA_MAIL_DATABASE_URL", "YULA_PURGE_DATABASE_URL", "YULA_COUNT_DATABASE_URL",
@@ -103,7 +105,7 @@ const work = path.join(root, ".wrangler/proof");
 const bench = path.join(work, "checkout");
 const VERIFY = ["/data-request/verify", "/motion/consent"].flatMap((p) => [p, `/en${p}`]);
 // Answers made at run time: every kind that is neither a file nor a prerendered page.
-const RUN_TIME = [...VERIFY, "/yok-boyle", "/en/yok-boyle", "/sv/privacy", "/x.txt", "/_next/static/none.js", "/_next/data/x/index.json", "/tr/privacy", "/EN/privacy", "/links", "/studio", "/en/studio",
+const RUN_TIME = [...VERIFY, "/yok-boyle", "/en/yok-boyle", ...SUPPORTED_LOCALES.map((l) => localePath(l, `/${SOURCE_PAGE}`)), "/sv/privacy", "/x.txt", "/_next/static/none.js", "/_next/data/x/index.json", "/tr/privacy", "/EN/privacy", "/links", "/studio", "/en/studio",
   "/privacy/", "/projects/burunfarki", "/%ff", "/api/health", "/api/health/deep", "/api/health/jobs", "/api/challenge?purpose=lead", "/api/leads", "/api/events", "/api/mail", "/api/purge", "/api/data-request", "/api/field-speed", "/api/none"];
 
 function run(command, args, options = {}) {
