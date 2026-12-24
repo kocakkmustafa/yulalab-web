@@ -31,6 +31,10 @@ export function cacheAnswer(header: string | string[] | undefined): string {
   return values.find((value) => value !== "HIT") ?? values[0] ?? "none";
 }
 
+/** On the Worker its page cache says it under a name of its own, and a page kept back for a failed site says that. */
+export const pageFrom = (headers: Record<string, string | string[] | undefined>) =>
+  headers["x-yula-ready-file"] ? "SITE FAILED" : cacheAnswer(headers["x-nextjs-cache"] ?? headers["x-opennext-cache"]);
+
 export const wait = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, Math.max(0, ms)); });
 /** 198.18.0.0/15 is set aside for load tests (RFC 2544): no real person has such an address. */
 export const madeUpAddress = (n: number) => `198.${18 + (Math.floor(n / 62_500) % 2)}.${Math.floor(n / 250) % 250}.${(n % 250) + 1}`;
@@ -79,7 +83,7 @@ export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, ran
         response.on("end", () => {
           const raw = Buffer.concat(chunks);
           try {
-            finish({ status: response.statusCode ?? 0, cache: cacheAnswer(response.headers["x-nextjs-cache"]), body: (response.headers["content-encoding"] === "gzip" ? gunzipSync(raw) : raw).toString("utf8") });
+            finish({ status: response.statusCode ?? 0, cache: pageFrom(response.headers), body: (response.headers["content-encoding"] === "gzip" ? gunzipSync(raw) : raw).toString("utf8") });
           } catch {
             finish({ status: 0, body: "", error: "connection" });
           }

@@ -31,6 +31,12 @@ name: Load and failure scenarios of one commit (manual, read-only)
         default: commit
         type: choice
         options: [commit, google, sendgrid]
+      runtime:
+        description: Where the site runs (node = next start, worker = the Worker build in the Workers runtime; the commit must contain scripts/ops/load/worker-site.mjs)
+        required: true
+        default: node
+        type: choice
+        options: [node, worker]
 permissions:
   contents: read
 concurrency:
@@ -47,6 +53,7 @@ jobs:
       LOAD_COMMIT: ${{ inputs.commit }}
       LOAD_SCENARIOS: ${{ inputs.scenarios }}
       MAIL_SENDER: ${{ inputs.sender || 'commit' }}
+      LOAD_RUNTIME: ${{ inputs.runtime || 'node' }}
     defaults:
       run:
         shell: bash
@@ -84,7 +91,12 @@ jobs:
         set -euo pipefail
         # An older commit has no such command; what it says about its sender stays as it is.
         if [ "$MAIL_SENDER" != commit ]; then node --import tsx scripts/ops/rehearsal/run.ts sender "$MAIL_SENDER" | tee -a "$GITHUB_STEP_SUMMARY"; fi
-        pnpm build
+        if [ "$LOAD_RUNTIME" = node ]; then
+          pnpm build
+        else
+          pnpm exec opennextjs-cloudflare build
+          node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --turkish-pages
+        fi
     - name: Run the scenarios without a way out
       run: |
         set -euo pipefail
@@ -99,6 +111,7 @@ jobs:
           grep -qxF -- "$name" <<< "$known" || { echo "::error::unknown scenario $name"; exit 1; }
         done
         red=0
+        worker=""; if [ "${LOAD_RUNTIME:-node}" = worker ]; then worker=1; fi
         for name in $names; do
           # The build and the scenario before must not weigh on this one; what is left is in the report.
           for _ in $(seq 60); do
@@ -106,7 +119,7 @@ jobs:
             sleep 5
           done
           code=0
-          timeout --kill-after=60 45m node --import tsx scripts/ops/load/run.ts "$name" --out "$LOAD_OUT" > "$LOAD_OUT/$name.txt" 2>&1 || code=$?
+          timeout --kill-after=60 45m node --import tsx scripts/ops/load/run.ts "$name" --out "$LOAD_OUT" ${worker:+--worker} > "$LOAD_OUT/$name.txt" 2>&1 || code=$?
           cat "$LOAD_OUT/$name.txt"
           echo "$(date -u +%FT%TZ) $name exit $code" | tee -a "$LOAD_OUT/runs.txt"
           [ "$code" = 0 ] || red=1
@@ -124,7 +137,7 @@ jobs:
           if [ -n "$road" ]; then echo "::error::there is a road out"; exit 1; fi
           user="$1"; group="$2"; shift 2
           exec setpriv --reuid "$user" --regid "$group" --clear-groups --no-new-privs env "$@"
-        ' wall "$(id -u)" "$(id -g)" HOME="$HOME" PATH="$PATH" LOAD_COMMIT="$LOAD_COMMIT" LOAD_SCENARIOS="$LOAD_SCENARIOS" \
+        ' wall "$(id -u)" "$(id -g)" HOME="$HOME" PATH="$PATH" LOAD_COMMIT="$LOAD_COMMIT" LOAD_SCENARIOS="$LOAD_SCENARIOS" LOAD_RUNTIME="$LOAD_RUNTIME" \
           LOAD_OUT="$RUNNER_TEMP/load" ImageOS="${ImageOS:-}" ImageVersion="${ImageVersion:-}" \
           bash "$RUNNER_TEMP/scenarios.sh"
     - name: Summary
@@ -133,7 +146,7 @@ jobs:
         set -euo pipefail
         shopt -s nullglob
         {
-          echo "# Load and failure scenarios of \`$LOAD_COMMIT\`"
+          echo "# Load and failure scenarios of \`$LOAD_COMMIT\`, runtime: $LOAD_RUNTIME"
           echo "$(nproc) cores, $(free -m | awk '/^Mem:/ { print $2 }') MiB, ${ImageOS:-} ${ImageVersion:-}, $(lscpu | sed -n 's/^Model name: *//p' | head -1). A build machine, not the later host."
           echo '```'
           for file in "$RUNNER_TEMP"/load/*.txt; do cat "$file"; echo; done
