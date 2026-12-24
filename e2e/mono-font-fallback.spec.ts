@@ -105,6 +105,7 @@ test("mono font: only the language's own Hanken files preloaded and served, Yula
 // the Latin file must not be named by any element and not be asked for, otherwise it comes late and moves the page.
 for (const lang of ["ar", "hi", "ja", "ko", "zh-Hans"]) {
   test(`${lang}: set in the device's own fonts, the Latin typeface file is never asked for and nothing moves`, async ({ browser }) => {
+    test.setTimeout(60_000); // five pages, each with its typeface files held back
     const context = await browser.newContext({ viewport: { width: 412, height: 823 }, isMobile: true, hasTouch: true, locale: lang });
     try {
       const page = await context.newPage();
@@ -125,6 +126,8 @@ for (const lang of ["ar", "hi", "ja", "ko", "zh-Hans"]) {
         await expect.poll(() => page.evaluate(() => Array.from(document.fonts).some((f) => f.status === "loading"))).toBe(false);
         const named = await page.evaluate(() => Array.from(document.querySelectorAll("body, body *")).filter((el) => /hanken/i.test(getComputedStyle(el).fontFamily)).length);
         expect(named, `/${lang}${path}: elements that name Hanken`).toBe(0);
+        // A movement is reported after the frame that shows it.
+        await page.evaluate(() => new Promise<void>((done) => { requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 100))); }));
         const total = await page.evaluate(() => (window as unknown as { __moved: number[] }).__moved.reduce((sum, v) => sum + v, 0));
         expect(total, `/${lang}${path}: layout shift`).toBeLessThanOrEqual(0.1);
       }
