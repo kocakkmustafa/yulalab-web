@@ -17,7 +17,7 @@ import { E2E_MOTION_CONSENT_ENDPOINT } from "../../e2e/motion-consent-endpoint";
 const root = path.resolve(__dirname, "../..");
 const port = Number(process.env.YULA_E2E_PORT ?? "4194");
 if (!Number.isInteger(port) || port < 1024 || port > 65534) throw new Error("Invalid YULA_E2E_PORT");
-for (const [name, value] of [["NEXT_PUBLIC_W8_EXPERIENCE", "1"], ["LEADS_ENABLED", "1"], ["STUDIO_ENABLED", "true"], ["ALTCHA_ENABLED", "1"]]) {
+for (const [name, value] of [["NEXT_PUBLIC_W8_EXPERIENCE", "1"], ["NEXT_PUBLIC_JOURNEY_PAGES", "1"], ["LEADS_ENABLED", "1"], ["STUDIO_ENABLED", "true"], ["ALTCHA_ENABLED", "1"]]) {
   if (process.env[name] !== value) throw new Error(`${name} is not on: take the settings from cut-over-check.mjs env, also for the build`);
 }
 
