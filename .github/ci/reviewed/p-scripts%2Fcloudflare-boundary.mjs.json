@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-boundary.mjs",
   "publishedSha256": null,
-  "candidateSha256": "f2fe40c1881880f6b5794c174d654e2e20176d2c11ac9241a84cbe14315afa4a",
+  "candidateSha256": "93b9e973ff350881d86925fb6ead77028812e343c69d33802c02ffc71c47ee7d",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-038: boundary matrix for the Cloudflare Worker (command, tests, operations page); new files, nothing of the site changes batch 55: joined on main 6430330b YL-038b (2026-12-23): every page hands its own title and description to the card of a shared link (withShareCard); footer year and prototype day by siteDate; the boundary command expects it YL-039: Turkish pages as files at their own address, behind a switch that is off YL-032: documents and labels name the 18 pages that are files"
+  "reason": "YL-038: boundary matrix for the Cloudflare Worker (command, tests, operations page); new files, nothing of the site changes batch 55: joined on main 6430330b YL-038b (2026-12-23): every page hands its own title and description to the card of a shared link (withShareCard); footer year and prototype day by siteDate; the boundary command expects it YL-039: Turkish pages as files at their own address, behind a switch that is off YL-032: documents and labels name the 18 pages that are files YL-091: an address that belongs to no page is answered from a ready not-found page of the build; when unsure the site answers as before"
 }
