@@ -1,6 +1,6 @@
 "use client";
 
-import NextLink from "next/link";
+import { SectionLink } from "@/components/common/SectionLink";
 
 /**
  * YL-028: a link to a product's questions on the same page. next/link, not a plain anchor: the router ignores Back to a
@@ -9,7 +9,7 @@ import NextLink from "next/link";
  */
 export function ProductSectionLink({ slug, children }: { slug: string; children: React.ReactNode }) {
   return (
-    <NextLink
+    <SectionLink
       href={`#${slug}`}
       prefetch={false}
       onClick={(event) => {
@@ -19,6 +19,6 @@ export function ProductSectionLink({ slug, children }: { slug: string; children:
       className="inline-flex min-h-11 items-center underline underline-offset-4 focusable"
     >
       {children}
-    </NextLink>
+    </SectionLink>
   );
 }

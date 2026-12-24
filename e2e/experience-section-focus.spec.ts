@@ -49,3 +49,32 @@ for (const locale of ["tr", "ar"] as const) {
     });
   }
 }
+
+// YL-085: a section is chosen again after the visitor has gone back up. The address does not change then; the choice
+// counts all the same, and the page opened next begins at its own top.
+for (const motion of ["no-preference", "reduce"] as const) {
+  const linear = motion === "reduce";
+  test(`the same menu choice works a second time, and the next page begins at its top (motion ${motion})`, { tag: linear ? [] : "@hardware-webgl" }, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.emulateMedia({ reducedMotion: motion });
+    await page.goto("/en");
+    const root = page.locator(ROOT);
+    await expect(root).toHaveAttribute("data-loader-visible", "false", { timeout: 45_000 });
+    test.skip(!linear && await root.getAttribute("data-experience-fallback") === "true", "The 3D journey requires a hardware renderer.");
+    await expect(root).toHaveAttribute("data-experience-ready", "true", { timeout: 45_000 });
+    const menu = root.locator("header details");
+    const distance = () => page.locator("#experience-portfolio").evaluate((element) => Math.abs(element.getBoundingClientRect().top));
+    for (const time of ["first", "second"]) {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await expect.poll(distance).toBeGreaterThan(400);
+      await menu.locator("summary").click();
+      await menu.locator('a[href="#experience-portfolio"]').click();
+      await expect.poll(distance, { message: `${time} choice`, timeout: 15_000 }).toBeLessThan(200);
+    }
+    await menu.locator("summary").click();
+    await menu.locator('a[href$="/consulting"]').click();
+    await expect(page).toHaveURL(/\/en\/consulting$/);
+    await expect(page.locator("main h1")).toBeInViewport();
+    await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(0);
+  });
+}
