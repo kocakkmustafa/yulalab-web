@@ -180,7 +180,7 @@ export async function startSite(settings: Readonly<Record<string, string>>, comm
   const address = `http://127.0.0.1:${port}`;
   for (let tries = 0; ; tries += 1) {
     // Only once the site itself says that it holds the port: another program could have taken it in between.
-    const up = holdsPort && await new Promise<boolean>((resolve) => http.get(`${address}/api/health`, { agent: false }, (r) => { r.resume(); resolve(r.statusCode === 200); }).on("error", () => resolve(false)));
+    const up = holdsPort && await new Promise<boolean>((resolve) => http.get(`${address}/api/health`, { agent: false, signal: AbortSignal.timeout(5_000) }, (r) => { r.resume(); resolve(r.statusCode === 200); }).on("error", () => resolve(false)));
     if (up && !ended) break;
     if (ended || tries >= 120) {
       await stop();

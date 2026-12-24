@@ -22,6 +22,7 @@ import { actMailFaults, actOtherSender } from "./mail-acts";
 import { otherThan, type Sender } from "./mailbox";
 import { type Act, ACTS, check, pathsCsv, type PathRow, type Report, toMarkdown, verdict } from "./record";
 import { type Day, openBrowser, openDay } from "./stage";
+import { startSteps, within } from "./steps";
 import { BUILD, orderOf, RESTING_BUILD, STAY_OFF } from "./switches";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
@@ -31,23 +32,32 @@ const TITLES: Record<(typeof ACTS)[number], string> = {
   "mail-faults": "Act 6: a mail sender with faults", "other-sender": "Act 7: the other mail sender takes over and hands back",
 };
 
-type Options = { postgres: string; sender: Sender; browser: Browser | null; resting: readonly string[] | null; /** A build with the other sender. */ other: readonly string[] | null; command?: readonly string[]; only?: readonly string[]; scene?: boolean; traces?: string; onAct?: (walked: { acts: Act[]; paths: PathRow[] }) => void };
+type Options = { postgres: string; sender: Sender; browser: Browser | null; resting: readonly string[] | null; /** A build with the other sender. */ other: readonly string[] | null; command?: readonly string[]; only?: readonly string[]; scene?: boolean; traces?: string; onAct?: (walked: { acts: Act[]; paths: PathRow[] }) => void; /** Somebody ends the walk from outside. */ stopped?: AbortSignal; /** Of one act, in place of its own. */ limitMs?: number };
+/** Of each act, in seconds: far above what it needs (docs/operations/opening-rehearsal.md), far below the end of the job. */
+export const LIMITS: Record<(typeof ACTS)[number], number> = { paths: 300, forms: 300, staff: 180, closing: 300, "half-sets": 300, "mail-faults": 240, "other-sender": 240 };
 /** Every act on a day of its own. An act that breaks off is red with its reason; the others are walked all the same. */
-export async function walk({ postgres, sender, browser, resting, other, command, only = ACTS, scene = false, traces, onAct }: Options): Promise<{ acts: Act[]; paths: PathRow[] }> {
+export async function walk({ postgres, sender, browser, resting, other, command, only = ACTS, scene = false, traces, onAct, stopped, limitMs }: Options): Promise<{ acts: Act[]; paths: PathRow[] }> {
   const acts: Act[] = [];
   const paths: PathRow[] = [];
   const act = async (id: (typeof ACTS)[number], play: (day: Day) => Promise<Omit<Act, "id" | "title" | "seconds">>) => {
-    if (!only.includes(id)) return;
+    if (!only.includes(id) || stopped?.aborted) return;
     const from = performance.now();
     const done = (rest: Omit<Act, "id" | "title" | "seconds">) => acts.push({ id, title: TITLES[id], seconds: Math.round((performance.now() - from) / 1_000), ...rest });
     let day: Day | undefined;
+    const steps = startSteps();
+    const end = () => steps.end("stopped from outside");
+    stopped?.addEventListener("abort", end);
     try {
-      day = await openDay({ name: id.replace("-", "_"), postgres, sender, command, traces });
-      done(await play(day));
+      done(await steps.act(limitMs ?? LIMITS[id] * 1_000, async () => {
+        day = await openDay({ name: id.replace("-", "_"), postgres, sender, command, traces, steps });
+        return play(day);
+      }));
     } catch (error) {
-      done({ checks: [check("walked to its end", false, error instanceof Error ? error.message.slice(0, 400) : "broke off")], counts: {}, lines: day?.log().slice(-10) ?? [] });
+      done({ checks: [check("walked to its end", false, error instanceof Error ? error.message.slice(0, 600) : "broke off")], counts: {}, lines: day?.log().slice(-10) ?? [] });
     } finally {
-      await day?.close();
+      stopped?.removeEventListener("abort", end);
+      const left = await day?.close() ?? [];
+      if (left.length) acts[acts.length - 1].checks.push(check("what the act opened has ended", false, `still there after 20 s: ${left.join(", ")}`));
     }
     console.log(`${id}: ${acts[acts.length - 1].checks.filter(({ ok }) => !ok).length} red of ${acts[acts.length - 1].checks.length} checks, ${acts[acts.length - 1].seconds} s`);
     onAct?.({ acts, paths });
@@ -107,11 +117,24 @@ async function main() {
   if (values.resting && senderOf(values.resting) !== sender) throw new Error("rehearsal: the resting build has another mail sender");
   if (values.other && senderOf(values.other) === sender) throw new Error("rehearsal: --other has the same mail sender");
   const startedAt = new Date().toISOString();
-  const postgres = await startPostgres();
+  const postgres = await within("PostgreSQL", 120_000, startPostgres());
   let browser: Browser | undefined;
-  const stop = async () => { await browser?.close().catch(() => {}); await postgres.stop(); };
-  const interrupted = () => void stop().finally(() => process.exit(1));
-  process.once("SIGINT", interrupted).once("SIGTERM", interrupted);
+  const stop = async () => {
+    if (browser) await within("the end of the browser", 20_000, browser.close()).catch(() => {});
+    await within("the end of PostgreSQL", 60_000, postgres.stop());
+  };
+  // The act ends itself first, and its connections with it. PostgreSQL goes last: under open connections every one of them is an error.
+  const outside = new AbortController();
+  const interrupted = () => {
+    outside.abort();
+    setTimeout(() => void stop().catch(() => {}).finally(() => process.exit(1)), 40_000).unref();
+  };
+  // An error outside of every wait. Its name only: a printed error of the database driver can hold the connection.
+  const stray = (error: unknown) => {
+    console.error(`the rehearsal: ${error instanceof Error ? error.name : "an error"} outside of every step`);
+    interrupted();
+  };
+  process.once("SIGINT", interrupted).once("SIGTERM", interrupted).on("uncaughtException", stray).on("unhandledRejection", stray);
   try {
     browser = await openBrowser(values.scene);
     const out = values.out;
@@ -124,12 +147,11 @@ async function main() {
       writeFileSync(path.join(out, "paths.csv"), pathsCsv(report.paths));
       return report;
     };
-    const report = write(await walk({ postgres: postgres.url, sender, browser, ...(values.worker ? { command: startOf(ROOT)! } : {}), resting: startOf(values.resting), other: startOf(values.other), scene: values.scene, traces: out, onAct: write, ...(values.act ? { only: [values.act] } : {}) }));
+    const report = write(await walk({ postgres: postgres.url, sender, browser, ...(values.worker ? { command: startOf(ROOT)! } : {}), resting: startOf(values.resting), other: startOf(values.other), scene: values.scene, traces: out, onAct: write, stopped: outside.signal, ...(values.act ? { only: [values.act] } : {}) }));
     const { passed, lost, red, notMeasured } = verdict(report);
     console.log(`${passed ? "PASSED" : "RED"}: ${report.paths.length} paths, ${lost} lost records${notMeasured.map((one) => `; ${one}: not measured here`).join("")}\n${red.map((one) => `- ${one}`).join("\n")}`);
     process.exitCode = passed ? 0 : 1;
   } finally {
-    process.off("SIGINT", interrupted).off("SIGTERM", interrupted);
     await stop();
   }
 }

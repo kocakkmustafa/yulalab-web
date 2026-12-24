@@ -28,6 +28,26 @@ describe("acts without a page, mails through google", () => {
   });
 });
 
+describe("YL-092: a site that stands still", () => {
+  // Holds its port and never answers, as a runtime does that hangs.
+  const silent = ["-e", "require('node:http').createServer(() => {}).listen(Number(process.argv.at(-1)), '127.0.0.1')"];
+  const stuck = { postgres: requireTestDatabaseUrl(), sender: "google", browser: null, resting: null, other: null, command: silent } as const;
+  it("the act ends by itself, names where it stood, and the next one is walked", async () => {
+    const { acts: walked } = await walk({ ...stuck, only: ["half-sets", "mail-faults"], limitMs: 20_000 });
+    expect(walked.map(({ id }) => id)).toEqual(["half-sets", "mail-faults"]);
+    for (const { checks } of walked) {
+      expect(checks[0]).toMatchObject({ name: "walked to its end", ok: false });
+      expect(checks[0].says).toMatch(/^not at its end after 20 s; in: the start of version 1 \([\d.]+ s\); ended last: /);
+    }
+  }, 180_000);
+  it("somebody stops the walk from outside: this act says where it stood, no other one begins", async () => {
+    const outside = new AbortController();
+    setTimeout(() => outside.abort(), 15_000);
+    const { acts: walked } = await walk({ ...stuck, only: ["half-sets", "mail-faults"], stopped: outside.signal });
+    expect(walked.map(({ checks }) => checks[0].says)).toEqual([expect.stringMatching(/^stopped from outside; in: /)]);
+  }, 120_000);
+});
+
 describe("the change waits for the first accepted form", () => {
   it("does so in both ways of closing", () => { // Without it a slow computer closes before anybody was accepted.
     expect(acts.find(({ id }) => id === "closing")?.lines.filter((line) => /^The change waited \d+ ms longer/.test(line))).toHaveLength(2);

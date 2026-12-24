@@ -218,10 +218,10 @@ export async function actForms(day: Day, browser: Browser, scene: boolean): Prom
       day.told.push({ key: email, said: "accepted", receipt });
       into.checks.push({ ...await leadArrived(day, email, receipt, "product", "en"), name });
       const putAway = async () => {
-        await page.evaluate(() => {
+        await day.steps.step("the page that is put away", 30_000, () => page.evaluate(() => {
           Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
           document.dispatchEvent(new Event("visibilitychange"));
-        });
+        }));
         await wait(1_500);
       };
       await putAway();
@@ -336,7 +336,7 @@ export async function actStaff(day: Day): Promise<Notes> {
 type Sent = { at: number; word: string; kind: Kind };
 /** The old version ends what it has begun; one that never ends is a fault, not a reason to wait for ever. */
 export async function finished(day: Day, address: string) {
-  for (const until = performance.now() + 60_000; day.front.busy(address); await wait(20)) if (performance.now() > until) throw new Error("a request was not answered within a minute");
+  for (const until = performance.now() + 60_000; day.front.busy(address); await wait(20)) if (performance.now() > until) throw new Error(`waited a minute for ${day.front.busy(address)} answers of the version that goes`);
 }
 /** People who send at a steady pace while something is switched. */
 export function traffic(day: Day, count: number, perSecond: number) {
@@ -352,6 +352,7 @@ export function traffic(day: Day, count: number, perSecond: number) {
     }
     await Promise.all(running);
   })();
+  all.catch(() => {}); // Told to whoever waits for it.
   return { sent, all };
 }
 /** On a busy computer the first answer can take longer than the pause before a change; a change before it would show nothing. */
@@ -365,6 +366,7 @@ export async function someoneAccepted({ sent }: { sent: readonly { word: string 
 export function mailTimer(day: Day) {
   let on = true;
   const loop = (async () => { while (on) { await day.mailRun(); await wait(400); } })();
+  loop.catch(() => {}); // Told to whoever stops it.
   return async () => { on = false; await loop; };
 }
 
@@ -552,7 +554,7 @@ export async function actHalfSets(day: Day): Promise<Notes> {
   const [without, off] = [await day.driver.send("read", "/api/purge", { good: () => true }), await day.driver.send("read", "/api/purge", { headers: { authorization: `Bearer ${purgeKey}` }, good: () => true })];
   say("deletion asked for while it is off: refused", without.status === 401 && off.status === 503 && off.body.includes("purge_disabled"), `${without.status}, then ${off.status} ${off.body}`);
   const dry = spawnSync(process.execPath, ["--import", "tsx", "scripts/ops/purge-count-report.ts"], {
-    cwd: ROOT, encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME, YULA_COUNT_DATABASE_URL: day.as(day.database.role.count), YULA_DATABASE_SCHEMA: day.on.YULA_DATABASE_SCHEMA } as unknown as NodeJS.ProcessEnv,
+    cwd: ROOT, encoding: "utf8", timeout: 60_000, env: { PATH: process.env.PATH, HOME: process.env.HOME, YULA_COUNT_DATABASE_URL: day.as(day.database.role.count), YULA_DATABASE_SCHEMA: day.on.YULA_DATABASE_SCHEMA } as unknown as NodeJS.ProcessEnv,
   });
   say("deletion as a dry run: every table read, nothing due, nothing deleted", dry.status === 0 && dry.stdout.includes("would take 0 rows") && (await day.count()).kept === before.kept, dry.stdout.split("\n").find((line) => line.startsWith("A deletion now")) ?? `exit ${dry.status}`);
 
