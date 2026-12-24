@@ -1187,6 +1187,8 @@ jobs:
       run: pnpm install --frozen-lockfile
     - name: Build the Worker (preview form, closed for search)
       run: YULA_BUILD_SHA="$EXPECTED_COMMIT" pnpm cf:build
+    - name: Size of the Worker, at every start and in all (YL-093)
+      run: node scripts/cloudflare-late-server.mjs size preview
     - name: Boundary matrix on the local Worker
       run: node --import tsx scripts/cloudflare-boundary.mjs local --report boundary-report/boundary.json
     - name: Headers, cookies and cache on the local Worker
