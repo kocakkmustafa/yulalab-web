@@ -221,7 +221,7 @@ describe("the way through Hyperdrive (YL-092)", () => {
     expect(isDatabaseConfigured("intake") && isDatabaseConfigured("mail")).toBe(true);
     configure({ ...named, YULA_MAIL_DATABASE_URL: "postgres://INTAKE_user@hyperdrive.invalid/x" });
     expect(validateDatabaseRoleConfiguration("intake")).toEqual({ ready: false, reason: "shared_role_database_identity" });
-    for (const wrong of ["postgres://intake_user:secret@hyperdrive.invalid/x", "postgres://intake_user@hyperdrive.invalid/x?sslmode=disable"]) {
+    for (const wrong of ["postgres://intake_user:secret@hyperdrive.invalid/x", "postgres://intake_user@hyperdrive.invalid/x?sslmode=disable", "postgres://intake_user@hyperdrive.invalid/"]) {
       configure({ ...named, YULA_INTAKE_DATABASE_URL: wrong });
       expect(validateDatabaseRoleConfiguration("intake")).toEqual({ ready: false, reason: "invalid_role_database_url" });
     }
@@ -230,7 +230,7 @@ describe("the way through Hyperdrive (YL-092)", () => {
     expect(validateDatabaseRoleConfiguration("purge")).toEqual({ ready: false, reason: "missing_database_binding" });
   });
 
-  it("asks the database for login, schema and encryption before the first statement, once a process", async () => {
+  it("asks every new connection for login, database, schema and encryption before the first statement", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     configure(named);
     bind(["YULA_INTAKE_HYPERDRIVE", "YULA_MAIL_HYPERDRIVE"]);
@@ -238,16 +238,17 @@ describe("the way through Hyperdrive (YL-092)", () => {
     const { verify, ...opts } = created[0].opts as Record<string, unknown> & { verify: (client: unknown, done: (error?: Error) => void) => void };
     expect(opts.connectionString).toContain("yula_intake_hyperdrive.hyperdrive.local");
     expect("options" in opts || "ssl" in opts).toBe(false);
-    const right = { login: "intake_user", path: "yula_test", encrypted: true };
+    const right = { login: "intake_user", database: "x", path: "yula_test", encrypted: true };
     const query = vi.fn();
     const ask = (said?: object) => { query.mockResolvedValueOnce({ rows: said ? [said] : [] }); return new Promise((resolve) => { verify({ query }, (error) => resolve(error?.message)); }); };
     expect(await ask()).toBe("database behind Hyperdrive refused: login");
     expect(await ask({ ...right, login: "mail_user" })).toBe("database behind Hyperdrive refused: login");
+    expect(await ask({ ...right, database: "copy" })).toBe("database behind Hyperdrive refused: database");
     expect(await ask({ ...right, path: "yula_test, public" })).toBe("database behind Hyperdrive refused: schema");
     for (const encrypted of [false, null]) expect(await ask({ ...right, encrypted })).toBe("database behind Hyperdrive refused: encryption");
     expect(await ask(right)).toBeUndefined();
-    expect(await ask()).toBeUndefined();
-    expect(query).toHaveBeenCalledTimes(6);
+    expect(await ask({ ...right, login: "mail_user" })).toBe("database behind Hyperdrive refused: login");
+    expect(query).toHaveBeenCalledTimes(8);
     await resetPool("intake");
   });
 });

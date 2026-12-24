@@ -50,8 +50,8 @@ Off means: no binding in `wrangler.production.jsonc`, and the role's address is 
 4. The secrets `YULA_INTAKE_DATABASE_URL` and `YULA_MAIL_DATABASE_URL` become `postgres://<role>@hyperdrive.invalid/<database>`: no
    password, only the name of the role. That host exists nowhere, so the address opens nothing by itself.
 
-Before the first statement of a role, once per process, the code asks the database for its login, `search_path` and encryption. A wrong
-answer stops everything on that role: `database behind Hyperdrive refused: login`, `schema` or `encryption` in the log, 503 for the visitor.
+On every new connection, before any statement of ours, the code asks the database for its login, its name, `search_path` and encryption.
+A wrong answer stops it: `database behind Hyperdrive refused: login`, `database`, `schema` or `encryption` in the log, 503 for the visitor.
 It does not see whether caching is off or whether the certificate was verified: both are read in Cloudflare's panel.
 
 What our code needs of a pooler in transaction mode, and has: `SET LOCAL` and `set_config(..., true)` inside a transaction,

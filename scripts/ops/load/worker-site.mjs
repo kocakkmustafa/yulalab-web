@@ -4,8 +4,9 @@
  * `wrangler dev`, without login, account or deploy, and tells the parent process what local-only.cjs tells it under Node:
  * the port it holds, times of the database, memory, and what tried to leave.
  *
- * The way out is closed three times: this process and its children are inside the wall of `walled()`, on GitHub in a network
- * namespace without a road, and worker-stage.mjs sends the mail providers' addresses to the pretended ones.
+ * The way out: worker-stage.mjs sends the mail providers' addresses to the pretended ones and refuses the rest; a database
+ * elsewhere, and a build that holds settings of a file, are refused before the start. Around all of it lies the wall of
+ * `walled()` on a Mac and, on GitHub, a network namespace without a road.
  *
  * The site's own log lines are passed on as they are; what wrangler itself says is not the site's word and is left out.
  */
@@ -45,6 +46,7 @@ const pipes = new Map();
  */
 async function timedWay(address) {
   const { hostname, port: database } = new URL(address);
+  if (!["127.0.0.1", "localhost"].includes(hostname)) throw new Error("a database on this computer only");
   const key = `${hostname}:${database || 5432}`;
   if (!pipes.has(key)) {
     pipes.set(key, listen(net.createServer((site) => {
@@ -119,10 +121,13 @@ function end(code) {
 process.on("SIGTERM", () => end(0)).on("SIGINT", () => end(0)).on("disconnect", () => end(0));
 
 async function main() {
-  if (!(port >= 1024)) throw new Error("worker site: a port of its own");
+  if (!(port >= 1024) || !process.connected) throw new Error("started by startSite() only");
   copyBuild(dir, { entry: "stage-entry.mjs", profile: "production" });
   // A page that lies ready as a file never reaches the Worker. This copy says so in the word the driver knows from Next.
   appendFileSync(path.join(dir, ".open-next/assets/_headers"), "\n/*\n  x-nextjs-cache: HIT\n");
+  // OpenNext writes what an `.env` file held into the build, and the site takes from there whatever a run leaves unset.
+  const baked = readFileSync(path.join(dir, ".open-next/cloudflare/next-env.mjs"), "utf8");
+  if (baked.replace(/export const \w+ = \{\};?/g, "").trim()) throw new Error("the build holds settings of an .env file; build again without it");
   copyFileSync(path.join(here, "worker-stage.mjs"), path.join(dir, "worker-stage.mjs"));
   writeFileSync(path.join(dir, "stage-entry.mjs"), 'import "./worker-stage.mjs";\nimport site from "./scripts/cloudflare-worker.mjs";\nexport default site;\n');
   const settings = Object.fromEntries(Object.entries(process.env).filter(([name]) => !NOT_SETTINGS.test(name)));

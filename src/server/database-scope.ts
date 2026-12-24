@@ -16,7 +16,7 @@ export type DatabaseScope = {
   pool(key: string, make: () => Pool): Pool;
 };
 
-/** The time a polite goodbye may take. After that the connection is cut, and PostgreSQL rolls back what is open on it. */
+/** The time a polite goodbye may take. After that what is still open is let go: the runtime closes it with the request, and PostgreSQL rolls back. */
 export const CLOSE_LIMIT_MS = 1_000;
 
 const scopes = new AsyncLocalStorage<DatabaseScope>();
@@ -50,11 +50,11 @@ function openScope(): DatabaseScope & { close(): Promise<void> } {
       closed = true;
       if (!pools.size) return;
       let timer: ReturnType<typeof setTimeout> | undefined;
-      const goodbye = Promise.allSettled([...pools.values()].map((pool) => pool.end()));
+      const goodbye = Promise.allSettled([...pools.values()].map(async (pool) => pool.end()));
       await Promise.race([goodbye, new Promise((resolve) => { timer = setTimeout(resolve, CLOSE_LIMIT_MS); })]);
       clearTimeout(timer);
-      // Still in use or silent: `end()` of a client with a running statement cuts the connection.
-      for (const client of clients) void (client as unknown as { end(): Promise<void> }).end().catch(() => {});
+      // Still in use: `end()` of a client with a running statement cuts the connection. No goodbye may replace the answer.
+      await Promise.race([Promise.allSettled([...clients].map(async (client) => (client as unknown as { end(): Promise<void> }).end())), null]);
     },
   };
 }

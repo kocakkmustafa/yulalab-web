@@ -133,7 +133,7 @@ export function validateDatabaseRoleConfiguration(role?: DatabaseRole): Database
     if (!connectionString) continue;
     const url = new URL(connectionString);
     if (throughHyperdrive(connectionString)) {
-      if (url.password || url.search) return { ready: false, reason: "invalid_role_database_url" };
+      if (url.password || url.search || url.pathname.length < 2) return { ready: false, reason: "invalid_role_database_url" };
       if (!hyperdriveAddress(one)) return { ready: false, reason: "missing_database_binding" };
     }
     if (url.searchParams.has("search_path")) {
@@ -189,29 +189,25 @@ function poolFor(role: DatabaseRole, PoolOfPackage: typeof Pool): Pool {
   return pool;
 }
 
-/** What a database behind Hyperdrive has proved in this process. Words only, no connection. */
-const proven = new Set<string>();
-
 /**
  * Hyperdrive's documents do not say that a startup option reaches the database, nor can this side see how the way behind it
- * is encrypted. So the database itself is asked, before the first statement of a role: the right login, exactly our schema
- * (set on the role, `ALTER ROLE ... SET search_path`) and an encrypted connection. Anything else gets no statement at all.
+ * is encrypted, and a configuration can change while a Worker runs. So the database itself is asked on every new connection,
+ * before any statement of ours: the right login and database, exactly our schema (set on the role, `ALTER ROLE ... SET
+ * search_path`) and an encrypted connection. Anything else gets no statement at all.
  */
-function proveFirst(role: DatabaseRole, schema: string, url: string) {
-  const key = `${role}\u0000${schema}\u0000${url}`;
-  const login = decodeURIComponent(new URL(url).username);
+function proveFirst(role: DatabaseRole, schema: string, address: string) {
+  const { username, pathname } = new URL(address);
+  const [login, database] = [username, pathname.slice(1)].map(decodeURIComponent);
   return (client: PoolClient, done: (error?: Error) => void) => {
-    if (proven.has(key)) return done();
-    client.query<{ login: string; path: string; encrypted: boolean | null }>(`
-      SELECT current_user::text AS login, current_setting('search_path') AS path,
+    client.query<{ login: string; database: string; path: string; encrypted: boolean | null }>(`
+      SELECT current_user::text AS login, current_database()::text AS database, current_setting('search_path') AS path,
              (SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()) AS encrypted`).then(({ rows: [said] }) => {
-      const wrong = said?.login !== login ? "login" : said.path !== schema ? "schema" : said.encrypted !== true ? "encryption" : null;
+      const wrong = said?.login !== login ? "login" : said.database !== database ? "database" : said.path !== schema ? "schema" : said.encrypted !== true ? "encryption" : null;
       if (wrong) {
         console.error("database behind Hyperdrive refused:", role === "mail" ? "mail" : "intake",
-          wrong === "login" ? "login" : wrong === "schema" ? "schema" : "encryption");
+          wrong === "login" ? "login" : wrong === "database" ? "database" : wrong === "schema" ? "schema" : "encryption");
         return done(new Error(`database behind Hyperdrive refused: ${wrong}`));
       }
-      proven.add(key);
       done();
     }, done);
   };
