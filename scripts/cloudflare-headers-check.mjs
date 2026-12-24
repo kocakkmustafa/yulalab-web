@@ -4,11 +4,14 @@
 //   node scripts/cloudflare-headers-check.mjs        exit 0 = every check passed
 // The table it proves: docs/cloudflare-preview.md, "Response classes".
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 import { copyBuild, get, serve } from "./cloudflare-local.mjs";
+import { PRIVATE_DIR, PRIVATE_PAGES } from "./cloudflare-private-answer.mjs";
+import { PRIVATE_FROM_FILE } from "./cloudflare-private-pages.mjs";
 import { STATIC_ANSWERS } from "./cloudflare-static-answers.mjs";
 import { turkishAddresses } from "./cloudflare-turkish-address.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
@@ -38,7 +41,7 @@ const CLASSES = {
     ["/api/leads", ...JSON_POST, "{}"], ["/api/events", ...JSON_POST, "{}"], ["/api/data-request", ...JSON_POST, JSON.stringify({ token: TOKEN })], ["/api/leads", {}, "OPTIONS"]],
   "404 and 400 (Worker)": ["/yok-boyle", "/en/yok-boyle", "/sv/privacy", "/x.txt", "/api/none", "/_next/static/none.js", "/%ff", "/_next/data/x/index.json", "/_next/image?url=%2Ficon.svg&w=64&q=75"],
   // Build output and settings that must never have an address.
-  "not reachable": ["/_headers", "/_redirects", "/.env", "/worker.js", "/site-worker.js", "/answer-rules.mjs", "/wrangler.json", "/.next/BUILD_ID", "/server-functions/default/handler.mjs", "/_next/static/chunks/main.js.map", "/.open-next/worker.js"],
+  "not reachable": ["/_headers", "/_redirects", "/.env", "/worker.js", "/site-worker.js", "/answer-rules.mjs", "/private-answer.mjs", "/private-pages.mjs", "/wrangler.json", "/.next/BUILD_ID", "/server-functions/default/handler.mjs", "/_next/static/chunks/main.js.map", "/.open-next/worker.js"],
   "private page": ["/data-request/verify", "/motion/consent"].flatMap((p) => [p, `/en${p}`, `/tr${p}`, `/EN${p}`, `${p}/`, `/${p.slice(1).replace("/", "%2F")}`, `${p}?token=${TOKEN}`, `${p}/?token=${TOKEN}`,
     `${p.replace(/.(?=[^/]+$)/, "//")}?token=${TOKEN}`, `${DATA}${p}.json`, `${DATA}/en${p}.json?token=${TOKEN}`,
     `/tr${p}?token=${TOKEN}`, [p, {}, "HEAD"], [p, {}, "POST", `token=${TOKEN}`], [p, { rsc: "1" }]]),
@@ -74,6 +77,13 @@ const check = (ok, text) => { checks += 1; if (!ok) problems.push(text); };
 const shareable = (r, method) => /^(GET|HEAD)$/.test(method) && !/no-store|private/.test(r.headers["cache-control"] ?? "")
   && (/public|s-maxage/.test(r.headers["cache-control"] ?? "") || [200, 203, 204, 300, 301, 308, 404, 405, 410, 414, 501].includes(r.status));
 const table = [];
+/** A random key, or (YL-092, ready file) the fingerprints of exactly the scripts of this page. */
+function ownKey(csp, body, method) {
+  const allowed = /script-src ([^;]*)/.exec(csp)?.[1] ?? "";
+  if (/^'nonce-[\w+/=-]+'$/.test(allowed)) return true;
+  if (method === "HEAD") return /^'sha256-[\w+/]{43}=' 'sha256-[\w+/]{43}='$/.test(allowed);
+  return allowed === [...body.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => `'sha256-${createHash("sha256").update(code).digest("base64")}'`).join(" ") && allowed !== "";
+}
 
 function judge(kind, key, method, r, status) {
   const h = r.headers;
@@ -108,7 +118,7 @@ function judge(kind, key, method, r, status) {
     check(/noindex/.test(h["x-robots-tag"]), `${key}: robots ${h["x-robots-tag"]}`);
     check(/^default-src 'none'/.test(h["content-security-policy"]), `${key}: CSP ${h["content-security-policy"]}`);
     // At its normal address the page must keep its own policy, or its script (the confirm button) is blocked.
-    if (r.status === 200 && !key.includes("/_next/data/")) check(/script-src[^;]* 'nonce-/.test(h["content-security-policy"]), `${key}: no nonce in the CSP`);
+    if (r.status === 200 && !key.includes("/_next/data/")) check(ownKey(h["content-security-policy"], r.body, method), `${key}: the CSP does not name the page's own script`);
     if (r.status === 200 && method === "GET") check(/<meta name="robots" content="noindex,nofollow,noarchive">/.test(r.body), `${key}: no robots tag`);
   }
   // A redirect repeats the visitor's own address to that visitor; nothing else may repeat the token.
@@ -149,6 +159,7 @@ const pages = new Set(listStaticPages(path.join(root, ".next/server/app"), { loc
 const tracked = new Set(execFileSync("git", ["ls-files", "-z", "public"], { cwd: root, encoding: "utf8" }).split("\0").map((f) => f.slice("public/".length)));
 // The ready files of YL-032: these names and no other in that folder.
 const ready = new Set(Object.keys(TURKISH_STATIC_PAGES).map((url) => `${READY_DIR}${url}.html`));
+if (PRIVATE_FROM_FILE.preview) for (const f of Object.values(PRIVATE_PAGES)) for (const l of SUPPORTED_LOCALES) ready.add(`${PRIVATE_DIR}/${f}/${l}.html`); // YL-092
 const assets = path.join(out, "assets");
 const files = readdirSync(assets, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => path.relative(assets, path.join(e.parentPath, e.name)));
 for (const f of files) {

@@ -3,12 +3,14 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, 
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { previewRobots } from "@/lib/preview-robots";
 import { turkishAddresses, withLanguageLine } from "../scripts/cloudflare-turkish-address.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "../scripts/cloudflare-turkish-pages.mjs";
 import { WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
 import { STATIC_ANSWERS } from "../scripts/cloudflare-static-answers.mjs";
 import { buildRecord, CANDIDATE_VARS, checkConfig, clearBuildOutput, guard, productionBuildEnv, PROFILES, readProfile, RECORD, SIGNED_LIST } from "../scripts/cloudflare-profile.mjs";
+import { makePrivatePages, PRIVATE_CALL, writePrivatePages } from "../scripts/cloudflare-private-pages.mjs";
 import { makeList, PURPOSE, SIGNER, SIGNERS } from "../scripts/ops/release-list.mjs";
 
 // YL-031: production and preview profiles. Every guard test starts from a synthetic checkout and build
@@ -44,6 +46,7 @@ const HOME = ".open-next/cache/b1/route-cache/APP_PAGE/h1/$/tr.cache";
 const ROBOTS = ".open-next/cache/b1/route-cache/APP_ROUTE/h2/$/robots.txt.cache";
 const WORKER = ".open-next/worker.js";
 const DOTENV = ".open-next/cloudflare/next-env.mjs";
+const PRIVATE = await makePrivatePages(SUPPORTED_LOCALES);
 const READY = `.open-next/assets/${READY_DIR}`;
 
 /** The files of a finished build that the guards read, for one profile. */
@@ -68,7 +71,8 @@ function writeBuild(profile: Profile) {
     write(`.open-next/cache/b1/route-cache/APP_PAGE/l${i}/$/tr${url}.cache`, JSON.stringify({ type: "app", html: legal }));
     write(`.open-next/assets${url}.html`, withLanguageLine(legal, url));
   }
-  write(WORKER, `${WRAPPED_WORKER}\n{ "X-A": "1"${noindex ? ', "X-Robots-Tag": "noindex, nofollow"' : ""} }\n`);
+  write(WORKER, `${WRAPPED_WORKER}\n{ "X-A": "1"${noindex ? ', "X-Robots-Tag": "noindex, nofollow"' : ""} }\n${PRIVATE_CALL}\n`);
+  writePrivatePages(path.join(dir, ".open-next"), path.join(dir, ".open-next/assets"), PRIVATE, SUPPORTED_LOCALES);
   write(".open-next/site-worker.js", "export default {};\n");
   write(".open-next/answer-rules.mjs", readFileSync(path.join(root, "scripts/cloudflare-answer-rules.mjs"), "utf8"));
   write(DOTENV, "export const production = {};\nexport const development = {};\nexport const test = {};\n");
@@ -151,9 +155,9 @@ describe("production guard", () => {
     edit(WORKER, (s) => `${s}// X-Robots-Tag\n`);
     expect(run()).toEqual(["build: marked noindex"]);
     const refused = [expect.stringMatching(/without the header, cookie and cache rules/)];
-    write(WORKER, "export default {};\n");
+    write(WORKER, `export default {};\n${PRIVATE_CALL}\n`);
     expect(run()).toEqual(refused);
-    write(WORKER, `${WRAPPED_WORKER}\n{}\n`); // rules without the header values
+    write(WORKER, `${WRAPPED_WORKER}\n{}\n${PRIVATE_CALL}\n`); // rules without the header values
     expect(run()).toEqual(refused);
     writeBuild("production");
     write(".open-next/answer-rules.mjs", "// of an older build\n");
@@ -364,6 +368,16 @@ describe("production guard: the signed list (YL-084)", { timeout: 30_000 }, () =
   });
 });
 
+// YL-092: the two private pages.
+it.each(["production", "preview"] as const)("%s guard requires every ready private page, with the policy of its own script", (profile) => {
+  const run = () => guard(profile, dir, profile === "production" ? goodEnv : {});
+  writeBuild(profile);
+  edit(".open-next/assets/cdn-cgi/_yula_private/consent/de.html", (s) => s.replace("location.hash", "location.hasH"));
+  expect(run()).toEqual([expect.stringMatching(/do not belong together: consent\/de /)]);
+  rmSync(path.join(dir, ".open-next/assets/cdn-cgi/_yula_private/consent/de.html"));
+  expect(run()).toEqual([expect.stringMatching(/private pages are not exactly one per page and language/)]);
+});
+
 // YL-032: the ready files and their entry are required. YL-039: at its own address only a page that is switched on, and only as the Worker has it.
 it.each(["production", "preview"] as const)("%s guard requires the ready Turkish files and the entry that serves them", (profile) => {
   const run = () => guard(profile, dir, profile === "production" ? goodEnv : {});
@@ -507,7 +521,11 @@ describe("nothing deploys production by itself", () => {
   it("a refused build-production leaves no artifact that could be deployed later", () => {
     mkdirSync(path.join(dir, "scripts"));
     mkdirSync(path.join(dir, "scripts/ops"));
-    for (const f of ["cloudflare-profile", "cloudflare-turkish-address", "cloudflare-turkish-pages", "cloudflare-answer-rules", "cloudflare-static-answers", "ops/release-list", "ops/output-files"].map((n) => `scripts/${n}.mjs`)) copyFileSync(path.join(root, f), path.join(dir, f));
+    for (const f of ["cloudflare-profile", "cloudflare-turkish-address", "cloudflare-turkish-pages", "cloudflare-answer-rules", "cloudflare-static-answers", "cloudflare-private-pages", "cloudflare-private-answer", "ops/release-list", "ops/output-files"].map((n) => `scripts/${n}.mjs`)) copyFileSync(path.join(root, f), path.join(dir, f));
+    for (const f of ["src/i18n/locales.ts", "src/data/motion-consent-config.ts"]) {
+      mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+      copyFileSync(path.join(root, f), path.join(dir, f));
+    }
     rmSync(path.join(dir, "node_modules"), { recursive: true });
     symlinkSync(path.join(root, "node_modules"), path.join(dir, "node_modules"));
     writeBuild("production");

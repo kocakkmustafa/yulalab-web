@@ -29,6 +29,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameS
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { WRAPPED_WORKER } from "./cloudflare-answer-rules.mjs";
+import { makePrivatePages, PRIVATE_CALL, PRIVATE_FROM_FILE, PRIVATE_IMPORTS, writePrivatePages } from "./cloudflare-private-pages.mjs";
 import { copyStaticAnswers, listStaticAnswers, staticAnswerRules } from "./cloudflare-static-answers.mjs";
 import { listTurkishAddresses, writeTurkishAddresses } from "./cloudflare-turkish-address.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES, turkishListProblems, turkishPageProblems, withLanguageLinks } from "./cloudflare-turkish-pages.mjs";
@@ -435,16 +436,16 @@ export function siteWideHeaders(headerEntries, { preview = false } = {}) {
   return Object.fromEntries([...all, ...(preview ? [{ key: "X-Robots-Tag", value: PREVIEW_ROBOTS_VALUE }] : [])].map(({ key, value }) => [key, value]));
 }
 
-/** Puts the answer rules around the Worker OpenNext generated in `dir`; a second run only renews them. */
-export function wrapWorker(dir, security) {
+/** Puts the answer rules around the Worker OpenNext generated in `dir`; a second run only renews them. `privatePages`: YL-092. */
+export function wrapWorker(dir, security, { privatePages = false } = {}) {
   const [worker, site] = ["worker.js", "site-worker.js"].map((f) => path.join(dir, f));
   if (!readFileSync(worker, "utf8").startsWith(WRAPPED_WORKER)) renameSync(worker, site);
   copyFileSync(new URL("./cloudflare-answer-rules.mjs", import.meta.url), path.join(dir, "answer-rules.mjs"));
   writeFileSync(worker, `${WRAPPED_WORKER}
 import site from "./site-worker.js";
 import { withAnswerRules } from "./answer-rules.mjs";
-export * from "./site-worker.js";
-export default withAnswerRules(site, ${JSON.stringify(security, null, 2)});
+${privatePages ? PRIVATE_IMPORTS : ""}export * from "./site-worker.js";
+export default withAnswerRules(site, ${JSON.stringify(security, null, 2)}${privatePages ? `, ${PRIVATE_CALL}` : ""});
 `);
 }
 
@@ -506,7 +507,10 @@ async function main() {
     assertAssetFolder(out, [...pages, ...own]);
     // Only OpenNext's own output folder has a Worker beside the assets; the deploy guards refuse a bare one.
     if (existsSync(path.join(out, "../worker.js"))) {
-      wrapWorker(path.dirname(out), siteWideHeaders(generated.headers, { preview: argv.includes("--preview") }));
+      const privatePages = PRIVATE_FROM_FILE[argv.includes("--preview") ? "preview" : "production"];
+      if (privatePages) writePrivatePages(path.dirname(out), out, await makePrivatePages(SUPPORTED_LOCALES), SUPPORTED_LOCALES);
+      wrapWorker(path.dirname(out), siteWideHeaders(generated.headers, { preview: argv.includes("--preview") }), { privatePages });
+      console.log(`private pages from a ready file (YL-092): ${privatePages ? "yes" : "no, switch off"}`);
     }
     console.log(`copied ${pages.length} prerendered pages of ${SUPPORTED_LOCALES.length - 1} prefixed locales into ${out}`);
     console.log(`ready answers without the Worker: ${answers.map((a) => a.url).join(" ")}`);

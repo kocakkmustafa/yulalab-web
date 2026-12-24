@@ -3,16 +3,19 @@ import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, re
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { turkishAddresses, withLanguageLine } from "../scripts/cloudflare-turkish-address.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "../scripts/cloudflare-turkish-pages.mjs";
 import { WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
 import { STATIC_ANSWERS } from "../scripts/cloudflare-static-answers.mjs";
 import { buildProduction, buildRecord, NOT_ON_MAIN, PROFILES, RECORD } from "../scripts/cloudflare-profile.mjs";
+import { makePrivatePages, PRIVATE_CALL, writePrivatePages } from "../scripts/cloudflare-private-pages.mjs";
 import { checkList, checkSignature, makeList, PURPOSE, readList, SIGNER, SIGNERS } from "../scripts/ops/release-list.mjs";
 
 /* YL-084: the file list of an output, the check against it, and the signature over it. Every key here is made up and thrown away. */
 
 const root = path.resolve(import.meta.dirname, "..");
+const PRIVATE = await makePrivatePages(SUPPORTED_LOCALES);
 let dir: string;
 let head: string;
 const git = (...args: string[]) => {
@@ -54,7 +57,8 @@ beforeEach(() => {
   const robots = "User-Agent: *\nAllow: /\nSitemap: https://yulalab.com/sitemap.xml\n";
   write(`.open-next/${ROBOTS}`, JSON.stringify({ body: robots }));
   for (const url of STATIC_ANSWERS) write(`.open-next/assets${url}`, url === "/robots.txt" ? robots : "x");
-  write(".open-next/worker.js", `${WRAPPED_WORKER}\n{ "X-A": "1" }\n`);
+  write(".open-next/worker.js", `${WRAPPED_WORKER}\n{ "X-A": "1" }\n${PRIVATE_CALL}\n`);
+  writePrivatePages(path.join(dir, ".open-next"), path.join(dir, ".open-next/assets"), PRIVATE, SUPPORTED_LOCALES);
   write(".open-next/site-worker.js", "export default {};\n");
   write(".open-next/answer-rules.mjs", readFileSync(path.join(root, "scripts/cloudflare-answer-rules.mjs"), "utf8"));
   write(".open-next/cloudflare/next-env.mjs", "export const production = {};\n");
@@ -207,7 +211,7 @@ describe("the signature", () => {
 
   it("through the command: signed is exit 0, a wrong signature or a rehearsal is not", () => {
     // The tool reads the checkout it lies in, so it is put into the made-up one, together with the made-up key.
-    for (const f of ["scripts/cloudflare-profile.mjs", "scripts/cloudflare-answer-rules.mjs", "scripts/cloudflare-static-answers.mjs", "scripts/cloudflare-turkish-address.mjs", "scripts/cloudflare-turkish-pages.mjs", "scripts/ops/release-list.mjs", "scripts/ops/output-files.mjs"]) {
+    for (const f of ["scripts/cloudflare-profile.mjs", "scripts/cloudflare-answer-rules.mjs", "scripts/cloudflare-static-answers.mjs", "scripts/cloudflare-turkish-address.mjs", "scripts/cloudflare-turkish-pages.mjs", "scripts/cloudflare-private-pages.mjs", "scripts/cloudflare-private-answer.mjs", "src/i18n/locales.ts", "src/data/motion-consent-config.ts", "scripts/ops/release-list.mjs", "scripts/ops/output-files.mjs"]) {
       mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
       copyFileSync(path.join(root, f), path.join(dir, f));
     }

@@ -10,11 +10,13 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 import { WRAPPED_WORKER } from "./cloudflare-answer-rules.mjs";
+import { PRIVATE_FROM_FILE, privatePageProblems } from "./cloudflare-private-pages.mjs";
 import { STATIC_ANSWERS } from "./cloudflare-static-answers.mjs";
 import { turkishAddressProblems } from "./cloudflare-turkish-address.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
 // The two files import each other: neither may use a name of the other before both are read, only inside functions.
 import { checkSigned } from "./ops/release-list.mjs";
+import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 
 const ORIGIN = "https://yulalab.com";
 // Written by `pnpm build` into public/, git-ignored, and never cleaned there.
@@ -198,6 +200,7 @@ export function checkArtifact(profile, root, head) {
     || !siteWide.every((h) => worker.includes(`${JSON.stringify(h.key)}: ${JSON.stringify(h.value)}`))) {
     out.push("build: the Worker answers without the header, cookie and cache rules (YL-033)");
   }
+  out.push(...privatePageProblems(dir, { locales: SUPPORTED_LOCALES, on: PRIVATE_FROM_FILE[profile] }));
   // YL-039: these are the same for everybody and finished at build time. Without its file each would call the Worker again.
   const answers = STATIC_ANSWERS.filter((url) => !existsSync(path.join(dir, `assets${url}`)));
   if (answers.length) out.push(`build: no ready file for ${answers.join(", ")}, so the Worker would answer (YL-039)`);
