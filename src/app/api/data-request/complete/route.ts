@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPool, isDatabaseConfigured } from "@/server/db";
+import { withDatabase } from "@/server/database-scope";
 import { allowRequest, clientIp, ipCounterSubject } from "@/server/rate-limit";
 import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
 import { completeDataRequest, DataRequestUnauthorizedError, isDataRequestProduct } from "@/server/data-requests";
@@ -30,7 +31,7 @@ function bearer(request: Request): string {
   return header.startsWith("Bearer ") ? header.slice("Bearer ".length) : "";
 }
 
-export async function POST(request: Request): Promise<Response> {
+export const POST = withDatabase(async (request: Request): Promise<Response> => {
   const read = await readBounded(request, MAX_BODY_BYTES);
   if (!read.ok) {
     return NextResponse.json({ error: read.reason }, { status: BOUNDED_READ_STATUS[read.reason] });
@@ -82,4 +83,4 @@ export async function POST(request: Request): Promise<Response> {
     reportError(error, "/api/data-request/complete");
     return NextResponse.json({ error: "temporarily_unavailable" }, { status: 503 });
   }
-}
+});

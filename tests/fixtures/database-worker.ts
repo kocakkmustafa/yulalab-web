@@ -1,0 +1,58 @@
+/** The smallest Worker around src/server/db.ts, for tests/database-scope-worker.test.ts. Never deployed. */
+import { withDatabase } from "../../src/server/database-scope";
+import { getPool } from "../../src/server/db";
+
+type Context = { waitUntil(work: Promise<unknown>): void };
+
+/** OpenNext keeps the settings and bindings of a request here. */
+let bindings: Record<string, unknown> = {};
+Object.defineProperty(globalThis, Symbol.for("__cloudflare-context__"), { get: () => ({ env: bindings }) });
+
+async function answer(request: Request, context: Context): Promise<Response> {
+  const { pathname, searchParams } = new URL(request.url);
+  const pool = await getPool(pathname === "/mail" ? "mail" : "intake");
+  if (pathname === "/transaction") {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const first = await client.query("SELECT pg_backend_pid() AS pid");
+      const second = await client.query("SELECT pg_backend_pid() AS pid, pg_sleep(0.2)");
+      await client.query("COMMIT");
+      return Response.json({ oneConnection: first.rows[0].pid === second.rows[0].pid });
+    } finally {
+      client.release();
+    }
+  }
+  if (pathname === "/left-open") {
+    // The worst caller: ends with an error inside a transaction and never gives the connection back.
+    const client = await pool.connect();
+    await client.query("BEGIN");
+    await client.query("INSERT INTO notes VALUES ('left-open')");
+    throw new Error("ended half-way");
+  }
+  if (pathname === "/behind") {
+    context.waitUntil(withDatabase(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await (await getPool("intake")).query("INSERT INTO notes VALUES ('behind')");
+    })());
+    return Response.json({ answered: true });
+  }
+  await pool.query("INSERT INTO notes VALUES ($1)", [searchParams.get("note") ?? "plain"]);
+  const { rows } = await pool.query("SELECT current_setting('search_path') AS path");
+  return Response.json(rows[0]);
+}
+
+const wrapped = withDatabase((request: Request, context: Context) => answer(request, context));
+
+const worker = {
+  async fetch(request: Request, env: Record<string, unknown>, context: Context): Promise<Response> {
+    bindings = env;
+    for (const [name, value] of Object.entries(env)) if (typeof value === "string") process.env[name] = value;
+    try {
+      return await (new URL(request.url).pathname === "/unwrapped" ? answer : wrapped)(request, context);
+    } catch (error) {
+      return Response.json({ error: (error as Error).message }, { status: 503 });
+    }
+  },
+};
+export default worker;

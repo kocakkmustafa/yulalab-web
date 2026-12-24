@@ -3,7 +3,7 @@
  * pretended mail provider, a wire between site and database that can be slowed or cut, and the built site.
  */
 import { type ChildProcess, execFile, spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import http from "node:http";
 import net, { type AddressInfo, type Socket } from "node:net";
 import { tmpdir } from "node:os";
@@ -33,20 +33,28 @@ export function walled(command: readonly string[], sandbox = existsSync("/usr/bi
   return sandbox ? ["/usr/bin/sandbox-exec", "-p", rule, ...command] : [...command];
 }
 
-export async function startPostgres(): Promise<{ url: string; stop: () => Promise<void> }> {
+/** Where Debian and the machines of GitHub keep `initdb` and `pg_ctl`: not in PATH. The newest first; what PATH names goes before. */
+const DEBIAN = "/usr/lib/postgresql";
+const postgresPrograms = () => (existsSync(DEBIAN) ? readdirSync(DEBIAN) : []).filter((name) => /^\d+$/.test(name))
+  .sort((a, b) => Number(b) - Number(a)).map((name) => path.join(DEBIAN, name, "bin"));
+
+/** `tls`: with a certificate it makes for itself, for a test of the encryption. */
+export async function startPostgres({ tls = false } = {}): Promise<{ url: string; stop: () => Promise<void> }> {
   const home = mkdtempSync(path.join(tmpdir(), "yl-load-pg-"));
   const data = path.join(home, "data");
   const probe = net.createServer();
   const port = await listen(probe);
   await new Promise((resolve) => probe.close(resolve));
-  const env = { PATH: process.env.PATH, HOME: process.env.HOME, LC_ALL: "C" } as unknown as NodeJS.ProcessEnv;
+  const env = { PATH: [process.env.PATH, ...postgresPrograms()].join(path.delimiter), HOME: process.env.HOME, LC_ALL: "C" } as unknown as NodeJS.ProcessEnv;
   const stop = async () => {
     await run("pg_ctl", ["-D", data, "-m", "immediate", "-w", "stop"], { env }).catch(() => {});
     rmSync(home, { recursive: true, force: true });
   };
   try {
     await run("initdb", ["-D", data, "-U", "load", "-A", "trust", "-E", "UTF8", "--no-sync"], { env });
-    await run("pg_ctl", ["-D", data, "-w", "-l", path.join(home, "log"), "-o", `-p ${port} -c listen_addresses=127.0.0.1 -c unix_socket_directories=''`, "start"], { env });
+    if (tls) await run("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=localhost", "-keyout", path.join(data, "server.key"), "-out", path.join(data, "server.crt")], { env });
+    if (tls) chmodSync(path.join(data, "server.key"), 0o600);
+    await run("pg_ctl", ["-D", data, "-w", "-l", path.join(home, "log"), "-o", `-p ${port} -c listen_addresses=127.0.0.1 -c unix_socket_directories=''${tls ? " -c ssl=on" : ""}`, "start"], { env });
   } catch (error) {
     await stop();
     throw error;
@@ -183,7 +191,8 @@ export async function startSite(settings: Readonly<Record<string, string>>, comm
   return {
     address, seen, stop, ended: () => ended,
     collect: () => new Promise<{ mb: number; rssMb: number }>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("load tool: no memory figure from the site")), 10_000);
+      // Asked while nobody visits. In the Workers runtime the answer is a whole snapshot and takes seconds.
+      const timer = setTimeout(() => reject(new Error("load tool: no memory figure from the site")), 60_000);
       collected = (memory) => { clearTimeout(timer); resolve(memory); };
       child.send("collect");
     }),

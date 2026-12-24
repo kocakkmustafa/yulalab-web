@@ -9,7 +9,8 @@ Everything is in `scripts/ops/rehearsal/`. The live walks (YL-086, YL-087) follo
 On GitHub: **Actions > Opening rehearsal of one commit**, with the full commit. A change of the tool itself starts it too.
 `sender` names who sends the mails: `commit` (what `src/data/mail-provider-switch.ts` of that commit says), `google` or
 `sendgrid`. The first lines of the report say who sent, and what the commit says.
-The summary shows the whole report; the artifact holds `rehearsal.md`, `paths.csv` and `rehearsal.json` for 90 days.
+It walks twice, side by side: under Node (`next start`) and as the Worker in the Workers runtime (see below).
+Each summary shows its whole report; the artifact holds `rehearsal.md`, `paths.csv` and `rehearsal.json` for 90 days.
 
 On a computer with PostgreSQL 17 or 18, Chromium for Playwright and no `.env` file next to the code:
 
@@ -27,6 +28,11 @@ pnpm exec tsx scripts/ops/rehearsal/run.ts walk --out <directory> --resting <sec
 
 `--act paths|forms|staff|closing|half-sets|mail-faults|other-sender` walks one act, to look at a fault; the whole is then never "passed".
 
+`--worker` walks the same acts against the Worker. Each of the three checkouts is then built with
+`pnpm exec opennextjs-cloudflare build`,
+`node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --turkish-pages` and
+`node scripts/cloudflare-late-server.mjs split production` in the place of `pnpm build`.
+
 There is no option for an address. The site is our own build in a process that cannot leave the computer (`stand.ts` of
 [the load scenarios](load-scenarios.md)), the database is thrown away afterwards, both mail senders are pretended, every
 person is made up (`example.com`). The browser asks for `https://yulalab.com/...` and every one of those requests is
@@ -39,6 +45,16 @@ line too. On a computer with a graphics card, after the first build above, `run.
 demands the scene itself: the last lines must say `forms: 0 red`. (The whole stays red there, because one act was walked.)
 
 A page that goes wrong leaves its trace beside the report (`.zip`, `pnpm exec playwright show-trace <file>`).
+
+## As the Worker
+
+`scripts/ops/load/worker-site.mjs` takes the place of `next start`. It runs the committed entry and production profile in the real
+Workers runtime of `wrangler dev`: no account, no login, no deploy. No check is loosened for it. The runtime closes what a request
+opened when the request ends, so what holds only under Node is red here ([`database-connections.md`](database-connections.md)).
+Before the site starts, `worker-stage.mjs` sends the addresses of both mail senders to the pretended ones and refuses every other
+address outside this computer; one refused address makes the act red, as under Node.
+
+It is the runtime, not the network of Cloudflare: its limits of processor time and memory, its places and its timer are not there.
 
 ## The switches, in the order they go on
 

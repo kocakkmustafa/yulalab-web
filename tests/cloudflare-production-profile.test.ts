@@ -479,6 +479,34 @@ describe.each(["production", "preview"] as const)("%s profile file", (profile) =
   });
 });
 
+// YL-092: the way through Hyperdrive is prepared, not used.
+describe("database bindings", () => {
+  const production = readProfile(root, "production");
+  const intake = { binding: "YULA_INTAKE_HYPERDRIVE", id: "a".repeat(32) };
+  const mail = { binding: "YULA_MAIL_HYPERDRIVE", id: "b".repeat(32) };
+  const problems = (hyperdrive: unknown) => checkConfig("production", { ...production, hyperdrive });
+
+  it("are in neither file, and only the production file may get them", () => {
+    expect("hyperdrive" in production || "hyperdrive" in readProfile(root, "preview")).toBe(false);
+    expect(problems([intake, mail])).toEqual([]);
+    expect(checkConfig("preview", { ...readProfile(root, "preview"), hyperdrive: [intake, mail] })).toEqual([expect.stringMatching(/"hyperdrive" is not allowed/)]);
+  });
+
+  it.each<[string, unknown]>([
+    ["one role alone", [intake]],
+    ["the access that may delete", [intake, mail, { binding: "YULA_PURGE_HYPERDRIVE", id: "c".repeat(32) }]],
+    ["the deleting access in place of the mail", [intake, { ...mail, binding: "YULA_PURGE_HYPERDRIVE" }]],
+    ["one role twice", [intake, { ...intake, id: mail.id }]],
+    ["both roles on one configuration", [intake, { ...mail, id: intake.id }]],
+    ["a made-up id", [intake, { ...mail, id: "0".repeat(32) }]],
+    ["an access written into the file", [intake, { ...mail, localConnectionString: "postgres://x" }]],
+    ["no list", {}],
+    ["an empty list", []],
+  ])("refuse %s", (_name, value) => {
+    expect(problems(value)).toEqual([expect.stringMatching(/"hyperdrive" must be exactly/)]);
+  });
+});
+
 // YL-045: the settings of the full candidate live in the reviewed production file, and only there.
 describe("settings of the candidate", () => {
   const withVar = (profile: Profile, name: string, value: string) => {
