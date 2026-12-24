@@ -140,3 +140,10 @@ No effect is claimed here before the third speed run.
   on `/` and `/en` needs about 24 KB less, more than all of our own code.
 - `ProjectCard.tsx` was used by no page. It is removed, and framer-motion with it.
 - Tried and taken out again: running or fetching the scripts after the paint (`docs/operations/speed-comparison.md`).
+
+## 2026-12-24: which figure counts (YL-041)
+The question left open in "Tur 5" is decided. The largest paint on the phone is judged with the line really slowed down ("applied") and with
+the calculation over HTTP/2 ("http2"), both at most 2500 ms, the limit as before. The calculation over HTTP/1.1 ("modelled"), which most
+tables of this page show, is still measured and shown beside them and decides nothing. It holds for the home page, `/contact` and the product list; the
+first view of `/contact` is not measured by that workflow and needs a run of its own.
+The reason and what turns a run red: `docs/operations/speed-comparison.md`, "Which measurement counts". No older figure on this page was changed.
