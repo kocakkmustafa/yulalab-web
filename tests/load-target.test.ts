@@ -63,6 +63,7 @@ describe("target", () => {
     // A socket of the browser's kind is a way out as well: one, to the inspector of the run's own Worker, on this computer.
     const all = Object.values(sources).join("\n");
     expect(all.match(/\bnew WebSocket\b/g)).toHaveLength(1);
+    expect(sources["worker-site.mjs"]).toContain('const { inspectorSocket } = await import("./target.ts");');
     expect(sources["worker-site.mjs"]).toContain("new WebSocket(inspectorSocket(inspectorPort, target.webSocketDebuggerUrl), {");
     expect(sources["worker-site.mjs"].match(/createDriver\(/g)).toHaveLength(1);
     expect(sources["worker-site.mjs"]).toContain("createDriver(`http://127.0.0.1:${inspectorPort}`,");
