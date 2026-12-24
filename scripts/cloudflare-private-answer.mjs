@@ -81,6 +81,8 @@ export async function privateAnswer(request, env, { locales, headers: known }) {
   }
   // The page's own headers, written with its text; nothing of the file's. The site-wide ones follow in the answer rules.
   const headers = new Headers(known[name]);
+  // As Next says it of every answer: its own script is answered differently at the same address.
+  headers.set("Vary", "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch");
   if (visit.remember) headers.append("Set-Cookie", `NEXT_LOCALE=${visit.locale}; Path=/; Secure; SameSite=lax`);
   if (request.method === "HEAD") await file.body?.cancel();
   return new Response(request.method === "HEAD" ? null : file.body, { status: 200, headers });

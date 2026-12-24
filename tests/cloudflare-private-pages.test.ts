@@ -142,7 +142,7 @@ describe("the answer", () => {
     const r = await worker.fetch(ask(`/de/motion/consent?token=${TOKEN}`, { cookie: "x=1" }), env(), {});
     const file = pages.find((p) => p.name === "consent/de")!;
     expect([r.status, await r.text()]).toEqual([200, file.html]);
-    expect(Object.fromEntries(r.headers)).toEqual({ ...file.headers, "strict-transport-security": "x", "set-cookie": "NEXT_LOCALE=de; Path=/; Secure; SameSite=lax" });
+    expect(Object.fromEntries(r.headers)).toEqual({ ...file.headers, vary: "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch", "strict-transport-security": "x", "set-cookie": "NEXT_LOCALE=de; Path=/; Secure; SameSite=lax" });
     expect(await (await worker.fetch(ask("/de/motion/consent", {}, "POST"), env(), {})).text()).toBe("site");
   });
 

@@ -37,7 +37,8 @@ const KEY = / nonce="[^"]+"/g;
 /** Both build tools write the copied date helper in their own way; tests/cloudflare-private-pages.test.ts runs it. */
 const text = (body) => body.replace(KEY, "").replace(/const formatDay = [\s\S]*?;\n {2}function resolveLocale/, "const formatDay\n  function resolveLocale");
 const policy = (value = "") => value.replace(/(script|style)-src (?:'(?:nonce-|sha256-)[\w+/=-]+' ?)+/g, "$1-src key");
-const said = (r) => JSON.stringify([r.status, Object.entries({ ...r.headers, "content-security-policy": policy(r.headers["content-security-policy"]) }).sort()]);
+/** Next says "identity" for an answer it streams: no encoding, the same as no such header. */
+const said = (r) => JSON.stringify([r.status, Object.entries({ ...r.headers, "content-security-policy": policy(r.headers["content-security-policy"]) }).filter(([k, v]) => k !== "content-encoding" || v !== "identity").sort()]);
 
 /**
  * @param {Map<string, any>} before the answers of Next
