@@ -33,6 +33,8 @@ Production is refused when:
 - a preview variable or Worker name is used, or the profile file differs from its fixed list (so no other binding);
 - the token was not taken from `CLOUDFLARE_PRODUCTION_API_TOKEN`, or an old or account-wide key is set;
 - it runs in an automatic job (`CI`, `WORKERS_CI`, `GITHUB_ACTIONS`, `NETLIFY`);
+- the server part was not taken out of the Worker's first file, one of its texts is missing, or the profile lacks what loading it late needs:
+  the three settings and a `compatibility_date` from 2026-11-17 on (YL-093, [`../cloudflare-preview.md`](../cloudflare-preview.md); the same for the preview);
 - the page cache is not filled (`wrangler deploy` used instead of `opennextjs-cloudflare deploy`);
 - `YULA_RELEASE_LIST` and `YULA_RELEASE_SIGNATURE` do not name the file list of exactly this output and the founder's signature over it
   (YL-084, [`final-candidate.md`](final-candidate.md)). Asked last, when nothing else is wrong. There is no switch that leaves it out, and
@@ -115,6 +117,7 @@ It prints one line per row and `N rows, 0 failed` (exit 0). Any `FAIL`: do not p
 | Refused | copies broken on purpose: production Worker name, a binding to it, a production variable, a live route, noindex missing on files or on Worker answers | 3D opening off, 3D opening not stated, closed for search, a route, a timer, the preview name |
 | Publishing | no workflow, script or setting in the repository holds a command that publishes or changes a Worker (known spellings, `publishers` in the script) | the same |
 | Foreign pictures | the Worker fetches no picture of another site; a control past our wrapper shows that the row can fail | the same |
+| Small enough to start in time | the Worker's first file and the whole upload stay under `SIZE_LIMITS` (`scripts/cloudflare-late-server.mjs`) | the same |
 | Version and health | `/version.json` and `/api/health` name the commit of the build; the deep answer refuses every wrong key and opens for its own ([`health-and-version.md`](health-and-version.md)) | the same |
 
 The publishing row knows the usual spellings; it is a search in the text, not a lock. The lock is the guard and the token.
