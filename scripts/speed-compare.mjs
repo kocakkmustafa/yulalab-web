@@ -13,7 +13,7 @@
  *   http2 --out <dir> [--runs 1]         the modelled phone runs once more, over HTTP/2, a newer kind of connection
  *                                        (speed-http2.mjs). Rows of their own: they never replace "modelled"
  *   routes                               prints the pages of the set that lighthouse.mjs opens itself, for its --routes
- *   traced --out <dir>                 run inside a built state: one modelled phone run per page with the recording of the
+ *   traced --out <dir>                   run inside a built state: one modelled phone run per page with the recording of the
  *                                        browser kept beside it, to look into a surprise. Never part of the numbers
  *   built --out <file> --expect 0|1      run inside a built state: writes which switches of the new look it was really built with;
  *                                        exit 1 when NEXT_PUBLIC_JOURNEY_PAGES is not the expected one or the scroll scene is on

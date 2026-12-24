@@ -41,7 +41,8 @@ export function useReveal({
     // Server content remains visible until this optional enhancement exists.
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     // YL-085: what the first document already shows is never hidden again, or the first text would go and come back.
-    // After a route change (PageTransition says "nav") the entrance plays as before.
+    // After a change to another page (PageTransition says "nav") the entrance plays as before; the same page in another
+    // language still counts as the first one, as it does for the page fade.
     if (isOnFirstScreen(node) && (skipInView || node.closest('[data-route-entry="initial"]'))) return;
     setReady(true);
     const io = new IntersectionObserver(

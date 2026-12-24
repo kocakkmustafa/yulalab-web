@@ -6,7 +6,7 @@ hand, reads only, uses no secret and deploys nothing. Its table and files are pu
 ## Start
 Actions, "Speed comparison of two commits (manual, read-only)", Run workflow, branch `main`, or a branch
 whose version of the workflow is wanted.
-- `new_commit`: full 40-character commit, or empty for the commit of the chosen branch. It must hold `scripts/speed-compare.mjs`.
+- `new_commit`: full 40-character commit, or empty for the commit of the chosen branch. It must hold `scripts/speed-compare.mjs`, and for `page_set` = `products` the state of YL-085 or later.
 - `old_commit`: full 40-character commit. The default `eca3c6bd` is the last main before #375, the first change to the first
   view that counts for YL-041.
 
@@ -96,7 +96,7 @@ after each turn (`runs.txt`) and `comparison.json`. They are kept for 90 days.
   and sends nothing.
 - What a tap is made of stands in the raw file of the visit under `parts`: waiting until the page takes the event, its own work, drawing until
   the next frame, and the frames of 50 ms or more it met, with their scripts (`null`: they could not be read). The first three rounds also keep a recording of the
-  home page (or of `/projects`) with its taps (folders `recording-1` to `recording-3`, opens in the browser's performance panel); that visit is not counted.
+  home page (of `/projects`, or of the first page of the part) with its taps (folders `recording-1` to `recording-3`, opens in the browser's performance panel); that visit is not counted.
 - Every step of a visit must be counted by the browser, otherwise the visit is missing. Changing the language sometimes loads a
   whole new document; the counts of both are added (or, where the last count of the old one was lost, its reports), and the step carries `newDocument`. Its number is then the answer to the
   keys as far as the old document could still report it, not the time the new one takes to load.

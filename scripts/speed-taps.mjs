@@ -5,7 +5,7 @@
  *
  *   node <new>/scripts/speed-taps.mjs --out <dir>     run inside a built state; writes <dir>/raw/<page>.json
  *   node <new>/scripts/speed-taps.mjs --recording --out <dir>     no number that counts: one visit of the first page of the set
- *                                                   (home, or projects) with the browser's own recording, <dir>/<set>.trace.json,
+ *                                                   (home, projects or product) with the browser's own recording, <dir>/<set>.trace.json,
  *                                                   and what it read, <set>.json
  *
  * Real touches and keys through the browser's own protocol (not events made by a script), a phone-sized page, the
