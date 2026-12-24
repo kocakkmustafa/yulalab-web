@@ -1,4 +1,4 @@
-// YL-039: Turkish pages as files at their OWN address (/privacy), answered without the Worker. Legal pages ON, products OFF.
+// YL-039: Turkish pages as files at their OWN address (/privacy), answered without the Worker. Legal pages ON, products ON.
 //
 // What changes for a visitor when a group is on: a file is the same for everybody. Today somebody with an English
 // browser or a saved language who opens /privacy is sent to /en/privacy; then they get the Turkish page with one line
@@ -10,7 +10,7 @@ import path from "node:path";
 import { LEAVE, TURKISH_STATIC_PAGES, turkishPageProblems } from "./cloudflare-turkish-pages.mjs";
 
 /** THE SWITCH: names of TURKISH_GROUPS. Empty = off: every address without a language asks the Worker, as before. */
-export const TURKISH_AT_ADDRESS = Object.freeze(["legal"]);
+export const TURKISH_AT_ADDRESS = Object.freeze(["legal", "products"]);
 
 /** `/` is in no group: it needs a way of its own that keeps the language choice. `/projects` is no legal page: it goes with the products. */
 export const TURKISH_GROUPS = Object.freeze({

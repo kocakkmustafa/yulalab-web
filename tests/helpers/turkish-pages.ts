@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { turkishAddresses } from "../../scripts/cloudflare-turkish-address.mjs";
 import { TURKISH_STATIC_PAGES } from "../../scripts/cloudflare-turkish-pages.mjs";
 
 const PLAIN_META = JSON.stringify({ headers: { "x-nextjs-prerender": "1" } });
@@ -21,7 +22,8 @@ export function writeTurkishPage(appDir: string, url: string, html = goodTurkish
   writeFileSync(file.replace(/\.html$/, ".meta"), meta);
 }
 
-export function writeTurkishPages(appDir: string) {
-  for (const url of Object.keys(TURKISH_STATIC_PAGES)) writeTurkishPage(appDir, url);
+/** Every Turkish page the build needs: the ready files of YL-032 and the pages switched on at their own address (YL-039). */
+export function writeTurkishPages(appDir: string, urls: Iterable<string> = new Set([...Object.keys(TURKISH_STATIC_PAGES), ...turkishAddresses()])) {
+  for (const url of urls) writeTurkishPage(appDir, url);
   return appDir;
 }

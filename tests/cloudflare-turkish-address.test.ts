@@ -25,7 +25,7 @@ import middleware from "../src/middleware";
 import { LANGUAGE_CASES } from "./fixtures/url-matrix";
 import { goodTurkishPage, writeTurkishPage, writeTurkishPages } from "./helpers/turkish-pages";
 
-// YL-039: Turkish pages as files at their own address. The legal pages are on, the products off; what a group does runs with groups given by hand.
+// YL-039: Turkish pages as files at their own address. The legal pages, the product pages and the project list are on; what a group does runs with groups given by hand.
 
 const others = SUPPORTED_LOCALES.filter((l) => l !== "tr");
 const ALL = Object.keys(TURKISH_GROUPS);
@@ -42,12 +42,14 @@ function build() {
 }
 
 describe("the switch", () => {
-  it("is on for the ten legal and support pages only", () => {
-    expect(TURKISH_AT_ADDRESS).toEqual(["legal"]);
+  it("is on for the legal, support and product pages and the project list, not for the home page", () => {
+    expect(TURKISH_AT_ADDRESS).toEqual(["legal", "products"]);
     expect([...turkishAddresses()].sort()).toEqual([
       "/accessibility", "/delete-account/lifeos", "/delete-account/motion", "/privacy", "/privacy/braavolabs",
-      "/privacy/burunfarki", "/privacy/lifeos", "/privacy/motion", "/support", "/terms",
+      "/privacy/burunfarki", "/privacy/lifeos", "/privacy/motion", "/projects", "/projects/braavolabs", "/projects/choreia",
+      "/projects/gravita", "/projects/jablab", "/projects/lifeos", "/projects/lissom", "/projects/ostinato", "/support", "/terms",
     ]);
+    expect(turkishAddresses()).not.toContain("/");
     expect(turkishAddresses([])).toEqual([]);
   });
 

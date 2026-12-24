@@ -106,7 +106,7 @@ export async function buildMatrix() {
   }
   add("links", "/links/", { name: "/links/, first the slash, then as above", status: [308], location: "/links" });
   const german = { "accept-language": "de" };
-  add("links", "/projects/lifeos", { name: "Turkish link of the links site, German browser: the browser decides", headers: german, ...byLanguage("/projects/lifeos", "/de/projects/lifeos") });
+  add("links", "/projects/lifeos", { name: "Turkish link of the links site, German browser: the Turkish file while it is switched on, else the browser decides", headers: german, ...byLanguage("/projects/lifeos", "/de/projects/lifeos") });
   add("links", "/tr/projects/lifeos", { name: "link that names Turkish, German browser: Turkish, and remembered", headers: german, status: [307], location: "/projects/lifeos", cache: CACHE.never, cookie: "tr" });
   add("links", "/projects/lifeos", { name: "the step after it", headers: { ...german, cookie: "NEXT_LOCALE=tr" }, ...byLanguage("/projects/lifeos"), sameAs: "page /projects/lifeos" });
 
