@@ -145,7 +145,7 @@ describe("Reveal: what the first load shows is not hidden again (YL-085)", () =>
     const { container } = afterRouteChange();
     expect(first(container)).toBe("reveal is-ready");
     nextFrame();
-    expect(first(container), "its start is drawn before it moves").toBe("reveal is-ready");
+    expect(first(container), "not in the first frame, the place is not final yet").toBe("reveal is-ready");
     nextFrame();
     expect(first(container)).toBe("reveal is-ready is-in");
   });
@@ -158,6 +158,40 @@ describe("Reveal: what the first load shows is not hidden again (YL-085)", () =>
     expect(first(container)).toBe("reveal is-ready");
     act(() => observers.at(-1)!.callback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver));
     expect(first(container)).toBe("reveal is-ready is-in");
+  });
+
+  it.each(["scroll", "resize", "animationend"])("a block that comes to rest at the lower edge after %s comes in, not while it still goes on", (event) => {
+    vi.useFakeTimers();
+    try {
+      placeAt(900, 1000);
+      const { container } = render(<Product />); // the first document counts too
+      act(() => vi.advanceTimersByTime(50)); // the two frames of the start are over
+      placeAt(700, 790);
+      const happens = () => (event === "animationend" ? document.body : window).dispatchEvent(new Event(event, { bubbles: true }));
+      act(() => { happens(); vi.advanceTimersByTime(100); });
+      act(() => { happens(); vi.advanceTimersByTime(100); });
+      expect(first(container)).toBe("reveal is-ready");
+      act(() => vi.advanceTimersByTime(60));
+      expect(first(container)).toBe("reveal is-ready is-in");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a block that a late move of the page brings to the lower edge comes in", () => {
+    vi.useFakeTimers();
+    const moves: Array<() => void> = [];
+    vi.stubGlobal("ResizeObserver", class { constructor(call: () => void) { moves.push(call); } observe() {} disconnect() {} });
+    try {
+      placeAt(780, 900);
+      const { container } = render(<Product />);
+      act(() => vi.advanceTimersByTime(50));
+      placeAt(760, 880);
+      act(() => { moves.forEach((move) => move()); vi.advanceTimersByTime(160); });
+      expect(first(container)).toBe("reveal is-ready is-in");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("the place counts without the way a waiting block is drawn lower", () => {

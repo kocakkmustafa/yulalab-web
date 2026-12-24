@@ -16,6 +16,9 @@ type Options = {
   skipInView?: boolean;
 };
 
+/** So long without a scroll or a move of the page counts as rest. */
+const REST_MS = 150;
+
 function isOnFirstScreen(node: HTMLElement) {
   const box = node.getBoundingClientRect();
   // A block that waits for its entrance is drawn a little lower (globals.css): what counts is its own place.
@@ -53,26 +56,43 @@ export function useReveal({
           if (entry.isIntersecting) {
             setSeen(true);
             io.unobserve(node);
+            stop();
           }
         }
       },
       { threshold, rootMargin },
     );
     io.observe(node);
-    // YL-085: the observer leaves out the lowest part of the window, so after a change of page a block there stayed hidden
-    // until somebody scrolled. What the new page shows without scrolling comes in by itself. Two frames later the page has
-    // its scroll position and the start of the entrance is drawn.
-    let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => {
-        if (!isOnFirstScreen(node)) return;
-        setSeen(true);
-        io.disconnect();
-      });
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-      io.disconnect();
+    // YL-085: the observer leaves out the lowest part of the window, so a block that came to rest there stayed hidden until
+    // somebody scrolled on, after a click even the name of a product. At rest nothing in the window waits any more: asked
+    // two frames after the start, as early as the observer reports, and again when a scroll, a change of the window, a late
+    // move of the page (a typeface, a picture) or the fade of a new page is over.
+    const showIfInWindow = () => {
+      if (!isOnFirstScreen(node)) return;
+      setSeen(true);
+      stop();
     };
+    let timer: number | undefined;
+    const afterRest = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(showIfInWindow, REST_MS);
+    };
+    let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(showIfInWindow); });
+    window.addEventListener("scroll", afterRest, { passive: true });
+    window.addEventListener("resize", afterRest);
+    document.addEventListener("animationend", afterRest);
+    const moved = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(afterRest);
+    moved?.observe(document.body);
+    function stop() {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", afterRest);
+      window.removeEventListener("resize", afterRest);
+      document.removeEventListener("animationend", afterRest);
+      moved?.disconnect();
+      io.disconnect();
+    }
+    return stop;
   }, [threshold, rootMargin, skipInView]);
 
   return { ref, ready, seen, className: `reveal${ready ? " is-ready" : ""}${seen ? " is-in" : ""}` } as const;

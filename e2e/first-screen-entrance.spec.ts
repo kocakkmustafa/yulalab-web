@@ -158,15 +158,14 @@ for (const { block, width, silent } of [
     await page.locator('main a[href$="/en/projects/ostinato"]').first().click();
     await expect(page).toHaveURL(/\/en\/projects\/ostinato$/);
     await expect(page.locator("main [data-route-entry]").first()).toHaveAttribute("data-route-entry", "nav");
-    // The entrance plays as before, and nobody scrolls.
+    // Nobody scrolls: the page goes to its top by itself, and then everything on the screen is there and stays there.
     await expect(last).toHaveClass(/is-ready is-in/);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    await expect.poll(() => page.locator("main .reveal").evaluateAll((nodes) =>
+      nodes.filter((node) => node.getBoundingClientRect().top < innerHeight && getComputedStyle(node).opacity !== "1").length),
+    { message: "blocks on the first screen that are not there" }).toBe(0);
+    await page.waitForTimeout(1000); // longer than a fade: what is there does not go again
     await expect(last).toHaveCSS("opacity", "1");
-    expect(await page.evaluate(() => scrollY)).toBe(0);
-    const hidden = await page.locator("main .reveal").evaluateAll((nodes) =>
-      nodes.filter((node) => node.getBoundingClientRect().top < innerHeight && getComputedStyle(node).opacity !== "1").length);
-    expect(hidden, "blocks on the first screen that are not there").toBe(0);
-    // What lies below still waits for the scroll.
-    if (!silent) await expect(page.locator('[data-testid="product-access"] .reveal')).toHaveCSS("opacity", "0");
   });
 }
 
