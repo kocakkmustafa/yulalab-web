@@ -33,7 +33,7 @@ Production is refused when:
 - a preview variable or Worker name is used, or the profile file differs from its fixed list (so no other binding);
 - the token was not taken from `CLOUDFLARE_PRODUCTION_API_TOKEN`, or an old or account-wide key is set;
 - it runs in an automatic job (`CI`, `WORKERS_CI`, `GITHUB_ACTIONS`, `NETLIFY`);
-- the server part was not taken out of the Worker's first file, one of its texts is missing, or the profile lacks what loading it late needs:
+- the server part was not taken out of the Worker's first file, is another build's, lacks one of its texts, or the profile lacks what loading it late needs:
   the three settings and a `compatibility_date` from 2026-11-17 on (YL-093, [`../cloudflare-preview.md`](../cloudflare-preview.md); the same for the preview);
 - the page cache is not filled (`wrangler deploy` used instead of `opennextjs-cloudflare deploy`);
 - `YULA_RELEASE_LIST` and `YULA_RELEASE_SIGNATURE` do not name the file list of exactly this output and the founder's signature over it
