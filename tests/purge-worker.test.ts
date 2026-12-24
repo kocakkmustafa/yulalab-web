@@ -1,11 +1,12 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { Pool } from "pg";
+import { Client, type Pool } from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import worker, { runPurge } from "../workers/purge/src/index";
+import { purgeAddress, type Said } from "../workers/purge/src/hyperdrive";
 import { createIsolatedSchema, dropSchema, testDatabaseUrl } from "./helpers/attribution-db";
 import { applyMailDrainMigrations } from "./helpers/mail-lease-db";
 
@@ -58,6 +59,52 @@ describe("one run", () => {
   });
 });
 
+describe("through Hyperdrive (off unless the address names it)", () => {
+  const named = "postgres://purge@hyperdrive.invalid/site";
+  const binding = { connectionString: "postgresql://purge:made-up@abc.hyperdrive.local:5432/site" };
+  const right: Said = { login: "purge", database: "site", path: "t_none", encrypted: true };
+
+  it("leaves every ordinary address as it is, and asks nothing", async () => {
+    const ask = vi.fn();
+    for (const address of [undefined, "", "no address", ready.YULA_PURGE_DATABASE_URL, "postgres://purge@hyperdrive.invalid.example/site"]) {
+      expect(await purgeAddress(address, "t_none", binding, ask)).toBe(address);
+    }
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it("gives the binding's way once the database has proven itself; the driver then speaks no TLS to Hyperdrive", async () => {
+    const way = await purgeAddress(named, "t_none", binding, async () => right);
+    expect(way).toBe("postgresql://purge:made-up@abc.hyperdrive.local:5432/site?sslmode=disable");
+    // The site's pool asks for TLS with every address that is not local (src/server/db.ts); the address has the last word.
+    const client = new Client({ connectionString: way, ssl: { rejectUnauthorized: true } }) as unknown as { connectionParameters: { ssl: unknown } };
+    expect(client.connectionParameters.ssl).toBe(false);
+  });
+
+  it.each<[string, Partial<Said>]>([["login", { login: "mail" }], ["database", { database: "other" }], ["schema", { path: '"$user", public' }], ["encryption", { encrypted: false }], ["encryption", { encrypted: null }], ["login", { login: undefined }]])(
+    "refuses a wrong %s (%j)", async (word, wrong) => {
+      await expect(purgeAddress(named, "t_none", binding, async () => ({ ...right, ...wrong }))).rejects.toThrow(`purge behind Hyperdrive refused: ${word}`);
+    });
+
+  it("refuses an address with a password, a missing binding and a silent database, and never repeats an address", async () => {
+    const answers = await Promise.all([
+      purgeAddress("postgres://purge:made-up@hyperdrive.invalid/site", "t_none", binding, async () => right),
+      purgeAddress("postgres://purge@hyperdrive.invalid/", "t_none", binding, async () => right),
+      purgeAddress(`${named}?sslmode=disable`, "t_none", binding, async () => right),
+      purgeAddress(named, "t_none", undefined, async () => right),
+      purgeAddress(named, "t_none", { connectionString: 5 }, async () => right),
+      purgeAddress(named, "t_none", binding, async () => { throw new Error("made-up at abc.hyperdrive.local"); }),
+    ].map((one) => one.then(() => "went through", (error: Error) => error.message)));
+    expect(answers).toEqual(["address", "address", "address", "binding", "binding", "no answer"].map((why) => `purge behind Hyperdrive refused: ${why}`));
+  });
+
+  it("a refusal ends the run before the route is called", async () => {
+    const route = vi.fn();
+    await expect(runPurge({ ...ready, YULA_PURGE_DATABASE_URL: named }, route)).rejects.toThrow("refused: binding");
+    expect(route).not.toHaveBeenCalled();
+    expect(await runPurge({ ...ready, YULA_PURGE_ENABLED: "0", YULA_PURGE_DATABASE_URL: named }, route)).toBe("purge_disabled");
+  });
+});
+
 describe("the files", () => {
   it("is its own Worker, daily, with no address, no binding and no value", () => {
     expect(config).toEqual({
@@ -67,6 +114,7 @@ describe("the files", () => {
       triggers: { crons: ["0 1 * * *"] }, keep_vars: true, observability: { enabled: true },
     });
     expect(readdirSync(dir).filter((name) => name !== ".wrangler").sort()).toEqual(["src", "wrangler.jsonc"]);
+    expect(text("src/server/db.ts")).not.toContain("YULA_PURGE_HYPERDRIVE"); // the site knows no such way
     expect(Object.keys(worker)).toEqual(["scheduled"]); // no fetch handler
   });
 
@@ -123,13 +171,27 @@ describe("in the Workers runtime, against PostgreSQL", () => {
     });
   });
 
+  /** wrangler's local stand-in wants a password in the address; this server asks nobody for one. */
+  const withPassword = (address: string) => {
+    const url = new URL(address);
+    url.password ||= "none";
+    url.search = "";
+    return url.toString();
+  };
+
   /** Starts the Worker as wrangler bundles it, fires its timer once, returns the status and what it logged. */
-  async function fire(enabled: string) {
+  async function fire(enabled: string, behind?: { address: string; schema: string }) {
     const port = await freePort();
-    const vars = { YULA_PURGE_ENABLED: enabled, YULA_PURGE_DATABASE_URL: testDatabaseUrl(SCHEMA), YULA_DATABASE_SCHEMA: SCHEMA };
+    let file = path.join(dir, "wrangler.jsonc");
+    if (behind) {
+      file = path.join(out, "wrangler.json");
+      writeFileSync(file, JSON.stringify({ ...config, $schema: undefined, main: path.join(dir, "src/index.ts"), alias: { "next/server": path.join(dir, "src/next-server.ts") },
+        hyperdrive: [{ binding: "YULA_PURGE_HYPERDRIVE", id: "0".repeat(32), localConnectionString: withPassword(testDatabaseUrl(SCHEMA)) }] }));
+    }
+    const vars = behind ? { YULA_PURGE_ENABLED: enabled, YULA_PURGE_DATABASE_URL: behind.address, YULA_DATABASE_SCHEMA: behind.schema } : { YULA_PURGE_ENABLED: enabled, YULA_PURGE_DATABASE_URL: testDatabaseUrl(SCHEMA), YULA_DATABASE_SCHEMA: SCHEMA };
     const child = spawn(process.execPath, [
       path.join(root, "node_modules/wrangler/bin/wrangler.js"), "dev", "--local", "--test-scheduled", "--ip", "127.0.0.1",
-      "--port", String(port), "--inspector-port", "0", "--persist-to", out, "--show-interactive-dev-session=false", "--config", path.join(dir, "wrangler.jsonc"),
+      "--port", String(port), "--inspector-port", "0", "--persist-to", out, "--show-interactive-dev-session=false", "--config", file,
       ...Object.entries(vars).flatMap(([name, value]) => ["--var", `${name}:${value}`]),
     ], { cwd: out, env: { PATH: process.env.PATH, HOME: out, CI: "1", WRANGLER_SEND_METRICS: "false" } as unknown as NodeJS.ProcessEnv });
     server = child;
@@ -142,7 +204,7 @@ describe("in the Workers runtime, against PostgreSQL", () => {
     }, { timeout: 60_000, interval: 200 });
     const answer = await fetch(`http://127.0.0.1:${port}/__scheduled?cron=0+1+*+*+*`);
     await answer.text();
-    await vi.waitFor(() => expect(log).toMatch(/^purge(:| skipped)/m), { timeout: 10_000 });
+    await vi.waitFor(() => expect(log).toMatch(/^purge(:| skipped)|refused: \w+/m), { timeout: 10_000 });
     return { status: answer.status, log };
   }
 
@@ -158,5 +220,18 @@ describe("in the Workers runtime, against PostgreSQL", () => {
     const open = await fire("1");
     expect(open.log).toContain("purge: 200");
     expect(await rows()).toBe(1);
+  }, 180_000);
+
+  // The stand-in passes the connection on without TLS, so the last question has to refuse it: that shows the three before were answered right.
+  it("a real binding: asks the database first, and deletes nothing when one answer is wrong", async () => {
+    await pool.query("INSERT INTO request_gate_buckets VALUES (now() - interval '3 days')");
+    const before = (await pool.query("SELECT 1 FROM request_gate_buckets")).rowCount;
+    const own = new URL(testDatabaseUrl(SCHEMA));
+    const address = `postgres://${own.username}@hyperdrive.invalid${own.pathname}`;
+    expect((await fire("1", { address, schema: "t_elsewhere" })).log).toContain("purge behind Hyperdrive refused: schema");
+    server?.kill("SIGINT");
+    // The login of this test has no path of its own: PostgreSQL's default is named here, to come as far as the last question.
+    expect((await fire("1", { address, schema: '"$user", public' })).log).toContain("purge behind Hyperdrive refused: encryption");
+    expect((await pool.query("SELECT 1 FROM request_gate_buckets")).rowCount).toBe(before);
   }, 180_000);
 });
