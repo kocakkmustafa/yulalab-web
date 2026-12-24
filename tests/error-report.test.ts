@@ -233,4 +233,18 @@ describe("a database connection that breaks while idle", () => {
     expect(lines).toEqual([["idle database connection lost", "error"]]);
     await resetPool("intake");
   });
+  it("YL-092: is no loss while we end it ourselves", async () => {
+    vi.stubEnv("YULA_DATABASE_SCHEMA", "yula_test");
+    vi.stubEnv("YULA_INTAKE_DATABASE_URL", "postgres://idle_role:private@localhost:1/none");
+    const [{ getPool, resetPool }, { Client }] = [await import("@/server/db"), await import("pg")];
+    const pool = await getPool("intake");
+    const client = new Client({ host: "localhost", port: 1 }); // The mark is pg's own: a client that is asked to end sets it.
+    const closed = new TypeError("This socket has been closed."); // What the Workers runtime says: no code.
+    pool.emit("error", closed, client as never);
+    expect(lines).toEqual([["idle database connection lost", "TypeError"]]);
+    void client.end().catch(() => {});
+    pool.emit("error", closed, client as never);
+    expect(lines).toHaveLength(1);
+    await resetPool("intake");
+  });
 });
