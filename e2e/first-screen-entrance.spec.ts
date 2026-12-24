@@ -64,6 +64,52 @@ test(`first load ${route}: page root does not fade in; title words never drop ou
 });
 }
 
+// YL-085: the blocks of a product page rise in on scroll; those the first document shows must not go and come back.
+for (const { route, width, height } of [
+  { route: "/projects/ostinato", width: 412, height: 839 },
+  { route: "/en/projects/lifeos", width: 412, height: 839 },
+  { route: "/ar/projects/gravita", width: 412, height: 839 },
+  { route: "/en/projects/ostinato", width: 1280, height: 720 },
+]) {
+  test(`first load ${route} at ${width} px: the first text is never hidden after the first paint, blocks below still rise in`, async ({ page }) => {
+    const problems = watchConsole(page);
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(() => {
+      const w = window as unknown as { __lowest: Record<string, number>; __frames: number };
+      w.__lowest = {};
+      w.__frames = 0;
+      const tick = () => {
+        const blocks = document.querySelectorAll("main header .reveal");
+        if (blocks.length) w.__frames += 1;
+        blocks.forEach((block, i) => {
+          if (block.getBoundingClientRect().top >= innerHeight) return;
+          w.__lowest[i] = Math.min(w.__lowest[i] ?? 1, parseFloat(getComputedStyle(block).opacity));
+        });
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await page.goto(route);
+    // The access card lies below the first screen and is armed by the script: from here on the page is live.
+    const below = page.locator('[data-testid="product-access"] .reveal');
+    await expect(below).toHaveClass(/is-ready/);
+    await expect(below).toHaveCSS("opacity", "0");
+    await page.waitForTimeout(1200); // longer than the 800 ms entrance
+    const { lowest, frames } = await page.evaluate(() => {
+      const w = window as unknown as { __lowest: Record<string, number>; __frames: number };
+      return { lowest: w.__lowest, frames: w.__frames };
+    });
+    expect(frames).toBeGreaterThan(10);
+    expect(Object.keys(lowest).length, "blocks of the header on the first screen").toBeGreaterThanOrEqual(2);
+    for (const [block, opacity] of Object.entries(lowest)) expect(opacity, `block ${block}`).toBe(1);
+
+    await below.scrollIntoViewIfNeeded();
+    await expect(below).toHaveClass(/is-in/);
+    await expect(below).toHaveCSS("opacity", "1");
+    expect(problems, "hydration warnings or page errors").toEqual([]);
+  });
+}
+
 test("route change keeps the page fade, and so does returning to the first page", async ({ page }) => {
   const problems = watchConsole(page);
   await page.goto("/en/lab");

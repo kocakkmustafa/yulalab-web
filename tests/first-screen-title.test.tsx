@@ -5,6 +5,7 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
 import { useLayoutEffect, useRef } from "react";
+import { Reveal } from "@/components/common/Reveal";
 import { StaggerWords } from "@/components/common/StaggerWords";
 import { PageTransition } from "@/components/layout/PageTransition";
 
@@ -103,6 +104,35 @@ describe("StaggerWords: first screen vs below the fold", () => {
     placeAt(2000, 2140);
     const { container } = render(<StaggerWords text="Alpha beta" />);
     for (const cls of wordClasses(container)) expect(cls).not.toContain("is-ready");
+  });
+});
+
+describe("Reveal: what the first load shows is not hidden again (YL-085)", () => {
+  const first = (container: HTMLElement) => container.querySelector(".reveal")!.className;
+  const Product = () => <PageTransition><Reveal key={nav.pathname}>text</Reveal></PageTransition>;
+
+  it("first load, on the first screen: left as the server rendered it, no observer", () => {
+    placeAt(440, 580);
+    const { container } = render(<Product />);
+    expect(first(container)).toBe("reveal");
+    expect(observers).toHaveLength(0);
+  });
+
+  it("first load, below the first screen: hidden once hydrated and revealed on scroll, as before", () => {
+    placeAt(2000, 2140);
+    const { container } = render(<Product />);
+    expect(first(container)).toBe("reveal is-ready");
+    act(() => observers[0].callback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver));
+    expect(first(container)).toBe("reveal is-ready is-in");
+  });
+
+  it("after a route change the entrance plays on the first screen too, as before", () => {
+    placeAt(440, 580);
+    const view = render(<Product />);
+    nav.pathname = "/projects/lifeos";
+    view.rerender(<Product />);
+    expect(first(view.container)).toBe("reveal is-ready");
+    expect(observers).toHaveLength(1);
   });
 });
 

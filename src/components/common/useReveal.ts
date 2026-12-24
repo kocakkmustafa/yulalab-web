@@ -11,6 +11,7 @@ type Options = {
    * a pure CSS animation that starts at first paint (`.word:not(.is-ready)`),
    * so it never waits for hydration. Elements below the first screen are
    * unchanged: hidden once hydrated, revealed by the observer on scroll.
+   * Without it the same holds for the first document only.
    */
   skipInView?: boolean;
 };
@@ -39,7 +40,9 @@ export function useReveal({
     if (!node || typeof IntersectionObserver === "undefined") return;
     // Server content remains visible until this optional enhancement exists.
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if (skipInView && isOnFirstScreen(node)) return;
+    // YL-085: what the first document already shows is never hidden again, or the first text would go and come back.
+    // After a route change (PageTransition says "nav") the entrance plays as before.
+    if (isOnFirstScreen(node) && (skipInView || node.closest('[data-route-entry="initial"]'))) return;
     setReady(true);
     const io = new IntersectionObserver(
       (entries) => {
