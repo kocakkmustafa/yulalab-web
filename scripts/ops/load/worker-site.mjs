@@ -11,7 +11,7 @@
  * The site's own log lines are passed on as they are; what wrangler itself says is not the site's word and is left out.
  */
 import { execFileSync, spawn } from "node:child_process";
-import { appendFileSync, copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -109,7 +109,8 @@ function residentBytes(from) {
   }
 }
 
-const dir = mkdtempSync(path.join(tmpdir(), "yl-worker-site-"));
+// The real path: the late texts of the server part are not found through a link, and the temporary folder of a Mac is one.
+const dir = mkdtempSync(path.join(realpathSync(tmpdir()), "yl-worker-site-"));
 let child;
 let ending = false;
 function end(code) {

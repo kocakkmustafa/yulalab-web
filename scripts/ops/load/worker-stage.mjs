@@ -17,7 +17,10 @@ globalThis.fetch = (input, init) => {
   const address = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
   if (LOOPBACK.has(address.hostname)) return realFetch(input, init);
   const pretended = PRETENDED.get(address.hostname);
-  if (pretended) return realFetch(new URL(address.pathname, pretended), init);
+  if (pretended) {
+    const there = new URL(address.pathname, pretended);
+    return realFetch(input instanceof Request ? new Request(there, input) : there, init);
+  }
   console.log(BLOCKED);
   return Promise.reject(Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNREFUSED" } }));
 };
