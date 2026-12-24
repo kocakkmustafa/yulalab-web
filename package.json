@@ -25,7 +25,7 @@
     "budget:js": "node scripts/quality/js-budget.mjs",
     "locale:report": "node --import tsx scripts/locale-report.ts",
     "notes:draft": "node --import tsx scripts/release-notes-draft.ts",
-    "cf:build": "YULA_PREVIEW_NOINDEX=1 opennextjs-cloudflare build && node scripts/cloudflare-static-config.mjs --out .open-next/assets --preview --static-pages .next/server/app --turkish-pages",
+    "cf:build": "YULA_PREVIEW_NOINDEX=1 opennextjs-cloudflare build && node scripts/cloudflare-static-config.mjs --out .open-next/assets --preview --static-pages .next/server/app --turkish-pages && node scripts/cloudflare-late-server.mjs split preview",
     "cf:preview": "opennextjs-cloudflare preview -- --local --port 3351"
   },
   "dependencies": {

@@ -125,7 +125,8 @@ export function prove(a, b) {
   const apart = new Set(differences(...lists).map((d) => d.name));
   const same = files.filter((f) => !apart.has(f));
   const page = same.find((f) => /^assets\/.*\.html$/.test(f));
-  const server = same.find((f) => f === "server-functions/default/handler.mjs") ?? same.find((f) => /^server-functions\/.*\.m?js$/.test(f));
+  // YL-093: the server itself lies in late/; handler.mjs only names it.
+  const server = same.find((f) => f === "server-functions/default/late/server.mjs") ?? same.find((f) => f === "server-functions/default/handler.mjs") ?? same.find((f) => /^server-functions\/.*\.m?js$/.test(f));
   if (!page || !server) return ["no page or no server file that is the same on both sides, to put a fault into"];
   const expectOnly = (fault, wanted) => {
     const { problems } = compare(a, b);

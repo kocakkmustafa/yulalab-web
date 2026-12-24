@@ -84,11 +84,12 @@ jobs:
       run: |
         set -euo pipefail
         tool() { node --import tsx scripts/ops/rehearsal/run.ts "$@"; }
-        # The Worker is made from the same build, by the same two commands as `build-production`.
+        # The Worker is made from the same build, by the same three commands as `build-production`.
         build() {
           if [ "$RUNTIME" = node ]; then pnpm build; return; fi
           pnpm exec opennextjs-cloudflare build
           node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --turkish-pages
+          node scripts/cloudflare-late-server.mjs split production
         }
         open="$(tool build)"; closed="$(tool build resting)"
         [ -n "$open" ] && [ -n "$closed" ] && [ "$open" != "$closed" ] || { echo "::error::no settings for the builds"; exit 1; }

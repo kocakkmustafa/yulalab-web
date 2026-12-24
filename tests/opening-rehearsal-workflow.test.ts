@@ -60,12 +60,12 @@ describe("opening-rehearsal.yml", () => {
     expect(run).toContain('--other "$RUNNER_TEMP/other" ${worker:+--worker}');
   });
 
-  const OF_WORKER = ["pnpm exec opennextjs-cloudflare build", "node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --turkish-pages"];
-  it("makes the Worker with the two commands of the production build", () => {
+  const OF_WORKER = ["pnpm exec opennextjs-cloudflare build", "node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --turkish-pages", "node scripts/cloudflare-late-server.mjs split production"];
+  it("makes the Worker with the three commands of the production build", () => {
     const profile = readFileSync(path.resolve(import.meta.dirname, "../scripts/cloudflare-profile.mjs"), "utf8");
     const made = profile.slice(profile.indexOf('"opennextjs-cloudflare", "build"'));
     expect(profile).toContain('"opennextjs-cloudflare", "build"');
-    for (const part of ["--out", ".open-next/assets", "--static-pages", ".next/server/app", "--turkish-pages"]) expect(made).toContain(`"${part}"`);
+    for (const part of ["--out", ".open-next/assets", "--static-pages", ".next/server/app", "--turkish-pages", "scripts/cloudflare-late-server.mjs", "split", "production"]) expect(made).toContain(`"${part}"`);
   });
 
   it.each([["node", ["pnpm build"]], ["worker", OF_WORKER]])("builds three checkouts of one commit (%s): open, the other mail sender, forms closed", (runtime, commands) => {

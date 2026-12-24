@@ -29,8 +29,9 @@ pnpm exec tsx scripts/ops/rehearsal/run.ts walk --out <directory> --resting <sec
 `--act paths|forms|staff|closing|half-sets|mail-faults|other-sender` walks one act, to look at a fault; the whole is then never "passed".
 
 `--worker` walks the same acts against the Worker. Each of the three checkouts is then built with
-`pnpm exec opennextjs-cloudflare build` and
-`node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --turkish-pages` in the place of `pnpm build`.
+`pnpm exec opennextjs-cloudflare build`,
+`node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --turkish-pages` and
+`node scripts/cloudflare-late-server.mjs split production` in the place of `pnpm build`.
 
 There is no option for an address. The site is our own build in a process that cannot leave the computer (`stand.ts` of
 [the load scenarios](load-scenarios.md)), the database is thrown away afterwards, both mail senders are pretended, every
