@@ -2,7 +2,7 @@
 
 Durum: 2026-12-02 itibarıyla geçerli. Kapsam: Netlify kredi takibi, deploy kapısı ve yayın tetiği, yayın sonrası doğrulama, uptime alarmı, geri alma, `links.yulalab.com`, zamanlı işlevler ve iş akışları, form kotası, sır sızıntısı. Kurucu kartları §11'dedir (2026-12-02 masa başı tatbikat düzeltmeleri dahil).
 
-**Bu belge `main`'dedir.** 2.0 yayını `main` üzerindeki aday committen yapılır ([`final-candidate.md`](final-candidate.md)); ayrı bir yayın dalı yoktur ve belge başka bir dala taşınmaz (YL-084, YL-099). Taşınma günü: [`cut-over.md`](cut-over.md).
+**Bu belge `main`'dedir.** 2.0 yayını `main` üzerindeki aday committen yapılır ([`final-candidate.md`](final-candidate.md)); yayın ayrı bir daldan yapılmaz ve belge başka bir dala taşınmaz (YL-084, YL-099). Taşınma günü: [`cut-over.md`](cut-over.md).
 
 **Cloudflare'deki site için olay kartları** (İngilizce, olay başına tek sayfa: site kapalı, posta takıldı, veritabanı yok, yanlış yayın, silme durdu, anahtar sızdı, yedek gerekli, alan adı/sertifika): [`cards/README.md`](cards/README.md). Aşağıdaki bölümler taşınmaya kadar eski sunucuyu anlatır.
 
@@ -83,6 +83,7 @@ Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'�
 **Kural:** `main`'e değişiklik **yalnız PR + yeşil CI** ile girer; doğrudan push, force push, `--admin` ve bypass yoktur.
 
 **Üretim dalı `main`'dir:**
+- **Taşınmaya kadar `main`'e `release:` başlıklı PR birleştirilmez; bunun tek istisnası kurucunun açık sözüdür.** `main` 2.0 adayını taşır: tek sayfalık bir düzeltme için bile `release:` birleştirmek, eski sunucuya `main`'in tamamını yayınlar. Aşağıdaki yayın tetiği adımları ancak bu sözle uygulanır. Söz yokken canlıdaki bozukluğun yolu geri almadır (§5).
 - `main`'e giren bir `release:` birleşmesi üretim yayınıdır; işaretsiz ya da `[skip netlify]` taşıyan birleşme yayın başlatmaz.
 - **3D deneyim sahnesinin (`src/components/experience`) açılış kararı sürerken `main`'e `release:` başlıklı PR açılmaz ve birleştirilmez.** Sahne yalnız `NEXT_PUBLIC_W8_EXPERIENCE=1` ile derlenen yapıda açılır (varsayılan kapalı; `netlify.toml` bu bayrağı açmaz). `main` kodu sahneyi içerir, ama bayrak kapalı derlenince ana sayfa 2B vitrindir ve sahne kodu hiç yüklenmez. CI'da yayın kapısı bu bayrak KAPALI üretim kipidir; bayrak açık kip ayrı bir regresyon işidir ve o da yeşil olmalıdır. İlk yayın sahnesiz yapılacağı için bayrak açılmadan `release:` kararı verilmez. `main`'e giren her PR `[skip netlify]` taşır.
 
@@ -94,8 +95,8 @@ Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'�
 5. Önceki canlı yayının kimliği "dönüş noktası" olarak kayıt sisteminde (§5). **İlk yayın için `89491bf` yayın kimliği kayıtta olmadan yayın yapılmaz** (kimliği kurucu okur, §11-B; şu an kayıtta yok).
 6. Erişilebilirlik beyanındaki (`/accessibility`) ölçüm tarihi ve sonucu güncel mi? Yayın erişilebilirliği etkileyen bir değişiklik içeriyorsa beyanın "Son ölçüm" tarihi ve "ne ölçtük" cümlesi, yeni bir denetimle uyuşmuyorsa yayından önce güncellenir ya da beyan eski ölçümü açıkça eski olarak gösterir (tek sabit: `LAST_MEASURED`, `src/app/[locale]/accessibility/page.tsx`).
 
-**Yayın tetiği: tam biçim ve birleştirme komutu.** Karar sahibi: yayın (ve geri alma) kararını `Yulalab Orchestration` verir (deploy kurucuya sorulmaz); `release:` birleştirmesini Yönetim'in görev emriyle Altyapı yapar; kurucu yalnız panelde uygular (§11).
-1. Ön koşullar (yukarıdaki altı madde) tamam.
+**Yayın tetiği: tam biçim ve birleştirme komutu.** Karar sahibi: geri alma kararını `Yulalab Orchestration` verir; yayın için taşınmaya kadar kurucunun açık sözü gerekir (yukarıda); `release:` birleştirmesini Yönetim'in görev emriyle Altyapı yapar; kurucu yalnız panelde uygular (§11).
+1. Kurucunun yayın sözü ve ön koşullar (yukarıdaki altı madde) tamam.
 2. Tetik, `main`'e giden bir PR'ın birleşme commit'idir. PR başlığı **satır başında** `release:` ile başlar, iki nokta hemen ardından, küçük harf: `release: <yayının adı>`.
 3. Birleştirme komutu (merge commit; gövde satırı açıkça verilir, böylece tarama commit'inde `release:` satırı garanti olur): `gh pr merge <N> --merge --body "release: <yayının adı>"`. **`--body` ZORUNLUDUR ve yalnız bu yol kullanılır; squash yolu yoktur.** Neden: squash'ta GitHub gövdeye PR'ın commit mesajlarını koyar ve bu depoda her commit `[skip netlify]` taşıdığı için Netlify derlemeyi `ignore` betiğine gelmeden **sessizce atlar** (tetik çalışmaz, yayın olmaz). Merge commit'te varsayılan gövde PR başlığıdır; yine de açık `--body` her durumda `release:` satırını garanti eder. `--admin` yok.
 4. Betik **tüm commit mesajını** tarar, yalnız ilk satırı değil (GitHub merge commit'inde başlık gövdededir). `release` sözcüğü satır başında değilse (`docs: how to release: later`) tetik sayılmaz. Betik büyük harfli `Release:` ya da baştaki boşluklu başlığı tetik saymaz (başlık kapısı `deploy-title-gate.py` bunları kabul eder; sonuç güvenli yöndedir: kapıdan geçer ama derleme iptal olur, yani yayın başlamaz). Etiket yolu: `release-*` ya da `release/*` etiketi yalnız bir push'la birlikte derleme başlatır; asıl yol commit mesajıdır.
@@ -157,13 +158,13 @@ Mağaza panellerinde (App Store Connect / Google Play) girili adres listesi **ok
 
 **Otomatik yayın uyarısı:** otomatik yayın açıkken sonraki üretim yayını geri almanın üstüne yazar. Geri almadan sonra ya **deploy kilidi** (panel) açılır ya da üretim dalı geri alınan sürümle tutarlı tutulur; aksi halde bir sonraki `release:` birleşmesi geri almayı siler.
 
-**Geri alma kararı `Yulalab Orchestration`'ındır** (yayın kararıyla aynı sahip). **Kurucu yalnız panelin elidir:** panel erişimi yalnız kurucudadır, Netlify'daki düğmeye o basar (sade adımlar §11-B); karar sorulmaz. Kurucuya ulaşılamıyorsa panelden geri alma için yedek yol **yoktur** (açık risk, §9 md.13): Yulalab Orchestration kurucuya ulaşmayı dener, ulaşılamazken ileri düzeltme PR'ı (`main`'e, yeşil CI) hazırlanır; yeni yayın kararı yine Orchestration'ındır, `release:` birleştirmesini Yönetim'in emriyle Altyapı yapar.
+**Geri alma kararı `Yulalab Orchestration`'ındır**. **Kurucu yalnız panelin elidir:** panel erişimi yalnız kurucudadır, Netlify'daki düğmeye o basar (sade adımlar §11-B); karar sorulmaz. Kurucuya ulaşılamıyorsa panelden geri alma için yedek yol **yoktur** (açık risk, §9 md.13): Yulalab Orchestration kurucuya ulaşmayı dener, ulaşılamazken ileri düzeltme PR'ı (`main`'e, yeşil CI) hazırlanır; yeni yayın taşınmaya kadar kurucunun sözünü ister (§3), `release:` birleştirmesini Yönetim'in emriyle Altyapı yapar.
 
 **Geri alma sonrası (sırayla, md.9):** (1) kurucu "geri aldım, kilitledim" yazar (§11-B); (2) Altyapı canlı doğrulamayı yeniden koşar (§3 "10 dakika" listesi) ve sonucu yazar; (3) kök neden PR'ı hazırlanır, `release:` tetiği **yoktur** (düzeltme yayını ayrı karar); (4) düzeltme canlı doğrulamayı geçince Yulalab Orchestration kurucuya "kilidi aç" der, kurucu kilidi kaldırır (§11-B). **Kilitliyken derleme yine yapılır:** Netlify'da otomatik yayın kilitliyken Git push'u derlenir, yalnız yayına çıkmaz; yani kilitliyken bir `release:` birleştirilirse derleme ≈15 kredi yer ama canlıya çıkmaz (kaynak: Netlify "Deploys" belgesi, "Lock publishing"; panelde denenmedi, **doğrulanmadı**). Bu yüzden kilitliyken `release:` birleştirilmez. Kilidi açma sahibi: kurucu; hatırlatma sahibi: Yulalab Orchestration.
 
 **Karar ağacı (yayın sonrası bozukluk):**
 1. **Kapsam:** tek sayfa/başlık mı, site mi? `python3 -I scripts/release/live-readback.py <out.json> [yerel-taban]` ile canlı ile yerel `next start` derlemesi karşılaştırılır (varsayılan yerel taban `http://localhost:3345`, `pnpm exec next start -p 3345`).
-2. **Küçük/izole** (tek sayfa/başlık; **mağaza zorunlu adresi DEĞİL**) → ileri düzeltme: `main`'e düzeltme PR'ı + yeşil CI; ardından açık `release:` tetiği = yeni deploy = aylık sayaçtan 1. Önce §3 ön koşulu sağlanır.
+2. **Küçük/izole** (tek sayfa/başlık; **mağaza zorunlu adresi DEĞİL**) → ileri düzeltme: `main`'e düzeltme PR'ı + yeşil CI; düzeltme `[skip netlify]` ile girer ve sonraki yayını bekler. Taşınmaya kadar `release:` tetiği yalnız kurucunun açık sözüyle çekilir, çünkü `main`'in tamamını yayınlar (§3); çekilirse yeni deploy = aylık sayaçtan 1 ve önce §3 ön koşulu sağlanır.
 3. **Site kırık / güvenlik / bir mağaza zorunlu adresi (§3 tablosu) 200 değil** → ileri düzeltme BEKLENMEZ: kurucu panelde `89491bf` yayınını (ya da sonradan alınmış daha yeni sağlıklı dönüş noktasını) "Publish deploy" ile yayınlar (§11-B) → deploy kilidi → canlı doğrulama → kayıt → kök neden PR'ı. Gerekçe: mağaza incelemesi ve kullanıcılar bu adreslere bağlıdır; adresin kırık kalması ileri düzeltmenin süresinden pahalıdır.
 4. Geri alma sonrası sayaç satırına "geri alma" yazılır; **geri alma sayacı artırmaz (0 kredi, yeni derleme yok); düzeltme yayını artırır (+1)**. **Sır sızıntısı ya da veri bütünlüğü** şüphesi varsa §8.
 5. Her deploy öncesi "dönüş noktası" (mevcut canlı deploy kimliği + kaynak SHA) kayıt sistemine yazılır.
@@ -252,8 +253,8 @@ Mağaza panellerinde (App Store Connect / Google Play) girili adres listesi **ok
 
 | Belirti | Olası neden | Eylem |
 |---|---|---|
-| Lead var, mail yok / Upptime yeşil | `CRON_SECRET` yok → `skipped`; `main`'de `LEADS_ENABLED` ≠ 1 (kasıtlı kapı); posta günlük tavanı (§7) | Netlify işlev günlüğünde son `cron /api/mail:` satırını oku; `skipped` ise ortam değişkeni ADININ var olduğunu kurucu panelden doğrular (değer okunmaz). Release/canlı sürümde `LEADS_ENABLED` kapısı yoktur: `skipped` yalnız `CRON_SECRET`/`URL` eksikliğinden olur |
-| `cron /api/mail: 401` | `CRON_SECRET` işlev ve rota ortamında farklı | Kurucu değeri iki yerde aynı yapar (değer sohbete/nota/PR'a yazılmaz); bir sonraki turu bekle (`main`: saatlik, release: 15 dk) |
+| Lead var, mail yok / Upptime yeşil | `CRON_SECRET` yok → `skipped`; `main`'de `LEADS_ENABLED` ≠ 1 (kasıtlı kapı); posta günlük tavanı (§7) | Netlify işlev günlüğünde son `cron /api/mail:` satırını oku; `skipped` ise ortam değişkeni ADININ var olduğunu kurucu panelden doğrular (değer okunmaz). Canlı sürümde `LEADS_ENABLED` kapısı yoktur: `skipped` yalnız `CRON_SECRET`/`URL` eksikliğinden olur |
+| `cron /api/mail: 401` | `CRON_SECRET` işlev ve rota ortamında farklı | Kurucu değeri iki yerde aynı yapar (değer sohbete/nota/PR'a yazılmaz); bir sonraki turu bekle (`main`: saatlik, canlı sürüm: 15 dk) |
 | `status 5xx` / `request failed` | Site kapalı (§2/§4), veritabanı bağlantısı, zaman aşımı | §4 ile birlikte bak; veritabanı için sağlayıcı paneli (kurucu) |
 | Lead sayısı artıyor ama bildirim gelmiyor | Posta günlük tavanı doldu ya da işçi çalışmıyor | §7 ve işlev günlüğü |
 | `purge-db` "atla" ile yeşil (`main`) | Sır yok (etkinleştirme öncesi beklenen) | Hata değil; etkinleştirme sonrasında "atla" **hata sayılır** |

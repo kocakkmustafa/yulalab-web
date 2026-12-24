@@ -1006,6 +1006,7 @@ describe("the title gate", () => {
     expect(asked("pull_request", "main")).toBe(true);
     for (const [event, base] of [["push", "main"], ["push", ""], ["pull_request", "release/x"], ["pull_request", "claude/x"]]) expect(asked(event, base), `${event} ${base}`).toBe(false);
     expect(gate["continue-on-error"]).toBeUndefined();
+    for (const step of gate.steps!) expect("if" in step || "continue-on-error" in step, String(step.name ?? step.uses)).toBe(false);
     expect(gate.env).toEqual({ PR_TITLE: "${{ github.event.pull_request.title }}" });
   });
 
