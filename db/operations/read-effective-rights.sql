@@ -4,9 +4,9 @@
 -- From the repository root (it asks `node` for the expected rights):
 --   psql "<address of the plan role>" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> \
 --     --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> --set=tally_role=<r> \
---     [--set=backup_role=<r>] [--set=plan_role=<r>] [--set=admin_role=<r>] [--set=known='<a>;<b>'] [--set=view_bodies='<json>'] [--set=second_step_0023=done] [--set=role_paths=done] --file db/operations/read-effective-rights.sql
+--     [--set=backup_role=<r>] [--set=plan_role=<r>] [--set=desk_role=<r>] [--set=admin_role=<r>] [--set=known='<a>;<b>'] [--set=view_bodies='<json>'] [--set=second_step_0023=done] [--set=role_paths=done] --file db/operations/read-effective-rights.sql
 --
--- Leave backup_role and plan_role out while they do not exist; any role that is not named and holds a right is red.
+-- Leave backup_role, plan_role and desk_role out while they do not exist; any role that is not named and holds a right is red.
 -- admin_role: only where the admin is no superuser. PostgreSQL makes it a member (ADMIN only) of each role it creates and does
 -- not let it leave; that one membership is then shown as info. It is a real power: that login can take any of these roles.
 -- known: findings a person has read, understood and accepted (the provider's own superuser, an extension it always ships), word for word
@@ -30,6 +30,7 @@
 \if :{?role_paths} \else \set role_paths '' \endif
 \if :{?backup_role} \else \set backup_role '' \endif
 \if :{?plan_role} \else \set plan_role '' \endif
+\if :{?desk_role} \else \set desk_role '' \endif
 \if :{?admin_role} \else \set admin_role '' \endif
 \if :{?known} \else \set known '' \endif
 \if :{?view_bodies} \else \set view_bodies '' \endif
@@ -51,7 +52,8 @@ r AS (
                  ('intake', :'intake_role', 'login', 60, ''), ('mail', :'mail_role', 'login', 5, ''), ('purge', :'purge_role', 'login', 5, ''),
                  ('count', :'count_role', 'login', 5, 'statement_timeout=10s'), ('tally', :'tally_role', 'login', 10, ''),
                  ('backup', :'backup_role', 'login bypassrls', 2, 'default_transaction_read_only=on'),
-                 ('plan', :'plan_role', 'login', 2, 'default_transaction_read_only=on; statement_timeout=30s')) v(kind, name, attributes, lim, settings)
+                 ('plan', :'plan_role', 'login', 2, 'default_transaction_read_only=on; statement_timeout=30s'),
+                 ('desk', :'desk_role', 'login', 2, 'default_transaction_read_only=on; statement_timeout=30s')) v(kind, name, attributes, lim, settings)
     LEFT JOIN pg_roles p ON p.rolname = v.name
    WHERE v.name <> ''
 ),
@@ -88,12 +90,17 @@ want_rights AS (
     SELECT key AS kind, CASE WHEN :'second_step_0023' = 'done' AND w.rel = 'data_requests' AND key = 'intake' THEN regexp_replace(value, ' UPDATE\([^)]*\)', '') ELSE value END AS expected
       FROM json_each_text(w.answer) WHERE key NOT IN ('columns', 'rowSecurity')
     UNION ALL SELECT 'backup', CASE WHEN w.shape LIKE 'view%' THEN '' ELSE 'SELECT' END WHERE :'backup_role' <> ''
-    UNION ALL SELECT 'plan', CASE WHEN w.shape = 'none' THEN 'SELECT' ELSE '' END WHERE :'plan_role' <> '') k
+    UNION ALL SELECT 'plan', CASE WHEN w.shape = 'none' THEN 'SELECT' ELSE '' END WHERE :'plan_role' <> ''
+    -- access-desk.sql: these columns of two tables, and the two row rules below.
+    UNION ALL SELECT 'desk', CASE w.rel WHEN 'leads' THEN 'SELECT(company created_at display_locale email id intent message name product_slug retention_until)'
+                                        WHEN 'data_requests' THEN 'SELECT(created_at display_locale email id product request_type)' ELSE '' END WHERE :'desk_role' <> '') k
 ),
 want_def AS (SELECT s.key AS section, d.key AS object, d.value AS expected FROM json_each(:'matrix'::json->'definitions') s,
               json_each_text(CASE WHEN s.key = 'view body' THEN coalesce(nullif(:'view_bodies', '')::json, s.value) ELSE s.value END) d
               WHERE s.key <> 'view body' OR d.key LIKE current_setting('server_version_num')::int / 10000 || ' %'
-             UNION ALL SELECT 'row rule', 'event_outbox.yulalab_intake_no_staff_notice', $$intake a restrictive: - | (event_type <> 'data_request_staff_notice'::text)$$ WHERE :'second_step_0023' = 'done'),
+             UNION ALL SELECT 'row rule', 'event_outbox.yulalab_intake_no_staff_notice', $$intake a restrictive: - | (event_type <> 'data_request_staff_notice'::text)$$ WHERE :'second_step_0023' = 'done'
+             UNION ALL SELECT 'row rule', o || '.yulalab_desk_read', 'desk r: ' || e || ' | -' FROM (VALUES ('leads', $$((status <> 'closed'::text) AND (retention_until > now()))$$),
+               ('data_requests', $$((verification_state = 'verified'::text) AND (completed_at IS NULL) AND (created_at > (now() - '90 days'::interval)))$$)) v(o, e) WHERE :'desk_role' <> ''),
 def(section, object, found) AS (
   -- Row rules: role, command (r read, a insert, w update, d delete, * all): USING | CHECK.
   SELECT 'row rule', rel.rel || '.' || p.polname,

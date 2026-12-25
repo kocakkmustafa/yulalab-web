@@ -13,7 +13,7 @@ vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 });
 const ROOT = path.resolve(import.meta.dirname, "..");
 const TOOL = path.join(ROOT, "scripts/db/new-database.mjs");
 const DB = "t_nd_db";
-const roles = { owner_role: "t_nd_owner", view_owner_role: "t_nd_viewowner", intake_role: "t_nd_intake", mail_role: "t_nd_mail", purge_role: "t_nd_purge", count_role: "t_nd_count", tally_role: "t_nd_tally", plan_role: "t_nd_plan", backup_role: "t_nd_backup" };
+const roles = { owner_role: "t_nd_owner", view_owner_role: "t_nd_viewowner", intake_role: "t_nd_intake", mail_role: "t_nd_mail", purge_role: "t_nd_purge", count_role: "t_nd_count", tally_role: "t_nd_tally", plan_role: "t_nd_plan", backup_role: "t_nd_backup", desk_role: "t_nd_desk" };
 const far = { host: "db.example.org", port: 5432, database: "site", admin: "postgres", certificate: "system", schema: "t_nd", ...roles };
 
 let temp: string;
@@ -85,7 +85,7 @@ it("a far database is always checked by its certificate, also with the provider'
 });
 
 it("each password step sets the password of its own login, as the admin", () => {
-  for (const [step, role] of Object.entries({ "password-plan": "plan_role", "password-form": "intake_role", "password-mail": "mail_role", "password-count": "count_role", "password-tally": "tally_role", "password-backup": "backup_role", "password-purge": "purge_role" } as const)) {
+  for (const [step, role] of Object.entries({ "password-plan": "plan_role", "password-form": "intake_role", "password-mail": "mail_role", "password-count": "count_role", "password-tally": "tally_role", "password-desk": "desk_role", "password-backup": "backup_role", "password-purge": "purge_role" } as const)) {
     const [, args] = command(far, step) as [string, string[]];
     expect([args[0].includes("user=postgres "), args.at(-1)], step).toEqual([true, `\\password ${roles[role]}`]);
   }
@@ -143,6 +143,8 @@ describe("on an empty database, in the order of the list", () => {
     expect(tool([names(), "tables"]).status).toBe(1); // a second time: refused by the file itself
     good("plan-access");
     good("state");
+    expect(tool([names(), "rights"]).out).toMatch(/RED[^\n]*t_nd_desk/); // made with the others, but still closed
+    good("desk-access");
     const first = tool([names(), "rights"]);
     const superusers = [...first.out.matchAll(/RED[^\n]*other role with power[^\n]*/g)].map((m) => m[0].split("|").map((cell) => cell.trim()).at(-1)!);
     expect(superusers.length, await known()).toBeGreaterThan(0);

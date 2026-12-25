@@ -103,19 +103,23 @@ UPDATE <s>.event_outbox SET attempts = 0
 **F. Held rows: started, and nobody knows the end.** With the same login as in E.
 
 ```sql
-SELECT id, event_type, attempts, send_started_at FROM <s>.event_outbox
+SELECT id, event_type, attempts, send_started_at,
+       event_type = 'data_request_staff_notice' AND attempts = 0 AND send_started_at > now() - interval '2 hours' AS word_may_come
+  FROM <s>.event_outbox
  WHERE delivered_at IS NULL AND send_started_at < now() - interval '2 minutes'
    AND (event_type <> 'data_request_verification' OR attempts >= 5)
-   AND (event_type <> 'data_request_staff_notice' OR attempts > 0 OR send_started_at < now() - interval '2 hours')
  ORDER BY send_started_at;
 ```
 
 Make two lists out of it, ids to release and ids to mark:
 
 - `data_request_verification`: always release it. It is a legal request with a deadline.
-- `lead_internal_route`, `data_request_staff_notice`: look into our own mailbox (`YULA_LEADS_INTERNAL_ADDRESS`) at the time of
+- `lead_internal_route`, `data_request_staff_notice`: look into our own mailbox (`YULA_LEADS_INTERNAL_ADDRESS`; for the second kind `STAFF_NOTICE_TO` or its product address) at the time of
   `send_started_at`; `psql` shows it with its time zone, the mailbox may use another one. The mail is there: mark it as sent.
   It is not there, or nobody can look: release it. At worst it arrives twice.
+
+`word_may_come` is `true`: leave that row alone only if SendGrid sends, the notice is switched on and `MAIL_EVENTS_PUBLIC_KEY` is set;
+the provider may still report it, and the site does not count it as held yet. Otherwise, so always with Google, settle it like the others.
 
 Several ids: `'{<id>,<id>}'`, without quotes inside. Release:
 

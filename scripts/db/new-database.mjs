@@ -6,7 +6,7 @@
  *
  * <file> lies outside the repository and holds names only, never a password:
  *   {"host": "", "port": 5432, "database": "", "admin": "", "certificate": "system", "schema": "", "owner_role": "", "view_owner_role": "",
- *    "intake_role": "", "mail_role": "", "purge_role": "", "count_role": "", "tally_role": "", "plan_role": "", "backup_role": ""}
+ *    "intake_role": "", "mail_role": "", "purge_role": "", "count_role": "", "tally_role": "", "plan_role": "", "backup_role": "", "desk_role": ""}
  *   certificate   "system", or the full path of the provider's own certificate file
  *   this_computer  true, and only then, when host is localhost: that way is not checked by a certificate (a rehearsal, a restore)
  *   login_suffix  optional: what a session pooler wants behind the name of every login, for example ".abcd"
@@ -21,7 +21,7 @@ import { pathToFileURL } from "node:url";
 
 const ROOT = realpathSync(path.resolve(import.meta.dirname, "../.."));
 const SITE = ["owner_role", "view_owner_role", "intake_role", "mail_role", "purge_role", "count_role", "tally_role"];
-const NAMES = ["schema", ...SITE, "plan_role", "backup_role"];
+const NAMES = ["schema", ...SITE, "plan_role", "backup_role", "desk_role"];
 const NEEDED = ["host", "port", "database", "admin", "certificate", ...NAMES];
 const OPTIONAL = ["login_suffix", "known", "this_computer"];
 const PLAIN = /^[a-z_][a-z0-9_]{0,62}$/;
@@ -89,7 +89,7 @@ export const judge = {
 const APART = ["role-paths", "rights-with-paths", "rights-with-paths-and-backup", "take-owner-back", "role-paths-back", "second-step-0023-new-code-is-live-and-read-back", "rights-after-0023", "rights-after-0023-with-paths", "password-purge"];
 
 const password = (role) => ({ login: "admin", judge: "password", args: (it) => ["-c", "SHOW password_encryption", "-c", `\\password ${it[role]}`], says: "type it twice; the first line must say scram-sha-256" });
-const rights = (more = []) => ({ login: "plan_role", judge: "rights", args: (it) => [...sets(it, ["schema", ...SITE, "plan_role"]), `--set=admin_role=${it.admin}`, ...(it.known ? [`--set=known=${it.known}`] : []),
+const rights = (more = []) => ({ login: "plan_role", judge: "rights", args: (it) => [...sets(it, ["schema", ...SITE, "plan_role", "desk_role"]), `--set=admin_role=${it.admin}`, ...(it.known ? [`--set=known=${it.known}`] : []),
   ...more.flatMap((one) => (one === "backup_role" ? sets(it, [one]) : [`--set=${one}=done`])), ...file("read-effective-rights.sql")], says: "GREEN" });
 
 /** The owner has no password: the admin takes that role for these commands only and gives it back. */
@@ -98,9 +98,10 @@ const asOwner = (it, ...inner) => ["-c", `GRANT ${it.owner_role} TO CURRENT_USER
 
 /** step -> which login, which arguments. In the order of the document. */
 export const STEPS = {
-  "roles": { login: "admin", args: (it) => [...sets(it, ["schema", ...SITE]), ...file("prepare-empty-target.sql")], says: "seven roles without a password, one empty schema" },
+  "roles": { login: "admin", args: (it) => [...sets(it, ["schema", ...SITE, "desk_role"]), ...file("prepare-empty-target.sql")], says: "eight roles without a password, one empty schema" },
   "tables": { login: "admin", args: (it) => [...sets(it, ["schema", ...SITE]), ...file("apply-empty-target.sql")], judge: "tables", says: "every migration, line for line as recorded" },
   "plan-access": { login: "admin", args: (it) => [...sets(it, ["schema", "owner_role", "plan_role"]), ...file("access-plan.sql")] },
+  "desk-access": { login: "admin", args: (it) => [...sets(it, ["schema", "owner_role", "desk_role"]), ...file("access-desk.sql")] },
   "password-plan": password("plan_role"),
   "state": { login: "plan_role", // In the session itself, not as a start option: a pooler may not pass that on.
     args: (it) => ["--csv", "-c", `SET search_path TO ${it.schema}`, ...file("read-live-state.sql")], judge: "state", says: "every file applied; 0004_studio leaves no trace of its own" },
@@ -109,6 +110,7 @@ export const STEPS = {
   "password-mail": password("mail_role"),
   "password-count": password("count_role"),
   "password-tally": password("tally_role"),
+  "password-desk": password("desk_role"),
   "completion-key": { login: "admin", owner: true, secret: "DATA_REQUEST_COMPLETION_SECRET", args: (it) => ["--set=ON_ERROR_STOP=1", ...sets(it, ["schema"]), `--set=expires_at=${process.env.DATA_REQUEST_COMPLETION_EXPIRES_AT}`,
     ...asOwner(it, ...file("set-completion-key.sql"))] },
   "take-owner-back": { login: "admin", args: (it) => ["-c", `REVOKE ${it.owner_role} FROM CURRENT_USER`], says: "only after an error of completion-key or of the second step of 0023" },
