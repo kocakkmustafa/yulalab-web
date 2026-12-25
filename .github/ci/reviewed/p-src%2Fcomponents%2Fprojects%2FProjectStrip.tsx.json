@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/projects/ProjectStrip.tsx",
   "publishedSha256": null,
-  "candidateSha256": "ac97201bcf4ac00dcac7dff93838f90eecd4bdbdb452091f3379753d6d66ff16",
+  "candidateSha256": "ef7d888dc33f9001034b8d431d38fd0e85132478e2f2737ba704cb03a601e507",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-043 (2026-12-23): icons as decoration, focus rings, one visit per scene moment"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-043 (2026-12-23): icons as decoration, focus rings, one visit per scene moment YL-104 (2026-12-25): the contact form names every empty required field at once and says the sum once; the row of products starts with the current product whole"
 }

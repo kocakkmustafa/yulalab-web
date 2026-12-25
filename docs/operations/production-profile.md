@@ -116,7 +116,7 @@ It prints one line per row and `N rows, 0 failed` (exit 0). Any `FAIL`: do not p
 |---|---|---|
 | Source | clean checkout, packages of the lockfile, no local `.env`; the build names the checked-out commit | the same, and the commit is on main |
 | Search | every address of the build answers, with the noindex header, every page also with the tag | every address answers and none is closed, except the two private pages and error pages; every sitemap page answers 200 and is open |
-| Names | the Worker gets `ASSETS` and the three demo flags, nothing else; no file of the upload names the production Worker, token variable or profile, or holds a value for a secret | the same against the preview |
+| Names | the Worker gets `ASSETS` and the three demo flags, nothing else; no file of the upload names the production Worker, token variable or profile, or holds a value for a secret | the same against the preview; it also gets `NEXT_PUBLIC_JOURNEY_PAGES`, the new look |
 | Refused | copies broken on purpose: production Worker name, a binding to it, a production variable, a live route, noindex missing on files or on Worker answers | 3D opening off, 3D opening not stated, closed for search, a route, a timer, the preview name |
 | Publishing | no workflow, script or setting in the repository holds a command that publishes or changes a Worker (known spellings, `publishers` in the script) | the same |
 | Foreign pictures | the Worker fetches no picture of another site; a control past our wrapper shows that the row can fail | the same |

@@ -76,6 +76,10 @@ for (const lang of LOCALES) {
         expect(before.length).toBeGreaterThanOrEqual(7);
         expect(before.filter((node) => !node.name)).toEqual([]);
         const form = page.locator("main form");
+        // All filled in: an empty field is named before anything is sent (YL-104), and this is about the server's answer.
+        await form.locator('[name="name"]').fill("Ada");
+        await form.locator('[name="email"]').fill("ada@example.test");
+        await form.locator('[name="message"]').fill("Hello");
         await form.locator('[name="consent"]').check();
         await form.locator('button[type="submit"]').click();
         await expect(form.locator('[name="message"]')).toBeFocused();
