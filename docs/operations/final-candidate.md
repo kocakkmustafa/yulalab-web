@@ -92,8 +92,8 @@ output; that is accepted only as a complete and unchanged copy.
 
 The list is what gets signed: one small text that fixes every file. Only the founder signs, on their own machine; the private
 key is never in this repository, in GitHub or with an assistant. The public line is in `scripts/ops/release-signers.txt`
-since 2026-12-25. **A named key opens nothing by itself: every production deploy is refused until this key has signed the list of exactly
-that output.** That a signature of the founder's passes is seen for the first time on the day (step 6): no assistant can try it before.
+since 2026-12-25. **A named key opens nothing by itself: the guard refuses every production deploy until this key has signed the list of exactly
+that output.** What the guard is not stands at the end of this page. That a signature of the founder's passes is seen for the first time on the day (step 6): no assistant can try it before.
 
 Once, before the last commit is named (its line is a reviewed change of its own, in an earlier commit):
 
@@ -111,7 +111,9 @@ For each list, after comparing its SHA-256 with the one the operator read out (`
 ssh-keygen -Y sign -f <key file> -n yulalab-release release-<commit>.json    # writes the .sig beside it
 ```
 
-A lost or seen key: its line is replaced by a reviewed change, which is a new last commit.
+A lost or seen key: its line is replaced by a reviewed change, which is a new last commit. A key that somebody else may have had also means a
+new deploy token at once: the guard reads the signers of the commit that is checked out, so older commits still name the old key, and a
+signature has no end date.
 
 **Why not GitHub's attestation?** It signs that a workflow of this repository built a file. Here the output that goes live
 is built on the operator's machine, because the guard refuses every automatic job; the workflow would need write access, which no
