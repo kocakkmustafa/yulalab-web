@@ -28,6 +28,16 @@ import {
  * asserting them (use only if CI timing proves unstable; the measurement is then
  * "not verified", not "passed").
  *
+ * The code is read before the clock starts. The first ten requests used to carry the translation of the route files by the
+ * test tool (0.5 to 1.5 s on a busy Mac). Ten of 200 is exactly the 5 % that p95 leaves out, so one more slow request made
+ * p95 the time of the translation; ten of 100 writes is more than 5 %. The site is translated when it is built. What a route
+ * file does while it loads is therefore not timed here either. The first requests still open the database connection, and all
+ * 300 count.
+ *
+ * `bareQuestion` is what the emptiest question ("SELECT 1", a connection of its own) took meanwhile. It decides nothing: a
+ * limit that is missed stays red. A form asks several questions and waits behind nine others for the one connection, so when
+ * the empty question is slow as well, the computer was busy: repeat the file when it is calm. On GitHub red is a finding.
+ *
  * The result is printed as one `FORMS_LOAD_RESULT {...}` JSON line.
  */
 const SCHEMA = "t_forms_load";
@@ -147,10 +157,37 @@ async function drive(total: number, concurrency: number, job: (i: number) => Pro
   return samples;
 }
 
+/** The emptiest question to the same database, again and again beside the measurement. It is only reported: one that fails is counted, never thrown. */
+function askBeside(): () => Promise<{ n: number; failed: number; p50Ms: number; p95Ms: number }> {
+  let on = true;
+  let failed = 0;
+  const took: number[] = [];
+  const asking = (async () => {
+    while (on) {
+      const at = performance.now();
+      try {
+        await pool.query("SELECT 1");
+        took.push(performance.now() - at);
+      } catch {
+        failed += 1;
+      }
+      await new Promise((resolve) => { setTimeout(resolve, 10); });
+    }
+  })();
+  return async () => {
+    on = false;
+    await asking;
+    const tenth = (p: number) => Math.round(percentile(took, p) * 10) / 10;
+    return { n: took.length, failed, p50Ms: tenth(50), p95Ms: tenth(95) };
+  };
+}
+
 const ipFor = (i: number, block: number) => `10.${block}.${Math.floor(i / 250)}.${(i % 250) + 1}`;
 
 describe("form load (test database)", () => {
   it(`serves ${READS} reads and ${WRITES} writes within the error and latency thresholds`, async () => {
+    await Promise.all([import("@/app/api/data-request/route"), import("@/app/api/leads/route")]);
+    const bareQuestion = askBeside();
     const reads = await drive(READS, CONCURRENCY, async (i) => {
       const token = deriveDataRequestToken(randomUUID(), "nobody@example.test", DSR_SECRET);
       const res = await send("dsr", { token }, { "x-forwarded-for": ipFor(i, 1) });
@@ -183,6 +220,7 @@ describe("form load (test database)", () => {
         p95Ms: Math.round(percentile(writes.map((s) => s.ms), 95)),
         maxMs: Math.round(Math.max(...writes.map((s) => s.ms))),
       },
+      bareQuestion: await bareQuestion(),
       thresholds: THRESHOLDS,
       mode: REPORT_ONLY ? "report-only (thresholds NOT asserted)" : "asserted",
     };
@@ -193,9 +231,10 @@ describe("form load (test database)", () => {
     expect(all.length).toBeGreaterThanOrEqual(200);
     if (REPORT_ONLY) return;
 
-    expect(result.errorRate).toBeLessThan(THRESHOLDS.errorRate);
-    expect(result.read.p95Ms).toBeLessThanOrEqual(THRESHOLDS.readP95Ms);
-    expect(result.write.p95Ms).toBeLessThanOrEqual(THRESHOLDS.writeP95Ms);
+    const beside = `an empty question took ${result.bareQuestion.p50Ms} ms, p95 ${result.bareQuestion.p95Ms} ms`;
+    expect(result.errorRate, `error rate; ${beside}`).toBeLessThan(THRESHOLDS.errorRate);
+    expect(result.read.p95Ms, `read p95; ${beside}`).toBeLessThanOrEqual(THRESHOLDS.readP95Ms);
+    expect(result.write.p95Ms, `write p95; ${beside}`).toBeLessThanOrEqual(THRESHOLDS.writeP95Ms);
     // And the writes are really there: every acknowledged lead is stored once.
     expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(WRITES);
   }, 120_000);

@@ -12,7 +12,7 @@ type Ask = (url: string, headers?: Record<string, string>, method?: string) => P
 
 const own = turkishAddresses();
 /** As cloudflare-ready-check.mjs asks: the pages that are no file, so they must fail here. */
-const stillWorker = ["/", "/contact", ...turkishAddresses(Object.keys(TURKISH_GROUPS)).filter((url) => !own.includes(url))];
+const stillWorker = ["/", ...turkishAddresses(Object.keys(TURKISH_GROUPS)).filter((url) => !own.includes(url))];
 const { redirectsFile } = await generate();
 const old: { from: string; to: string; status: number }[] = oldAddresses(redirectsFile, own);
 const FILE = { "cf-cache-status": "HIT", "cache-control": "public, max-age=0, must-revalidate" };
