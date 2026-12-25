@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/db/new-database.mjs",
   "publishedSha256": null,
-  "candidateSha256": "2ad22b99b1a21924a70c0d6d986f44e30da003afb338b079c3cad85b81ad9707",
+  "candidateSha256": "f88d54f1cd11979e2bf7b8446873efa42ce722ba8448a97b9b388d253eacfc3c",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-PROOFS: one command per step for a new database, the clean-up's way through Hyperdrive (off), the provider's certificate for the two jobs, with tests YL-055, YL-074: jobs check the server, steps of a new database judge themselves YL-092 (2026-12-25): counting has a login of its own and a limit for a day, fewer places and bytes for the mail reports, a subject on each claim card; read by two fresh AI readers, not a founder approval"
+  "reason": "YL-PROOFS: one command per step for a new database, the clean-up's way through Hyperdrive (off), the provider's certificate for the two jobs, with tests YL-055, YL-074: jobs check the server, steps of a new database judge themselves YL-092 (2026-12-25): counting has a login of its own and a limit for a day, fewer places and bytes for the mail reports, a subject on each claim card; read by two fresh AI readers, not a founder approval YL-READ: the reading desk (a login that only reads open messages and confirmed requests, and the tool for it), and a held note about a confirmed request in the job ages"
 }
