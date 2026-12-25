@@ -68,14 +68,18 @@ describe("load-scenarios.yml", () => {
     expect(spawnSync("bash", ["-c", step("The inputs").run!], { env }).status).toBe(code);
   });
 
-  it("keeps the old commit out of the new one, gives it the new tool, and builds both the same way", () => {
+  it("keeps the old commit out of the new one, builds both the same way, and gives the old one the new tool only after its build", () => {
     const beside = step("Put the old commit beside");
     expect([beside.if, step("Checkout the old commit").if]).toEqual(["${{ inputs.old_commit != '' }}", "${{ inputs.old_commit != '' }}"]);
     expect(beside.run).toContain('mv old "$RUNNER_TEMP/old"');
-    expect(beside.run).toContain('cp -R scripts/ops/load "$RUNNER_TEMP/old/scripts/ops/load"');
+    expect(beside.run).not.toContain("scripts/ops/load");
+    const tool = step("Give the old commit the tool");
+    expect(tool.if).toBe("${{ inputs.old_commit != '' }}");
+    expect(tool.run).toContain('cp -R scripts/ops/load "$RUNNER_TEMP/old/scripts/ops/load"');
     const { run } = step("Build as 2.0 ships");
     expect(run).toMatch(/\nbuild\nif \[ -n "\$OLD_COMMIT" \]; then cd "\$RUNNER_TEMP\/old"; build; fi\n$/);
-    expect(job.steps.indexOf(beside)).toBeLessThan(job.steps.indexOf(step("Build as 2.0 ships")));
+    const order = [beside, step("Build as 2.0 ships"), tool, step("Run the scenarios")].map((one) => job.steps.indexOf(one));
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
   it("tests the refusal of addresses first, then runs the scenarios with the loopback device only", () => {
