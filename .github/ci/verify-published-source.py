@@ -376,7 +376,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (4a8952f7… → 1672eac3…, `shasum -a 256`).
     # YL-090 point 22 (2026-12-23, Yulalab item brief): two answers on the Braavolabs page not proven in the published 1.2.0 left out, three keys each; no other text changed
     # (1672eac3… → 53787713…, `shasum -a 256`); not a founder or legal approval.
-    "messages/content-ar.json": "53787713d22864199f9ed24e83753d707b5fa455c1fa688bf63f9e1d9567bb2c",
+    # YL-104 (2026-12-25, Yulalab item brief): Latin words in brackets in three texts (support, transparency, a note) stand between U+2066 and U+2069; no word changed, legal texts untouched
+    # (53787713… → ba992ab8…, `shasum -a 256`); not a founder or legal approval.
+    "messages/content-ar.json": "ba992ab8690d5e42fe514f45c72a3e6cbce9ffabe44a0ec98874fe64120fb874",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (e9ec702c… → 9706e2be…, `shasum -a 256`).
