@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
-import { NextIntlClientProvider } from "next-intl";
+import { createTranslator, NextIntlClientProvider } from "next-intl";
 import type { ReactElement } from "react";
-import ContactPage from "@/app/[locale]/contact/page";
+import ContactPage, { generateMetadata } from "@/app/[locale]/contact/page";
 import StudioPage from "@/app/[locale]/studio/page";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { company } from "@/data/company";
@@ -14,7 +14,10 @@ vi.mock("@/server/lead-surface", () => ({ leadsEnabled: () => controls.leads }))
 vi.mock("@/server/studio-surface", () => ({ studioEnabled: () => controls.studio }));
 // These boundaries cannot reach DB, provider or Next request/navigation I/O.
 vi.mock("@/server/mail", () => ({ mailTransport: () => ({ configured: false }) }));
-vi.mock("next-intl/server", () => ({ setRequestLocale: vi.fn() }));
+vi.mock("next-intl/server", () => ({
+  setRequestLocale: vi.fn(),
+  getTranslations: async ({ locale, namespace }: { locale: string; namespace: string }) => createTranslator({ locale, namespace, messages: load(locale) }),
+}));
 vi.mock("next/navigation", () => ({ redirect: (to: string): never => { throw Error(`NEXT_REDIRECT:${to}`); } }));
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 vi.mock("@/components/common/GlassSheen", () => ({ GlassSheen: () => null }));
@@ -73,6 +76,19 @@ describe.each(SUPPORTED_LOCALES)("actual async contact/studio SSR in %s", (local
       expect(studio).not.toContain(escaped(load(locale).studio.form.closedBody));
     }
     expect(studio).not.toContain("data-studio-mail");
+  });
+
+  it("names the form in the first sentence and the description only while the page shows it", async () => {
+    const { intro, introWithForm } = load(locale).contact;
+    expect(introWithForm).not.toBe(intro);
+    for (const [open, shown, hidden] of [[true, introWithForm, intro], [false, intro, introWithForm]]) {
+      controls.leads = open;
+      const html = render(await ContactPage({ params: Promise.resolve({ locale }) }), locale);
+      expect(html.includes("<form")).toBe(open);
+      expect(html).toContain(escaped(shown));
+      expect(html).not.toContain(escaped(hidden));
+      expect((await generateMetadata({ params: Promise.resolve({ locale }) })).description).toBe(shown);
+    }
   });
 
   it("keeps disabled Studio behind the corresponding locale contact route", async () => {

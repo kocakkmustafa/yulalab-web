@@ -18,6 +18,11 @@ import { GlassSheen } from "@/components/common/GlassSheen";
 import { studioEnabled } from "@/server/studio-surface";
 import { withShareCard } from "@/lib/share-card";
 
+/** Decided on the server and baked in at build, see `leadsEnabled`. */
+const formOpen = (locale: string) => leadsEnabled() && supportsLeadIntake(locale);
+/** The first sentence names the form only while the page shows it; it is the description for search engines too. */
+const introKey = (open: boolean) => (open ? "introWithForm" : "intro");
+
 export async function generateMetadata({
   params,
 }: {
@@ -27,7 +32,7 @@ export async function generateMetadata({
   const t = await getTranslations({ locale, namespace: "contact" });
   return withShareCard(locale, {
     title: t("eyebrow"),
-    description: t("intro"),
+    description: t(introKey(formOpen(locale))),
     alternates: {
       canonical: localePath(locale, "/contact"),
       languages: localeAlternates("/contact"),
@@ -42,12 +47,11 @@ export default async function ContactPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  // Evaluated here, on the server, and baked in at build — see
-  // `leadsEnabled`. The mail links below stay whether or not the form does:
-  // they work today, they need no consent record, and they are the fallback
-  // the form's own "closed" message points at. While intake is closed the
-  // pages without a process language keep saying so (as before YL-066).
-  const open = leadsEnabled() && supportsLeadIntake(locale);
+  // The mail links below stay whether or not the form does: they work today,
+  // they need no consent record, and they are the fallback the form's own
+  // "closed" message points at. While intake is closed the pages without a
+  // process language keep saying so (as before YL-066).
+  const open = formOpen(locale);
   return (
     <Contact
       enabled={open}
@@ -91,7 +95,7 @@ function Contact({
           <StaggerWords text={t("eyebrow")} />
         </h1>
         <p className="mt-7 max-w-[55ch] text-[16.5px] leading-[1.65] text-ink-300">
-          {t("intro")}
+          {t(introKey(enabled))}
         </p>
       </section>
 
