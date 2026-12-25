@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/load/pulse.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "96bbfff1c38c3f59c9d6475fa8264d8352ab66d3cbe7fa81fa0b07c1bf076e22",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-092: measuring only, never for main: the comparison judges 2 ms and one question after the other, records processor time each second and can give the runtime less of it"
+}
