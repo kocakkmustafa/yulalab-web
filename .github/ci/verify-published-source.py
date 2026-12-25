@@ -176,7 +176,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     "tests/experience-locale-content.test.tsx": "20234a9225832411abaeedca67be6eeaee55da4f9c305516b79752b6e1f4b7f1",
     "tests/leads-contract.test.ts": "cedd7a69bff3ffcca423de451b6e74a22069dda5367accde67280a1b768a9bf5",
     # YL-066 (2026-12-22, Yulalab item brief): form in 14 languages with the switch on, today's pages with it off (`shasum -a 256`).
-    "tests/locale-pages.test.tsx": "10589778c058a8b7cb5acf717063e9827a1ee5b60bc57bea86d72e5476c537b3",
+    # YL-104 (2026-12-25): the first sentence and the description name the form only while the page shows it, 14 languages; nothing taken out (10589778… → 0e8098af…, `shasum -a 256`).
+    "tests/locale-pages.test.tsx": "0e8098afeda52a5f75dd9da8f6f019e6ac9b168b135d8a3806888c0373987739",
     "tests/locale-routing.test.ts": "da74729a065a1b47f79e426236458b471b25054585a8cd493a07e642f67af1cb",
     # YL-043 (2026-12-23): two new cases, the focus after a language change in the menu drawer; no old case changes (7f02382b… → 6397e2bd…, `shasum -a 256`).
     "tests/locale-switcher.test.tsx": "6397e2bd7fd361a53cbe19dfdd990b1a47f5759c8ccdd28af2c0917719040b60",
@@ -896,7 +897,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-066 (2026-12-22, Yulalab item brief): the forms open in all 14 page languages (`shasum -a 256`).
     "tests/locale-contract.test.ts": "47a8224ab9920a4d4b7836df0e608db8e8e3562cadff07ef5b0bb081968f370c",
     # YL-066 (2026-12-22, Yulalab item brief): form in 14 languages with the switch on, today's pages with it off (`shasum -a 256`).
-    "tests/locale-pages.test.tsx": "10589778c058a8b7cb5acf717063e9827a1ee5b60bc57bea86d72e5476c537b3",
+    # YL-104 (2026-12-25): the first sentence and the description name the form only while the page shows it, 14 languages; nothing taken out (10589778… → 0e8098af…, `shasum -a 256`).
+    "tests/locale-pages.test.tsx": "0e8098afeda52a5f75dd9da8f6f019e6ac9b168b135d8a3806888c0373987739",
     "tests/locale-request.test.ts": "85ab64df6c54bab649ec5de4a135c692bff165f04cafc6cd05e32f6097e7e80c",
     # WEB-034 b2 (CI #190 fix, Yulalab Yonetim emri 2026-12-03): tests/locale-routing.test.ts:66 sitemap count 30 -> 29 pages x 14
     # locales, because /case-studies left STATIC_PATHS on purpose (the page now 307s to /lab). Only that one number changed.
