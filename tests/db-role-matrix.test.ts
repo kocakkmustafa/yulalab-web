@@ -473,8 +473,8 @@ describe("the site's own functions, each as the role it logs in with", () => {
     const provider = syntheticMailProvider({ withLookup: false });
     const log = [vi.spyOn(console, "error"), vi.spyOn(console, "warn")].map((spy) => spy.mockImplementation(() => {}));
     try {
-      // The lead note, the verification mail and the summary go out; the request that ran out in the queue is dropped.
-      expect(await drainWithLease(mail, provider.transport)).toMatchObject({ delivered: 3, dropped: 1, digests: 1, failed: 0, aborted: false });
+      // The lead note, the verification mail and the summary go out; dropped are the request that ran out in the queue and the place of the one sent again.
+      expect(await drainWithLease(mail, provider.transport)).toMatchObject({ delivered: 3, dropped: 2, digests: 1, failed: 0, aborted: false });
     } finally {
       log.forEach((spy) => spy.mockRestore());
     }

@@ -8,6 +8,7 @@ import { resetPool } from "@/server/db";
 import { resetRateLimit } from "@/server/rate-limit";
 import { resetTally } from "@/server/tally";
 import { testDatabaseUrl } from "./helpers/attribution-db";
+import { tolerateServerTermination } from "./helpers/pool-termination";
 import { migrationText, openRoleDatabase, type RoleDatabase } from "./helpers/role-database";
 
 /* YL-092, migration 0027: the login for counting, and the places of a day. Several servers at once: tally-servers-db.test.ts. */
@@ -16,6 +17,7 @@ const S = "t_tally";
 const DAY_LIMIT = 20_000;
 const FILE = migrationText("0027_tally_login.sql");
 let db: RoleDatabase;
+let closing = false;
 /** As many connections as the login may have. */
 let tally: Pool;
 const url = (user: string) => {
@@ -25,9 +27,10 @@ const url = (user: string) => {
 
 beforeAll(async () => {
   db = await openRoleDatabase(S);
-  tally = new Pool({ connectionString: url(db.role.tally), max: 8 });
+  tally = tolerateServerTermination(new Pool({ connectionString: url(db.role.tally), max: 8 }), () => closing);
 }, 180_000);
 afterAll(async () => {
+  closing = true;
   await tally?.end();
   await db?.close();
 });
