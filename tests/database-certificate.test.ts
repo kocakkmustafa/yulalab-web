@@ -10,11 +10,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
  * server: the step below writes it, and the address of the login names its place. The step is run here as it stands in the workflow.
  */
 const ROOT = path.resolve(import.meta.dirname, "..");
-const JOBS = [["db-backup.yml", "Encrypted backup (output outside the checkout)"], ["purge-count.yml", "Look at every table with a period, without a number"]] as const;
+const JOBS = [["db-backup.yml", "Encrypted backup (output outside the checkout)"], ["purge-count.yml", "Look at every table with a period, without a number"], ["purge-db.yml", "Run purge_expired (dry-run unless confirmed)"]] as const;
 const NAME = "The provider's own certificate authority, when it has one (a public file, no secret)";
 // Read as GitHub reads it: a step that stands at the wrong depth makes the whole file unreadable, and no job starts.
 const { parse: parseYaml } = createRequire(import.meta.url)("../node_modules/.pnpm/node_modules/yaml") as { parse: (text: string) => unknown };
-type Step = { name?: string; run?: string; env?: Record<string, string> };
+type Step = { name?: string; if?: string; run?: string; env?: Record<string, string> };
 const steps = (job: string) => Object.values((parseYaml(readFileSync(path.join(ROOT, ".github/workflows", job), "utf8")) as { jobs: Record<string, { steps: Step[] }> }).jobs).flatMap((one) => one.steps);
 const AT_GITHUB = "/home/runner/work/_temp/yula-database-ca.crt";
 
@@ -53,6 +53,8 @@ describe.each(JOBS)("%s", (job, next) => {
     const order = steps(job).map((one) => one.name);
     expect(order.filter((name) => name === NAME)).toHaveLength(1);
     expect(order.indexOf(NAME) + 1).toBe(order.indexOf(next));
+    const [own, connects] = [NAME, next].map((name) => steps(job).find((one) => one.name === name)!);
+    expect(own.if).toBe(connects.if); // never left out where the next one runs
   });
 
   it("without the variable nothing is written and the job goes on", () => {
@@ -74,6 +76,16 @@ describe.each(JOBS)("%s", (job, next) => {
   });
 });
 
+it.each(["purge-count.yml", "purge-db.yml"])("%s checks the server in both cases", (job) => {
+  const connects = steps(job).at(-1)!;
+  expect(connects.env?.PGSSLMODE).toBe("verify-full");
+  const line = connects.run!.split("\n").find((one) => one.includes("PGSSLROOTCERT"))!;
+  const root = () => spawnSync("bash", ["-c", `set -euo pipefail\n${line}\nprintf %s "$PGSSLROOTCERT"`], { encoding: "utf8", env: env({ RUNNER_TEMP: temp }) }).stdout;
+  expect(root()).toBe("system");
+  run(job, certificate());
+  expect(root()).toBe(written());
+});
+
 it("every workflow can be read as YAML and has a job", () => {
   const files = readdirSync(path.join(ROOT, ".github/workflows")).filter((name) => /\.ya?ml$/.test(name));
   expect(files.length).toBeGreaterThan(5);
@@ -92,4 +104,13 @@ it("the backup takes an address that names this place, and refuses the file with
   expect(good.stdout).toContain(`export PGSSLROOTCERT='${AT_GITHUB}'`);
   expect(good.stdout).toContain("export PGUSER='site_backup.abc'"); // a session pooler puts the project behind the login's name
   expect(parse(`sslmode=require&sslrootcert=${AT_GITHUB}`).status).toBe(2);
+});
+
+it.each(["purge-count.yml", "purge-db.yml"])("%s refuses an address that would choose the check or a second server itself", (job) => {
+  const lines = steps(job).at(-1)!.run!.split("\n");
+  const line = lines.find((one) => one.includes('case "$DATABASE_URL"'))!;
+  expect(lines.indexOf(line)).toBeLessThan(lines.findIndex((one) => one.includes("psql \"$DATABASE_URL\"")));
+  const status = (tail: string) => spawnSync("bash", ["-c", line], { env: env({ DATABASE_URL: `postgres://site_x:pw@db.example.com:5432/site${tail}` }) }).status;
+  for (const tail of ["?sslmode=require", "?sslmode=disable", "?application_name=x&sslrootcert=/x", "?ssl=true", "?host=other.example.com", "?a=b&hostaddr=192.0.2.1", "?service=x"]) expect([tail, status(tail)]).toEqual([tail, 1]);
+  for (const tail of ["", "?application_name=count"]) expect([tail, status(tail)]).toEqual([tail, 0]);
 });

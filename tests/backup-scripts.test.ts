@@ -20,6 +20,12 @@ function run(script: string, args: string[], env: Record<string, string>) {
   });
 }
 
+it("every written command that starts a shell script names bash: the files carry no right to be started", () => {
+  const pages = ["docs/operations/backup-restore.md", ...readdirSync(path.join(root, "scripts/backup")).filter((f) => f.endsWith(".sh")).map((f) => `scripts/backup/${f}`)];
+  const bare = pages.flatMap((page) => [...readFileSync(path.join(root, page), "utf8").matchAll(/(\S+) (scripts\/\S+\.sh) <[^\n]*/g)].filter((m) => !m[1].endsWith("bash")).map((m) => `${page}: ${m[0]}`));
+  expect(bare).toEqual([]);
+});
+
 const baseBackupEnv = {
   YULA_BACKUP_DATABASE_URL: "postgres://u@localhost:1/x",
   YULA_BACKUP_AGE_RECIPIENT: "age1exampleplaceholder",

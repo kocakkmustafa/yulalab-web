@@ -35,13 +35,19 @@ function read(address: string): URL | undefined {
 }
 
 /**
- * The address the purge route uses. An ordinary one comes back unchanged. For the host above: the binding's own, once the
+ * The address the purge route uses. An ordinary one comes back unchanged, or is refused when it asks for less than a checked way. For the host above: the binding's own, once the
  * database has given the expected login, name, schema path and encryption. Two databases with the same names look alike here:
  * which host the configuration points at is read in the panel. Anything else throws with a word that names the fault and never the address.
  */
 export async function purgeAddress(address: string | undefined, schema: string | undefined, binding: Binding | undefined, ask = askDatabase): Promise<string | undefined> {
   const wanted = address === undefined ? undefined : read(address);
-  if (wanted?.hostname !== HOST) return address;
+  if (wanted?.hostname !== HOST) {
+    // An ordinary address may not switch the check of the server off: what it says wins over the pool's own setting (src/server/db.ts).
+    if (wanted && (["ssl", "uselibpqcompat", "host"].some((name) => wanted.searchParams.has(name)) || wanted.searchParams.getAll("sslmode").some((mode) => !["require", "verify-ca", "verify-full"].includes(mode)))) {
+      throw new Error("purge refused: the address turns the check of the server off");
+    }
+    return address;
+  }
   const refused = (why: string) => new Error(`purge behind Hyperdrive refused: ${why}`);
   if (!wanted.username || wanted.password || wanted.search || wanted.pathname.length < 2) throw refused("address");
   const given = typeof binding?.connectionString === "string" ? read(binding.connectionString) : undefined;
