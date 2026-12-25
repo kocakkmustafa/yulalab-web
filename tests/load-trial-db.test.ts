@@ -14,6 +14,7 @@ import { judgeTrial, report, runTrial, spoken, TRIAL, type TrialReport } from ".
 import { openTrialDatabase, TRIAL_DATABASE, TRIAL_MARK, TrialRefusedError, withoutAddress } from "../scripts/ops/load/trial-database";
 import { trialConfig } from "../scripts/ops/load/trial-worker";
 import { startBoxes } from "../scripts/ops/rehearsal/mailbox";
+import { localePath, SUPPORTED_LOCALES } from "@/i18n/locales";
 import { resetRateLimit } from "@/server/rate-limit";
 import { resetRequestGateCache } from "@/server/request-gate";
 import { testDatabaseUrl } from "./helpers/attribution-db";
@@ -23,8 +24,10 @@ import { openRoleDatabase, type RoleDatabase } from "./helpers/role-database";
  * YL-092: a trial on the host, played on this computer: the site's real form handlers with the settings of the trial's Worker,
  * on a throwaway database with every migration, which the tool did not start and only reads. One test for each guard.
  */
-const PREFIX = "t_load_trial";
-const OTHER = "t_load_trialb";
+/** Of the schema as well, whose name says that this is a trial. */
+const PREFIX = "load_trial_t";
+const OTHER = "load_trial_tb";
+const COMMIT = "0123456789".repeat(4);
 const READER = `${PREFIX}_reader`;
 let database: RoleDatabase;
 let other: RoleDatabase;
@@ -35,7 +38,7 @@ let settings: Record<string, string>;
 const got: { method: string; url: string; headers: IncomingHttpHeaders }[] = [];
 const forms = () => got.filter(({ method, url }) => method === "POST" && ["/api/leads", "/api/data-request"].includes(url)).length;
 let onForm: () => Promise<unknown> = async () => {};
-const site = { form: 0 };
+const site = { form: 0, sha: COMMIT as string | null };
 
 const wayTo = (prefix: string, user: string) => {
   const url = new URL(testDatabaseUrl(prefix));
@@ -49,7 +52,7 @@ const SMALL: Scenario = {
   writesAfterSeconds: 0, expected: { accepted: 7, refused: 0 },
 };
 const run = (more: Partial<Parameters<typeof runTrial>[0]> = {}) =>
-  runTrial({ address, database: open(), scenario: SMALL, read: calm, run: "trial1", settleMs: 50, way: ["/", "/privacy"], ...more });
+  runTrial({ address, commit: COMMIT, database: open(), scenario: SMALL, read: calm, run: "trial1", settleMs: 50, way: ["/", "/privacy"], ...more });
 const EMPTY = "TRUNCATE leads, lead_consents, event_outbox, data_requests, request_gate_buckets CASCADE";
 
 async function answer(request: Request): Promise<Response> {
@@ -61,7 +64,7 @@ async function answer(request: Request): Promise<Response> {
     return response;
   }
   if (pathname === "/api/data-request") return (await import("@/app/api/data-request/route")).POST(request);
-  if (pathname === "/api/health") return Response.json({ ok: true, sha: "abc1234" });
+  if (pathname === "/api/health") return Response.json({ ok: true, sha: site.sha });
   if (pathname === "/api/health/deep") return (await import("@/app/api/health/deep/route")).GET(request);
   if (pathname.startsWith("/api/")) return new Response("", { status: 404 });
   if (pathname.endsWith(".js")) return new Response("");
@@ -118,7 +121,7 @@ beforeEach(async () => {
   for (const method of ["error", "warn"] as const) vi.spyOn(console, method).mockImplementation(() => {});
   await database.admin.query(EMPTY);
   got.length = 0;
-  site.form = 0;
+  Object.assign(site, { form: 0, sha: COMMIT });
   onForm = async () => {};
   resetRateLimit();
   resetRequestGateCache();
@@ -129,9 +132,10 @@ describe("one round", () => {
   it("finds what was accepted in the database, each once, and says so; only the small number of requests is red", async () => {
     const { raw, trial, verdict } = await run();
     expect(raw.records).toMatchObject({ offered: 7, accepted: 7, found: 7, duplicates: 0, incomplete: 0, foreign: 0, unanswered: 0, falseReceipts: 0, wrongReceipts: 0, storedAlthoughRefused: 0 });
-    expect(trial).toMatchObject({ commit: "abc1234", probe: { accepted: 2, found: 2 }, leftovers: { strangers: 0, otherTables: [], mailsTried: 0 } });
+    expect(trial).toMatchObject({ commit: COMMIT, probe: { accepted: 2, found: 2, duplicates: 0, incomplete: 0, wrongReceipts: 0 }, leftovers: { strangers: 0, otherTables: [], mailsTried: 0 } });
+    expect(trial.links.ok).toBeGreaterThan(0);
     expect(trial.way.databaseMs).toBeGreaterThan(0);
-    expect(verdict.checks.filter((check) => !check.ok && !/^(page|read|write) successes measured$/.test(check.name))).toEqual([]);
+    expect(verdict.checks.filter((check) => !check.ok && !/^((page|read|write) successes measured|unknown links answered)$/.test(check.name))).toEqual([]);
     expect((await database.admin.query("SELECT count(*)::int AS n FROM leads")).rows[0].n).toBe(5);
     // The host refuses a request that brings an address of a visitor along, and a proof of work is off there.
     expect(got.filter(({ headers }) => "cf-connecting-ip" in headers)).toEqual([]);
@@ -164,6 +168,10 @@ describe("one round", () => {
     await driver.readsAtOnce(80);
     driver.close();
     expect(got.filter(({ url }) => url === "/api/data-request")).toHaveLength(6);
+    // The confirmation page at the address the site gives it: any other is sent on (307), which counts as an error.
+    const pages = got.filter(({ url }) => url.endsWith("/data-request/verify"));
+    expect(pages.length).toBeGreaterThan(20);
+    expect(pages.filter(({ url }) => !SUPPORTED_LOCALES.some((locale) => url === localePath(locale, "/data-request/verify")))).toEqual([]);
     expect(driver.samples.filter((sample) => sample.path?.startsWith("/api/") && sample.outcome !== "ok")).toEqual([]);
   });
 });
@@ -186,6 +194,27 @@ describe("refused before the first form", () => {
       }
     }
     expect(got).toEqual([]); // Not even a page was asked for.
+  });
+
+  it("a Worker that was built from another commit, or does not say from which", async () => {
+    for (const sha of ["f".repeat(40), null, "main"]) {
+      site.sha = sha;
+      await refused(/the Worker was built from .*, not from the one asked for/);
+    }
+  });
+
+  it("a database whose schema is not named as one of a trial, as the real one", async () => {
+    await database.admin.query(`ALTER SCHEMA ${PREFIX} RENAME TO yulalab_private`);
+    try {
+      await refused(/is not called load_trial_/);
+    } finally {
+      await database.admin.query(`ALTER SCHEMA yulalab_private RENAME TO ${PREFIX}`);
+    }
+  });
+
+  it("a Worker that does not reach its database", async () => {
+    vi.stubEnv("YULA_HEALTH_SECRET", "another-secret-that-is-long-enough-0123");
+    await refused(/does not reach its database/);
   });
 
   it("a database with a row of anybody, in whichever table, also of this very run", async () => {
@@ -237,6 +266,7 @@ describe("refused before the first form", () => {
     for (const [give, take] of [
       [`GRANT INSERT (email) ON leads TO ${READER}`, `REVOKE INSERT (email) ON leads FROM ${READER}`], [`GRANT TRUNCATE ON leads TO ${READER}`, `REVOKE TRUNCATE ON leads FROM ${READER}`],
       [`GRANT CREATE ON SCHEMA ${PREFIX} TO ${READER}`, `REVOKE CREATE ON SCHEMA ${PREFIX} FROM ${READER}`], [`GRANT ${database.role.owner} TO ${READER}`, `REVOKE ${database.role.owner} FROM ${READER}`],
+      [`GRANT CREATE ON DATABASE ${PREFIX}_db TO ${READER}`, `REVOKE CREATE ON DATABASE ${PREFIX}_db FROM ${READER}`],
       [`ALTER ROLE ${READER} CREATEDB`, `ALTER ROLE ${READER} NOCREATEDB`],
     ]) {
       await database.admin.query(give);
@@ -340,7 +370,7 @@ describe("the database is only read", () => {
 });
 
 describe("the address of the database", () => {
-  const SECRET = "a-long-pass%2Fword-of-nobody";
+  const SECRET = "a-long-pass%2Fword-of-no-body";
   const FAR = `postgres://reader:${SECRET}@db.nobody.invalid:5432/load`;
 
   it.each([
@@ -356,10 +386,24 @@ describe("the address of the database", () => {
     expect(spoken(error)).not.toMatch(/nobody|a-long|short@|reader:/);
   });
 
+  it("another computer is spoken to only over an encrypted way whose certificate is checked, whatever the address asks for", async () => {
+    const seen: unknown[] = [];
+    const spy = vi.spyOn(Client.prototype, "connect").mockImplementation(async function (this: Client) {
+      seen.push((this as unknown as { ssl: unknown }).ssl);
+      throw new Error("not today");
+    } as never);
+    try {
+      for (const end of ["", "?sslmode=require", "?sslmode=verify-full"]) await openTrialDatabase(`${FAR}${end}`).requireEmpty().catch(() => {});
+    } finally {
+      spy.mockRestore();
+    }
+    expect(seen).toEqual(Array.from({ length: 3 }, () => ({ rejectUnauthorized: true })));
+  });
+
   it("an error of the driver, which names the server, is given on as name and code only", async () => {
     const error = await openTrialDatabase(FAR).requireEmpty().then(() => undefined, (thrown: unknown) => thrown);
     expect(String((error as Error).message)).toContain("db.nobody.invalid"); // The danger is real.
-    expect(spoken(error)).toMatch(/^load trial failed: \w+ [\w ]+$/);
+    expect(spoken(error)).toMatch(/^load trial failed: \w+ (ENOTFOUND|no code)$/);
     expect(spoken(error)).not.toMatch(/nobody|reader/);
   }, 30_000);
 
@@ -367,13 +411,15 @@ describe("the address of the database", () => {
     const folder = mkdtempSync(path.join(tmpdir(), "yl-trial-"));
     try {
       const done = await run();
-      done.trial.commit = `${FAR} and ${decodeURIComponent(SECRET)} at db.nobody.invalid`;
+      done.trial.commit = `${FAR} and ${decodeURIComponent(SECRET)} at DB.nobody.invalid for reader`;
       report(folder, "2026-01-01T00:00:00Z", done, FAR);
       const files = readdirSync(folder);
       expect(files.sort()).toEqual(["trial-2026-01-01T000000Z.csv", "trial-2026-01-01T000000Z.json"]);
       const text = files.map((name) => readFileSync(path.join(folder, name), "utf8")).join("\n");
       expect(text).toContain("[database]");
-      expect(text).not.toMatch(/nobody\.invalid|a-long-pass/);
+      expect(text).not.toMatch(/nobody\.invalid|a-long-pass|for reader/i);
+      const strange = `postgres://user.abcd:${encodeURIComponent('quote"back\\slash-1')}@db.nobody.invalid/load`;
+      expect(withoutAddress(JSON.stringify({ a: 'quote"back\\slash-1', b: "user.abcd" }), strange)).toBe('{"a":"[database]","b":"[database]"}');
       expect(withoutAddress("nothing", FAR)).toBe("nothing");
     } finally {
       rmSync(folder, { recursive: true });
@@ -386,10 +432,10 @@ describe("the address of the database", () => {
     });
     expect(start(["empty"]).stderr).toContain(`${TRIAL_DATABASE} is not set`);
     expect(start(["empty"], { [TRIAL_DATABASE]: wayTo(PREFIX, READER) }).stdout).toMatch(/^EMPTY: /);
-    const named = start(["--out", tmpdir()], { [TRIAL_DATABASE]: FAR });
+    const named = start(["--commit", COMMIT, "--out", tmpdir()], { [TRIAL_DATABASE]: FAR });
     expect([named.status, named.stdout]).toEqual([1, ""]);
     expect(named.stderr).toMatch(/TEST_TARGETS holds 0 names, a trial needs exactly one/);
-    for (const args of [["--out", tmpdir(), "--database", FAR], ["--out", tmpdir(), "https://yulalab.com"], ["empty", "--out", tmpdir()], []]) {
+    for (const args of [["--commit", COMMIT, "--out", tmpdir(), "--database", FAR], ["--commit", COMMIT, "--out", tmpdir(), "https://yulalab.com"], ["--out", tmpdir()], ["--commit", "main", "--out", tmpdir()], ["empty", "--out", tmpdir()], []]) {
       const { status, stderr } = start(args, { [TRIAL_DATABASE]: wayTo(PREFIX, READER) });
       expect(status).toBe(1);
       expect(stderr).not.toMatch(/nobody|EMPTY/);
@@ -405,7 +451,7 @@ describe("the verdict of a trial", () => {
     records: { offered: 110, accepted: 110, refused: 0, unanswered: 0, expected: 110, found: 110, duplicates: 0, incomplete: 0, foreign: 0, falseReceipts: 0, wrongReceipts: 0, storedAlthoughRefused: 0 },
     machine: { before: calm(), after: calm(), lowestFreePercent: 70, clientLagP99Ms: 11 },
   }) as RawReport;
-  const trial = (): TrialReport => ({ commit: "abc1234", way: { plainMs: 10, databaseMs: 40, differenceMs: 30 }, probe: { accepted: 2, found: 2 }, leftovers: { strangers: 0, otherTables: [], mailsTried: 0 }, notMeasured: [] });
+  const trial = (): TrialReport => ({ commit: COMMIT, way: { plainMs: 10, databaseMs: 40, differenceMs: 30 }, probe: { ...good().records!, offered: 2, accepted: 2, expected: 2, found: 2 }, links: { ...figures, requests: 36, ok: 36 }, leftovers: { strangers: 0, otherTables: [], mailsTried: 0 }, notMeasured: [] });
 
   it("passes what is all right, with the limits of today", () => {
     expect(judgeTrial(TRIAL, good(), trial())).toMatchObject({ verdict: "passed", why: [] });
@@ -423,7 +469,11 @@ describe("the verdict of a trial", () => {
     ["a row of a stranger", (_, own) => { own.leftovers.strangers = 1; }],
     ["another table with rows", (_, own) => { own.leftovers.otherTables = ["request_gate_buckets"]; }],
     ["a mail that was tried", (_, own) => { own.leftovers.mailsTried = 1; }],
-    ["a Worker that does not say which commit it is", (_, own) => { own.commit = null; }],
+    ["a first message stored twice", (_, own) => { own.probe.duplicates = 1; }],
+    ["a first message without its consent", (_, own) => { own.probe.incomplete = 1; }],
+    ["a first receipt that names another record", (_, own) => { own.probe.wrongReceipts = 1; }],
+    ["links that are slow while all reads together are fast", (_, own) => { own.links.p95Ms = 501; }],
+    ["too few links", (_, own) => { own.links.ok = 19; }],
     ["a first message that is gone at the end", (_, own) => { own.probe.found = 1; }],
   ])("%s is red", (_, spoil) => {
     const [raw, own] = [good(), trial()];
@@ -441,7 +491,7 @@ describe("the verdict of a trial", () => {
 });
 
 describe("the trial's Worker", () => {
-  const place = { hyperdrive: "0123456789abcdef".repeat(2), database: "load", schema: "site", intakeRole: "site_intake" };
+  const place = { hyperdrive: "0123456789abcdef".repeat(2), database: "load", schema: "load_trial_site", intakeRole: "site_intake" };
   const committed = { name: "yulalab-web", main: "scripts/cloudflare-worker.mjs", build: { command: "guard" }, routes: ["yulalab.com/*"], workers_dev: false, triggers: { crons: ["* * * * *"] }, services: [], vars: { NEXT_PUBLIC_JOURNEY_PAGES: "1", LIFEOS_DEMO_ENABLED: "1", MAIL_CRON_SECRET: "x", YULA_COUNT: "x" } };
   const region = "aws:eu-central-1";
 
@@ -457,7 +507,7 @@ describe("the trial's Worker", () => {
     expect(trialConfig({ ...committed, placement: { region } }, place, {}).placement).toEqual({ region });
     expect(() => trialConfig({ ...committed, placement: { region } }, { ...place, region }, {})).toThrow(/leave --region out/);
     expect(() => trialConfig(committed, place, {})).toThrow(/--region is needed/);
-    for (const wrong of [{ hyperdrive: "postgres://a:b@c/d" }, { database: "load?host=x" }, { schema: 'a"b' }, { intakeRole: "a:b" }, { region: "smart" }]) {
+    for (const wrong of [{ hyperdrive: "postgres://a:b@c/d" }, { database: "load?host=x" }, { schema: 'a"b' }, { schema: "yulalab_private" }, { schema: "site" }, { schema: "load_trial" }, { intakeRole: "a:b" }, { region: "smart" }]) {
       expect(() => trialConfig(committed, { ...place, region, ...wrong }, {})).toThrow();
     }
   });

@@ -180,6 +180,8 @@ computer with the site's real form handlers, one test for each guard. **Never tr
 | any Worker but `yulalab-web-load.<account>.workers.dev`: the site, its preview, their single versions, the Links page | the one name in `TEST_TARGETS`, exactly one; it stands there only on a branch that never goes to main |
 | a database that was not made for this | the mark `yulalab load trial: made-up people only, will be deleted`, written on it by a person; without it nothing else is asked |
 | a database with a row of anybody, with a table of somebody else, or without our tables | every table is counted, at the start and again right before the first form. Only the ledgers of the migrations and the one row of the mail lease may be there |
+| a database whose schema is not called `load_trial_...` | the site asks its database for the schema on every connection. A Worker bound to the real one by mistake therefore reaches nothing, and no form is sent |
+| a Worker built from another commit than the one named with `--commit` | asked first of all; otherwise the version before would be judged when a deploy did not arrive |
 | a login that may change anything | rights, ownership and memberships are read; the backup access is the right one |
 | a login that does not see every row | an error, not "empty" |
 
@@ -191,12 +193,19 @@ and nothing more. At the end every row that is not of this run, every other tabl
 **The address of the database** comes from `LOAD_TRIAL_DATABASE_URL` at the run. There is no option for it. It is not printed, an error of the database is
 given on as name and code only, and it is taken out of every report before the report is written. Behind the question mark only `sslmode=require`, `verify-ca` or
 `verify-full` is taken; the certificate is checked in any case. An authority of the provider's own: `NODE_EXTRA_CA_CERTS=<its file>` in front of the command.
+Type it so that it does not stay in the history of the shell, and take it away afterwards (`unset LOAD_TRIAL_DATABASE_URL`):
+
+```bash
+read -rs LOAD_TRIAL_DATABASE_URL && export LOAD_TRIAL_DATABASE_URL
+```
 
 ### What is different from the day
 
 - All visitors come from one computer, and the host says so. The limit of 30 a minute for one address stays on in the site, so all of them together open at
   most six unknown links a minute; the other reads are the health answer and the confirmation page. Nobody solves a proof of work, and the counter of
   requests in the database is off.
+- These links are the only reads that ask the database, about 36 in a round where `mixed` asks some 700. The time of all reads would hide a slow one among
+  them, so they have a check of their own: at least 20 answered, p95 at most 500 ms.
 - The way from this computer to the host is inside every time.
 - No mail leaves and no mail run comes: the Worker has no login for mails and no secret for the run. Memory and times of single statements are not seen.
 
@@ -204,7 +213,7 @@ given on as name and code only, and it is taken out of every report before the r
 
 Every round needs an empty database: three rounds in one would be more than the 120 messages the site takes in a day.
 
-1. **Database.** A new one, in the region of the Worker, with these steps of [`empty-target-accesses.md`](empty-target-accesses.md): `roles`, `tables`,
+1. **Database.** A new one, in the region of the Worker, its schema called `load_trial_<something>`, with these steps of [`empty-target-accesses.md`](empty-target-accesses.md): `roles`, `tables`,
    `plan-access`, `password-plan`, `state`, `rights`, `password-form`, `role-paths`, `rights-with-paths`, `backup-access`, `password-backup`,
    `rights-with-paths-and-backup`. Not `completion-key` and not `first-row`: both leave a row. Then the mark, as the admin:
 
@@ -214,7 +223,7 @@ Every round needs an empty database: three rounds in one would be more than the 
 
 2. **Hyperdrive.** One configuration for the form login, as in [`database-connections.md`](database-connections.md), "Through Hyperdrive": caching off,
    `verify-full`, limit 15.
-3. **Build** of the commit to be judged, in a clean checkout without an `.env` file. The build has to know its commit, or the round is red.
+3. **Build** of the commit to be judged, in a clean checkout without an `.env` file. The build has to know its commit, or no form is sent.
 
    ```bash
    export YULA_BUILD_SHA="$(git rev-parse HEAD)" NEXT_PUBLIC_W8_EXPERIENCE=1 NEXT_PUBLIC_JOURNEY_PAGES=1
@@ -228,7 +237,7 @@ Every round needs an empty database: three rounds in one would be more than the 
    Look before the deploy: `pnpm exec wrangler deploy --dry-run --config <new folder>/wrangler.json`.
 4. **Deploy**, by a person: the same command without `--dry-run`. The host name it prints goes into `TEST_TARGETS`.
 5. **Is it empty?** `pnpm exec tsx scripts/ops/load/trial.ts empty` says `EMPTY: ...`.
-6. **One round**, on a quiet computer: `pnpm exec tsx scripts/ops/load/trial.ts --out <directory outside the repository>`. It says `passed`, `failed` or
+6. **One round**, on a quiet computer: `pnpm exec tsx scripts/ops/load/trial.ts --commit <the 40 characters of step 3> --out <directory outside the repository>`. It says `passed`, `failed` or
    `not judged`, the way to the database, and the file. `not judged`: the computer was busy; repeat it with an empty database.
 7. **Empty it for the next round**, as the admin, by hand. The first line refuses a database without the mark:
 

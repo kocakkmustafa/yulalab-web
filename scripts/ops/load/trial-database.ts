@@ -13,6 +13,11 @@ import { readRows } from "./stand";
 export const TRIAL_DATABASE = "LOAD_TRIAL_DATABASE_URL";
 /** What a person writes on the new database with the admin login: COMMENT ON DATABASE <name> IS '<this>'. The real one is empty too before its first day. */
 export const TRIAL_MARK = "yulalab load trial: made-up people only, will be deleted";
+/**
+ * The schema of a trial, and of nothing else. The Worker asks the database on every connection for its schema and gives up on
+ * another one, so a Worker bound to the real database by mistake is stopped before its first form, whatever else is the same.
+ */
+export const TRIAL_SCHEMA = /^load_trial_[a-z0-9_]{1,40}$/;
 const LEDGER = "yulalab_migration_ledger";
 /** Tables that the migrations and their runner themselves fill, and with how many rows. */
 const FROM_MIGRATIONS: Record<string, number> = { [LEDGER]: Infinity, yulalab_migration_runner_ledger: Infinity, mail_drain_lease: 1 };
@@ -71,9 +76,11 @@ function partsOf(address: string | undefined) {
 
 /** Takes the way to the database out of a text, should it ever stand in one. */
 export function withoutAddress(text: string, address: string): string {
-  const { host, password, local } = partsOf(address);
-  const ways = [address, new URL(address).password, password, ...(local ? [] : [host])].filter(Boolean);
-  return ways.reduce((left, one) => left.replaceAll(one, "[database]"), text);
+  const { host, user, password, local } = partsOf(address);
+  const { username, password: written } = new URL(address);
+  const ways = [address, written, password, ...(local ? [] : [host, username, user])].filter(Boolean);
+  const forms = [...new Set(ways.flatMap((one) => [one, JSON.stringify(one).slice(1, -1)]))].sort((a, b) => b.length - a.length);
+  return forms.reduce((left, one) => left.replace(new RegExp(one.replace(/[^\w]/g, "\\$&"), "gi"), "[database]"), text);
 }
 
 export function openTrialDatabase(address: string | undefined) {
@@ -98,14 +105,15 @@ export function openTrialDatabase(address: string | undefined) {
     const { rows: [marked] } = await db.query<{ mark: string | null }>("SELECT shobj_description(oid, 'pg_database') AS mark FROM pg_catalog.pg_database WHERE datname = current_database()");
     if (marked?.mark !== TRIAL_MARK) throw new TrialRefusedError("the database does not carry the mark of a trial");
     const { rows } = await db.query<{ schema: string }>("SELECT n.nspname AS schema FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace WHERE c.relname = $1 AND c.relkind = 'r'", [LEDGER]);
-    if (rows.length !== 1 || !/^[a-z_][a-z0-9_]{0,62}$/.test(rows[0].schema)) throw new TrialRefusedError(`${rows.length} schemas with our tables, a trial has exactly one`);
+    if (rows.length !== 1) throw new TrialRefusedError(`${rows.length} schemas with our tables, a trial has exactly one`);
+    if (!TRIAL_SCHEMA.test(rows[0].schema)) throw new TrialRefusedError("the schema with our tables is not called load_trial_...");
     await db.query(`SET LOCAL search_path = "${rows[0].schema}"`);
     return rows[0].schema;
   }
 
   async function mayChange(db: Reading, schema: string): Promise<boolean> {
     const { rows: [may] } = await db.query<{ change: boolean }>(`
-      SELECT r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR has_schema_privilege(n.oid, 'CREATE')
+      SELECT r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR has_schema_privilege(n.oid, 'CREATE') OR has_database_privilege(current_database(), 'CREATE')
              OR EXISTS (SELECT 1 FROM pg_catalog.pg_auth_members m WHERE m.member = r.oid)
              OR EXISTS (SELECT 1 FROM pg_catalog.pg_class c WHERE c.relnamespace = n.oid AND c.relkind IN ('r', 'p')
                          AND (c.relowner = r.oid OR has_any_column_privilege(c.oid, 'INSERT, UPDATE') OR has_table_privilege(c.oid, 'DELETE, TRUNCATE'))) AS change

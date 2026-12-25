@@ -82,7 +82,7 @@ describe("target", () => {
     expect(sources["stand.ts"]).toContain("const address = `http://127.0.0.1:${port}`");
     expect(sources["run.ts"]).toContain('options: { out: { type: "string" }, scale: { type: "string", default: "1" } }');
     expect(sources["run.ts"]).toContain("createDriver(site.address,");
-    expect(sources["trial.ts"]).toContain('options: { out: { type: "string" } } });');
+    expect(sources["trial.ts"]).toContain('options: { out: { type: "string" }, commit: { type: "string" } } });');
     expect(sources["trial.ts"]).toContain("const address = trialAddress();");
     expect(sources["trial.ts"].match(/createDriver\(/g)).toHaveLength(1);
     // A socket of the browser's kind is a way out as well: one, to the inspector of the run's own Worker, on this computer.

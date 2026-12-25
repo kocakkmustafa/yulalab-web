@@ -17,6 +17,7 @@ import { startBoxes } from "../rehearsal/mailbox";
 import { siteSettings } from "./stand";
 import { TRIAL_WORKER } from "./target";
 import { HEALTH_SECRET } from "./trial";
+import { TRIAL_SCHEMA } from "./trial-database";
 
 type Config = Record<string, unknown> & { vars?: Record<string, string>; placement?: unknown };
 export type TrialPlace = { hyperdrive: string; database: string; schema: string; intakeRole: string; region?: string };
@@ -29,6 +30,7 @@ export function trialConfig(committed: Config, place: TrialPlace, mail: Record<s
   const { hyperdrive, database, schema, intakeRole, region } = place;
   if (!/^[0-9a-f]{32}$/.test(hyperdrive)) throw new Error("--hyperdrive is the id of the trial's configuration: 32 of 0-9 and a-f");
   for (const [name, value] of Object.entries({ database, schema, "intake-role": intakeRole })) if (!/^[a-z_][a-z0-9_]{0,62}$/.test(value)) throw new Error(`--${name} is not a plain name`);
+  if (!TRIAL_SCHEMA.test(schema)) throw new Error("--schema is not the one of a trial (load_trial_...)");
   if (Boolean(committed.placement) === Boolean(region)) throw new Error(committed.placement ? "the committed profile names the place already: leave --region out" : "the committed profile names no place: --region is needed");
   if (region && !/^(aws|gcp|azure):[a-z0-9-]+$/.test(region)) throw new Error("--region looks like aws:eu-central-1");
   // build: the guard of the production profile. routes and the like cannot come along either: only what is named here does.
@@ -52,6 +54,8 @@ async function main() {
   if (positionals.length !== 1 || !hyperdrive || !database || !schema || !intakeRole) throw new Error("usage: trial-worker.ts <new folder> --hyperdrive <id> --database <name> --schema <name> --intake-role <name> [--region <provider:region>]");
   const folder = path.resolve(positionals[0]);
   if (existsSync(folder)) throw new Error("the folder is there already: name a new one");
+  const baked = readFileSync(path.resolve(import.meta.dirname, "../../../.open-next/cloudflare/next-env.mjs"), "utf8");
+  if (baked.replace(/export const \w+ = \{\};?/g, "").trim()) throw new Error("the build holds settings of an .env file; build again without it");
   const boxes = await startBoxes(() => {}); // Only for the made-up settings in the form the build's sender asks for.
   const mail = boxes[MAIL_PROVIDER].settings;
   await Promise.all([boxes.google.stop(), boxes.sendgrid.stop()]);
@@ -60,8 +64,6 @@ async function main() {
   writeFileSync(file, JSON.stringify(trialConfig(JSON.parse(readFileSync(file, "utf8")) as Config, { hyperdrive, database, schema, intakeRole, region }, mail), null, 2));
   // A page that lies ready as a file never reaches the Worker; the trial has to know it from one made on demand.
   appendFileSync(path.join(folder, ".open-next/assets/_headers"), "\n/*\n  x-nextjs-cache: HIT\n");
-  const baked = readFileSync(path.join(folder, ".open-next/cloudflare/next-env.mjs"), "utf8");
-  if (baked.replace(/export const \w+ = \{\};?/g, "").trim()) throw new Error("the build holds settings of an .env file; build again without it");
   console.log(`READY for a person to deploy, as ${TRIAL_WORKER} and nothing else: ${file}`);
 }
 

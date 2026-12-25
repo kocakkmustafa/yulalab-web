@@ -11,6 +11,7 @@ import { pathToFileURL } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { solveChallenge } from "altcha-lib";
 import { deriveKey } from "altcha-lib/algorithms/pbkdf2";
+import { localePath } from "../../../src/i18n/locales";
 import type { Attempt, RequestClass, Sample } from "./evaluate";
 import { ALL_PAGES, type Page, pageOf, pickDevice, pickLocale, pickPage, type Scenario, type WritePlan } from "./scenarios";
 import { LINK_SECRET } from "./stand";
@@ -170,7 +171,7 @@ export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, ran
       const token = await linkFor(digest(`${run}:${turn}:${visitor.from}`));
       await send("read", "/api/data-request", { ...visitor, method: "POST", body: JSON.stringify({ token }), good: (a) => a.status === 200 && a.body.includes('"verified":false') });
     } else if (turn % 4 === 1 && !oneNetwork) await send("read", "/api/challenge?purpose=lead", visitor);
-    else if (turn % 2 === 0) await send("read", `/${pickLocale(random()).replace(/^tr$/, "en")}/data-request/verify`, visitor);
+    else if (turn % 2 === 0) await send("read", localePath(pickLocale(random()), "/data-request/verify"), visitor);
     else await send("read", "/api/health", visitor);
   }
 
