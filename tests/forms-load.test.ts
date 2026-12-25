@@ -4,6 +4,7 @@ import { Pool } from "pg";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { Worker } from "node:worker_threads";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { percentile } from "./helpers/forms-db";
 import { ORIGIN, leadBody, send } from "./helpers/forms-requests";
@@ -27,6 +28,15 @@ import {
  * "unexpected". Set FORMS_LOAD_REPORT_ONLY=1 to print the numbers without
  * asserting them (use only if CI timing proves unstable; the measurement is then
  * "not verified", not "passed").
+ *
+ * The code is read before the clock starts. The first ten requests used to carry the translation of the route files by the
+ * test tool (0.5 to 1.5 s on a busy Mac). Ten of 200 is exactly the 5 % that p95 leaves out, so one more slow request made
+ * p95 the time of the translation; ten of 100 writes is more than 5 %. The site is translated when it is built. The first
+ * requests still open the database connection, and all 300 count.
+ *
+ * `computerStoodStillMs` is the longest pause of a clock that runs in a thread of its own and touches neither the forms nor
+ * the database. It decides nothing: a limit that is missed stays red. It says whether to look at the forms or to repeat the
+ * file on a calmer computer.
  *
  * The result is printed as one `FORMS_LOAD_RESULT {...}` JSON line.
  */
@@ -147,10 +157,29 @@ async function drive(total: number, concurrency: number, job: (i: number) => Pro
   return samples;
 }
 
+/** A clock beside the measurement: how long this computer gave a thread with nothing to do no time at all. */
+function watchComputer(): () => Promise<number> {
+  const clock = new Worker(
+    `const { parentPort } = require("node:worker_threads");
+     let last = performance.now(), worst = 0;
+     const look = () => { const now = performance.now(); worst = Math.max(worst, now - last - 10); last = now; };
+     const timer = setInterval(look, 10);
+     parentPort.once("message", () => { look(); clearInterval(timer); parentPort.postMessage(worst); });`,
+    { eval: true },
+  );
+  return () => new Promise((resolve, reject) => {
+    clock.once("message", (worst: number) => resolve(Math.round(worst)));
+    clock.once("error", reject);
+    clock.postMessage("stop");
+  });
+}
+
 const ipFor = (i: number, block: number) => `10.${block}.${Math.floor(i / 250)}.${(i % 250) + 1}`;
 
 describe("form load (test database)", () => {
   it(`serves ${READS} reads and ${WRITES} writes within the error and latency thresholds`, async () => {
+    await Promise.all([import("@/app/api/data-request/route"), import("@/app/api/leads/route")]);
+    const stoodStill = watchComputer();
     const reads = await drive(READS, CONCURRENCY, async (i) => {
       const token = deriveDataRequestToken(randomUUID(), "nobody@example.test", DSR_SECRET);
       const res = await send("dsr", { token }, { "x-forwarded-for": ipFor(i, 1) });
@@ -183,6 +212,7 @@ describe("form load (test database)", () => {
         p95Ms: Math.round(percentile(writes.map((s) => s.ms), 95)),
         maxMs: Math.round(Math.max(...writes.map((s) => s.ms))),
       },
+      computerStoodStillMs: await stoodStill(),
       thresholds: THRESHOLDS,
       mode: REPORT_ONLY ? "report-only (thresholds NOT asserted)" : "asserted",
     };
@@ -193,9 +223,10 @@ describe("form load (test database)", () => {
     expect(all.length).toBeGreaterThanOrEqual(200);
     if (REPORT_ONLY) return;
 
-    expect(result.errorRate).toBeLessThan(THRESHOLDS.errorRate);
-    expect(result.read.p95Ms).toBeLessThanOrEqual(THRESHOLDS.readP95Ms);
-    expect(result.write.p95Ms).toBeLessThanOrEqual(THRESHOLDS.writeP95Ms);
+    const beside = `the computer itself stood still for up to ${result.computerStoodStillMs} ms`;
+    expect(result.errorRate, `error rate; ${beside}`).toBeLessThan(THRESHOLDS.errorRate);
+    expect(result.read.p95Ms, `read p95; ${beside}`).toBeLessThanOrEqual(THRESHOLDS.readP95Ms);
+    expect(result.write.p95Ms, `write p95; ${beside}`).toBeLessThanOrEqual(THRESHOLDS.writeP95Ms);
     // And the writes are really there: every acknowledged lead is stored once.
     expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(WRITES);
   }, 120_000);
