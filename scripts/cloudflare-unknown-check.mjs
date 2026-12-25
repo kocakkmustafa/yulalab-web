@@ -3,7 +3,7 @@
 import { copyFileSync } from "node:fs";
 import path from "node:path";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
-import { SOURCE_PAGE } from "./cloudflare-unknown-address.mjs";
+import { hasPlainText, SOURCE_PAGE, withPlainText } from "./cloudflare-unknown-address.mjs";
 
 /** In a copy of the build: the server part as it was before the ready pages, Next answers everything. */
 export const oldWay = (server) => copyFileSync(path.join(server, "next-handler.mjs"), path.join(server, "handler.mjs"));
@@ -70,8 +70,11 @@ export function compareUnknown(before, now, file, check) {
     else {
       fromFile += 1;
       check(files.has(r.body), `${name}: not answered from the file`);
-      check(JSON.stringify(head(r.body)) === JSON.stringify(head(old.body)), `${name}: language, title, robots tag or canonical address changed: ${head(old.body)} -> ${head(r.body)}`);
-      check(seen(r.body) === seen(old.body), `${name}: a visitor sees another page`);
+      // The file is Next's page and the text for a browser without JavaScript, nothing else.
+      const wanted = withPlainText(old.body, files.get(r.body) ?? "tr");
+      check(hasPlainText(r.body, files.get(r.body) ?? "tr"), `${name}: nothing to read without JavaScript`);
+      check(JSON.stringify(head(r.body)) === JSON.stringify(head(wanted)), `${name}: language, title, robots tag or canonical address changed: ${head(wanted)} -> ${head(r.body)}`);
+      check(seen(r.body) === seen(wanted), `${name}: a visitor sees another page`);
       check(files.get(r.body) === (/ · \/de(\/|$)/.test(name) ? "de" : "tr"), `${name}: the file of another language`);
     }
   }

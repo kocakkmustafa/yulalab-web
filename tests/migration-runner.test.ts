@@ -8,6 +8,7 @@ import { createServer } from "node:net";
 import path from "node:path";
 import { promisify } from "node:util";
 import { requireTestDatabaseUrl, testDatabaseUrl } from "./helpers/attribution-db";
+import { tolerateServerTermination } from "./helpers/pool-termination";
 import {
   EXIT,
   PLAN_BEGIN,
@@ -462,6 +463,7 @@ const ROLES = [OWNER, VIEW_OWNER, INTAKE, MAIL, PURGE, COUNT, TALLY];
 describe("migration runner (test database; verified in CI)", () => {
   let root: Pool;
   let admin: Pool;
+  let closing = false;
   const tmp = mkdtempSync(path.join(tmpdir(), "yula-mig-"));
   const dbUrl = (user?: string) => {
     const url = new URL(testDatabaseUrl("public"));
@@ -518,13 +520,14 @@ describe("migration runner (test database; verified in CI)", () => {
     const url = new URL(testDatabaseUrl("public"));
     url.pathname = `/${DB}`;
     url.searchParams.delete("options");
-    admin = new Pool({ connectionString: url.toString(), max: 2 });
+    admin = tolerateServerTermination(new Pool({ connectionString: url.toString(), max: 2 }), () => closing);
     await admin.query(`CREATE SCHEMA ${SCHEMA} AUTHORIZATION ${OWNER}`);
     // The founder's one-time set-up for 0008/0010: ADMIN on the view owner, no SET and no INHERIT.
     await admin.query(`GRANT ${VIEW_OWNER} TO ${OWNER} WITH ADMIN TRUE, INHERIT FALSE, SET FALSE`);
   }, 60_000);
 
   afterAll(async () => {
+    closing = true;
     await admin?.end();
     await root?.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
     await dropRoles();
