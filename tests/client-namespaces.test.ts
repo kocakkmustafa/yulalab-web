@@ -164,7 +164,7 @@ describe("client messages per page", () => {
   it.each(SUPPORTED_LOCALES)("%s: every text the shell names exists", (locale) => {
     const full = catalogue(locale);
     for (const p of SHELL_MESSAGE_PATHS) {
-      const text = p.split(".").reduce<any>((tree, part) => tree?.[part], full);
+      const text = p.split(".").reduce<unknown>((tree, part) => (tree as Record<string, unknown> | undefined)?.[part], full);
       expect(typeof text === "string" && text.length > 0, p).toBe(true);
     }
   });
