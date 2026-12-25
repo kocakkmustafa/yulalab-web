@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/i18n/language-line.ts",
   "publishedSha256": null,
-  "candidateSha256": "288c568ab9549204eb652ea88f5b72373b9dd2df7e7d9e10c587aa94f8aed36a",
+  "candidateSha256": "64a60585875b437814bf46ee774adb388b24861d33b42dbfff99737d91a2d60d",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered"
+  "reason": "YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered After the second reader of YL-LANG: the link of the line follows a jump inside the page, the check of redirects refuses a foreign address, the ready check compares the form of an ETag"
 }
