@@ -168,7 +168,9 @@ REVIEWED_A3_SOURCE_HASHES = {
     # YL-041 (2026-12-23, night order): the hidden path is read from the register, because the page data no longer carries it; same checks
     # (b36dc467… → 20234a92…, `shasum -a 256`); not a founder approval.
     "tests/experience-locale-content.test.tsx": "20234a9225832411abaeedca67be6eeaee55da4f9c305516b79752b6e1f4b7f1",
-    "tests/leads-contract.test.ts": "cedd7a69bff3ffcca423de451b6e74a22069dda5367accde67280a1b768a9bf5",
+    # YL-092 (2026-12-25, Yulalab item brief): a message asks in three trips instead of one question after the other; the same
+    # checks on the new statements, and one more for an answer that never comes (cedd7a69… → cd241a47…, `shasum -a 256`); not a founder approval.
+    "tests/leads-contract.test.ts": "cd241a47a17a1227bb29747f2d7cf622bd66f0b76211da1b80f89c94b95dbcfd",
     # YL-066 (2026-12-22, Yulalab item brief): form in 14 languages with the switch on, today's pages with it off (`shasum -a 256`).
     "tests/locale-pages.test.tsx": "10589778c058a8b7cb5acf717063e9827a1ee5b60bc57bea86d72e5476c537b3",
     "tests/locale-routing.test.ts": "da74729a065a1b47f79e426236458b471b25054585a8cd493a07e642f67af1cb",
