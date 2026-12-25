@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Client } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { iconText, makeScreen, passwordFrom, visit } from "../scripts/ops/desk.mjs";
+import { iconText, makeScreen, passwordFrom, steadyNode, visit } from "../scripts/ops/desk.mjs";
 import { connectionOf, DeskError, inWords, openDesk, SEEN } from "../scripts/ops/desk-read.mjs";
 import { clean, closingLine, deadline, doubtful, find, listPage, messagePage, numberOf, requestPage, RESULTS, width, wrap } from "../scripts/ops/desk-words.mjs";
 import { testDatabaseUrl } from "./helpers/attribution-db";
@@ -389,6 +389,12 @@ describe("the keychain and the icon", () => {
     const moved = sh(iconText("/nowhere/it's/node", here, here));
     expect([moved.status, moved.stdout.includes("DEĞİLDİR")]).toEqual([1, true]);
     expect(sh(iconText("/usr/bin/env", here, here)).stdout).not.toContain("bad");
+  });
+  it("the icon survives an update of Node", () => {
+    const node = "/opt/homebrew/Cellar/node/26.9.0/bin/node";
+    expect(steadyNode(node, () => true)).toBe("/opt/homebrew/opt/node/bin/node");
+    expect(steadyNode(node, () => false)).toBe(node);
+    expect(steadyNode("/usr/local/bin/node", () => true)).toBe("/usr/local/bin/node");
   });
   it("runs in a window only", () => {
     const run = spawnSync(process.execPath, [path.join(ROOT, "scripts/ops/desk.mjs"), "/nowhere", "open"], { encoding: "utf8" });

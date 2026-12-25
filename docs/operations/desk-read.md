@@ -51,7 +51,7 @@ A far database is always checked by its certificate; `localhost` only with `this
 2. On the Mac of the person, in the folder of the repository after `pnpm install`: `node scripts/ops/desk.mjs <file> setup`. It asks for the password twice (macOS does), opens the database once and puts the icon on the Desktop.
 3. A trial with a message of their own.
 
-The folder, the file of names and Node must stay where they are: the icon holds their paths. When one has moved the icon says so; run `setup` again.
+The folder of the repository (its own checkout, no worktree that is removed later), the file of names and Node must stay where they are: the icon holds their paths. When one has moved the icon says so; run `setup` again.
 
 ## Closing it
 

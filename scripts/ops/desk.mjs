@@ -12,7 +12,7 @@
  * keeps it) and the icon, a file with three paths in it.
  */
 import { spawnSync } from "node:child_process";
-import { chmodSync, readFileSync, realpathSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, realpathSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -154,6 +154,11 @@ if [ ! -x ${quoted(node)} ] || [ ! -f ${quoted(script)} ] || [ ! -f ${quoted(nam
 fi
 exec /usr/bin/env -i HOME="$HOME" TERM="$TERM" PATH=/usr/bin:/bin ${quoted(node)} ${quoted(script)} ${quoted(names)} open
 `;
+/** Homebrew's own folder of one version goes away with the next update; the link beside it stays. */
+export function steadyNode(node, there = existsSync) {
+  const link = node.replace(/\/Cellar\/([^/]+)\/[^/]+\/bin\/node$/, "/opt/$1/bin/node");
+  return there(link) ? link : node;
+}
 const icon = () => path.join(homedir(), "Desktop", ICON);
 
 async function pgClient() {
@@ -219,7 +224,7 @@ async function setup(it, names) {
   const desk = await openDesk(Client, it, passwordOf(it));
   try {
     const { requests, messages } = await desk.list();
-    writeFileSync(icon(), iconText(process.execPath, SELF, names), { mode: 0o700 });
+    writeFileSync(icon(), iconText(steadyNode(process.execPath), SELF, names), { mode: 0o700 });
     chmodSync(icon(), 0o700);
     console.log(`KURULDU. Bekleyen mesaj: ${messages.length}, bekleyen veri talebi: ${requests.length}.\nMasaüstünde “${ICON.replace(".command", "")}” simgesi var: ona çift tıkla.`);
   } finally {
