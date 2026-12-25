@@ -21,10 +21,13 @@ import type {
 import { ValuesScreen } from "./ValuesScreen";
 import { VisionServicePortal } from "./VisionServicePortal";
 import { useWorksCardTextures } from "./useWorksCardTextures";
+import { SCENE_STEPS } from "./scene-steps";
 import { applyExperienceTheme, WORLD_DARK_COLOR, WORLD_LIGHT_COLOR } from "./theme";
 import type { ResolvedTheme } from "@/lib/theme";
 
 export type ExperienceWorldProps = {
+  /** How much of the scene stands (scene-steps.ts). */
+  step?: number;
   displayTheme?: ResolvedTheme;
   products: ExperienceProduct[];
   glyphRotation?: Vec3;
@@ -88,6 +91,7 @@ export function ExperienceWorld({
   onAssetsSettled,
   wallTitles,
   sceneOpened = true,
+  step = SCENE_STEPS,
 }: ExperienceWorldProps) {
   const frame = useMemo(
     () => applyExperienceTheme(evaluateTimeline(progress, mode), displayTheme),
@@ -156,21 +160,23 @@ export function ExperienceWorld({
         />
       </LightformerEnvironment>
 
-      <GridRoom frame={frame} tier={tier} worksTextures={worksTextures} wallTitles={wallTitles} />
+      {step >= 2 ? <GridRoom frame={frame} tier={tier} worksTextures={worksTextures} wallTitles={wallTitles} /> : null}
       {/* W1D K5: the values room is flat ground light; the glyph and the opaque service panels are gone from there. */}
-      {frame.progress < VALUES_ROOM_START ? (
+      {step >= 3 && frame.progress < VALUES_ROOM_START ? (
         <VisionServicePortal frame={frame} tier={tier} glyphRotation={glyphRotation} />
       ) : null}
-      <PortfolioField
-        frame={frame}
-        mode={mode}
-        onAssetsSettled={onAssetsSettled}
-        products={products}
-        tier={tier}
-      />
+      {step >= 4 ? (
+        <PortfolioField
+          frame={frame}
+          mode={mode}
+          onAssetsSettled={onAssetsSettled}
+          products={products}
+          tier={tier}
+        />
+      ) : null}
       {frame.progress >= 0.835 && frame.progress < 0.92 ? <ValuesScreen frame={frame} mode={mode} /> : null}
-      <SceneBackgroundPass active={false} />
-      <OpeningIris />
+      {step >= 4 ? <SceneBackgroundPass active={false} /> : null}
+      {step >= 4 ? <OpeningIris /> : null}
     </>
   );
 }

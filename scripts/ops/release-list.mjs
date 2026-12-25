@@ -25,7 +25,7 @@ const LOCKFILE = "pnpm-lock.yaml";
 /** `opennextjs-cloudflare deploy` copies `cache/` to this place just before it uploads. */
 const FILLED = "assets/cdn-cgi/_next_cache/";
 
-/** The one public key that counts, reviewed like code. Empty until the founder names one. */
+/** The one public key that counts, reviewed like code. Without it every signature is refused. */
 export const SIGNERS = "scripts/ops/release-signers.txt";
 export const SIGNER = "yula-lab-release";
 export const PURPOSE = "yulalab-release";

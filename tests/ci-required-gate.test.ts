@@ -993,3 +993,31 @@ describe("start-postgres.sh (YL-081): two sources, one digest", () => {
     expect(r.out).toContain("the server is not ready");
   });
 });
+
+// YL-099: the old release branch left the condition. Pull requests to main are judged as before.
+describe("the title gate", () => {
+  const gate = jobs["deploy-gate"];
+  const asked = (event: string, base: string) => {
+    const [, wantedEvent, wantedBase] = /^\$\{\{ github\.event_name == '([^']+)' && github\.base_ref == '([^']+)' \}\}$/.exec(String(gate.if)) ?? [];
+    return event === wantedEvent && base === wantedBase;
+  };
+
+  it("is asked for every pull request to main and for nothing else", () => {
+    expect(asked("pull_request", "main")).toBe(true);
+    for (const [event, base] of [["push", "main"], ["push", ""], ["pull_request", "release/x"], ["pull_request", "claude/x"]]) expect(asked(event, base), `${event} ${base}`).toBe(false);
+    expect(gate["continue-on-error"]).toBeUndefined();
+    for (const step of gate.steps!) expect("if" in step || "continue-on-error" in step, String(step.name ?? step.uses)).toBe(false);
+    expect(gate.env).toEqual({ PR_TITLE: "${{ github.event.pull_request.title }}" });
+  });
+
+  it.each([
+    ["[skip netlify] YL-1: x", 0], ["x [Skip Netlify]", 0], ["release: x", 0], ["Release: x", 0],
+    ["YL-1: x", 1], ["docs: how to release: later", 1], ["skip netlify x", 1], ["", 1],
+  ])("title %j ends with %i, by the command of the job", (title, status) => {
+    const run = String(gate.steps!.at(-1)!.run);
+    expect(run).toBe("python3 -I .github/ci/deploy-title-gate.py");
+    const [command, ...args] = run.split(" ");
+    const r = spawnSync(command, args.map((a) => (a === "-I" ? "-IB" : a)), { cwd: path.resolve(import.meta.dirname, ".."), env: { PATH: process.env.PATH, PR_TITLE: title } as unknown as NodeJS.ProcessEnv, encoding: "utf8" });
+    expect([r.status, r.stdout.slice(0, 4)]).toEqual([status, status ? "FAIL" : "PASS"]);
+  });
+});

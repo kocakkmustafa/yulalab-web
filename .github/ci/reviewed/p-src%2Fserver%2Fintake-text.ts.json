@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/server/intake-text.ts",
+  "publishedSha256": null,
+  "candidateSha256": "5986e53947606821d69e9b8eff888385809dca0bdd5b5ce63ad75a4eae81a5ea",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-088: forms name the field for text that cannot be stored or an address no mail reaches; line height of large Arabic and Hindi titles; footer and home cards at 200 % letters; focus after the closed menu"
+}
