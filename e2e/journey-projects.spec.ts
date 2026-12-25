@@ -80,6 +80,20 @@ test("the address of the older panel leads to the row; an unknown one stays at t
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
+// The status filter and the side panel are gone. The filter never stood in the address on the site; a draft wrote `durum`.
+for (const locale of SUPPORTED_LOCALES) {
+  test(`${locale}: an older address with a filter leads to the whole list, and nothing breaks`, async ({ page }) => {
+    const faults: string[] = [];
+    page.on("pageerror", (error) => faults.push(error.message));
+    for (const search of ["?durum=beta", "?katman=", "?filter=live&katman=lifeos&katman=x", "?katman=%E0%A4%A"]) {
+      expect((await page.goto(`${localePath(locale, "/projects")}${search}`))!.status(), search).toBe(200);
+      await expect(rows(page)).toHaveCount(7);
+      for (const row of await rows(page).all()) await expect(row).toBeVisible();
+    }
+    expect(faults).toEqual([]);
+  });
+}
+
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
   test("the list is whole and its links work", async ({ page }) => {

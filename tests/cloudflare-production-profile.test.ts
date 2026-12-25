@@ -58,7 +58,7 @@ function writeBuild(profile: Profile) {
   const robotsHeader = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
   write(`${NEXT}/BUILD_ID`, "b1");
   write(`${NEXT}/required-server-files.json`, JSON.stringify({
-    config: { env: { NEXT_PUBLIC_W8_EXPERIENCE: noindex ? "0" : "1", YULA_BUILD_SHA: noindex ? "" : git("rev-parse", "HEAD") } },
+    config: { env: { NEXT_PUBLIC_W8_EXPERIENCE: noindex ? "0" : "1", NEXT_PUBLIC_JOURNEY_PAGES: "1", NEXT_PUBLIC_JOURNEY_SCENE: "0", YULA_BUILD_SHA: noindex ? "" : git("rev-parse", "HEAD") } },
   }));
   write(`${NEXT}/routes-manifest.json`, JSON.stringify({
     headers: [...(noindex ? [{ source: "/:path*", headers: robotsHeader }] : []), { source: "/:path*", headers: [{ key: "X-A", value: "1" }] }],
@@ -120,6 +120,19 @@ describe("production guard", () => {
   it.each(["0", ""])("refuses a build with NEXT_PUBLIC_W8_EXPERIENCE %j", (value) => {
     edit(`${NEXT}/required-server-files.json`, (s) => s.replace('EXPERIENCE":"1"', `EXPERIENCE":"${value}"`));
     expect(run()).toEqual([expect.stringMatching(/3D opening is off/)]);
+  });
+
+  it("refuses today's look while the file asks for the new one, and the new one while it does not (YL-104)", () => {
+    edit(`${NEXT}/required-server-files.json`, (s) => s.replace('JOURNEY_PAGES":"1"', 'JOURNEY_PAGES":"0"'));
+    expect(run()).toEqual([expect.stringMatching(/^build: NEXT_PUBLIC_JOURNEY_PAGES is 0, must be 1/)]);
+    // The way back: "0" in the file and a new build.
+    edit(PROFILES.production.file, (s) => s.replace('"NEXT_PUBLIC_JOURNEY_PAGES": "1"', '"NEXT_PUBLIC_JOURNEY_PAGES": "0"'));
+    git("commit", "-qam", "back");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    writeBuild("production");
+    expect(run()).toEqual([expect.stringMatching(/^build: NEXT_PUBLIC_JOURNEY_PAGES is 1, must be 0/)]);
+    edit(`${NEXT}/required-server-files.json`, (s) => s.replace('JOURNEY_PAGES":"1"', 'JOURNEY_PAGES":"0"'));
+    expect(run()).toEqual(UNSIGNED);
   });
 
   it.each([
@@ -365,7 +378,7 @@ describe("production guard: the signed list (YL-084)", { timeout: 30_000 }, () =
   it("no variable or word on the command line leaves the question out, and the preview is not asked", () => {
     const code = readFileSync(path.join(root, "scripts/cloudflare-profile.mjs"), "utf8");
     // Every variable the guards read by name. A new one is a reviewed change of this list.
-    expect([...new Set([...code.matchAll(/\benv\.([A-Z]\w+)/g)].map((m) => m[1]))].sort()).toEqual(["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ENV", "CLOUDFLARE_PRODUCTION_API_TOKEN", "NEXT_PUBLIC_W8_EXPERIENCE", "WRANGLER_CI_OVERRIDE_NAME", "YULA_BUILD_SHA"]);
+    expect([...new Set([...code.matchAll(/\benv\.([A-Z]\w+)/g)].map((m) => m[1]))].sort()).toEqual(["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ENV", "CLOUDFLARE_PRODUCTION_API_TOKEN", "NEXT_PUBLIC_JOURNEY_PAGES", "NEXT_PUBLIC_JOURNEY_SCENE", "NEXT_PUBLIC_W8_EXPERIENCE", "WRANGLER_CI_OVERRIDE_NAME", "YULA_BUILD_SHA"]);
     expect(run({ [SIGNED_LIST.list]: "", YULA_RELEASE_UNSIGNED: "1", FORCE: "1" })).toHaveLength(1);
     writeBuild("preview");
     expect(guard("preview", dir, {})).toEqual([]);
@@ -408,6 +421,40 @@ it.each(["production", "preview"] as const)("%s guard requires the ready Turkish
   expect(run()).toEqual([expect.stringMatching(/not on the list: contact\.html/)]);
   const config = { ...readProfile(root, profile), main: ".open-next/worker.js" };
   expect(checkConfig(profile, config)).toEqual([expect.stringMatching(/"main" must be "scripts\/cloudflare-worker\.mjs"/)]);
+});
+
+// YL-104: the founder opened the new look for the finished site on 2026-12-25; the scene behind the list has no "on" yet.
+describe("the new look", () => {
+  it.each(["production", "preview"] as const)("%s refuses a build with the scroll scene", (profile) => {
+    writeBuild(profile);
+    edit(`${NEXT}/required-server-files.json`, (s) => s.replace('JOURNEY_SCENE":"0"', 'JOURNEY_SCENE":"1"'));
+    expect(guard(profile, dir, profile === "production" ? goodEnv : {})).toEqual(["build: the scroll scene is on (NEXT_PUBLIC_JOURNEY_SCENE)"]);
+  });
+
+  it("is on in the production file, which may take it back but may not name the scene", () => {
+    const config = readProfile(root, "production");
+    const look = (name: string, value: string) => checkConfig("production", { ...config, vars: { ...config.vars, [name]: value } });
+    expect(config.vars).toEqual({ LIFEOS_DEMO_ENABLED: "1", OSTINATO_DEMO_ENABLED: "1", BRAAVOLABS_DEMO_ENABLED: "1", NEXT_PUBLIC_JOURNEY_PAGES: "1" });
+    expect(look("NEXT_PUBLIC_JOURNEY_PAGES", "0")).toEqual([]);
+    expect(look("NEXT_PUBLIC_JOURNEY_PAGES", "yes")).toHaveLength(1);
+    expect(look("NEXT_PUBLIC_JOURNEY_SCENE", "1")).toEqual([expect.stringContaining("NEXT_PUBLIC_JOURNEY_SCENE holds a value this profile does not allow")]);
+    expect(productionBuildEnv({}, "a", config.vars)).toMatchObject({ NEXT_PUBLIC_JOURNEY_PAGES: "1" });
+  });
+
+  it("is on in the closed preview, and a preview build without it is refused", () => {
+    const { scripts } = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
+    expect(scripts["cf:build"]).toMatch(/^YULA_PREVIEW_NOINDEX=1 NEXT_PUBLIC_JOURNEY_PAGES=1 opennextjs-cloudflare build && /);
+    writeBuild("preview");
+    edit(`${NEXT}/required-server-files.json`, (s) => s.replace('JOURNEY_PAGES":"1"', 'JOURNEY_PAGES":"0"'));
+    expect(guard("preview", dir, {})).toEqual([expect.stringMatching(/^build: NEXT_PUBLIC_JOURNEY_PAGES is 0, must be 1/)]);
+  });
+
+  it("does not reach the live site: its build command and settings name no switch of the look", () => {
+    const { scripts } = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
+    const netlify = readFileSync(path.join(root, "netlify.toml"), "utf8");
+    expect(netlify).toMatch(/^\[build\]\n {2}command = "pnpm build"$/m);
+    expect(netlify + scripts.build).not.toContain("JOURNEY");
+  });
 });
 
 describe("preview guard", () => {
@@ -524,11 +571,12 @@ describe("settings of the candidate", () => {
     }
   });
 
-  it("the committed file holds none of them, or on the day of the move every one, and nothing else", () => {
+  it("the committed file holds only what the founder has opened so far, or on the day of the move every one, and nothing else", () => {
     const demos = ["BRAAVOLABS_DEMO_ENABLED", "LIFEOS_DEMO_ENABLED", "OSTINATO_DEMO_ENABLED"];
     const names = Object.keys(readProfile(root, "production").vars).sort();
-    if (names.length > demos.length) expect(names).toEqual([...demos, ...Object.keys(CANDIDATE_VARS)].sort());
-    else expect(names).toEqual(demos);
+    const opened = ["NEXT_PUBLIC_JOURNEY_PAGES"]; // YL-104, 2026-12-25
+    if (names.length > demos.length + opened.length) expect(names).toEqual([...demos, ...Object.keys(CANDIDATE_VARS)].sort());
+    else expect(names).toEqual([...demos, ...opened].sort());
   });
 
   it("the build gets the switches the pages are made with from the file, never from the shell, and nothing else", () => {

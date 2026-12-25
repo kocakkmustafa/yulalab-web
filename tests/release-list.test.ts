@@ -45,7 +45,7 @@ beforeEach(() => {
   git("update-ref", "refs/remotes/origin/main", "HEAD");
   head = git("rev-parse", "HEAD");
   write(`${NEXT}/BUILD_ID`, "b1");
-  write(`${NEXT}/required-server-files.json`, JSON.stringify({ config: { env: { NEXT_PUBLIC_W8_EXPERIENCE: "1", YULA_BUILD_SHA: head } } }));
+  write(`${NEXT}/required-server-files.json`, JSON.stringify({ config: { env: { NEXT_PUBLIC_W8_EXPERIENCE: "1", NEXT_PUBLIC_JOURNEY_PAGES: "1", YULA_BUILD_SHA: head } } }));
   write(`${NEXT}/routes-manifest.json`, JSON.stringify({ headers: [{ source: "/:path*", headers: [{ key: "X-A", value: "1" }] }] }));
   write(".open-next/assets/_headers", `/*\n  X-A: 1\n${STATIC_ANSWERS.map((url) => `${url}\n  Content-Type: x\n`).join("")}`);
   write(".open-next/assets/en.html", "<html></html>");
@@ -228,7 +228,7 @@ describe("the signature", () => {
     git("commit", "-q", "-m", "tool");
     git("update-ref", "refs/remotes/origin/main", "HEAD");
     head = git("rev-parse", "HEAD");
-    write(`${NEXT}/required-server-files.json`, JSON.stringify({ config: { env: { NEXT_PUBLIC_W8_EXPERIENCE: "1", YULA_BUILD_SHA: head } } }));
+    write(`${NEXT}/required-server-files.json`, JSON.stringify({ config: { env: { NEXT_PUBLIC_W8_EXPERIENCE: "1", NEXT_PUBLIC_JOURNEY_PAGES: "1", YULA_BUILD_SHA: head } } }));
     write(RECORD, buildRecord(dir, head));
     // The line above a Turkish file is a function as text. vitest rewrites that text, so plain Node writes the files here, as in a real build.
     const again = `import { readdirSync, readFileSync, writeFileSync } from "node:fs";

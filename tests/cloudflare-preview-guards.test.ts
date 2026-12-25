@@ -151,7 +151,7 @@ describe("cf:* scripts", () => {
     expect(s).toBeTruthy();
     const steps = s.split("&&").map((x) => x.trim());
     expect(steps).toHaveLength(3);
-    expect(steps[0]).toMatch(/^YULA_PREVIEW_NOINDEX=1 opennextjs-cloudflare build$/);
+    expect(steps[0]).toMatch(/^YULA_PREVIEW_NOINDEX=1 NEXT_PUBLIC_JOURNEY_PAGES=1 opennextjs-cloudflare build$/); // YL-104: the look that goes out
     expect(steps[1]).toMatch(/cloudflare-static-config\.mjs/);
     expect(steps[1]).toMatch(/--out \.open-next\/assets/);
     expect(steps[1]).toMatch(/--preview/);
