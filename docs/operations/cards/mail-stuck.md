@@ -139,7 +139,8 @@ After E or F let the next run come, or ask the site yourself. Rows of other kind
 ## Done when
 
 - `/api/health/jobs`: `waiting` and `held` are `null`, `lastSent` is a few minutes, and SendGrid > Activity shows as many new mails as
-  waited and were released (our own mailbox shows only the mails to us; a verification goes to the visitor). After "mark as sent" `lastSent` alone proves nothing.
+  waited and were released (our own mailbox shows only the mails to us; a verification goes to the visitor). A row whose `payload_json` holds
+  `"repeated": true` is a data request that was sent again: it only keeps a place, nobody is mailed, so SendGrid shows none for it. After "mark as sent" `lastSent` alone proves nothing.
 - The log of the timer shows `GET /api/mail: 200` by itself, twice.
 - Written down in the note of the incident, outside this repository: how many rows were released and how many marked, and why it stood.
 

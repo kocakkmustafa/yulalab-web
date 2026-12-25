@@ -159,8 +159,10 @@ const AWAITS_CONFIRMATION = `(event_type = '${PARKED_STAFF_NOTICE_EVENT}' AND at
   AND send_started_at > now() - interval '${DELIVERY_CONFIRMATION_HOURS} hours')`;
 const IS_ALERT = `payload_json->>'${ALERT_PAYLOAD_KEY}' = 'true'`;
 const NOT_ALERT = `payload_json->>'${ALERT_PAYLOAD_KEY}' IS DISTINCT FROM 'true'`;
-/** A data-request verification mail the admission found no free place for. */
-const IS_REQUEST_DEFERRED = `event_type = 'data_request_verification'
+/** The mail of a person's data request, not the place of one sent again (YL-092): staff is told how many people wait. */
+const IS_REQUEST_MAIL = `event_type = 'data_request_verification' AND payload_json->>'${REPEATED_REQUEST_PAYLOAD_KEY}' IS DISTINCT FROM 'true'`;
+/** One the admission found no free place for. */
+const IS_REQUEST_DEFERRED = `${IS_REQUEST_MAIL}
   AND payload_json->>'${DEFERRED_REQUEST_PAYLOAD_KEY}' = 'true'`;
 /** Started, outcome unknown, attempts left ($1 = attempts limit): this one type is sent again by itself (YL-061c3). */
 const IS_RETRYING = `(event_type = 'data_request_verification' AND send_started_at IS NOT NULL AND attempts < $1)`;
@@ -555,7 +557,7 @@ export async function drainOutbox(
            count(*) FILTER (
              WHERE attempts < $1 AND send_started_at IS NULL AND ${IS_REQUEST_DEFERRED})::int AS deferred_requests,
            count(*) FILTER (
-             WHERE attempts >= $1 AND event_type = 'data_request_verification')::int AS dead_requests,
+             WHERE attempts >= $1 AND ${IS_REQUEST_MAIL})::int AS dead_requests,
            count(*) FILTER (WHERE ${IS_RETRYING})::int AS retrying,
            ${noticeOn ? `coalesce(bool_or(event_type = '${PARKED_STAFF_NOTICE_EVENT}' AND attempts < $1
              AND created_at < now() - interval '${STAFF_NOTICE_OVERDUE_HOURS} hours'), false) AS notice_overdue,` : ""}
@@ -1056,13 +1058,13 @@ async function sendLeadDigest(
          (SELECT count(*) FROM event_outbox
            WHERE delivered_at IS NULL AND send_started_at IS NULL AND attempts < $1 AND ${IS_REQUEST_DEFERRED})::int AS deferred_requests,
          (SELECT count(*) FROM event_outbox
-           WHERE delivered_at IS NULL AND attempts < $1 AND event_type = 'data_request_verification'
+           WHERE delivered_at IS NULL AND attempts < $1 AND ${IS_REQUEST_MAIL}
              AND created_at < now() - interval '1 hour' * $2)::int AS stale_requests,
          (SELECT count(*) FROM data_requests
            WHERE verification_state = 'expired' AND verification_expires_at IS NULL)::int AS expired_requests,
          (SELECT count(*) FROM event_outbox
            WHERE delivered_at IS NULL AND attempts >= $1
-             AND event_type = 'data_request_verification')::int AS dead_requests`,
+             AND ${IS_REQUEST_MAIL})::int AS dead_requests`,
       [MAX_ATTEMPTS, DATA_REQUEST_STALE_HOURS],
     );
     const warnings: string[] = [];

@@ -89,6 +89,7 @@ A mail counts from the moment its send marker is committed, in the hour of that 
 | sent again after an unknown outcome | counts again |
 | released by an operator (`mail-recovery.md`) | nothing is taken off: the mail may have left |
 | summary over many leads | one mail |
+| data request sent again while the first is open | one mail, though nobody is mailed; so our number can be higher than the provider's |
 
 There are two counts and the larger one is used: the queue rows, which are deleted after 30 days, and the table
 `mail_quota_hours` (migration `0021`): the hour and two numbers, `verification` and `staff`, no address, no request. It is
