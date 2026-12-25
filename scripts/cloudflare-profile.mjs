@@ -44,7 +44,7 @@ export const CANDIDATE_VARS = Object.freeze({
   NEXT_PUBLIC_ATTRIBUTION_ENABLED: { values: ["0", "1"], build: true },
   NEXT_PUBLIC_FIELD_SPEED_ENABLED: { values: ["0", "1"], build: true },
   NEXT_PUBLIC_PRESS_PAGE_ENABLED: { values: ["0"], build: true },
-  NEXT_PUBLIC_JOURNEY_PAGES: { values: ["0"], build: true },
+  NEXT_PUBLIC_JOURNEY_PAGES: { values: ["0", "1"], build: true },
   NEXT_PUBLIC_JOURNEY_SCENE: { values: ["0"], build: true },
   EVENTS_V2_ENABLED: { values: ["0", "1"] },
   ERROR_REPORTS_ENABLED: { values: ["0", "1"] },
@@ -57,6 +57,9 @@ export const CANDIDATE_VARS = Object.freeze({
   YULA_REPLY_TO: { values: ["yula@yulalab.com"] },
   YULA_LEADS_INTERNAL_ADDRESS: { values: ["yula@yulalab.com"] },
 });
+
+/** YL-104: switches that `pnpm cf:build` sets for the closed preview, so that what is looked at is what will go out. */
+export const PREVIEW_BUILD = Object.freeze({ NEXT_PUBLIC_JOURNEY_PAGES: "1" });
 
 /**
  * YL-092: the ways to the database the production file may name, both or none: a form writes with one role and its mail
@@ -223,6 +226,11 @@ export function checkArtifact(profile, root, head) {
     || !siteWide.every((h) => worker.includes(`${JSON.stringify(h.key)}: ${JSON.stringify(h.value)}`))) {
     out.push("build: the Worker answers without the header, cookie and cache rules (YL-033)");
   }
+  // YL-104: the look the pages were really made with, against what this profile asks for. The scene has no "on" in either.
+  const look = (profile === "preview" ? PREVIEW_BUILD : readProfile(root, profile).vars)?.NEXT_PUBLIC_JOURNEY_PAGES ?? "0";
+  const made = env.NEXT_PUBLIC_JOURNEY_PAGES ?? "0";
+  if (made !== look) out.push(`build: NEXT_PUBLIC_JOURNEY_PAGES is ${made}, must be ${look} (look of the products list and the text pages)`);
+  if ((env.NEXT_PUBLIC_JOURNEY_SCENE ?? "0") !== "0") out.push("build: the scroll scene is on (NEXT_PUBLIC_JOURNEY_SCENE)");
   out.push(...lateServerProblems(dir));
   out.push(...privatePageProblems(dir, { locales: SUPPORTED_LOCALES, on: PRIVATE_FROM_FILE[profile] }));
   // YL-039: these are the same for everybody and finished at build time. Without its file each would call the Worker again.

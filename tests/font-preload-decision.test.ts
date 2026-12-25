@@ -219,6 +219,25 @@ describe("Hanken Grotesk: each language asks early only for the files it is set 
     expect(JSON.stringify(families)).not.toContain("Hanken");
   });
 
+  it("the last heading of the 3D opening asks for no Latin file in the five languages with system fonts (YL-090)", () => {
+    const opening = stripCss(readFileSync(path.join(root, "src/components/experience/Experience.module.css"), "utf8"));
+    const heading = opening.match(/\.stellaTitle\s*\{[^{}]*font-family:([^;]+);/)![1];
+    const ours = new Set([...stripCss(css).matchAll(/@font-face\s*\{[^}]*font-family:\s*("[^"]+")/g)].map((m) => m[1]));
+    expect([...ours]).toContain('"Hanken Grotesk"');
+    /** The heading's list with --font-grotesk and --font-sans as this language sets them. */
+    const listIn = (locale: string) => {
+      const own = [...stripCss(css).matchAll(/([^{};]+)\{([^{}]*)\}/g)].filter((m) => m[1].trim() === `html[lang="${locale}"]`).map((m) => m[2]).join(";");
+      const value = (name: string) => [...own.matchAll(new RegExp(`--font-${name}:\\s*([^;]+)`, "g"))].at(-1)?.[1];
+      const sans = value("sans") ?? '"Hanken Grotesk", "Hanken Grotesk Fallback"';
+      return heading.replace("var(--font-grotesk)", value("grotesk") ?? "var(--font-sans)").replace("var(--font-sans)", sans);
+    };
+    for (const locale of SUPPORTED_LOCALES) {
+      const named = [...ours].filter((name) => listIn(locale).includes(name));
+      if (systemFont.has(locale)) expect(named, locale).toEqual([]);
+      else expect(named, locale).toContain('"Hanken Grotesk"');
+    }
+  });
+
   it("the small file has every letter it is declared for, and no other file is declared for them (YL-041)", () => {
     const { file, range } = faceOf("latin-tr-pl");
     expect([...range].sort((a, b) => a - b).filter((c) => !codePoints(path.join(fontDir, file)).has(c))).toEqual([]);
