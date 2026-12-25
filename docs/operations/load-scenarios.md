@@ -214,7 +214,7 @@ read -rs LOAD_TRIAL_DATABASE_URL && export LOAD_TRIAL_DATABASE_URL
 Every round needs an empty database: three rounds in one would be more than the 120 messages the site takes in a day.
 
 1. **Database.** A new one, in the region of the Worker, its schema called `load_trial_<something>`, with these steps of [`empty-target-accesses.md`](empty-target-accesses.md): `roles`, `tables`,
-   `plan-access`, `password-plan`, `state`, `rights`, `password-form`, `role-paths`, `rights-with-paths`, `backup-access`, `password-backup`,
+   `plan-access`, `desk-access`, `password-plan`, `state`, `rights`, `password-form`, `role-paths`, `rights-with-paths`, `backup-access`, `password-backup`,
    `rights-with-paths-and-backup`. Not `completion-key` and not `first-row`: both leave a row. Then the mark, as the admin:
 
    ```sql

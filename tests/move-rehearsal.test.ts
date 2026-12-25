@@ -161,7 +161,7 @@ describe("the move on one database, step by step", () => {
     expect([refused.status, refused.stderr]).toEqual([3, expect.stringContaining("not empty")]);
     const block = readFileSync(path.join(ROOT, "docs/operations/empty-target-accesses.md"), "utf8").split("```sql").at(-1)!.split("```")[0];
     const names: Record<string, string> = { "<s>": S, "<owner>": SITE.owner_role, "<view owner>": SITE.view_owner_role, "<intake>": SITE.intake_role, "<mail>": SITE.mail_role,
-      "<purge>": SITE.purge_role, "<count>": SITE.count_role, "<tally>": SITE.tally_role, "<backup>": BACKUP, "<plan>": PLAN };
+      "<purge>": SITE.purge_role, "<count>": SITE.count_role, "<tally>": SITE.tally_role, "<backup>": BACKUP, "<plan>": PLAN, "<desk>": "t_mv_desk" };
     const client = new Client({ connectionString: url(ADMIN) });
     await client.connect();
     await client.query(block.replace(/<[a-z ]+>/g, (name) => names[name])).finally(() => client.end());

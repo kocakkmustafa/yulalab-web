@@ -24,7 +24,7 @@ Read by `src/server/staff-notice.ts`; the format of the provider's reports is in
 
 Plain text in Turkish, our own words, no template at the provider: the kind of request, the product, the number of the
 request, when it came in, and the language of the page. **Not** in it: the person's address or anything they wrote. The number
-and the product are what `POST /api/data-request/complete` needs (data-request-completion.md). Logs hold neither the
+and the product are what `POST /api/data-request/complete` needs (data-request-completion.md). The address is read with [`desk-read.md`](desk-read.md). Logs hold neither the
 recipient, nor the number, nor the address.
 
 ## When it leaves

@@ -9,6 +9,8 @@ An open record is not held for ever: 90 days after it was made the purge deletes
 Closing a record does not delete or export anything in a product: do that work first, then close the record.
 If the person filed again while you were working on the open request, look for new data in the product just before you close it (YL-064b).
 
+The person who answers finds the open request, its address and this call as one line to copy in the reading desk ([`desk-read.md`](desk-read.md)).
+
 ## The call
 
 Header `Authorization: Bearer <DATA_REQUEST_COMPLETION_SECRET>`, JSON body. The first three fields are required, the fourth is always sent (without it the proof says `not_stated`):

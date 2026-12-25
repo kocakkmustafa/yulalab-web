@@ -461,7 +461,7 @@ describe("the three narrow accesses: one thing each", () => {
   it("start again: the last block of the document removes everything the files made, and the first file runs again", async () => {
     const block = readFileSync(path.join(ROOT, "docs/operations/empty-target-accesses.md"), "utf8").split("```sql").at(-1)!.split("```")[0];
     const names: Record<string, string> = { "<s>": SCHEMA, "<owner>": SITE.owner, "<view owner>": SITE.viewowner, "<intake>": SITE.intake, "<mail>": SITE.mail, "<purge>": SITE.purge, "<count>": SITE.count, "<tally>": SITE.tally,
-      "<backup>": NARROW.backup, "<plan>": NARROW.plan };
+      "<backup>": NARROW.backup, "<plan>": NARROW.plan, "<desk>": "t_er_desk" };
     const client = new Client({ connectionString: url(ADMIN) });
     await client.connect();
     try {
