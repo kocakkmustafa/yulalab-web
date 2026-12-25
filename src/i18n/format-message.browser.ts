@@ -10,7 +10,7 @@ type Values = Record<string, unknown>;
 type Context = {
   locale: string;
   formatters: {
-    getNumberFormat(locale: string): { format(value: number): string };
+    getNumberFormat(locale: string, options: { numberingSystem: "latn" }): { format(value: number): string };
     getPluralRules(locale: string): { select(value: number): string };
   };
 };
@@ -68,7 +68,8 @@ function read(text: string, from: number, values: Values, context: Context, coun
 function plural(text: string, from: number, values: Values, context: Context, value: number): [string, number] {
   const start = /^\s*plural\s*,\s*/.exec(text.slice(from)) ?? fail("only plural");
   const forms: Record<string, string> = {};
-  const count = context.formatters.getNumberFormat(context.locale).format(value);
+  // Latin digits by name, as the server writes them (YL-088, src/lib/locale-format.ts).
+  const count = context.formatters.getNumberFormat(context.locale, { numberingSystem: "latn" }).format(value);
   let i = from + start[0].length;
   for (;;) {
     const form = /^\s*(?:(=\d+|[a-z]+)\s*\{|\})/.exec(text.slice(i)) ?? fail("plural form");

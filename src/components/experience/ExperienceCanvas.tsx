@@ -22,6 +22,7 @@ import type {
   Vec3,
 } from "./types";
 import { ExperienceWorld } from "./ExperienceWorld";
+import { SCENE_STEPS } from "./scene-steps";
 import { loadWordmarkSdf } from "./wordmark-sdf-load";
 import type { WallTitles } from "./GridRoom";
 import type { ResolvedTheme } from "@/lib/theme";
@@ -192,6 +193,19 @@ function CanvasLifecycle({
   return null;
 }
 
+/**
+ * YL-085: behind the opening card the scene is put up in steps, one drawn frame each. Built in one go, its parts, their
+ * programs and the first frame block the page for one long piece; the card covers the canvas until the last step.
+ */
+function SceneSteps({ step, onStep }: { step: number; onStep: (next: number) => void }) {
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => { invalidate(); }, [invalidate, step]);
+  useFrame(() => {
+    if (step < SCENE_STEPS) onStep(step + 1);
+  }, -100);
+  return null;
+}
+
 export function ExperienceCanvas({
   ambient = true,
   displayTheme = "dark",
@@ -237,7 +251,13 @@ export function ExperienceCanvas({
       active = false;
     };
   }, []);
-  const assetsSettled = wordmarkSdf === "ready"
+  // Once the card opens, and in a scene that starts without it (a return, a page's backdrop), everything stands at once.
+  const [builtStep, setBuiltStep] = useState(() => (sceneOpened ? SCENE_STEPS : 1));
+  const step = sceneOpened ? SCENE_STEPS : builtStep;
+  useEffect(() => {
+    if (sceneOpened) setBuiltStep(SCENE_STEPS);
+  }, [sceneOpened]);
+  const assetsSettled = step >= SCENE_STEPS && wordmarkSdf === "ready"
     && (heroDefersPortfolioMedia || (assetState.key === assetKey && assetState.settled));
 
   const requestDowngrade = useCallback(() => {
@@ -286,6 +306,7 @@ export function ExperienceCanvas({
         onFallback={requestDowngrade}
         threshold={0.7}
       >
+        <SceneSteps step={step} onStep={setBuiltStep} />
         <CanvasLifecycle
           ambient={ambient}
           displayTheme={displayTheme}
@@ -306,6 +327,7 @@ export function ExperienceCanvas({
           progress={progress}
           tier={tier}
           sceneOpened={sceneOpened}
+          step={step}
         />
       </PerformanceMonitor>
     </Canvas>

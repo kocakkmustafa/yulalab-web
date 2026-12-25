@@ -12,7 +12,7 @@ const put = (file: string, text: string) => {
 };
 
 /** A `.next` folder with a few routes as Next writes them; returns its `server/app`. */
-export function writeNextBuild(next: string, html = '<html><head><meta name="robots" content="noindex, nofollow"/></head></html>') {
+export function writeNextBuild(next: string, html = '<html><head><meta name="robots" content="noindex, nofollow"/><title>Yula Lab</title></head><body></body></html>') {
   const known = [
     { page: "/[locale]", regex: "^/([^/]+?)(?:/)?$" },
     { page: "/[locale]/[...rest]", regex: "^/([^/]+?)/(.+?)(?:/)?$" },

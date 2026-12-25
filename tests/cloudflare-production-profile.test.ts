@@ -1,3 +1,4 @@
+import { localConfig } from "../scripts/cloudflare-local.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -77,7 +78,7 @@ function writeBuild(profile: Profile) {
   writePrivatePages(path.join(dir, ".open-next"), path.join(dir, ".open-next/assets"), PRIVATE, SUPPORTED_LOCALES);
   write(".open-next/site-worker.js", "export default {};\n");
   writeSampleServer(dir);
-  writeUnknownBuild(path.join(dir, ".open-next"), html);
+  writeUnknownBuild(path.join(dir, ".open-next"), html.replace("</head>", "<title>x</title></head><body></body>"));
   write(".open-next/answer-rules.mjs", readFileSync(path.join(root, "scripts/cloudflare-answer-rules.mjs"), "utf8"));
   write(DOTENV, "export const production = {};\nexport const development = {};\nexport const test = {};\n");
   const robots = "User-Agent: *\nAllow: /\nDisallow: /api/\n\nHost: https://yulalab.com\nSitemap: https://yulalab.com/sitemap.xml\n";
@@ -533,8 +534,9 @@ describe("database bindings", () => {
   const mail = { binding: "YULA_MAIL_HYPERDRIVE", id: "b".repeat(32) };
   const problems = (hyperdrive: unknown) => checkConfig("production", { ...production, hyperdrive });
 
-  it("are in neither file, and only the production file may get them", () => {
-    expect("hyperdrive" in production || "hyperdrive" in readProfile(root, "preview")).toBe(false);
+  it("only the production file may get them; the committed file is judged as it is, with or without", () => {
+    expect(checkConfig("production", production)).toEqual([]);
+    expect("hyperdrive" in readProfile(root, "preview")).toBe(false);
     expect(problems([intake, mail])).toEqual([]);
     expect(checkConfig("preview", { ...readProfile(root, "preview"), hyperdrive: [intake, mail] })).toEqual([expect.stringMatching(/"hyperdrive" is not allowed/)]);
   });
@@ -551,6 +553,58 @@ describe("database bindings", () => {
     ["an empty list", []],
   ])("refuse %s", (_name, value) => {
     expect(problems(value)).toEqual([expect.stringMatching(/"hyperdrive" must be exactly/)]);
+  });
+});
+
+// YL-092: `wrangler dev` does not start with such a binding unless it is told a database on this computer.
+describe("the local copy of a build with database bindings", () => {
+  const hyperdrive = ["YULA_INTAKE_HYPERDRIVE", "YULA_MAIL_HYPERDRIVE"].map((binding, i) => ({ binding, id: String(i + 1).repeat(32) }));
+  const production = readProfile(root, "production");
+
+  it("starts, and no address in it leads to a database", () => {
+    const local = localConfig({ ...production, hyperdrive });
+    expect(local.hyperdrive.map((b: { binding: string }) => b.binding)).toEqual(hyperdrive.map((b) => b.binding));
+    for (const b of local.hyperdrive) expect(new URL(b.localConnectionString)).toMatchObject({ protocol: "postgres:", hostname: "127.0.0.1", port: "1" });
+    expect(hyperdrive[0]).not.toHaveProperty("localConnectionString");
+    expect(local).toMatchObject({ name: "local-check-only", main: production.main });
+    expect(local.build).toBeUndefined();
+  });
+
+  it("stays without them when the file has none", () => {
+    const without = { ...production };
+    delete without.hyperdrive;
+    expect("hyperdrive" in localConfig(without, "entry.mjs")).toBe(false);
+    expect(localConfig(without, "entry.mjs").main).toBe("entry.mjs");
+  });
+});
+
+// YL-092: with the way through Hyperdrive the Worker has to run next to the database; the line comes with the ids.
+describe("the place next to the database", () => {
+  const production = readProfile(root, "production");
+
+  it("only the production file may name it", () => {
+    expect("placement" in readProfile(root, "preview")).toBe(false);
+    for (const region of ["aws:eu-central-1", "gcp:europe-west3", "azure:westeurope"]) {
+      expect(checkConfig("production", { ...production, placement: { region } }), region).toEqual([]);
+    }
+    expect(checkConfig("preview", { ...readProfile(root, "preview"), placement: { region: "aws:eu-central-1" } }))
+      .toEqual([expect.stringMatching(/"placement" is not allowed/)]);
+  });
+
+  it.each<[string, unknown]>([
+    ["Cloudflare's own choice", { mode: "smart" }],
+    ["a region without its cloud", { region: "eu-central-1" }],
+    ["an address of a host", { host: "db.example.test:5432" }],
+    ["a region and something else", { region: "aws:eu-central-1", mode: "targeted" }],
+    ["a region with a space", { region: "aws:eu central 1" }],
+    ["a list", [{ region: "aws:eu-central-1" }]],
+    ["a list in place of the region", { region: ["aws:eu-central-1"] }],
+    ["a region that is no text", { region: { toString: "x" } }],
+    ["a number", { region: 1 }],
+    ["no region", {}],
+    ["nothing", null],
+  ])("refuses %s", (_name, placement) => {
+    expect(checkConfig("production", { ...production, placement })).toEqual([expect.stringMatching(/"placement" must be exactly/)]);
   });
 });
 
