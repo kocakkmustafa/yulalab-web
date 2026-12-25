@@ -42,6 +42,15 @@ export const get = (url, headers = {}, method = "GET", body = undefined) => new 
   }).on("error", reject).end(body);
 });
 
+/**
+ * `/_next/data/<build>/en/x.json` leads to `/x` as `/en/x` does; Next then names the target in `x-nextjs-redirect` instead of
+ * `Location`. It may repeat what the visitor sent (a token in the query) only as a redirect, and only to exactly this address.
+ */
+export function isOwnDataRedirect(url, status, target) {
+  const [, page, query] = /^\/_next\/data\/[^/]+\/en(\/[^?]+)\.json(\?.*)?$/.exec(url) ?? [];
+  return (status === 307 || status === 308) && page !== undefined && target === page + (query ?? "");
+}
+
 export async function serve(dir, run) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLOUDFLARE|CF|WRANGLER)_/.test(k)));
   const child = spawn(path.join(root, "node_modules/.bin/wrangler"), ["dev", "--local", "--port", String(PORT), "--config", "wrangler.json"], {

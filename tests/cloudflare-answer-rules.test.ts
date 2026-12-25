@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { presentationImageUrl } from "@/components/experience/useShowcaseTextures";
 import { LADDER } from "../scripts/build/image-variants.mjs";
 import { applyAnswerRules, LANGUAGE_MATCHER, READY_WIDTHS, withAnswerRules, WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
+import { isOwnDataRedirect } from "../scripts/cloudflare-local.mjs";
 import { loadConfig, siteWideHeaders, wrapWorker } from "../scripts/cloudflare-static-config.mjs";
 
 // YL-033: the rules around everything the Worker answers. The same on a real build in wrangler dev:
@@ -17,6 +18,26 @@ type Init = { status?: number; method?: string; headers?: Record<string, string>
 const answer = (url: string, { status = 200, method = "GET", headers = {} }: Init = {}) =>
   applyAnswerRules(new Request(`https://yulalab.com${url}`, { method }), new Response(null, { status, headers }), SITE);
 const cache = (url: string, init?: Init) => answer(url, init).headers.get("cache-control");
+
+describe("the redirect of /_next/data/ (scripts/cloudflare-headers-check.mjs)", () => {
+  const url = "/_next/data/build1/en/data-request/verify.json?token=ab";
+  const own = "/data-request/verify?token=ab";
+  it("is right only as a redirect to exactly this page's own address", () => {
+    expect([307, 308].map((status) => isOwnDataRedirect(url, status, own))).toEqual([true, true]);
+  });
+  it.each([
+    ["another site", url, 307, `https://evil.example${own}`],
+    ["another site without a scheme", url, 307, `//evil.example${own}`],
+    ["another page", url, 307, "/motion/consent?token=ab"],
+    ["another query", url, 307, "/data-request/verify?token=cd"],
+    ["an answer that is no redirect", url, 200, own],
+    ["another redirect status", url, 302, own],
+    ["an address outside /_next/data/", "/en/data-request/verify?token=ab", 307, own],
+    ["a language that has its own pages", url.replace("/en/", "/tr/"), 307, own],
+  ])("is refused: %s", (_name, asked, status, target) => {
+    expect(isOwnDataRedirect(asked, status, target)).toBe(false);
+  });
+});
 
 describe("cache", () => {
   it("never lets a shared cache keep a page that was chosen by language", () => {

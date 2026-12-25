@@ -30,7 +30,8 @@ export function normalizeLocale(value: unknown): Locale | undefined {
 /** THE RULE: an address without a language shows this one. `src/i18n/routing.ts` and everything else read it from here (that file imports this one). */
 export const DEFAULT_LOCALE = "en" satisfies Locale;
 
-/** How long a chosen language is remembered, in seconds: 365 days, as the privacy text says ("at most 12 months"); null: until the browser is closed. */
+/** How long a chosen language is remembered, in seconds: 365 days, as the NEXT privacy notice says ("at most 12 months"); null:
+ * until the browser is closed. The two go out together: scripts/ops/cut-over-check.mjs refuses a candidate whose next notice is off. */
 export const SAVED_LANGUAGE_SECONDS: number | null = 31_536_000;
 
 /** `/en/x` leads to `/x`. One value for every place that writes this redirect; temporary, a browser keeps a permanent one. */

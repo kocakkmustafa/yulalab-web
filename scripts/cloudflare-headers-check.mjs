@@ -9,7 +9,7 @@ import { readdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
-import { copyBuild, get, serve } from "./cloudflare-local.mjs";
+import { copyBuild, get, isOwnDataRedirect, serve } from "./cloudflare-local.mjs";
 import { PRIVATE_DIR, PRIVATE_PAGES } from "./cloudflare-private-answer.mjs";
 import { PRIVATE_FROM_FILE } from "./cloudflare-private-pages.mjs";
 import { STATIC_ANSWERS } from "./cloudflare-static-answers.mjs";
@@ -77,7 +77,7 @@ function ownKey(csp, body, method) {
   return allowed === [...body.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => `'sha256-${createHash("sha256").update(code).digest("base64")}'`).join(" ") && allowed !== "";
 }
 
-function judge(kind, key, method, r, status) {
+function judge(kind, key, method, r, status, url) {
   const h = r.headers;
   check(status.test(r.status), `${kind}: ${key}: answers ${r.status}`);
   // Only the asset layer names its cache; `_headers` would hide a page that moved to the other path.
@@ -112,12 +112,8 @@ function judge(kind, key, method, r, status) {
     if (r.status === 200 && method === "GET") check(/<meta name="robots" content="noindex,nofollow,noarchive">/.test(r.body), `${key}: no robots tag`);
   }
   // A redirect repeats the visitor's own address to that visitor; nothing else may repeat the token.
-  // `x-nextjs-redirect` is that same target in the form of `/_next/data/`: allowed only there, and only as exactly this page's address.
   const { location, "x-nextjs-redirect": target, ...rest } = h;
-  if (target !== undefined) {
-    const [, page, query] = /\/_next\/data\/[^/]+\/en(\/\S*?)\.json(\S*)/.exec(key) ?? [];
-    check(/^30[78]$/.test(String(r.status)) && page !== undefined && target === page + query, `${key}: x-nextjs-redirect is ${target}`);
-  }
+  if (target !== undefined) check(isOwnDataRedirect(url, r.status, target), `${key}: ${r.status} with x-nextjs-redirect ${target}`);
   check(!`${r.body}${JSON.stringify(rest)}`.includes(TOKEN), `${key}: the token is in the answer`);
   check(!location?.includes(TOKEN) || (isPrivate && location.startsWith("/")), `${key}: the token goes to ${location}`);
 }
@@ -132,7 +128,7 @@ const log = await serve(work, async () => {
       const answers = [];
       for (const visitor of VISITORS) {
         const r = await get(url, { ...visitor, ...headers }, method, body);
-        judge(kind, `${method} ${url}${headers.rsc ? " (rsc)" : ""} ${JSON.stringify(visitor)}`, method, r, wanted(kind, url, method, headers.rsc));
+        judge(kind, `${method} ${url}${headers.rsc ? " (rsc)" : ""} ${JSON.stringify(visitor)}`, method, r, wanted(kind, url, method, headers.rsc), url);
         answers.push(r);
         // YL-098: the small file of the build, not the original of 0.6 MB.
         if (headers.accept === "image/webp") check(r.headers["content-type"] === "image/webp" && r.body.length < 100_000, `${kind}: ${url}: ${r.headers["content-type"]}, not the small picture`);

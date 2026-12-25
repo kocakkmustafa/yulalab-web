@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-// WEB-216. The privacy notice says NEXT_LOCALE stays for at most 12 months after the
+// WEB-216. The next privacy notice says NEXT_LOCALE stays for at most 12 months after the
 // choice (founder, 2026-12-25). That holds only while the cookie settings next-intl
 // actually applies carry exactly this maxAge and no expires. This resolves the repo's routing object through
 // next-intl's own receiveRoutingConfig (the function its middleware runs to
