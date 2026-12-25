@@ -52,6 +52,45 @@ describe("places", () => {
     await Promise.all(running);
   });
 
+  it("who came first comes in first, and nobody who comes later is faster", async () => {
+    vi.useFakeTimers();
+    const holders = Array.from({ length: 4 }, held);
+    const running = holders.map(({ work }) => places.inPlace("links", 0, work));
+    const order: number[] = [];
+    const all: Promise<unknown>[] = [];
+    for (let i = 0; i < 6; i += 1) {
+      all.push(places.inPlace("links", 3_000, async () => { order.push(i); await new Promise((resolve) => setTimeout(resolve, 40)); }));
+      await vi.advanceTimersByTimeAsync(7); // Each looks at a moment of its own.
+    }
+    holders[0].end();
+    // The place is free, and still somebody new does not get it before those who wait.
+    await expect(places.inPlace("links", 0, async () => "in")).rejects.toBeInstanceOf(places.NoPlaceError);
+    await vi.advanceTimersByTimeAsync(2_000);
+    await Promise.all(all);
+    expect(order).toEqual([0, 1, 2, 3, 4, 5]);
+    holders.forEach(({ end }) => end());
+    await Promise.all(running);
+  });
+
+  it("who waits and is ended by the runtime holds nobody up for longer than a quarter of a second", async () => {
+    vi.useFakeTimers();
+    const holders = Array.from({ length: 4 }, held);
+    const running = holders.map(({ work }) => places.inPlace("links", 0, work));
+    const gone = vi.fn(async () => undefined);
+    void places.inPlace("links", 3_000, gone);
+    vi.clearAllTimers(); // It never looks again.
+    const next = vi.fn(async () => "in");
+    const waiting = places.inPlace("links", 3_000, next);
+    holders[0].end();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(next).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(100);
+    await expect(waiting).resolves.toBe("in");
+    expect(gone).not.toHaveBeenCalled();
+    holders.forEach(({ end }) => end());
+    await Promise.all(running);
+  });
+
   it("who finds none in time is told so, and the work never began", async () => {
     const holders = Array.from({ length: 4 }, held);
     const running = holders.map(({ work }) => places.inPlace("counts", 0, work));

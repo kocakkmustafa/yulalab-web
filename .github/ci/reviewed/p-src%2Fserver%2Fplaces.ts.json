@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/places.ts",
   "publishedSha256": null,
-  "candidateSha256": "18f86ddead71f4277e2f7ceebb9b9d8782df89248a5cc2baadaee500bd40e91d",
+  "candidateSha256": "7322df5048a7fd770d175b240c0e16767c4b93a718ab4deaa8ca24c9f5a82e60",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-092: sealed links, places at the database, age of signed reports"
+  "reason": "YL-092: sealed links, places at the database, age of signed reports YL-092: who waits for a place comes in in the order of coming"
 }
