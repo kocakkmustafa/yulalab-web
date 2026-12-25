@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/load/driver.ts",
   "publishedSha256": null,
-  "candidateSha256": "ed1dfa4a732f39bfde7c30718849cc1cc1952049baa1734dfc89ec66fd50b503",
+  "candidateSha256": "351643a106593d5f55b612cce1b9a5b9c06ed08203abd508be27ff8cfc1f636f",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-076: load and failure scenarios on loopback only; form answers of the database have a time limit YL-076: load tool: ready pages judged by the cache answer of Next, first visit included YL-110: fixed way and pace of the short load walks, rehearsal acts with one sender in the required job YL-092: on the Cloudflare Worker a database connection lives as long as the request, timer run or work behind the answer that opened it (a socket there belongs to its request); Node keeps its shared pool. Rights per role, schema check and encryption stay as strict. The way through Hyperdrive is prepared and off. The opening rehearsal and the load tool can run the site as the real Worker."
+  "reason": "YL-076: load and failure scenarios on loopback only; form answers of the database have a time limit YL-076: load tool: ready pages judged by the cache answer of Next, first visit included YL-110: fixed way and pace of the short load walks, rehearsal acts with one sender in the required job YL-092: on the Cloudflare Worker a database connection lives as long as the request, timer run or work behind the answer that opened it (a socket there belongs to its request); Node keeps its shared pool. Rights per role, schema check and encryption stay as strict. The way through Hyperdrive is prepared and off. The opening rehearsal and the load tool can run the site as the real Worker. YL-092: sealed links, places at the database, age of signed reports YL-092: the seal in a file of its own, for the site and the load tool"
 }

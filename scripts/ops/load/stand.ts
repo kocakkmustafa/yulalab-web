@@ -174,11 +174,15 @@ export async function startSite(settings: Readonly<Record<string, string>>, comm
   const seen = { peakMb: 0, queryMs: [] as number[], waitMs: [] as number[], blocked: 0, log: new Map<string, number>() };
   let ended = false;
   let holdsPort = false;
+  /** What the start waits for now; the Worker's starter names its own steps (worker-site.mjs). */
+  let waitingFor = "the site to say that it holds its port";
+  const closed = new Promise<void>((resolve) => child.once("close", () => resolve()));
   let collected: ((memory: { mb: number; rssMb: number }) => void) | undefined;
   child.on("exit", () => { ended = true; });
-  child.on("message", (message: { kind: string; port?: number; used: number; rss: number; samples: ["query" | "wait", number][] }) => {
+  child.on("message", (message: { kind: string; port?: number; what?: string; used: number; rss: number; samples: ["query" | "wait", number][] }) => {
     if (message.kind === "blocked") seen.blocked += 1;
-    if (message.kind === "listening" && message.port === port) holdsPort = true;
+    if (message.kind === "waiting" && message.what) waitingFor = message.what;
+    if (message.kind === "listening" && message.port === port) [holdsPort, waitingFor] = [true, "a good answer from /api/health"];
     if (message.kind === "collected") collected?.({ mb: message.used / 1_048_576, rssMb: message.rss / 1_048_576 });
     if (message.kind !== "sample") return;
     seen.peakMb = Math.max(seen.peakMb, message.used / 1_048_576);
@@ -197,14 +201,19 @@ export async function startSite(settings: Readonly<Record<string, string>>, comm
     clearTimeout(hard);
   };
   const address = `http://127.0.0.1:${port}`;
-  const until = performance.now() + 100_000; // Before the one who waits gives up, so that no process stays behind.
-  for (let tries = 0; ; tries += 1) {
+  const from = performance.now();
+  for (;;) {
     // Only once the site itself says that it holds the port: another program could have taken it in between.
     const up = holdsPort && await new Promise<boolean>((resolve) => http.get(`${address}/api/health`, { agent: false, signal: AbortSignal.timeout(5_000) }, (r) => { r.resume(); resolve(r.statusCode === 200); }).on("error", () => resolve(false)));
     if (up && !ended) break;
-    if (ended || tries >= 120 || performance.now() > until) {
+    const seconds = (performance.now() - from) / 1_000;
+    // Time alone counts: a slow computer needs more of it. It ends before the one who waits gives up (120 s), so that no process stays behind.
+    if (ended || seconds > 100) {
+      const how = ended ? `its process ended by itself (${child.exitCode ?? child.signalCode})` : "given up";
       await stop();
-      throw new Error(`load tool: the site did not start\n${[...seen.log.keys()].slice(-10).join("\n")}`);
+      // Its last lines can arrive after its end.
+      await Promise.race([closed, new Promise((resolve) => setTimeout(resolve, 2_000))]);
+      throw new Error(`load tool: the site did not start: ${how} after ${seconds.toFixed(0)} s, waiting for ${waitingFor}\n${[...seen.log.keys()].slice(-12).join("\n")}`);
     }
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
@@ -221,6 +230,9 @@ export async function startSite(settings: Readonly<Record<string, string>>, comm
 
 /** The one sender the site accepts; the mails go to the pretended provider only. */
 const MAIL_FROM = "yula@yulalab.com";
+/** Made up: seals the links of the site under test. */
+export const LINK_SECRET = "load-test-only-token-secret-0123456789abcdef";
+
 /** The settings of the site's process: forms, counter and proof of work on; every value made up for this process. */
 export function siteSettings(database: { url: string; schema: string; role: Record<"intake" | "mail" | "purge", string> }, provider: string, now = new Date()) {
   const as = (user: string) => Object.assign(new URL(database.url), { username: user, password: "" }).toString();
@@ -230,7 +242,7 @@ export function siteSettings(database: { url: string; schema: string; role: Reco
       YULA_PLATFORM: "cloudflare", LEADS_ENABLED: "1", REQUEST_GATE_ENABLED: "1", ALTCHA_ENABLED: "1",
       ALTCHA_HMAC_KEY: "load-test-only-proof-key-0123456789abcdef", YULA_DATABASE_SCHEMA: database.schema,
       YULA_INTAKE_DATABASE_URL: as(database.role.intake), YULA_MAIL_DATABASE_URL: as(database.role.mail), YULA_PURGE_DATABASE_URL: as(database.role.purge),
-      DATA_REQUEST_TOKEN_CURRENT_KEY_ID: "load-test", DATA_REQUEST_TOKEN_CURRENT_SECRET: "load-test-only-token-secret-0123456789abcdef",
+      DATA_REQUEST_TOKEN_CURRENT_KEY_ID: "load-test", DATA_REQUEST_TOKEN_CURRENT_SECRET: LINK_SECRET,
       MAIL_CRON_SECRET: "load-test-only-mail-secret", SENDGRID_API_KEY: "load-test-not-a-key", LOAD_PROVIDER_URL: provider,
       YULA_MAIL_FROM: MAIL_FROM, YULA_FROM_NAME: "Yula Lab", YULA_REPLY_TO: MAIL_FROM, YULA_LEADS_INTERNAL_ADDRESS: MAIL_FROM,
       ...templates,
@@ -298,8 +310,9 @@ export async function readQueue(admin: Pick<Pool, "query">): Promise<{ waiting: 
 }
 export async function readMails(admin: Pick<Pool, "query">, accepted: ReadonlyMap<string, number>): Promise<Mails> {
   const { waiting, unknown, summary } = await readQueue(admin);
-  // What was folded into a summary never leaves by itself.
-  const { rows } = await admin.query<{ id: string }>("SELECT id::text FROM event_outbox WHERE delivered_at IS NOT NULL AND payload_json->>'deferred' IS DISTINCT FROM 'true'");
+  // What was folded into a summary never leaves by itself, and the place of a data request sent again (YL-092) is no mail.
+  const { rows } = await admin.query<{ id: string }>(`SELECT id::text FROM event_outbox WHERE delivered_at IS NOT NULL
+    AND payload_json->>'deferred' IS DISTINCT FROM 'true' AND payload_json->>'repeated' IS DISTINCT FROM 'true'`);
   return { lost: rows.filter(({ id }) => !accepted.has(id)).length, accepted: accepted.size, twice: [...accepted.values()].filter((times) => times > 1).length, waiting, unknown, summary };
 }
 

@@ -9,7 +9,7 @@ test("the two private pages keep their own, single rule and run without a violat
   const stopped = await watchPolicy(page);
   await page.route("**/functions/v1/**", (route) => route.fulfill({ status: 503, json: {} }));
   for (const path of ["/data-request/verify", "/en/motion/consent"]) {
-    const response = await page.goto(`${path}#token=${"a".repeat(64)}`);
+    const response = await page.goto(`${path}#token=${"a".repeat(104)}`);
     const rules = (await response!.headersArray()).filter((h) => /^content-security-policy/i.test(h.name));
     expect(rules, path).toHaveLength(1);
     expect(rules[0].value, path).toMatch(/^default-src 'none'/);

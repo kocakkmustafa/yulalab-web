@@ -36,6 +36,59 @@ A direct connection from a Worker needs a server certificate of a public authori
 Supabase signs with an authority of its own, and its direct address answers on IPv6 only. For that provider the way
 is Hyperdrive, which takes the authority's certificate as an upload and keeps a shared pool in front of the database.
 
+## Who may use one without a proof
+
+A form is sent with a proof of work, a run of ours with a secret. Three requests have neither, so each kind has places of its own
+(`src/server/places.ts`), four at the same moment in one server, so that one server keeps the rest of its connections for the forms:
+
+| Request | Before the database | Waits for a place | Finds none |
+|---|---|---|---|
+| the link of a data request | the seal in the link; then 30 a minute for the same link | 3 s | 503, the page offers to try again |
+| a counted visit, a speed value | the visitor's yes, the closed list, 30 a minute for an address | 1 s, both share the places | 503, not counted; the visitor sees nothing |
+
+A link holds its token, its end and a seal made with the key of the row (`sealDataRequestLink` in `data-request-seal.ts`). What is not sealed with our current
+or previous key, or is past its end, is answered "not confirmed" without the database, in the words an unknown one gets. The row alone still decides about a sealed one.
+
+- The end in the link is 25 hours after the last moment at which the mail could leave. The 24 hours a person has are counted in the row.
+- The previous key stays in place until no mail waits with it **and** 24 hours have passed since the last one left. A leaked key goes at once: card
+  [Key leaked](cards/key-leaked.md).
+- A version of the site older than this one neither makes nor takes such a link. Once a link is mailed, do not go back behind it.
+- Who waits comes in in the order of coming. Without that order one visitor could be overtaken until the time was up, while the database was fast.
+- Places are counted in one server; Cloudflare may run several, and all share the limit of the login. The number for the whole site is the limit of the login or of
+  the Hyperdrive configuration, so before a count is switched on it is to be decided whether counts get a login of their own.
+
+A new request without proof or secret needs a kind here (`tests/places.test.ts`).
+
+## Several questions in one trip
+
+All forms share one lock, because the places of a day are counted over all senders. While one form holds it the others wait, so
+the time under it counts for each of them. A form therefore asks in three trips (`src/server/together.ts`):
+
+1. `BEGIN` and what needs no lock: which columns and tables exist.
+2. The lock, and in the same trip all that is read under it. PostgreSQL answers in order and each question sees what is stored
+   at its own start, so nothing is read before the lock is there.
+3. The rows and the `COMMIT`.
+
+The lock is held for about one way to the database and back, not for one per question. `pg` can send several questions without waiting
+(`pipeline`, on for the role `intake`); on the Worker all that is written in one turn leaves as one piece (`sendTogether` in `db.ts`).
+
+- A question cannot use an answer of the same trip.
+- If the database refuses a row, it turns the `COMMIT` sent with it into a `ROLLBACK`: nothing is stored. If the connection breaks
+  before the answer, nobody knows, and the form says so.
+- What the lock protects is held by `tests/forms-at-once-db.test.ts`: read nothing before the lock that decides about a place.
+
+**Through Hyperdrive each question waits for the last one.** Cloudflare's documents do not say whether several at once pass (read
+2026-12-25). It is to be tried on the candidate with its real configuration; if it passes, `pipeline: !hyperdrive` in `makePool` becomes
+`pipeline: true`. Until then the Worker has to run close to the database.
+
+## Where the Worker runs
+
+`"placement": { "region": "<cloud>:<region of the database>" }` in the Worker's configuration lets it run next to the database. It counts for
+requests that run code; ready pages and files still come from the place nearest to the visitor. Cloudflare on Hyperdrive: "Each query adds
+round-trip latency: 20-30ms from a distant region, or 1-3ms when placed nearby" (read 2026-12-25). It belongs into the same change as the ids of Hyperdrive.
+`checkConfig` accepts it in the production file only, in exactly this form (`aws`, `gcp` or `azure`); whether the region is that of the database is compared by a person.
+`cloudflare-proof.mjs production` knows the names of the two ways to the database once this file holds them.
+
 ## Through Hyperdrive: prepared, switched off
 
 Off means: no binding in `wrangler.production.jsonc`, and the role's address is an ordinary one. To switch it on:

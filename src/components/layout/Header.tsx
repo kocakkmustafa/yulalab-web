@@ -212,7 +212,11 @@ export function Header() {
           <button
             ref={menuButton}
             type="button"
-            onClick={() => setMobile(true)}
+            onClick={(event) => {
+              // Safari does not focus a button that is tapped; the closing menu gives the focus back to what had it.
+              event.currentTarget.focus();
+              setMobile(true);
+            }}
             className="xl:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-md border border-hairline text-ink-100 focusable"
             aria-label={t("menuOpen")}
             aria-expanded={mobile}

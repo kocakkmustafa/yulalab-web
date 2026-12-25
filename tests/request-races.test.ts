@@ -1,6 +1,7 @@
 import "./helpers/sender-sendgrid";
+import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import { type Answer, changed, clockAt, json, linkToken, raceDatabase, rowLock } from "./helpers/request-races";
+import { type Answer, changed, clockAt, json, mailedLink, raceDatabase, rowLock } from "./helpers/request-races";
 
 /**
  * YL-071: double entries and races between real server instances, each with its own connections and the real roles.
@@ -37,22 +38,28 @@ describe("the same thing twice", () => {
     const [a, b] = [await instance(), await instance()];
     const send = (server: typeof a) => () => (table === "leads" ? server.lead(body) : server.post(body));
     // Connections open first: a form gives each of its steps one second.
-    for (const server of [a, b]) expect(json(await server.post({ token: "f".repeat(64) }))).toEqual({ verified: false });
+    for (const server of [a, b]) expect(json(await server.post({ token: mailedLink(randomUUID()) }))).toEqual({ verified: false });
+    const mails = (stored: Awaited<ReturnType<typeof state>>) => stored.event_outbox.filter((row) => !JSON.parse(row).payload_json.repeated).length;
     const before = await state();
     const answers = await inOrder(`LOCK TABLE ${table} IN SHARE MODE`, [send(a), "intake"], [send(b), "intake"]);
     expect(answers[0]).toMatchObject({ status });
     expect(answers[1]).toEqual(answers[0]);
     const between = await state();
-    expect([between[table].length - before[table].length, between.event_outbox.length - before.event_outbox.length]).toEqual([1, 1]);
+    expect([between[table].length - before[table].length, mails(between) - mails(before)]).toEqual([1, 1]);
+    // A data request sent again takes the place of a mail, a message does not (YL-092).
+    const places = table === "leads" ? 0 : 1;
+    expect(between.event_outbox.length - before.event_outbox.length).toBe(1 + places);
     expect(await send(b)()).toEqual(answers[0]);
-    expect(changed(between, await state())).toEqual(["request_gate_buckets"]);
+    const after = await state();
+    expect(changed(between, after)).toEqual([...(places ? ["event_outbox"] : []), "request_gate_buckets"]);
+    expect([after.event_outbox.length - between.event_outbox.length, mails(after) - mails(between)]).toEqual([places, 0]);
     expect(await sql("SELECT scope, hits FROM request_gate_buckets ORDER BY scope")).toEqual([{ scope: `${scope}_ip_day`, hits: 3 }, { scope: `${scope}_ip_hour`, hits: 3 }]);
   });
 
   it("the same link opened at once on two servers: one opens, one is refused, one notice to staff; a third time changes nothing", async () => {
     const [a, b] = [await instance(), await instance()];
     const id = await request("sent");
-    const token = linkToken(id);
+    const token = mailedLink(id);
     const answers = await inOrder(rowLock(id), [() => a.post({ token }), "intake"], [() => b.post({ token }), "intake"]);
     expect(answers.map(json)).toEqual([{ verified: true }, { verified: false }]);
     expect(await notices(id)).toHaveLength(1);
@@ -74,8 +81,14 @@ function slowProvider() {
 const accepted = () => new Response(null, { status: 202 });
 const lost = () => new TypeError("connection lost after the mail was handed over");
 /** A request whose first mail has an unknown result, 16 minutes ago: the next run sends it again. */
-async function uncertain(server: Awaited<ReturnType<typeof instance>>) {
+/** The last moment a mail may leave is part of the link (YL-092), so it stands before the first mail, as in the site. */
+async function anHourLeft() {
   const id = await request("queued");
+  await sql("UPDATE data_requests SET verification_queue_expires_at = now() + interval '1 hour'");
+  return id;
+}
+async function uncertain(server: Awaited<ReturnType<typeof instance>>) {
+  const id = await anHourLeft();
   provider.answer = async () => { throw lost(); };
   expect(json(await server.mail())).toMatchObject({ uncertain: 1, retrying: 1, held: 0 });
   await sql("UPDATE event_outbox SET send_started_at = send_started_at - interval '16 minutes'");
@@ -83,20 +96,20 @@ async function uncertain(server: Awaited<ReturnType<typeof instance>>) {
 }
 
 describe.each([
-  ["the first mail", 0, () => request("queued")],
+  ["the first mail", 0, anHourLeft],
   ["a mail that is sent again", 1, uncertain],
 ] as const)("while %s is on its way", (_what, earlier, prepare) => {
   it("link, completion, purge and a second worker change nothing; afterwards the link works once and no mail follows", async () => {
     const [a, b] = [await instance(), await instance()];
     const id = await prepare(a);
     // The request runs out and falls due in an hour; the other server's clock is two hours ahead (expiry and purge).
-    await sql("UPDATE data_requests SET verification_queue_expires_at = now() + interval '1 hour', purge_at = now() + interval '1 hour'");
+    await sql("UPDATE data_requests SET purge_at = now() + interval '1 hour'");
     await sql("UPDATE event_outbox SET purge_at = now() + interval '1 hour'");
     const slow = slowProvider();
     const run = a.mail();
     await slow.started;
     const before = await state();
-    expect(json(await b.post({ token: linkToken(id) }))).toEqual({ verified: false });
+    expect(json(await b.post({ token: mailedLink(id) }))).toEqual({ verified: false });
     expect(json(await b.complete(id))).toEqual({ completed: false });
     expect(changed(before, await state())).toEqual([]);
     expect(json(await b.mail())).toMatchObject({ busy: true, delivered: 0 });
@@ -119,8 +132,8 @@ describe.each([
     expect([ended.status, json(ended)]).toMatchObject([503, { delivered: 1, uncertain: 0, aborted: true }]);
     expect(provider.mails).toHaveLength(earlier + 1);
     expect(new Set(provider.mails).size).toBe(1); // same person, same link
-    expect(json(await b.post({ token: linkToken(id) }))).toEqual({ verified: true });
-    expect(json(await b.post({ token: linkToken(id) }))).toEqual({ verified: false });
+    expect(json(await b.post({ token: mailedLink(id) }))).toEqual({ verified: true });
+    expect(json(await b.post({ token: mailedLink(id) }))).toEqual({ verified: false });
     expect(json(await b.complete(id))).toEqual({ completed: true });
     expect(json(await b.mail())).toMatchObject({ delivered: 0, retrying: 0, held: 0 });
     expect(provider.mails).toHaveLength(earlier + 1);
@@ -133,7 +146,7 @@ describe("a mail that waits to be sent again", () => {
     const [a, b] = [await instance(), await instance()];
     const id = await uncertain(a);
     const before = await state();
-    expect(json(await b.post({ token: linkToken(id) }))).toEqual({ verified: false });
+    expect(json(await b.post({ token: mailedLink(id) }))).toEqual({ verified: false });
     expect(json(await b.complete(id))).toEqual({ completed: false });
     expect(changed(before, await state())).toEqual([]);
     clockAt(24 * 31);
@@ -153,7 +166,7 @@ describe("a link opened in its last moment, against the daily purge", () => {
     const id = await request("sent");
     await sql(`UPDATE data_requests SET verification_expires_at = now() + interval '1 hour', purge_at = now() + interval '${due ? 1 : 48} hours'`);
     await sql(`UPDATE event_outbox SET purge_at = now() + interval '${due ? 1 : 48} hours'`);
-    return { id, open: () => servers[0].post({ token: linkToken(id) }), purge: () => servers[1].purge() };
+    return { id, open: () => servers[0].post({ token: mailedLink(id) }), purge: () => servers[1].purge() };
   }
 
   it.each([["expire", false], ["delete", true]])("the link first: it counts, and the purge that wanted to %s the request leaves it", async (_what, due) => {
@@ -201,7 +214,7 @@ describe("a mail that leaves in the last moment of its request, against the dail
     expect([mailed.status, json(mailed)]).toMatchObject([200, { delivered: 0, dropped: 1, uncertain: 0, held: 0, remaining: 0 }]);
     expect(provider.mails).toEqual([]);
     expect(await one(id)).toEqual({ state: "expired", completed: false });
-    expect(json(await a.post({ token: linkToken(id) }))).toEqual({ verified: false });
+    expect(json(await a.post({ token: mailedLink(id) }))).toEqual({ verified: false });
   });
 
   it("the mail first: the purge leaves the request, and the link that left works", async () => {
@@ -217,7 +230,7 @@ describe("a mail that leaves in the last moment of its request, against the dail
     expect(json(purged)).toMatchObject({ expiredVerifications: 0, purgedDataRequests: 0, purgedOutbox: 0 });
     expect(provider.mails).toHaveLength(1);
     clockAt(-2);
-    expect(json(await b.post({ token: linkToken(id) }))).toEqual({ verified: true });
+    expect(json(await b.post({ token: mailedLink(id) }))).toEqual({ verified: true });
   });
 });
 

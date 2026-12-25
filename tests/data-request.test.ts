@@ -437,10 +437,10 @@ describe("submitting a request", () => {
 
     const requests = await pool.query("SELECT email FROM data_requests");
     const outbox = await pool.query(
-      "SELECT event_type FROM event_outbox WHERE event_type = 'data_request_verification'",
+      "SELECT payload_json->'repeated' AS repeated FROM event_outbox WHERE event_type = 'data_request_verification' ORDER BY 1 NULLS FIRST",
     );
     expect(requests.rows).toEqual([{ email: "same.person@example.com" }]);
-    expect(outbox.rowCount).toBe(1);
+    expect(outbox.rows).toEqual([{ repeated: null }, { repeated: true }]); // One mail, and the place of the other form (YL-092).
   });
 
   it("does not let an earlier request type suppress another right for the same recipient", async () => {

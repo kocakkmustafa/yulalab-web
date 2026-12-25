@@ -42,6 +42,8 @@ beforeAll(async () => {
     ${read("0004_access_boundary.sql")}
     COMMIT;`);
   await applyMailDrainMigrations(admin, MAIL);
+  // A COMMIT that waits for a busy disk is played below, where it is meant; the disk of the test machine has no say in it.
+  await admin.query(`ALTER ROLE ${MAIL} SET synchronous_commit = off`);
 });
 afterAll(async () => {
   await Promise.all(instances.map((p) => p.end()));
@@ -177,6 +179,96 @@ describe.each(kinds)("one active consumer ($kind)", ({ instance }) => {
       expect(await drainWithLease(instance(), syntheticMailProvider().transport)).toMatchObject({ busy: false, aborted: true });
     });
     expect(await lease()).toEqual(FREE);
+  });
+
+  // The COMMIT waits for the disk of the database: it is done, but the answer comes after the second one step may take.
+  const slowDisk = (match: RegExp, times: number, stored: "at once" | "late"): ClientSource => {
+    let left = times;
+    const wait = () => new Promise((resolve) => setTimeout(resolve, 1_300));
+    return { connect: async () => {
+      const db = await instance().connect();
+      let writing: Promise<unknown> = Promise.resolve();
+      let last = "";
+      return {
+        // PostgreSQL finishes a COMMIT it has begun, also when nobody waits for it any more.
+        release: (e?: boolean) => { void writing.catch(() => {}).then(() => db.release(e)); },
+        query: async (sql: string, values?: unknown[]) => {
+          const slow = left > 0 && match.test(`${last} ${sql}`);
+          last = sql;
+          if (!slow) return db.query(sql, values);
+          left -= 1;
+          const answer = stored === "at once" ? db.query(sql, values).then(async (a) => { await wait(); return a; }) : wait().then(() => db.query(sql, values));
+          writing = answer;
+          return answer;
+        },
+      } as unknown as typeof db;
+    } };
+  };
+  const TAKING = /SET owner = \$1[^]* COMMIT$/, RELEASING = /SET owner = NULL/;
+
+  it.each([["taking", "at once", TAKING], ["taking", "late", TAKING], ["giving back", "at once", RELEASING], ["giving back", "late", RELEASING]] as const)(
+    "%s the lease, stored %s, answered too late: the run goes on, sends once and leaves no lease", async (_what, stored, match) => {
+      const id = await queueLeadNote();
+      const provider = syntheticMailProvider();
+      expect(await drainWithLease(slowDisk(match, 1, stored), provider.transport)).toMatchObject({ busy: false, aborted: false, delivered: 1, leaseTakenOver: false });
+      expect([provider.deliveredTo(id), await lease()]).toEqual([1, FREE]);
+      expect(console.error).not.toHaveBeenCalled();
+    });
+
+  it("two runs with slow answers at the same moment: one holds the lease, the other is busy, one mail", async () => {
+    const id = await queueLeadNote();
+    // The one that got the lease is inside its send until the other one has given its answer.
+    let answer!: () => void;
+    const answered = new Promise<void>((resolve) => { answer = resolve; });
+    const provider = syntheticMailProvider({ whileSending: () => answered });
+    const both = (["at once", "late"] as const).map((stored) => drainWithLease(slowDisk(TAKING, 1, stored), provider.transport));
+    await Promise.race(both).finally(answer);
+    const runs = await Promise.all(both);
+    expect(runs.map((run) => [run.busy, run.delivered]).sort()).toEqual([[false, 1], [true, 0]]);
+    expect([provider.attempts.length, provider.deliveredTo(id)]).toEqual([1, 1]);
+  }, 20_000);
+
+  it("the lock of its own last try is not another run, and a takeover stays one", async () => {
+    await admin.query("UPDATE mail_drain_lease SET owner = gen_random_uuid(), acquired_at = now() - interval '2 minutes', expires_at = now() - interval '1 minute'");
+    // The COMMIT of the first try ends while the run asks who holds the row.
+    let first: (() => void) | undefined;
+    const pool: ClientSource = { connect: async () => {
+      const db = await instance().connect();
+      let last = "";
+      return { release: (e?: boolean) => { if (!first || last !== "COMMIT?") db.release(e); }, query: async (sql: string, values?: unknown[]) => {
+        if (sql === "COMMIT" && last.includes("SET owner = $1") && !first) {
+          last = "COMMIT?";
+          first = () => { void db.query("COMMIT").then(() => db.release()); };
+          return new Promise(() => {});
+        }
+        if (sql.startsWith("SELECT coalesce(expires_at") && first) { first(); await vi.waitFor(async () => expect((await lease()).live).toBe(true), 5_000); }
+        last = sql;
+        return db.query(sql, values);
+      } } as unknown as typeof db;
+    } };
+    const id = await queueLeadNote();
+    const provider = syntheticMailProvider();
+    expect(await drainWithLease(pool, provider.transport)).toMatchObject({ busy: false, aborted: false, delivered: 1, leaseTakenOver: true });
+    expect([provider.deliveredTo(id), await lease()]).toEqual([1, FREE]);
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(TAKEOVER_LINE);
+  });
+
+  it("a database that never answers in time is still an error", async () => {
+    expect(await drainWithLease(slowDisk(/SELECT owner IS NOT NULL/, 99, "late"), syntheticMailProvider().transport)).toMatchObject({ busy: false, aborted: true });
+    expect(await lease()).toEqual(FREE);
+  }, 20_000);
+
+  it("a lease that went to another run while the answer was missing is not given back", async () => {
+    const { owner } = (await takeDrainLease(instance())) as { owner: string };
+    const slow = slowDisk(RELEASING, 1, "at once");
+    let other: string | undefined;
+    const overtaken: ClientSource = { connect: async () => {
+      if ((await lease()).owner === null) other = ((await takeDrainLease(instance())) as { owner: string }).owner;
+      return slow.connect();
+    } };
+    await expect(releaseDrainLease(overtaken, owner)).rejects.toThrow("mail drain lease lost");
+    expect(other).toBeDefined();
+    expect(await lease()).toEqual({ owner: other, live: true });
   });
 
   it("only a live owner renews and only the owner releases", async () => {

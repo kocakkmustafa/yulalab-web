@@ -1,9 +1,11 @@
 import "./helpers/sender-sendgrid";
 import { randomUUID } from "node:crypto";
+import { connect, createServer, type AddressInfo } from "node:net";
 import { Client } from "pg";
 import { describe, expect, it, vi } from "vitest";
 import { deriveDataRequestToken, hashDataRequestToken } from "@/server/data-request-token";
-import { addressOf, changed, json, linkToken, raceDatabase } from "./helpers/request-races";
+import { linkOf } from "./helpers/request-link";
+import { TOKEN_SECRET as SECRET, addressOf, changed, json, linkToken, mailedLink, raceDatabase } from "./helpers/request-races";
 
 /**
  * YL-071: somebody else's request. Every refusal goes through the real routes and leaves every table, log line and
@@ -32,37 +34,43 @@ async function statements(work: () => Promise<unknown>): Promise<string[]> {
 }
 
 describe("a link that is not valid", () => {
-  it("wrong, foreign, used, expired, never mailed or cut: one answer, nothing changes, and the same single statement in the database", async () => {
+  it("wrong, foreign, used, expired, never mailed or cut: one answer, nothing changes, and for every link of ours the same single statement", async () => {
     const server = await instance();
     const mine = await request("sent", { product: "lifeos" });
     const late = await request("sent", { product: "motion" });
     const queued = await request("queued");
     const used = await request("sent");
     await sql("UPDATE data_requests SET verification_expires_at = now() - interval '1 second' WHERE id = $1", [late]);
-    expect(json(await server.post({ token: linkToken(used) }))).toEqual({ verified: true });
+    expect(json(await server.post({ token: mailedLink(used) }))).toEqual({ verified: true });
 
-    const wellFormed = {
-      wrong: "f".repeat(64), "the stored hash": hashDataRequestToken(linkToken(mine)), "a request that does not exist": linkToken(randomUUID()),
-      "a real request, signed with another key": deriveDataRequestToken(mine, addressOf(mine), "another-secret-with-at-least-32-bytes!"),
-      closed: linkToken(await request("completed")), "run out before": linkToken(await request("expired")),
-      used: linkToken(used), expired: linkToken(late), "never mailed": linkToken(queued),
+    const other = "another-secret-with-at-least-32-bytes!";
+    const ours = {
+      "a request that does not exist": mailedLink(randomUUID()), "the stored hash": linkOf(hashDataRequestToken(linkToken(mine)), SECRET),
+      "a real request, its token made with another key": linkOf(deriveDataRequestToken(mine, addressOf(mine), other), SECRET),
+      closed: mailedLink(await request("completed")), "run out before": mailedLink(await request("expired")),
+      used: mailedLink(used), expired: mailedLink(late), "never mailed": mailedLink(queued),
     };
-    const cut = { cut: linkToken(mine).slice(0, -1), longer: `${linkToken(mine)}0`, "upper case": linkToken(mine).toUpperCase(), "the request id": mine, empty: "" };
+    const link = mailedLink(mine);
+    const notOurs = {
+      cut: link.slice(0, -1), longer: `${link}0`, "upper case": link.toUpperCase(), "the request id": mine, empty: "", "without the seal": linkToken(mine),
+      "made up": "f".repeat(104), "sealed with another key": linkOf(linkToken(mine), other), "the seal of another link": linkToken(mine) + mailedLink(late).slice(64),
+      "a later end": `${link.slice(0, 64)}ffffffff${link.slice(72)}`, "past its end": linkOf(linkToken(mine), SECRET, new Date(Date.now() - 26 * 3_600_000)),
+    };
     const before = await state();
     const answers = new Map<string, string>();
     const work = new Map<string, string[]>();
-    for (const [name, token] of Object.entries({ ...wellFormed, ...cut })) {
+    for (const [name, token] of Object.entries({ ...ours, ...notOurs })) {
       work.set(name, await statements(async () => { answers.set(name, JSON.stringify(await server.post({ token }))); }));
       expect(changed(before, await state()), name).toEqual([]);
     }
     expect(new Set(answers.values()).size, JSON.stringify([...answers])).toBe(1);
-    expect(JSON.parse(answers.get("wrong")!)).toMatchObject({ status: 200, text: '{"verified":false}' });
+    expect(JSON.parse(answers.get("closed")!)).toMatchObject({ status: 200, text: '{"verified":false}' });
     // No extra step that would show in the time: one and the same statement whether a request exists, was used or ran out.
-    for (const name of Object.keys(wellFormed)) expect([name, work.get(name)]).toEqual([name, work.get("wrong")]);
-    expect(work.get("wrong")).toHaveLength(1);
-    // The shape of a link is refused before the database; that says nothing about any request.
-    for (const name of Object.keys(cut)) expect([name, work.get(name)]).toEqual([name, []]);
-    expect(json(await server.post({ token: linkToken(mine) }))).toEqual({ verified: true }); // after all that it is still the owner's
+    for (const name of Object.keys(ours)) expect([name, work.get(name)]).toEqual([name, work.get("closed")]);
+    expect(work.get("closed")).toHaveLength(1);
+    // What is not a link of ours is refused before the database; that says nothing about any request.
+    for (const name of Object.keys(notOurs)) expect([name, work.get(name)]).toEqual([name, []]);
+    expect(json(await server.post({ token: mailedLink(mine) }))).toEqual({ verified: true }); // after all that it is still the owner's
   });
 
   it("the link of product A opens A only, whatever else the message names; B, its neighbour and the counters stay", async () => {
@@ -71,7 +79,7 @@ describe("a link that is not valid", () => {
     const a = await request("sent", { product: "lifeos", email });
     const b = await request("sent", { product: "motion", email });
     const before = await state();
-    expect(json(await server.post({ token: linkToken(a), product: "motion", email: "two@example.test", requestType: "access" }))).toEqual({ verified: true });
+    expect(json(await server.post({ token: mailedLink(a), product: "motion", email: "two@example.test", requestType: "access" }))).toEqual({ verified: true });
     const after = await state();
     expect(changed(before, after)).toEqual(["data_requests", "event_outbox"]);
     const old = rows(before.data_requests).find((row) => row.id === a);
@@ -118,34 +126,105 @@ describe("the form, sent by a stranger for an address", () => {
       const before = await state();
       answers.add(JSON.stringify(await server.post({ email, requestType: "delete", locale: "en" })));
       const stored = kind === null || kind === "completed" || kind === "expired";
-      // A refused duplicate changes the counters of the sender's network (hour and day), and nothing else.
+      // A duplicate changes the counters of the sender's network (hour and day) and takes the place of a mail, and nothing else.
       const after = await state();
       expect([kind, changed(before, after)]).toEqual([kind, [
-        ...(stored ? ["data_requests", "event_outbox"] : []), "request_gate_buckets", ...(kind === null ? ["request_gate_salts"] : []), // the salt of the day, once
+        ...(stored ? ["data_requests"] : []), "event_outbox", "request_gate_buckets", ...(kind === null ? ["request_gate_salts"] : []), // the salt of the day, once
       ]]);
       for (const table of ["data_requests", "event_outbox"]) {
         expect(after[table]).toEqual(expect.arrayContaining(before[table]));
-        expect(after[table]).toHaveLength(before[table].length + (stored ? 1 : 0));
+        expect(after[table]).toHaveLength(before[table].length + (stored || table === "event_outbox" ? 1 : 0));
       }
+      // That place carries nothing of the form: no language, no key, and the number of no request.
+      const [place] = rows(after.event_outbox.filter((row) => !before.event_outbox.includes(row)));
+      expect(place.payload_json).toEqual(stored ? { locale: "en", tokenKeyId: "k1" } : { repeated: true });
+      expect(await sql("SELECT 1 FROM data_requests WHERE id = $1", [place.aggregate_id])).toHaveLength(stored ? 1 : 0);
       expect(await sql("SELECT scope, hits FROM request_gate_buckets ORDER BY scope")).toEqual([{ scope: "dsr_ip_day", hits: 1 }, { scope: "dsr_ip_hour", hits: 1 }]);
     }
     expect([...answers].map((answer) => JSON.parse(answer))).toMatchObject([{ status: 202, text: '{"status":"submitted"}' }]);
   });
 
-  it("does the same work in the database for every state of the address: both rows written, one commit", async () => {
+  /** What one form asked: every statement with the number of its values, and how many rows the one that stores has written. */
+  async function form(server: Awaited<ReturnType<typeof instance>>, email: string, loseCommit = false) {
+    const query = Client.prototype.query as (...args: unknown[]) => Promise<{ rowCount: number }>;
+    const asked: string[] = [];
+    const written: Promise<number>[] = [];
+    const spy = vi.spyOn(Client.prototype, "query").mockImplementation(function (this: Client, ...args: unknown[]) {
+      const [text, values] = args as [string, unknown[] | undefined];
+      asked.push(values ? `${text} -- ${values.length} values` : text);
+      const answer = query.apply(this, args);
+      if (/INSERT INTO (data_requests|event_outbox)/.test(text)) written.push(answer.then(({ rowCount }) => rowCount));
+      else if (loseCommit && written.length && text === "COMMIT") return answer.then(() => { throw new Error("Query read timeout"); });
+      return answer;
+    } as never);
+    try {
+      const answer = await server.post({ email, requestType: "delete", locale: "en", displayLocale: "de" });
+      return { answer, asked, written: await Promise.all(written) };
+    } finally {
+      spy.mockRestore();
+    }
+  }
+
+  it.each([["is answered", false], ["gets no answer", true]])("does the same work for every state of the address when the COMMIT %s: one statement writes both rows", async (_how, lost) => {
     const server = await instance();
-    const work = (email: string) => statements(() => server.post({ email, requestType: "delete", locale: "en", displayLocale: "de" }));
-    await work("first@example.test"); // opens the connection and makes the salt of the day
-    const fresh = await work("second@example.test");
-    expect(fresh.filter((text) => /INSERT INTO (data_requests|event_outbox)/.test(text))).toHaveLength(2);
-    expect(fresh.slice(-2)).toEqual(["RELEASE SAVEPOINT new_request", "COMMIT"]);
-    const kept = [...fresh.slice(0, -2), "ROLLBACK TO SAVEPOINT new_request", "COMMIT"];
-    expect(await work("second@example.test")).toEqual(kept);
+    await form(server, "first@example.test"); // opens the connection and makes the salt of the day
+    const fresh = await form(server, "second@example.test", lost);
+    expect(fresh.answer).toMatchObject(lost ? { status: 503, text: expect.stringContaining('"storage_unavailable"') } : { status: 202, text: '{"status":"submitted"}' });
+    const storing = fresh.asked.filter((text) => /INSERT INTO (data_requests|event_outbox)/.test(text));
+    expect(storing).toHaveLength(2);
+    expect(storing[0]).toMatch(/^INSERT INTO event_outbox [^;]* -- 3 values$/); // the place alone
+    expect(storing[1]).toMatch(/^WITH request AS \(\s*INSERT INTO data_requests [\s\S]* RETURNING id, created_at\s*\)\s*INSERT INTO event_outbox [\s\S]* FROM request -- \d+ values$/);
+    // One mail row each, and the second is made from the row of the request: all were written.
+    expect(fresh.written).toEqual([1, 1]);
+    const last = (place: string, request: string) => [
+      "SAVEPOINT place_only", storing[0], `${place} SAVEPOINT place_only`, "SAVEPOINT new_request", storing[1], `${request} SAVEPOINT new_request`, "COMMIT",
+    ];
+    expect(fresh.asked.slice(-7)).toEqual(last("ROLLBACK TO", "RELEASE"));
+    // Only the words that keep the one and take back the other differ; they stand in the same places.
+    const kept = { ...fresh, asked: [...fresh.asked.slice(0, -7), ...last("RELEASE", "ROLLBACK TO")] };
+    expect(await form(server, "second@example.test", lost)).toEqual(kept);
     for (const kind of ["queued", "sent", "verified", "completed", "expired"] as const) {
       await request(kind, { email: `${kind}@example.test` });
       await sql("UPDATE request_gate_buckets SET hits = 1"); // the next forms of the day are still allowed
+      const before = await state();
       const open = kind !== "completed" && kind !== "expired";
-      expect([kind, await work(`${kind}@example.test`)]).toEqual([kind, open ? kept : fresh]);
+      expect([kind, await form(server, `${kind}@example.test`, lost)]).toEqual([kind, open ? kept : fresh]);
+      const after = await state();
+      expect([kind, ...["data_requests", "event_outbox"].map((table) => after[table].length - before[table].length)]).toEqual([kind, open ? 0 : 1, 1]);
+    }
+  });
+
+  it("takes the same time for a known address as for a new one, compared in turns over a slow connection", async () => {
+    const TRIP = 40; // One more trip for one kind of address lifts even its fastest answer this far. A busy computer only slows some answers.
+    const direct = new URL(process.env.YULA_INTAKE_DATABASE_URL!);
+    const line = createServer((site) => {
+      const database = connect(Number(direct.port || 5432), direct.hostname.replace(/^\[|\]$/g, ""));
+      site.on("error", () => database.destroy()).on("close", () => database.destroy()).pipe(database);
+      database.on("data", (chunk) => setTimeout(() => { if (!site.destroyed) site.write(chunk); }, TRIP));
+      database.on("error", () => site.destroy()).on("close", () => site.destroy());
+    });
+    await new Promise<void>((resolve) => line.listen(0, "127.0.0.1", resolve));
+    const slow = Object.assign(new URL(direct), { hostname: "127.0.0.1", port: String((line.address() as AddressInfo).port) });
+    vi.stubEnv("YULA_INTAKE_DATABASE_URL", slow.toString());
+    try {
+      const server = await instance();
+      const time = async (email: string) => {
+        await sql("UPDATE request_gate_buckets SET hits = 1");
+        const start = performance.now();
+        expect(await server.post({ email, requestType: "delete", locale: "en" })).toMatchObject({ status: 202 });
+        return performance.now() - start;
+      };
+      await time("first@example.test");
+      const taken: Record<"known" | "new", number[]> = { known: [], new: [] };
+      for (let round = 0; round < 12; round += 1) {
+        await request((["queued", "sent", "verified"] as const)[round % 3], { email: `known-${round}@example.test` });
+        for (const kind of round % 2 ? ["known", "new"] as const : ["new", "known"] as const) taken[kind].push(await time(`${kind}-${round}@example.test`));
+      }
+      const fastest = Math.min(...taken.new);
+      expect(fastest).toBeGreaterThan(3 * TRIP); // the slow connection is in use
+      expect(Math.abs(Math.min(...taken.known) - fastest), JSON.stringify(taken)).toBeLessThan(TRIP / 2);
+    } finally {
+      line.close();
     }
   });
 });

@@ -174,7 +174,9 @@ REVIEWED_A3_SOURCE_HASHES = {
     # YL-041 (2026-12-23, night order): the hidden path is read from the register, because the page data no longer carries it; same checks
     # (b36dc467… → 20234a92…, `shasum -a 256`); not a founder approval.
     "tests/experience-locale-content.test.tsx": "20234a9225832411abaeedca67be6eeaee55da4f9c305516b79752b6e1f4b7f1",
-    "tests/leads-contract.test.ts": "cedd7a69bff3ffcca423de451b6e74a22069dda5367accde67280a1b768a9bf5",
+    # YL-092 (2026-12-25, Yulalab item brief): a message asks in three trips instead of one question after the other; the same
+    # checks on the new statements, and one more for an answer that never comes (cedd7a69… → cd241a47…, `shasum -a 256`); not a founder approval.
+    "tests/leads-contract.test.ts": "cd241a47a17a1227bb29747f2d7cf622bd66f0b76211da1b80f89c94b95dbcfd",
     # YL-066 (2026-12-22, Yulalab item brief): form in 14 languages with the switch on, today's pages with it off (`shasum -a 256`).
     # YL-104 (2026-12-25): the first sentence and the description name the form only while the page shows it, 14 languages; nothing taken out (10589778… → 0e8098af…, `shasum -a 256`).
     "tests/locale-pages.test.tsx": "0e8098afeda52a5f75dd9da8f6f019e6ac9b168b135d8a3806888c0373987739",
@@ -815,7 +817,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (639fe1c8… → ca79bae5…, `shasum -a 256`); not a founder approval.
     # Batch 112: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
     # YL-104 (2026-12-25, Yulalab item brief): a light value for the fixed white borders, titles on phones sized by their longest word; the founder said yes to question 51 on 2026-12-25 (567aa83f… → cb2a2f55…, `shasum -a 256`).
-    "src/app/globals.css": "cb2a2f55a57b540bf58f3144485b94de99144632eef2b58c0d4b8237804b93ad",
+    # YL-088: line height 1.3 for the large titles in Arabic and Hindi; home cards hold on a phone with letters twice as large.
+    # YL-088: the footer's own rules moved in from Footer.tsx under two short names (`footer-links`, `break-any`); founder approval it is NOT.
+    "src/app/globals.css": "a2755bd484c99a3752ba82758656c3e2670625090c05f931466102b290cd0d20",
     # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): scroll cue on the other side in Arabic, a low window gets the plain page, "Skip intro" brighter, focus ring by the ground, a way out seen only with the focus (33ef6aa3… → 2435ab30…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the emblem hint and the phone's product card take the theme's own text and ground, the Arabic copy ends before the scroll cue on a phone; the look waits for the founder (2435ab30… → c18be5e7…, `shasum -a 256`).
@@ -857,7 +861,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/components/experience/theme.ts": "13b90d5835833067feb09e9a66c9457d484788364118b6a9b0504d3b2dacdb6a",
     # YL-043 (2026-12-22, Yulalab item brief): the doors panel stands on its button's side in Arabic, the navigation has a name, the scrolled header is 60 % instead of 50 % opaque (its text over a light picture); founder approval it is NOT (9ff6f02f… → 888afafa…, `shasum -a 256`).
     # YL-085 (2026-12-24, Yulalab item brief): a door to a section of the page that is open works a second time; no new look; founder approval it is NOT (888afafa… → aa266355…, `shasum -a 256`).
-    "src/components/layout/Header.tsx": "aa266355648709eb60c3a1a9b98be1047a21d184dd092a73b2605ddad1016deb",
+    # YL-088: the menu button takes the focus when it is pressed, so that the closed menu gives it back in WebKit too.
+    "src/components/layout/Header.tsx": "3ca177d9bf83a895b081e5e3a2bab860ff47c476cf82977ceb29d6e59014a118",
     # YL-029b (2026-12-22, Yulalab item brief): the stat value is formatted by formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat (same options, same output) (1f044347… → d387b216…, `shasum -a 256`); founder approval it is NOT.
     "src/components/projects/StatCards.tsx": "d387b21605396c0b86731057f29df7349d9c6c0bb4579945c2b1a9738e161a9a",
     "src/components/theme/ThemeControl.tsx": "f587b1393b2484d5b36d0a8482dd3ce4a4e02b36d9bdb5c412144f20d8bcfc73",
@@ -892,7 +897,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-041 (2026-12-23): the source of a claim is expected in the page data only when it is a public address, else empty; every other check as before
     # (a69253a8… → cafdea67…, `shasum -a 256`); not a founder approval.
     "tests/content-locale-wiring.test.tsx": "cafdea67c2eb8e75dcec8de86496046d8689eb05d80a1e993a91e6f7f3ad1676",
-    "tests/data-request-verification-page.test.tsx": "5bd26431e0d9d361e421161029c11df24cdafa9339620d66d37ad8d876d56bc3",
+    # YL-092 (2026-12-25, Yulalab item brief): the link in the test has the length of today's links, 104 characters; every check as before
+    # (5bd26431… → ecae71c7…, `shasum -a 256`); not a founder approval.
+    "tests/data-request-verification-page.test.tsx": "ecae71c7722c97ba2cf2fb5636c792435fdfd02ffe0151102a844d8568e93902",
     # YL-041 (2026-12-23, night order): the hidden path is read from the register, because the page data no longer carries it; same checks
     # (b36dc467… → 20234a92…, `shasum -a 256`); not a founder approval.
     "tests/experience-locale-content.test.tsx": "20234a9225832411abaeedca67be6eeaee55da4f9c305516b79752b6e1f4b7f1",

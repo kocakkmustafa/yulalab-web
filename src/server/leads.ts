@@ -7,9 +7,12 @@ import {
   admitLead,
   DEFERRED_PAYLOAD_KEY,
   lockMailAdmission,
+  quotaTables,
+  raiseAlert,
   StorageCapExceededError,
 } from "@/server/mail-admission";
-import { errorName, sqlState } from "@/server/error-report";
+import { errorName, refusedByDatabase, sqlState } from "@/server/error-report";
+import { type Asking, together } from "@/server/together";
 
 /**
  * Lead capture.
@@ -248,15 +251,23 @@ export async function createLead(
       return client.query<R>(text, values);
     }, Math.min(workDeadline, performance.now() + LEAD_DB_TIMEOUT_MS), "query", () => { poisoned = true; });
   // The caller and admission helpers use only the promise/string overload.
-  const db: Queryable = { query: query as PoolClient["query"] };
+  const db: Asking = { query: query as PoolClient["query"], pipeline: client.pipeline };
+  /** The database itself refused the row: with it the COMMIT of the same trip, so the outcome is known. */
+  let refused = false;
 
   try {
-    await db.query("BEGIN");
-    await lockMailAdmission(db);
+    // YL-092: every form waits for the lock, so the time under it counts for all of them. What needs no lock is asked
+    // before it, then everything the lock protects in one trip with it, then the rows and the COMMIT in one trip.
+    const [, display, hourly] = await together(db, [
+      () => db.query("BEGIN"),
+      () => storableDisplayLocale(db, "leads", input.displayLocale),
+      () => quotaTables(db),
+    ]);
 
     // A retry costs no new work and retains its receipt even at capacity.
     // Different content must never be acknowledged as if it had been stored.
-    const duplicate = await db.query<{ id: string }>(
+    let known: string | undefined;
+    const findDuplicate = async () => { known = (await db.query<{ id: string }>(
       `SELECT id FROM leads
         WHERE (dedupe_key = $1 OR (
           created_at > $2::timestamptz - interval '24 hours'
@@ -265,38 +276,41 @@ export async function createLead(
         )) AND product_slug IS NOT DISTINCT FROM $6::text
         ORDER BY created_at DESC LIMIT 1`,
       [key, now, input.email.trim(), input.message.trim(), input.intent, productScope(input)],
-    );
-    if (duplicate.rows[0]) {
-      await db.query("COMMIT");
-      return { receiptId: receiptIdFor(duplicate.rows[0].id) };
-    }
+    )).rows[0]?.id; };
     // Admission must not depend on address-only history: an anonymous caller
     // could otherwise infer someone else's recent contact activity from 429.
     // The shared daily budgets bound new work for all addresses. A full MAIL
     // budget never refuses a lead (WEB-059 P4b): it only defers the note. Only
     // the storage ceiling refuses (StorageCapExceededError, answered 429).
-    let admission: Awaited<ReturnType<typeof admitLead>>;
-    try {
-      admission = await admitLead(db, now);
-    } catch (error) {
-      if (error instanceof StorageCapExceededError) {
-        // admitLead raised the alert row; commit it before refusing so the
-        // warning mail goes out although no lead is stored (review O-1).
-        // A failing COMMIT here only loses the alert: the lead is refused
-        // either way, and the refusal must stay a 429 with the contact
-        // address, not a 503 "uncertain" (review N-4). The connection is
-        // destroyed instead of reused.
-        try {
-          await db.query("COMMIT");
-        } catch {
-          poisoned = true;
-        }
-        commitStarted = false;
+    const [, , admission] = await together(db, [
+      () => lockMailAdmission(db),
+      findDuplicate,
+      // Known already (only where each question waits for the last): nothing to admit.
+      () => known ? null : admitLead(db, now, { hourly, raise: async () => {} }).catch((error: unknown) => {
+        if (error instanceof StorageCapExceededError) return error;
+        throw error;
+      }),
+    ]);
+    if (known) {
+      await db.query("COMMIT");
+      return { receiptId: receiptIdFor(known) };
+    }
+    if (admission instanceof StorageCapExceededError) {
+      // Raise the alert row and commit it before refusing so the
+      // warning mail goes out although no lead is stored (review O-1).
+      // A failure here only loses the alert: the lead is refused
+      // either way, and the refusal must stay a 429 with the contact
+      // address, not a 503 "uncertain" (review N-4). The connection is
+      // destroyed instead of reused.
+      try {
+        await together(db, [() => raiseAlert(db, now), () => db.query("COMMIT")]);
+      } catch {
+        poisoned = true;
       }
-      throw error;
+      commitStarted = false;
+      throw admission;
     }
 
-    const display = await storableDisplayLocale(db, "leads", input.displayLocale);
     // ON CONFLICT, not SELECT-then-INSERT.
     //
     // The previous version checked for an existing row and then inserted,
@@ -305,17 +319,43 @@ export async function createLead(
     // way two near-simultaneous requests are served — one submitter got a
     // 503 from a unique violation for a lead that HAD been stored. The
     // database resolves the race; the application does not try to.
-    const inserted = await db.query(
+    //
+    // One statement for the lead, the notice that was read and the queue row: all or none, and nothing for a lead that is
+    // there already.
+    //
+    // The payload carries only what delivery needs. The message body is NOT
+    // copied here: it already lives on the lead, and duplicating personal
+    // data into a queue row would give the same text a second home with its
+    // own retention story to get wrong. The receipt number is the one of `receiptIdFor`.
+    //
+    // ONE job per lead: the notification to OUR inbox. There is deliberately
+    // no receipt e-mail to the person (WEB-059 P4, Orchestration decision):
+    // the address is typed into an anonymous form and has not been verified,
+    // so mailing it would let anyone make us write to a third party and spend
+    // the mail budget and sender reputation on it. The person's receipt is the
+    // number on screen — `receiptId`, returned below.
+    const store = () => db.query<{ id: string }>(
       // retention_until is omitted deliberately: the schema default owns it.
       // Computing it here too meant two sources for one date, and they
       // disagreed by an hour across a DST boundary — `now + 180*24h` in JS
       // versus `now() + interval '180 days'` in Postgres, which is calendar
       // arithmetic. Same class as every other "two lists drift" defect in
       // this task; the fix is to delete one, not to reconcile them.
-      `INSERT INTO leads (name, email, company, intent, product_slug, message, locale, dedupe_key, created_at${display ? ", display_locale" : ""})
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9${display ? ",$10" : ""})
-       ON CONFLICT (dedupe_key) DO NOTHING
-       RETURNING id`,
+      `WITH lead AS (
+         INSERT INTO leads (name, email, company, intent, product_slug, message, locale, dedupe_key, created_at${display ? ", display_locale" : ""})
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9${display ? ",$12" : ""})
+         ON CONFLICT (dedupe_key) DO NOTHING
+         RETURNING id
+       ), consent AS (
+         INSERT INTO lead_consents (lead_id, notice_version, accepted_at, lawful_basis)
+         SELECT id, $10::text, $9::timestamptz, 'legitimate_interest' FROM lead
+       ), note AS (
+         INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at)
+         SELECT 'lead_internal_route', id,
+                $11::jsonb || jsonb_build_object('receiptId', 'YL-' || upper(left(replace(id::text, '-', ''), 8))), $9::timestamptz
+           FROM lead
+       )
+       SELECT id FROM lead`,
       [
         input.name.trim(),
         input.email.trim(),
@@ -326,10 +366,23 @@ export async function createLead(
         input.locale,
         key,
         now,
+        input.noticeVersion ?? CURRENT_NOTICE_VERSION,
+        JSON.stringify({
+          route: routeFor(input.intent),
+          intent: input.intent,
+          // A deferred row is never mailed on its own: the drain folds all
+          // of them into ONE summary (at most one per 24 h).
+          ...(admission === "deferred" ? { [DEFERRED_PAYLOAD_KEY]: true } : {}),
+        }),
         ...(display ? [display] : []),
       ],
-    );
-    if (!inserted.rowCount || !inserted.rows[0]) {
+    ).catch((error: unknown) => {
+      refused = refusedByDatabase(error);
+      throw error;
+    });
+    const [inserted] = await together(db, [store, () => db.query("COMMIT")]);
+    if (!inserted.rows[0]) {
+      commitStarted = false; // Answered, and nothing was written.
       // Someone else won the race with the identical submission. Return
       // THEIR receipt rather than an error: from the person's point of view
       // their message did arrive, once.
@@ -338,47 +391,9 @@ export async function createLead(
         [key, productScope(input)],
       );
       if (!existing.rows[0]) throw new Error("lead dedupe record is unavailable");
-      await db.query("COMMIT");
       return { receiptId: receiptIdFor(existing.rows[0].id) };
     }
-    const leadId = inserted.rows[0].id as string;
-
-    await db.query(
-      `INSERT INTO lead_consents (lead_id, notice_version, accepted_at, lawful_basis)
-       VALUES ($1,$2,$3,'legitimate_interest')`,
-      [leadId, input.noticeVersion ?? CURRENT_NOTICE_VERSION, now],
-    );
-
-    // The payload carries only what delivery needs. The message body is NOT
-    // copied here: it already lives on the lead, and duplicating personal
-    // data into a queue row would give the same text a second home with its
-    // own retention story to get wrong.
-    //
-    // ONE job per lead: the notification to OUR inbox. There is deliberately
-    // no receipt e-mail to the person (WEB-059 P4, Orchestration decision):
-    // the address is typed into an anonymous form and has not been verified,
-    // so mailing it would let anyone make us write to a third party and spend
-    // the mail budget and sender reputation on it. The person's receipt is the
-    // number on screen — `receiptId`, returned below.
-    const receiptId = receiptIdFor(leadId);
-    await db.query(
-      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at)
-       VALUES ('lead_internal_route', $1, $2, $3)`,
-      [
-        leadId,
-        JSON.stringify({
-          receiptId,
-          route: routeFor(input.intent),
-          intent: input.intent,
-          // A deferred row is never mailed on its own: the drain folds all
-          // of them into ONE summary (at most one per 24 h).
-          ...(admission === "deferred" ? { [DEFERRED_PAYLOAD_KEY]: true } : {}),
-        }),
-        now,
-      ],
-    );
-
-    await db.query("COMMIT");
+    const leadId = inserted.rows[0].id;
     return admission === "deferred"
       ? { receiptId: receiptIdFor(leadId), deferred: true }
       : { receiptId: receiptIdFor(leadId) };
@@ -386,7 +401,7 @@ export async function createLead(
     // A missing COMMIT acknowledgement cannot be turned into a known failure
     // by issuing ROLLBACK. Close this client and let the existing API/client
     // unavailable/uncertain path reconcile a same-content retry.
-    if (commitStarted) {
+    if (commitStarted && !refused) {
       poisoned = true;
       throw new LeadCommitUncertainError();
     }

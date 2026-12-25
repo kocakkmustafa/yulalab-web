@@ -4,7 +4,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDriver } from "../scripts/ops/load/driver";
 import { refuseSettingsFiles, startSite, walled } from "../scripts/ops/load/stand";
 import { allowedTarget, ForbiddenTargetError, inspectorSocket, TEST_TARGETS } from "../scripts/ops/load/target";
@@ -145,7 +145,26 @@ describe("the site's process", () => {
     // The port taken by another program that answers everything: the run must not begin.
     asked(`require("node:child_process").spawn(process.execPath, ["-e", 'require("node:http").createServer((q, r) => r.end("other")).listen(' + process.argv[2] + ', "127.0.0.1"); setTimeout(() => process.exit(), 4000)'], { stdio: "ignore" });
       setTimeout(() => process.exit(1), 3000);`);
-    await expect(startSite({}, [file])).rejects.toThrow("the site did not start");
+    await expect(startSite({}, [file])).rejects.toThrow(/the site did not start: its process ended by itself \(1\) after \d+ s, waiting for the site to say that it holds its port/);
+  }, 60_000);
+
+  it("says what it waited for and the last words of the site when it gives up, and leaves a slow one its time", async () => {
+    const folder = mkdtempSync(path.join(tmpdir(), "yl-load-slow-"));
+    closers.push(() => rmSync(folder, { recursive: true }));
+    const file = path.join(folder, "site.cjs");
+    const [now, timer] = [performance.now.bind(performance), globalThis.setTimeout];
+    // Twenty times as fast: the site is up after more than 64 of its seconds, which a count of 120 questions did not wait for.
+    vi.spyOn(performance, "now").mockImplementation(() => now() * 20);
+    vi.spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, ms = 0) => timer(run, ms / 20)) as typeof setTimeout);
+    try {
+      writeFileSync(file, `setTimeout(() => require("node:http").createServer((q, r) => r.end("ok")).listen(Number(process.argv[2]), "127.0.0.1"), 3200);`);
+      const site = await startSite({}, [file]);
+      await site.stop();
+      writeFileSync(file, `process.send({ kind: "waiting", what: "the copy of the build" }); console.log("still copying"); process.on("SIGTERM", () => { console.error("asked to end"); process.exit(0); }); setInterval(() => {}, 1000);`);
+      await expect(startSite({}, [file])).rejects.toThrow(/did not start: given up after 1\d\d s, waiting for the copy of the build\nstill copying\nasked to end$/);
+    } finally {
+      vi.restoreAllMocks();
+    }
   }, 60_000);
 
   it("does not start next to a settings file", () => {
