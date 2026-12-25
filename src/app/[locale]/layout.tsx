@@ -163,7 +163,7 @@ export default async function LocaleLayout({
             <Activity><Footer studioEnabled={studioOpen} /></Activity>
           </SceneHost>
           </ThemeProvider>
-          {locale === DEFAULT_LOCALE ? <LanguagesWithoutScript /> : null}
+          <LanguagesWithoutScript locale={locale} />
         </NextIntlClientProvider>
       </body>
     </html>

@@ -222,6 +222,9 @@ test("without script the other languages are plain links", async ({ browser }) =
     await page.locator('noscript a[hreflang="tr"], nav[aria-label="Languages"] a[hreflang="tr"]').first().click();
     await expect(page).toHaveURL(`${ORIGIN}/tr/privacy`);
     await expect(page.locator("html")).toHaveAttribute("lang", "tr");
+    await page.locator('noscript a[hreflang="en"], nav[aria-label="Languages"] a[hreflang="en"]').first().click();
+    await expect(page).toHaveURL(`${ORIGIN}/privacy`);
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
   });
 });
 

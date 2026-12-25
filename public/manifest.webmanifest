@@ -1,7 +1,7 @@
 {
   "name": "Yula Lab",
   "short_name": "YULA",
-  "description": "Geleceğin ürünlerini bugün tasarlıyoruz.",
+  "description": "We design tomorrow's products today.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0A0A0B",

@@ -23,7 +23,7 @@ vi.mock("next-intl/server", () => ({
 vi.mock("@/server/studio-surface", () => ({ studioEnabled: () => flags.studio }));
 vi.mock("@/components/theme/ThemeProvider", () => ({ ThemeProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock("@/components/layout/PageTransition", () => ({ PageTransition: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock("@/i18n/navigation", () => ({ usePathname: () => "/" }));
+vi.mock("@/i18n/navigation", () => ({ usePathname: () => "/terms" }));
 vi.mock("@/components/layout/Header", () => ({ Header: () => <header data-stub="header" /> }));
 vi.mock("@/components/layout/Footer", () => ({
   Footer: ({ studioEnabled }: { studioEnabled: boolean }) => <footer data-stub="footer" data-studio={String(studioEnabled)} />,
@@ -33,6 +33,7 @@ vi.mock("@/components/common/StructuredData", () => ({ StructuredData: () => nul
 
 import LocaleLayout, { generateMetadata, generateStaticParams } from "@/app/[locale]/layout";
 import { LINE_SCRIPT, SAVED_LANGUAGE_SCRIPT } from "@/i18n/language-line";
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { routing } from "@/i18n/routing";
 import { THEME_BOOTSTRAP } from "@/lib/theme";
 import { MONO_LATER_SCRIPT } from "@/lib/mono-later";
@@ -91,7 +92,16 @@ describe("locale layout", () => {
     expect(html).toMatch(/header\.skipToContent<\/a><nav id="read-here" hidden=""/);
     expect(html.split(LINE_SCRIPT)).toHaveLength(2);
     expect(html).toMatch(/<noscript><nav aria-label="Languages"/);
-    for (const locale of ["tr", "ar"]) expect(await render(locale)).not.toMatch(/read-here|NEXT_LOCALE|<noscript>/);
+    for (const locale of ["tr", "ar"]) expect(await render(locale)).not.toMatch(/read-here|NEXT_LOCALE/);
+  });
+
+  it("without script English leads to every other language, and every other language back to English (YL-LANG)", async () => {
+    const links = async (locale: string) => {
+      const [, plain] = /<noscript>([\s\S]*?)<\/noscript>/.exec(await render(locale))!;
+      return [...plain.matchAll(/ href="([^"]*)" hrefLang="([^"]*)"/g)].map((m) => [m[1], m[2]]);
+    };
+    expect(await links("en")).toEqual(SUPPORTED_LOCALES.filter((l) => l !== "en").map((l) => [`/${l}/terms`, l]));
+    for (const locale of ["tr", "ar"]) expect(await links(locale)).toEqual([["/terms", "en"]]);
   });
 
   it("holds the mono typeface back in a script of its own in the head, before anything of the page (YL-041)", async () => {
