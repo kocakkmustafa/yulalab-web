@@ -18,7 +18,7 @@ import { buildRecord, PROFILES, readProfile, RECORD } from "../cloudflare-profil
 import { listTurkishPages, plainPrerender, writeReadyFiles } from "../cloudflare-static-config.mjs";
 import { SOURCE_PAGE, writeUnknownPages } from "../cloudflare-unknown-address.mjs";
 import { listTurkishAddresses, NAMES, turkishAddresses, writeTurkishAddresses } from "../cloudflare-turkish-address.mjs";
-import { CONTACT_PAGE, DELETION_FORMS, TURKISH_STATIC_PAGES } from "../cloudflare-turkish-pages.mjs";
+import { CONTACT_PAGE, DELETION_FORMS, EMPTY_CONTACT_FORM, TURKISH_STATIC_PAGES } from "../cloudflare-turkish-pages.mjs";
 import { checkCandidate, FORM_PAGES, languages, namesRead, rowsFor } from "./cut-over-check.mjs";
 import { SETTINGS, SHEET_PLACES, WORDS } from "./cut-over-list.mjs";
 
@@ -68,17 +68,11 @@ export function makeCandidate(sender = "sendgrid") {
   return root;
 }
 
-/** The controls of LeadForm.tsx, as withoutContactForm of cloudflare-turkish-pages.mjs wants them. */
-const CONTACT_FORM = '<form method="post" noValidate="" aria-busy="false" class="x"><input id="b-n" name="name" required="" maxLength="120" class="x" autoComplete="name"/>'
-  + '<input id="b-e" name="email" type="email" dir="ltr" required="" maxLength="254" class="x" autoComplete="email"/><input id="b-c" name="company" maxLength="160" class="x" autoComplete="organization"/>'
-  + '<select id="b-i" name="intent" class="x"><option value="product">A</option><option value="studio" selected="">B</option><option value="partnership">C</option><option value="press">D</option><option value="privacy">E</option></select><textarea id="b-m" name="message" required="" maxLength="4000" rows="6" class="x"></textarea>'
-  + '<input id="b-w" name="website" tabindex="-1" autoComplete="off" value=""/><input type="checkbox" name="consent" required="" class="x"/><button type="submit" disabled="" style="x" class="x">Example</button></form>';
-
 /** A made-up Turkish page that meets the rules of a real one; with the forms open the two deletion pages and the contact page hold their form. */
 export function turkishPage(url, formsOpen) {
   const product = formsOpen && DELETION_FORMS[url];
   const form = product ? `<div class="x" data-account-deletion-request="true" data-product="${product}"><form method="post" noValidate="" class="x">`
-    + '<input id="a-email" name="email" type="email" required="" maxLength="254" autoComplete="email" dir="ltr" class="x" aria-describedby="a-status"/></form></div>' : formsOpen && url === CONTACT_PAGE ? CONTACT_FORM : "";
+    + '<input id="a-email" name="email" type="email" required="" maxLength="254" autoComplete="email" dir="ltr" class="x" aria-describedby="a-status"/></form></div>' : formsOpen && url === CONTACT_PAGE ? EMPTY_CONTACT_FORM : "";
   return `<html lang="tr"><head><title>Example</title><link rel="canonical" href="https://yulalab.com${url}"/></head><body><main><h1>Example</h1>`
     + `<p>${"Example text. ".repeat(50)}</p><a href="mailto:support@yulalab.com">support@yulalab.com</a>${form}</main></body></html>`;
 }
@@ -153,7 +147,7 @@ function writeBuild(root, write, head) {
     }
   }
   // Left over from an earlier build: must not answer for this one.
-  write(".open-next/cache/b0/route-cache/APP_PAGE/p0/$/tr/contact.cache", JSON.stringify({ type: "app", html: form }));
+  write(".open-next/cache/b0/route-cache/APP_PAGE/p1/$/tr/consulting.cache", JSON.stringify({ type: "app", html: form }));
   write(RECORD, buildRecord(root, head));
 }
 
@@ -246,8 +240,8 @@ export const FAULTS = {
   "build made with other settings": { ...inFile(RECORD, swap('"NEXT_PUBLIC_ATTRIBUTION_ENABLED": "0"', '"NEXT_PUBLIC_ATTRIBUTION_ENABLED": "1"'), /made with other settings/), build: true },
   "build made by hand": { ...inFile(RECORD, null, /no record of its settings/), build: true },
   "a file of the build damaged": { ...inFile(SERVER, () => "made-up-value-7f3", /could not be read$/), build: true },
-  "a page of the build damaged": { ...inFile(".open-next/cache/b1/route-cache/APP_PAGE/p0/$/tr/contact.cache", () => "made-up-value-7f3", /1 page\(s\) could not be read/), build: true },
-  "Turkish page without its form, an older build had one": { ...inFile(".open-next/cache/b1/route-cache/APP_PAGE/p0/$/tr/contact.cache", swap(/<form.*<\/form>/, ""), /tr\/contact was made without its form/), build: true },
+  "a page of the build damaged": { ...inFile(".open-next/cache/b1/route-cache/APP_PAGE/p1/$/tr/consulting.cache", () => "made-up-value-7f3", /1 page\(s\) could not be read/), build: true },
+  "Turkish page without its form, an older build had one": { ...inFile(".open-next/cache/b1/route-cache/APP_PAGE/p1/$/tr/consulting.cache", swap(/<form.*<\/form>/, ""), /tr\/consulting was made without its form/), build: true },
   "German page without its form": { ...inFile(".open-next/assets/de/contact.html", swap(/<form.*<\/form>/, ""), /de\/contact was made without its form/), build: true },
   "a commit the go did not name": { commit: "f".repeat(40), only: [/not the one named with --expect-sha/], build: true },
   "page made without its form": { ...inFile(CONTACT, swap(/<form.*<\/form>/, ""), /en\/contact was made without its form/), build: true },
