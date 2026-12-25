@@ -216,34 +216,30 @@ function proveFirst(role: DatabaseRole, schema: string, address: string) {
 /**
  * YL-092: pg sends one question as five messages and holds them together with `cork`, which the socket of the Workers
  * runtime does not have. Each then leaves alone, and on many ways the second waits for the receipt of the first (Nagle and
- * delayed acknowledgement, 40 ms): for every question, also while the lock is held that all forms wait for. So the socket
- * gets the two words pg asks for. A socket of Node has them and stays as it is.
+ * delayed acknowledgement, 40 ms): for every question, also while the lock is held that all forms wait for. So here all that
+ * is written in one turn leaves as one piece: a whole question, and the several of one trip (together.ts) too. What waits for
+ * its own going out (the goodbye, the closing) takes along what was held. A socket of Node stays as it is.
  */
-type Socket = { destroyed?: boolean; write(data: Uint8Array, ...rest: unknown[]): unknown; cork?: () => void; uncork?: () => void };
+type Socket = { destroyed?: boolean; cork?: () => void; write(data: Uint8Array, ...rest: unknown[]): unknown };
 function sendTogether(client: PoolClient): void {
   const socket = (client as unknown as { connection?: { stream?: Socket } }).connection?.stream;
   if (!socket || socket.cork) return;
   const write = socket.write.bind(socket);
   let held: Uint8Array[] = [];
-  let corked = false;
-  let leaving = false;
-  const leave = () => {
-    const all = held;
+  const leaving = () => {
+    const all = socket.destroyed ? [] : held; // Nobody waits for the answers any more.
     held = [];
-    if (all.length && !socket.destroyed) write(Buffer.concat(all));
+    return all;
   };
   socket.write = (data, ...rest) => {
-    if (corked) return held.push(data) > 0;
-    leave(); // The order stays.
-    return write(data, ...rest);
-  };
-  socket.cork = () => { corked = true; };
-  // Questions asked in the same turn (together.ts) leave as one piece too: what was said waits for the end of the turn.
-  socket.uncork = () => {
-    corked = false;
-    if (leaving) return;
-    leaving = true;
-    setTimeout(() => { leaving = false; if (!corked) leave(); }, 0);
+    if (rest.length) return write(Buffer.concat([...leaving(), data]), ...rest);
+    if (held.push(data) === 1) {
+      setTimeout(() => {
+        const all = leaving();
+        if (all.length) write(Buffer.concat(all));
+      }, 0);
+    }
+    return true;
   };
 }
 
