@@ -162,14 +162,17 @@ function askBeside(): () => Promise<{ n: number; failed: number; p50Ms: number; 
   let on = true;
   let failed = 0;
   const took: number[] = [];
+  let late: ReturnType<typeof setTimeout> | undefined;
   const asking = (async () => {
     while (on) {
       const at = performance.now();
       try {
-        await pool.query("SELECT 1");
+        await Promise.race([pool.query("SELECT 1"), new Promise((_, reject) => { late = setTimeout(() => reject(new Error("no answer")), 5_000); })]);
         took.push(performance.now() - at);
       } catch {
         failed += 1;
+      } finally {
+        clearTimeout(late);
       }
       await new Promise((resolve) => { setTimeout(resolve, 10); });
     }
@@ -231,7 +234,8 @@ describe("form load (test database)", () => {
     expect(all.length).toBeGreaterThanOrEqual(200);
     if (REPORT_ONLY) return;
 
-    const beside = `an empty question took ${result.bareQuestion.p50Ms} ms, p95 ${result.bareQuestion.p95Ms} ms`;
+    const { n, failed, p50Ms, p95Ms } = result.bareQuestion;
+    const beside = `an empty question ${n ? `took ${p50Ms} ms, p95 ${p95Ms} ms` : "got no answer"} (${n} answered, ${failed} failed)`;
     expect(result.errorRate, `error rate; ${beside}`).toBeLessThan(THRESHOLDS.errorRate);
     expect(result.read.p95Ms, `read p95; ${beside}`).toBeLessThanOrEqual(THRESHOLDS.readP95Ms);
     expect(result.write.p95Ms, `write p95; ${beside}`).toBeLessThanOrEqual(THRESHOLDS.writeP95Ms);
