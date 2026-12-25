@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/lib/private-pages/verify.ts",
   "publishedSha256": null,
-  "candidateSha256": "6688f40a5ec7ed0af38436c01623d014295ca0d4912d5b062c4b2f6a144f2691",
+  "candidateSha256": "682c4c302bdd2309bbdbaad009a11bb2e6ffb77cfc3c3dba94ceae212e309a11",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-092: the data-request and consent pages are answered from ready files with a fixed script fingerprint; headers, cookie and language order stay"
+  "reason": "YL-092: the data-request and consent pages are answered from ready files with a fixed script fingerprint; headers, cookie and language order stay YL-092: sealed links, places at the database, age of signed reports"
 }

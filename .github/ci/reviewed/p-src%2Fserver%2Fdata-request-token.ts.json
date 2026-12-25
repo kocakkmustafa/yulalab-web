@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/data-request-token.ts",
   "publishedSha256": "6b238d0d9e4c8615811cb685e67b110b025221e93fb4da65c4b9fc802e08a68e",
-  "candidateSha256": "bc77f9ac3a88c7201ee15c25a440e68f3e076832ad81b3360826017c06a86da9",
+  "candidateSha256": "6ec3d6843e0d258124b5d57b607c2755673af419027022ea98e2c1b8c7ad8993",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-065a: display and process language in one typed contract (src/i18n/process-locale.ts); same behaviour YL-067a: mails to people outside pass one safe template (mail-render.ts, process-mails.ts); the Turkish link names its language; own text only behind MAIL_SITE_TEXT_ENABLED, off YL-063b: number, day and result of a handled data request stay 3 years (0025), the forms say the notice was read, the link token names its address; with YL-052f (0023)"
+  "reason": "YL-065a: display and process language in one typed contract (src/i18n/process-locale.ts); same behaviour YL-067a: mails to people outside pass one safe template (mail-render.ts, process-mails.ts); the Turkish link names its language; own text only behind MAIL_SITE_TEXT_ENABLED, off YL-063b: number, day and result of a handled data request stay 3 years (0025), the forms say the notice was read, the link token names its address; with YL-052f (0023) YL-092: sealed links, places at the database, age of signed reports"
 }
