@@ -40,12 +40,16 @@ is Hyperdrive, which takes the authority's certificate as an upload and keeps a 
 
 Off means: no binding in `wrangler.production.jsonc`, and the role's address is an ordinary one. To switch it on:
 
-1. In the database, as its owner, for each of the two roles: `ALTER ROLE <role> SET search_path = <schema>`. Hyperdrive's documents do
+1. In the database, as its admin and not as its owner (the step `role-paths`), for each of the two roles:
+   `ALTER ROLE <role> SET search_path = <schema>`. Hyperdrive's documents do
    not say that the startup option we send otherwise reaches the database. The order counts: a connection Hyperdrive already holds keeps the
    old path, and the check below asks only one of them. So a role whose path changes later gets a new configuration, not the old one.
-2. In Cloudflare one configuration per role, `intake` and `mail`, never the purge or count role: direct address of the database (not the
+2. In Cloudflare one configuration per role, `intake` and `mail`, for the site's Worker never the purge or count role (the Worker
+   `yulalab-purge` has a configuration of its own): direct address of the database (not the
    provider's pooler), **caching off** (`--caching-disabled`; it is on by default, and some of our SELECTs change rows),
-   `verify-full` with the provider's certificate uploaded.
+   `verify-full` with the provider's certificate. The certificate takes two steps on Cloudflare's page "TLS/SSL certificates for Hyperdrive":
+   the upload, and the second one that switches it on for the configuration. Connection limit 15 for `intake` and 5 for `mail`; 5 is the
+   smallest number Cloudflare takes, and it may go over the limit for a moment.
 3. In `wrangler.production.jsonc`, by a reviewed change: `hyperdrive` with `YULA_INTAKE_HYPERDRIVE` and `YULA_MAIL_HYPERDRIVE`, each with its
    own id. `checkConfig` accepts exactly these two.
 4. The secrets `YULA_INTAKE_DATABASE_URL` and `YULA_MAIL_DATABASE_URL` become `postgres://<role>@hyperdrive.invalid/<database>`: no
