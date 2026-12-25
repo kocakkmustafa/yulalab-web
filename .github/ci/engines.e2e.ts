@@ -125,7 +125,7 @@ test("a section of a product page opens on a phone, and its text appears", async
   if (isPhone(page)) {
     await expect(part).not.toHaveAttribute("open"); // folded as soon as the page is alive
     await readThrough(page);
-    await part.locator("summary").tap();
+    await part.locator("summary").first().tap();
   }
   await expect(part).toHaveAttribute("open");
   await heading.scrollIntoViewIfNeeded();
