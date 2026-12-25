@@ -84,45 +84,48 @@ function withoutDeletionForm(markup, product) {
 /** The page that shows the contact form while the forms are open (YL-091; a file only behind its own switch). */
 export const CONTACT_PAGE = "/contact";
 
-const LEAD_FORM_TAG = { method: /^post$/, novalidate: /^$/, "aria-busy": /^false$/, class: ANY };
-const field = (name, more) => ({ id: ID, name: new RegExp(`^${name}$`), class: ANY, ...more });
-const REQUIRED = /^$/;
-/** Every control of LeadForm.tsx in its order, as the server renders it: nothing filled in. "productSlug" stands there only while the studio is closed. */
-const LEAD_FIELDS = [
-  ["input", field("name", { required: REQUIRED, maxlength: /^120$/, autocomplete: /^name$/ })],
-  ["input", field("email", { type: /^email$/, dir: /^ltr$/, required: REQUIRED, maxlength: /^254$/, autocomplete: /^email$/ })],
-  ["input", field("company", { maxlength: /^160$/, autocomplete: /^organization$/ })],
-  ["select", field("intent")],
-  ["select", field("productSlug")],
-  ["textarea", field("message", { required: REQUIRED, maxlength: /^4000$/, rows: /^6$/ })],
-  ["input", { id: ID, name: /^website$/, tabindex: /^-1$/, autocomplete: /^off$/, value: /^$/ }],
-  ["input", { type: /^checkbox$/, name: /^consent$/, required: REQUIRED, class: ANY }],
-];
-const SUBMIT = { type: /^submit$/, disabled: /^$/, style: ANY, class: ANY };
-/** The choices as they stand before anybody touched them; `*` is the one the form starts with. */
-const choices = (...values) => new RegExp(`^${values.map((v) => `<option value="${v.replace("*", "")}"${v.endsWith("*") ? ' selected=""' : ""}>[^<>]*</option>`).join("")}$`);
-const STUDIO_OPEN = choices("product", "studio*", "partnership", "press", "privacy");
-const STUDIO_CLOSED = choices("product*", "partnership", "press", "privacy");
-const NO_PRODUCT_CHOSEN = /^<option value="" selected="">[^<>]*<\/option>(?:<option value="[a-z0-9-]+">[^<>]*<\/option>)+$/;
+/**
+ * The form of LeadForm.tsx as the server renders it, tag by tag: nothing filled in, the choices as they stand at the start.
+ * Classes are left out, the changing part of the ids is "id", every text is "t", all in small letters. The product list
+ * stands there only while the studio is closed. When the component changes, this changes with it: tests/cloudflare-turkish-forms.test.tsx.
+ */
+const row = (name, control) => `<div><label for="id-${name}">t</label>${control}</div>`;
+/** The choices before anybody touched them; `*` is the one the form starts with. */
+const choice = (name, values, id = name) => row(id, `<select id="id-${id}" name="${name}">${values.map((v) => `<option value="${v.replace("*", "")}"${v.endsWith("*") ? ' selected=""' : ""}>t</option>`).join("")}</select>`);
+const leadForm = (subject) => '<form novalidate="" aria-busy="false" method="post">'
+  + row("name", '<input id="id-name" required="" maxlength="120" autocomplete="name" name="name"/>')
+  + row("email", '<input id="id-email" type="email" dir="ltr" required="" maxlength="254" autocomplete="email" name="email"/>')
+  + row("company", '<input id="id-company" maxlength="160" autocomplete="organization" name="company"/>')
+  + subject
+  + row("message", '<textarea id="id-message" name="message" required="" maxlength="4000" rows="6"></textarea>')
+  + '<div aria-hidden="true" style="position:absolute;inset-inline-start:-9999px"><label for="id-website">t</label><input id="id-website" tabindex="-1" autocomplete="off" name="website" value=""/></div>'
+  + '<label><input type="checkbox" required="" name="consent"/><span>t<a href="/privacy">t</a></span></label>'
+  + '<div id="id-outcome" role="status" aria-live="polite"></div><button type="submit" disabled="" style="outline-color:var(--yula-focus)">t</button>'
+  + '<noscript><p>t<a href="mailto:support@yulalab.com">t</a></p></noscript></form>';
+export const EMPTY_CONTACT_FORM = leadForm(choice("intent", ["product", "studio*", "partnership", "press", "privacy"]));
+const STUDIO_CLOSED = leadForm(choice("intent", ["product*", "partnership", "press", "privacy"]) + choice("productslug", ["*"], "product"));
+/** One product to choose: a name, no number of anybody. */
+const PRODUCT = /<option value="([a-z]+(?:-[a-z]+)*)">[^<>\d]{1,40}<\/option>/g;
+
+function shapeOf(form) {
+  const id = first(form, /\sid="([\w-]+)-name"/);
+  const plain = form.replace(/\sclass="[^"<>]*"/g, "").replace(/<!-- -->/g, "").replace(/>[^<>]+/g, (text) => (text.trim() === ">" ? ">" : ">t"));
+  return (id ? plain.replaceAll(`"${id}-`, '"id-') : plain).toLowerCase();
+}
 
 /**
  * The same for the contact page: takes the empty form of LeadForm.tsx out of the main text, or returns null when it is not
- * exactly that form. Only the form's two tags and the controls named above go, each with nothing filled in; the rest stays
- * and meets the rules below.
+ * exactly that form, tag by tag, or stands where nobody sees or can use it. The rest of the page meets the rules below.
  */
 function withoutContactForm(markup) {
   const main = first(markup, /(<main\b[\s\S]*<\/main>)/i);
-  const [, before, open, inside, after] = /^([\s\S]*?)(<form\b[^>]*>)([\s\S]*?)<\/form>([\s\S]*)$/i.exec(main) ?? [];
-  if (!open || !isTag(open, LEAD_FORM_TAG)) return null;
-  const found = inside.match(/<input\b[^>]*>|<(select|textarea)\b[^>]*>[\s\S]*?<\/\1>/gi) ?? [];
-  const contents = found.map((whole) => whole.replace(/^<[^>]*>|<\/[a-z]+>$/gi, ""));
-  const studio = STUDIO_OPEN.test(contents[3]);
-  const wanted = LEAD_FIELDS.filter((_, i) => !studio || i !== 4);
-  if (found.length !== wanted.length || !wanted.every(([kind, attributes], i) => found[i].startsWith(`<${kind} `) && isTag(/^<[^>]*>/.exec(found[i])[0], attributes)
-    && (kind !== "select" ? contents[i] === "" : i === 3 ? studio || STUDIO_CLOSED.test(contents[i]) : NO_PRODUCT_CHOSEN.test(contents[i])))) return null;
-  const buttons = inside.match(/<button\b[^>]*>/gi) ?? [];
-  if (buttons.length !== 1 || !isTag(buttons[0], SUBMIT) || /<(?:object|embed)\b|\scontenteditable\b/i.test(inside)) return null;
-  return markup.replace(main, () => before + found.reduce((rest, whole) => rest.replace(whole, ""), inside) + after);
+  const [, before, form, after] = /^([\s\S]*?)(<form\b[\s\S]*?<\/form>)([\s\S]*)$/i.exec(main) ?? [];
+  if (!form || /<(?:template|noscript|fieldset)\b|<[^>]*[\s"'/](?:hidden|inert)(?=[\s=/>])/i.test(before.replace(/\sclass="[^"<>]*"/g, " "))) return null;
+  const [, start, list, end] = /^([\s\S]*name="productSlug"[^>]*><option value="" selected="">[^<>]*<\/option>)([\s\S]*?)(<\/select>[\s\S]*)$/.exec(form) ?? [];
+  if (start === undefined) return shapeOf(form) === EMPTY_CONTACT_FORM ? markup.replace(main, () => before + after) : null;
+  const products = [...list.matchAll(PRODUCT)];
+  const right = products.length > 0 && products.map((m) => m[0]).join("") === list && new Set(products.map((m) => m[1])).size === products.length;
+  return right && shapeOf(start + end) === STUDIO_CLOSED ? markup.replace(main, () => before + after) : null;
 }
 
 const textOf = (html) => html.replace(/<[^>]*>/g, " ").replace(/&(?:nbsp|#160|#xa0);/gi, " ").replace(/\s+/g, " ").trim();
@@ -161,9 +164,14 @@ export function turkishPageProblems(html, url, { contact = "main", preview = fal
   const without = contactForm ? withoutContactForm(whole) : product && withoutDeletionForm(whole, product);
   need(!(product || contactForm) || without !== null, `the forms are open and it does not hold exactly its own empty ${contactForm ? "contact" : "deletion"} form`);
   const markup = without ?? whole;
-  need(demo ? !/<(?:form|iframe)\b|\sformaction=/i.test(markup)
-    : !/<(?:form|input|textarea|iframe)\b|\s(?:formaction|contenteditable)=/i.test(markup) && !/<select\b/i.test(first(markup, /(<main\b[\s\S]*<\/main>)/i)), "holds a form");
-  need(!/\snonce=/i.test(html), "holds a per-answer nonce");
+  // A tag with "-" in its name is a control of its own kind; a button may do something here, but carry nothing.
+  need(!/<(?:object|embed|frame|[a-z]+-[a-z-]+)\b/i.test(markup) && (demo ? !/<(?:form|iframe)\b|[\s"'/]formaction\b/i.test(markup)
+    : !/<(?:form|input|textarea|iframe)\b|<[^>]*[\s"'/](?:formaction|contenteditable)\b|<button\b[^>]*\s(?:name|value)=/i.test(markup) && !/<select\b/i.test(first(markup, /(<main\b[\s\S]*<\/main>)/i))), "holds a form");
+  need(!/<!--(?!(?: |\$[?!]?|\/\$|\/?&)-->)/.test(whole), "holds a comment that is not React's");
+  need(!/<base\b|<script\b[^>]*\ssrc=(?!"\/(?!\/))/i.test(html), "takes its addresses or a script from elsewhere");
+  // Next's own page data names the nonce it does not have: "nonce":"$undefined".
+  need(!/\snonce=|'nonce-|\bnonce\\?":\\?"(?!\$undefined)/i.test(html), "holds a per-answer nonce");
+  need(!/csrf|data-altcha/i.test(html) && !(/\bchallenge\\?":/.test(html) && /\bsignature\\?":/.test(html)), "holds a proof that is good once");
   // Next's inline page data writes & as &; addresses may be percent-encoded.
   const plain = html.replace(/\\u0026|&amp;/gi, "&").replace(/%2f/gi, "/").replace(/%40/g, "@");
   need(!/data-request\/verify|motion\/consent|[?&][\w-]*(?:token|code|session|signature)=/i.test(plain), "names a private verification address or a token");
