@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/lib/private-pages/consent.ts",
   "publishedSha256": null,
-  "candidateSha256": "d197707cffea79b2ef1395388e986656167a9fc970c5466f3015b532bb789185",
+  "candidateSha256": "d78001098962175e6d91f0cba80c1d4e7a9f65ac21efd8b46d121cc7e687eb19",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-092: the data-request and consent pages are answered from ready files with a fixed script fingerprint; headers, cookie and language order stay YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered"
+  "reason": "YL-092: the data-request and consent pages are answered from ready files with a fixed script fingerprint; headers, cookie and language order stay YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered YL-LANG joined with main 57e08ba1 (YL-088): English at an address without a language beside Latin digits by name"
 }
