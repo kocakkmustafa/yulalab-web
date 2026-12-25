@@ -1,6 +1,7 @@
 import type { Pool } from "pg";
 import { ALERT_PAYLOAD_KEY, DEFERRED_PAYLOAD_KEY, DEFERRED_REQUEST_PAYLOAD_KEY, OUTBOX_MAX_ATTEMPTS, REPEATED_REQUEST_PAYLOAD_KEY } from "@/server/mail-admission";
-import { PARKED_STAFF_NOTICE_EVENT } from "@/server/mail";
+import { AWAITS_CONFIRMATION, NOTICE_HAS_REQUEST, PARKED_STAFF_NOTICE_EVENT } from "@/server/mail";
+import { staffNotice, type StaffNoticeSetup } from "@/server/staff-notice";
 
 /**
  * YL-077: how old is the oldest waiting mail, and the oldest row the daily deletion should have taken? For
@@ -13,6 +14,9 @@ import { PARKED_STAFF_NOTICE_EVENT } from "@/server/mail";
  *           summary mail, and verifications the admission found no free place for
  * lastSent  the last mail that left; the place of a data request that was sent again is none (YL-092)
  * held      nothing sends it any more, a person has to look (unknown outcome, or every attempt used)
+ *           The note to us about a confirmed request follows the mail run (mail.ts): one that has not left is parked, no
+ *           fault, only while its switch is off; one that left with no word of its arrival is held in both states of the
+ *           switch; with the provider's key its word has two hours, and for that time the note is neither.
  * overdue   past its deletion date. Not counted, because the deletion leaves them on purpose: a verified request and its
  *           mail, and a request whose mail row is not due yet. Not readable here: leads and visit counts; the same run
  *           deletes them, and it answers with an error if one step fails.
@@ -28,10 +32,17 @@ const SUMMARY = `(${[DEFERRED_PAYLOAD_KEY, ALERT_PAYLOAD_KEY, DEFERRED_REQUEST_P
 /** `greatest` alone would turn "no row" into 0, which reads as "one that is new". */
 const minutes = (time: string) => `CASE WHEN ${time} IS NOT NULL THEN floor(greatest(extract(epoch FROM now() - ${time}), 0) / 60)::int END`;
 
-export const JOB_AGES_SQL = `
+/** The rows somebody or something still has to act on, of the note to us only those the switch leaves over. */
+function openRows(notice: StaffNoticeSetup): string {
+  const notLeft = `(event_type = '${PARKED_STAFF_NOTICE_EVENT}' AND send_started_at IS NULL${notice.state === "off" ? ` AND attempts < ${OUTBOX_MAX_ATTEMPTS})` : ` AND NOT ${NOTICE_HAS_REQUEST})`}`;
+  const answerDue = notice.state === "ready" && notice.eventsKey ? ` AND (send_started_at IS NULL OR NOT ${AWAITS_CONFIRMATION})` : "";
+  return `delivered_at IS NULL AND NOT ${notLeft}${answerDue}`;
+}
+
+const jobAgesSql = (notice: StaffNoticeSetup) => `
   WITH queue AS (
     SELECT created_at, coalesce(send_started_at, created_at) AS stopped_at, ${HELD} AS held, ${SUMMARY} AS summary
-      FROM event_outbox WHERE delivered_at IS NULL AND event_type <> '${PARKED_STAFF_NOTICE_EVENT}'
+      FROM event_outbox WHERE ${openRows(notice)}
   ), due AS (
     SELECT greatest(mail.purge_at, request.purge_at) AS at
       FROM event_outbox AS mail
@@ -50,9 +61,9 @@ export const JOB_AGES_SQL = `
          (SELECT ${minutes("min(at)")} FROM due WHERE at <= now()) AS overdue`;
 
 /** Throws when the database refuses or answers in another form: an unknown age must never look like "nothing waiting". */
-export async function readJobAges(pool: Pick<Pool, "query">, purgeOn: boolean): Promise<JobAges> {
+export async function readJobAges(pool: Pick<Pool, "query">, purgeOn: boolean, notice = staffNotice()): Promise<JobAges> {
   // The limit is the driver's own: it closes a connection that hangs, so the mail run of the same process is not blocked.
-  const query = { text: JOB_AGES_SQL, query_timeout: QUERY_TIMEOUT_MS };
+  const query = { text: jobAgesSql(notice), query_timeout: QUERY_TIMEOUT_MS };
   const { rows } = await pool.query<Record<"waiting" | "summary" | "held" | "last_sent" | "overdue", number | null>>(query);
   const age = (key: keyof (typeof rows)[number]) => {
     const value = rows[0]?.[key];

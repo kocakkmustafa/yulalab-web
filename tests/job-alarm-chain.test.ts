@@ -1,4 +1,5 @@
 import { execFile, spawnSync } from "node:child_process";
+import { generateKeyPairSync } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -8,6 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { GET } from "@/app/api/health/jobs/route";
 import { getPool, resetPool } from "@/server/db";
 import { readJobAges } from "@/server/job-ages";
+import type { StaffNoticeSetup } from "@/server/staff-notice";
 import { ALARM_ON, FAULT_MINUTES, SILENT_MINUTES } from "../scripts/ops/alarm-repository/alarm.mjs";
 import { KEYS, LIMITS, PROBLEMS, readSettings, REPEAT_RED_MINUTES, runAlarm, SECOND_WATCHER_MINUTES, siteStates, workflowState } from "../scripts/ops/job-alarm.mjs";
 import { SELF, WATCHED } from "../scripts/ops/job-heartbeat.mjs";
@@ -131,10 +133,54 @@ describe("the ages, read with the login of the mail job", () => {
     ["a mail with an unknown outcome is held", async () => mail(300, { started: 200, attempts: 1 }), { held: 200 }],
     ["a mail without attempts left is held", async () => mail(300, { attempts: 5 }), { held: 300 }],
     ["a verification with an unknown outcome is repeated by itself: it waits", async () => mail(40, { type: "data_request_verification", started: 30, attempts: 1 }), { waiting: 40 }],
-    ["a parked staff note is no mail", async () => mail(5000, { type: "data_request_staff_notice" }), {}],
   ])("%s", async (_, arrange, expected) => {
     await arrange();
     expect((await ages()).mail).toEqual({ ...nothing, ...expected });
+  });
+
+  // The note to us about a confirmed request, in every state of its switch (staff-notice.ts). The answers in this order:
+  // switched off, on, on with a wrong address, on with the key for the provider's word "delivered".
+  const ready = { state: "ready", to: () => "desk@example.test", eventsKey: null } as const;
+  const SETUPS: StaffNoticeSetup[] = [
+    { state: "off" }, ready, { state: "refused", problems: [] },
+    { ...ready, eventsKey: generateKeyPairSync("ec", { namedCurve: "P-256" }).publicKey },
+  ];
+  const NOTE = "data_request_staff_notice";
+  const note = async (created: number, more: Parameters<typeof mail>[1] = {}) => mail(created, { type: NOTE, request: await request("verified", 0), ...more });
+  it.each([
+    ["has not left", () => note(5000), [{}, { waiting: 5000 }, { waiting: 5000 }, { waiting: 5000 }]],
+    ["left, and nobody knows whether it arrived", () => note(300, { started: 200 }), [{ held: 200 }, { held: 200 }, { held: 200 }, { held: 200 }]],
+    ["left, and the provider still has time to answer", () => note(300, { started: 60 }), [{ held: 60 }, { held: 60 }, { held: 60 }, {}]],
+    ["was turned down after it left", () => note(300, { started: 60, attempts: 1 }), [{ held: 60 }, { held: 60 }, { held: 60 }, { held: 60 }]],
+    ["has no attempts left", () => note(300, { attempts: 5 }), [{ held: 300 }, { held: 300 }, { held: 300 }, { held: 300 }]],
+    ["arrived", () => note(300, { started: 200, delivered: 100 }), [{ lastSent: 100 }, { lastSent: 100 }, { lastSent: 100 }, { lastSent: 100 }]],
+    ["belongs to a request that is gone, so no run sends it", () => mail(5000, { type: NOTE }), [{}, {}, {}, {}]],
+  ])("a note to us that %s", async (_, arrange, expected) => {
+    await arrange();
+    const read = [];
+    for (const setup of SETUPS) read.push((await readJobAges(await getPool("mail"), true, setup)).mail);
+    expect(read).toEqual(expected.map((answer) => ({ ...nothing, ...answer })));
+  });
+
+  it("the route reads the switch itself, and a held note shows in both of its states", async () => {
+    const seen = async () => {
+      const answer = await GET(new Request(`${SITE}/api/health/jobs`, { headers: { authorization: `Bearer ${SECRET}` } }));
+      return (await answer.json()).jobs.mail;
+    };
+    await note(400);
+    expect(await seen()).toEqual(nothing);
+    vi.stubEnv("STAFF_NOTICE_ENABLED", "1");
+    vi.stubEnv("STAFF_NOTICE_TO", "desk@example.test");
+    try {
+      expect(await seen()).toEqual({ ...nothing, waiting: 400 });
+      await note(300, { started: 200 });
+      expect(await seen()).toEqual({ ...nothing, waiting: 400, held: 200 });
+      vi.stubEnv("STAFF_NOTICE_ENABLED", "0");
+      expect(await seen()).toEqual({ ...nothing, held: 200 });
+    } finally {
+      vi.stubEnv("STAFF_NOTICE_ENABLED", undefined);
+      vi.stubEnv("STAFF_NOTICE_TO", undefined);
+    }
   });
 
   const DAY = 1440;
