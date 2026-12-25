@@ -7,6 +7,7 @@ import tr from "../../messages/tr.json";
 import { MEASUREMENT_TEXTS } from "../../src/data/measurement-choice-texts";
 import { VERIFICATION_COPY } from "../../src/data/verification-copy";
 import { routing } from "../../src/i18n/routing";
+import { defineLanguageEarlySuite } from "../../e2e/helpers/language-early-suite";
 import { settled } from "../../e2e/helpers/settled";
 
 /**
@@ -169,6 +170,8 @@ test("menu, language and theme", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
   expect(faults).toEqual([]);
 });
+
+defineLanguageEarlySuite("header", at("tr", "/projects"));
 
 test("a link to a section, and Back", async ({ page }) => {
   await page.goto(at("tr", "/projects"));

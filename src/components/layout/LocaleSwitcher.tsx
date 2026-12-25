@@ -21,6 +21,7 @@ export function returnToLanguageList(list: HTMLElement | null | undefined): void
 // Where there is a mouse there is a keyboard; on a phone the sentence about Enter would only be noise.
 const noChange = () => () => {};
 const hasKeyboard = () => window.matchMedia?.("(hover: hover)").matches ?? false;
+const alive = () => true;
 
 type Props = { onNavigate?: () => void; compact?: boolean };
 
@@ -43,6 +44,8 @@ export function LocaleSwitcher({ onNavigate, compact = false }: Props) {
   }, [compact, locale]);
   const shown = looking ?? locale;
   const hint = useSyncExternalStore(noChange, hasKeyboard, () => false);
+  // Until the scripts are there nobody hears a choice, and React would take it back: the list takes none before.
+  const ready = useSyncExternalStore(noChange, alive, () => false);
 
   // The closed list changes together with the key press; a choice in the opened list comes later.
   const step = () => {
@@ -68,6 +71,8 @@ export function LocaleSwitcher({ onNavigate, compact = false }: Props) {
       <select
         ref={list}
         id={id}
+        disabled={!ready}
+        autoComplete="off" // or Firefox brings the usable list back when the page is loaded again
         aria-describedby={hint ? `${id}-hint` : undefined}
         value={shown}
         onKeyDown={(event) => {
