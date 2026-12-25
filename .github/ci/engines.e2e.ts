@@ -72,7 +72,7 @@ const cutOff = (page: Page) => page.evaluate(() => [...document.querySelectorAll
 /** Headings and text that take up room and cannot be seen. The first of them is brought onto the screen: what enters on the way enters then. */
 const unseen = (page: Page) => page.evaluate(() => {
   const hidden = [...document.querySelectorAll("main h1, main h2, main p")].filter((node) => {
-    if (!node.textContent?.trim() || !node.getClientRects().length || node.closest("[aria-hidden=true], dialog")) return false;
+    if (!node.textContent?.trim() || !node.getClientRects().length || node.closest("[aria-hidden=true], dialog, details:not([open])")) return false;
     let opacity = 1;
     for (let up: Element | null = node; up; up = up.parentElement) opacity *= Number(getComputedStyle(up).opacity);
     return opacity < 0.5;
