@@ -20,7 +20,7 @@ measured on the live site. Opening order of the switches: `runbook.md` 7.2.
 | Quota per IPv6 /56 and /48, database (same switch) | 10 and 30 a day | 15 and 45 a day | none | none | none here |
 | Quota without a trusted address | one shared counter: 8 an hour, 15 a day | shared: 15 an hour, 30 a day | shared memory counter | falls back to the session value | none here |
 | Overall ceiling | 120 a day, 429; above the mail budget the lead is stored and its note waits | 300 a day, 429; above the mail budget the mail waits | none | none | none here |
-| Repeat | same person, subject, product and text within 24 hours: one record, same receipt | same address, type and product within 24 hours: one record, same answer | every challenge is new | not deduplicated | decided by Motion Core |
+| Repeat | same person, subject, product and text within 24 hours: one record, same receipt | same address, type and product within 24 hours: one record, one mail, same answer; it takes a place in every ceiling like a new one | every challenge is new | not deduplicated | decided by Motion Core |
 | Bot trap | hidden field; a hit looks like success and stores nothing | none | none | none | none |
 
 `POST /api/data-request/complete` is for staff: secret, 512-byte body, and the same memory counter per address or /64. The mailed-link arm of `/api/data-request` has the

@@ -147,6 +147,15 @@ describe("dry run", () => {
     expect(await count()).toMatchObject({ offered: 11, accepted: 9, refused: 2, found: 9, storedAlthoughRefused: 0 });
   }, 60_000);
 
+  it("a data request clicked three times: one record and one mail, and the places of the other two are no lost mails", async () => {
+    const driver = newDriver("dry13");
+    await driver.write({ kind: "request", shape: "clicks", count: 1, each: 3, perSecond: 50 });
+    expect(await count()).toMatchObject({ found: 1, duplicates: 0, unanswered: 0 });
+    expect((await database.admin.query("SELECT 1 FROM event_outbox")).rowCount).toBe(3);
+    await mailRun(driver);
+    expect(await mailsNow()).toEqual({ accepted: 1, twice: 0, waiting: 0, unknown: 0, summary: 0, lost: 0 });
+  }, 60_000);
+
   it("40 messages of one address: 3 are kept, 37 get 429, nobody is refused for a missing proof", async () => {
     const driver = newDriver("dry10");
     await driver.write({ kind: "contact", shape: "one-address", count: 40, perSecond: 40 });

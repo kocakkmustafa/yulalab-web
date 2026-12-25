@@ -9,6 +9,8 @@ import {
   lockMailAdmission,
   quotaTables,
   raiseAlert,
+  REPEATED_REQUEST_PAYLOAD_KEY,
+  takenRequests,
 } from "@/server/mail-admission";
 import { MAIL_LEAVING } from "@/server/leads";
 import { refusedByDatabase } from "@/server/error-report";
@@ -158,18 +160,17 @@ export async function createDataRequest(
       `yulalab:data-request:recipient:${normalizedEmail}:${input.requestType}`,
     ]);
 
-    // CAPACITY FIRST, before the duplicate check (WEB-059 P4b review O-2): at a
+    // CAPACITY does not look at the address (WEB-059 P4b review O-2): at a
     // ceiling everyone gets the same refusal, so an answer cannot tell a caller
-    // that an address has a recent request. The data requests' OWN mail bucket
+    // that an address has a recent request. And a repeated form takes a place
+    // like a new one (YL-092), so the NEXT answer cannot tell it either. The data requests' OWN mail bucket
     // (60/day): lead traffic cannot spend it. A full bucket does not lose the
     // request: it is stored and its verification mail waits ("deferred"), up to
     // a bounded queue; past the queue, the storage ceiling or the hourly limit
     // the request is refused (429 + contact in the route), never 202.
     let alert = false;
     const countHour = () => db.query<{ accepted: number }>(
-      `SELECT count(*)::int AS accepted
-         FROM data_requests
-        WHERE created_at >= $1::timestamptz - interval '1 minute' * $2`,
+      `SELECT ${takenRequests(">= $1::timestamptz - interval '1 minute' * $2")} AS accepted`,
       [now, DATA_REQUEST_GLOBAL_WINDOW_MINUTES],
     );
 
@@ -213,8 +214,9 @@ export async function createDataRequest(
       throw new DataRequestCapacityError(admission === "quota_full" ? "mail_quota" : "storage");
     }
     const open = existing.rows[0];
-    // The same work for every address: both rows are written either way, and for an address with an open request the
-    // savepoint takes them back. The transaction has written in both cases, so its COMMIT waits for the disk in both.
+    // The same work for every address: each form writes the place of a mail alone, then the request with its mail, and a
+    // savepoint takes one of the two back. For an address with an open request the place stays: nobody is mailed and it
+    // says nothing about the person (REPEATED_REQUEST_PAYLOAD_KEY). So this form and the next look alike from outside.
 
     // The product column exists only from migration 0011 on, the page language from 0019
     // on: a request that names neither keeps the original statement unchanged.
@@ -239,13 +241,19 @@ export async function createDataRequest(
     // the secret in it would be a second copy under a different retention
     // with nobody watching — the same reasoning that keeps the lead message
     // body out of the queue.
+    // The drain sends a deferred request's mail when a place frees up
+    // and counts it in the "ertelenmiş veri talebi" line (mail.ts).
+    const waits = admission === "deferred" ? { [DEFERRED_REQUEST_PAYLOAD_KEY]: true } : {};
     const payload = values.push(JSON.stringify({
       locale: input.locale ?? UNSTATED_PROCESS_LOCALE,
       tokenKeyId: key.id,
-      // The drain sends a deferred request's mail when a place frees up
-      // and counts it in the "ertelenmiş veri talebi" line (mail.ts).
-      ...(admission === "deferred" ? { [DEFERRED_REQUEST_PAYLOAD_KEY]: true } : {}),
+      ...waits,
     }));
+    const takePlace = () => db.query(
+      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at)
+       VALUES ('data_request_verification', $1, $2::jsonb, $3)`,
+      [randomUUID(), JSON.stringify({ [REPEATED_REQUEST_PAYLOAD_KEY]: true, ...waits }), now],
+    );
     // One statement: the request and its mail are stored together or not at all, whatever becomes of the questions around it.
     const storeRequest = () => db.query(
       `WITH request AS (
@@ -260,9 +268,11 @@ export async function createDataRequest(
        SELECT 'data_request_verification', id, $${payload}::jsonb, created_at FROM request`,
       values,
     );
+    const only = (name: string, stays: boolean) => () => db.query(`${stays ? "RELEASE" : "ROLLBACK TO"} SAVEPOINT ${name}`);
     await together(db, [
-      ...raise, () => db.query("SAVEPOINT new_request"), storeRequest,
-      () => db.query(open ? "ROLLBACK TO SAVEPOINT new_request" : "RELEASE SAVEPOINT new_request"),
+      ...raise,
+      () => db.query("SAVEPOINT place_only"), takePlace, only("place_only", !!open),
+      () => db.query("SAVEPOINT new_request"), storeRequest, only("new_request", !open),
       () => { storing = true; return db.query("COMMIT"); },
     ]);
     // The HTTP route never exposes a token. The open request's own one keeps the contract for internal

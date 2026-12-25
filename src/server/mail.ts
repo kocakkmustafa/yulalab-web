@@ -19,7 +19,9 @@ import {
   openMailRoom,
   quotaHeldLongerThan,
   OUTBOX_MAX_ATTEMPTS,
+  REPEATED_REQUEST_PAYLOAD_KEY,
   STAFF_HAS_ROOM,
+  takenRequests,
 } from "@/server/mail-admission";
 import {
   type ClientSource,
@@ -194,6 +196,8 @@ type Resolution =
       displayLocale: string | null;
       data?: Record<string, unknown>;
       verification?: { requestId: string; tokenKeyId: string };
+      /** Nobody is mailed: a form that was sent again takes the place and the time of a mail (YL-092). */
+      repeated?: true;
     }
   | { kind: "dropped" }
   | { kind: "blocked" };
@@ -270,6 +274,10 @@ async function resolveRecipient(db: Queryable, row: OutboxRow, leadLanguage: boo
         pageLanguage: isLocale(rows[0].display_locale) ? rows[0].display_locale : null,
       },
     };
+  }
+
+  if (row.payload_json[REPEATED_REQUEST_PAYLOAD_KEY] === true) {
+    return { kind: "send", repeated: true, to: "", locale: STAFF_PROCESS_LOCALE, displayLocale: null };
   }
 
   const locale = row.payload_json.locale;
@@ -432,6 +440,12 @@ async function recordUnsent(
   if (outcome !== "uncertain") await freeQuotaPlace(db, marker);
   return rows.some((row) => row.stuck);
 }
+
+/**
+ * How long the last mail took, from its claim to its record. A repeated form takes as long: otherwise two mails to one
+ * reader, sent around it, would arrive closer together than around a real mail. Before the first mail: a usual value.
+ */
+let usualMailMs = 300;
 
 function emptyDrainResult(): DrainResult {
   return {
@@ -629,6 +643,7 @@ export async function drainOutbox(
     let providerAccepted = false;
     let sendStarted = false;
     let marker: Marker | undefined;
+    const started = performance.now();
     const queries = boundedQueries(db, workDeadline, () => { poisoned = true; });
     try {
       await queries.query(BEGIN_BOUNDED);
@@ -677,7 +692,7 @@ export async function drainOutbox(
       // Verification needs its sent/expiry update as well as the outbox
       // stamp and COMMIT; ordinary notices need only the latter two.
       const deliveryWriteBudgetMs = (resolution.verification ? 3 : 2) * DRAIN_DB_TIMEOUT_MS;
-      if (transport.reconcile) {
+      if (transport.reconcile && !resolution.repeated) {
         // YL-061b: ask first, by the job id every attempt carries. A lookup
         // that cannot answer leaves the row as it was (no attempt spent) and
         // stops the run: never mail without knowing.
@@ -716,7 +731,7 @@ export async function drainOutbox(
         if (leaseOwner) await renewDrainLease(queries, leaseOwner);
         // A lookup that said "not accepted" settled the earlier attempt: nothing to put back then.
         marker = await setMarker(queries, [row.id], counting ? COUNTED_AS[KIND_OF[row.event_type]] : null,
-          Boolean(resolution.verification), transport.reconcile ? null : row.marked_at);
+          Boolean(resolution.verification || resolution.repeated), transport.reconcile ? null : row.marked_at);
         if (!(await commitMarkerAndLock(queries, [row.id]))) {
           await queries.query("COMMIT"); // Purged between the two transactions: nobody to send to.
           await freeQuotaPlace(queries, marker);
@@ -729,6 +744,11 @@ export async function drainOutbox(
         // await also covers a faulty double/provider that ignores the signal.
         await withinBudget(() => {
           sendStarted = true;
+          if (resolution.repeated) {
+            const now = performance.now();
+            const wait = Math.min(started + usualMailMs - now, workDeadline - deliveryWriteBudgetMs - now - MIN_SEND_MS / 2);
+            return new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, wait)));
+          }
           return transport.send({
             outboxId: row.id, eventType: row.event_type, to: resolution.to,
             locale: resolution.locale, displayLocale: resolution.displayLocale, data: resolution.data ?? row.payload_json,
@@ -804,8 +824,11 @@ export async function drainOutbox(
         [row.id],
       );
       await queries.query("COMMIT");
-      if (sendStarted) result.delivered += 1;
-      else result.reconciled += 1;
+      if (resolution.repeated) result.dropped += 1;
+      else if (sendStarted) {
+        result.delivered += 1;
+        usualMailMs = performance.now() - started;
+      } else result.reconciled += 1;
     } catch (error) {
       if (providerAccepted) result.uncertain += 1;
       // A query timeout can leave SQL in flight: do not queue ROLLBACK behind
@@ -1028,7 +1051,7 @@ async function sendLeadDigest(
     }>(
       `SELECT
          (SELECT count(*) FROM leads WHERE created_at > now() - interval '24 hours')::int AS leads_window,
-         (SELECT count(*) FROM data_requests WHERE created_at > now() - interval '24 hours')::int AS requests_window,
+         ${takenRequests("> now() - interval '24 hours'")} AS requests_window,
          (SELECT count(*) FROM event_outbox
            WHERE delivered_at IS NULL AND send_started_at IS NULL AND attempts < $1 AND ${IS_REQUEST_DEFERRED})::int AS deferred_requests,
          (SELECT count(*) FROM event_outbox

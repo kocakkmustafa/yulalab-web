@@ -39,14 +39,20 @@ describe("the same thing twice", () => {
     const send = (server: typeof a) => () => (table === "leads" ? server.lead(body) : server.post(body));
     // Connections open first: a form gives each of its steps one second.
     for (const server of [a, b]) expect(json(await server.post({ token: mailedLink(randomUUID()) }))).toEqual({ verified: false });
+    const mails = (stored: Awaited<ReturnType<typeof state>>) => stored.event_outbox.filter((row) => !JSON.parse(row).payload_json.repeated).length;
     const before = await state();
     const answers = await inOrder(`LOCK TABLE ${table} IN SHARE MODE`, [send(a), "intake"], [send(b), "intake"]);
     expect(answers[0]).toMatchObject({ status });
     expect(answers[1]).toEqual(answers[0]);
     const between = await state();
-    expect([between[table].length - before[table].length, between.event_outbox.length - before.event_outbox.length]).toEqual([1, 1]);
+    expect([between[table].length - before[table].length, mails(between) - mails(before)]).toEqual([1, 1]);
+    // A data request sent again takes the place of a mail, a message does not (YL-092).
+    const places = table === "leads" ? 0 : 1;
+    expect(between.event_outbox.length - before.event_outbox.length).toBe(1 + places);
     expect(await send(b)()).toEqual(answers[0]);
-    expect(changed(between, await state())).toEqual(["request_gate_buckets"]);
+    const after = await state();
+    expect(changed(between, after)).toEqual([...(places ? ["event_outbox"] : []), "request_gate_buckets"]);
+    expect([after.event_outbox.length - between.event_outbox.length, mails(after) - mails(between)]).toEqual([places, 0]);
     expect(await sql("SELECT scope, hits FROM request_gate_buckets ORDER BY scope")).toEqual([{ scope: `${scope}_ip_day`, hits: 3 }, { scope: `${scope}_ip_hour`, hits: 3 }]);
   });
 

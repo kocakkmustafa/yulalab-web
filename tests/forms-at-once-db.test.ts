@@ -199,7 +199,8 @@ describe.each([["in one trip", "true"], ["one after the other", "false"]])("eigh
     const { got, refused } = await requests(() => request(0));
     expect(refused).toEqual([]);
     expect(new Set(got.map((one) => JSON.stringify(one))).size).toBe(1);
-    expect([await count("data_requests"), await count(VERIFICATIONS)]).toEqual([1, 1]);
+    const REPEATED = `${VERIFICATIONS} AND payload_json = '{"repeated": true}'`;
+    expect([await count("data_requests"), await count(VERIFICATIONS), await count(REPEATED)]).toEqual([1, SENDERS, SENDERS - 1]);
   });
 
   it("messages and requests do not block each other", async () => {

@@ -27,8 +27,9 @@ import { type Asking, together } from "@/server/together";
 //    (DATA_REQUEST_DEFERRED_QUEUE_CAP 60 = about a day of sending): past it,
 //    and at the storage ceiling, the request is refused (429 + contact),
 //    because a 202 must only go to a request whose mail leaves in reasonable
-//    time. Capacity is decided BEFORE the duplicate check, so a refusal is the
-//    same for everyone. Every deferral and refusal raises an alert row
+//    time. Capacity does not depend on the address, and a repeated form takes a
+//    place like a new one (YL-092), so a refusal is the same for everyone and
+//    tells nobody whether an address is known. Every deferral and refusal raises an alert row
 //    (raiseAlert) so the warning mail goes out without any deferred lead.
 //  - Per-address sub-quotas live in request-gate.ts GATE_RULES (5 leads/day per
 //    address = 12.5 % of the 40-mail lead bucket).
@@ -86,6 +87,21 @@ export const DATA_REQUEST_DEFERRED_QUEUE_CAP = 60;
 
 /** Payload key marking a data request whose verification mail waits for a free place. */
 export const DEFERRED_REQUEST_PAYLOAD_KEY = "requestDeferred";
+
+/**
+ * Payload key of a queue row without a request behind it (YL-092): a data request was sent again while the first one is
+ * open. No second request is stored and nobody gets a second mail, but the form takes its place wherever a new request
+ * takes one: in the counts of the hour and the day, among the waiting mails, in the mail run and in the quota. So what
+ * is left for the next form does not depend on the address. The row says that a form came and when, and nothing else.
+ */
+export const REPEATED_REQUEST_PAYLOAD_KEY = "repeated";
+
+/** SQL: the data requests taken since then, sent again ones included. `since` compares created_at, e.g. `> now()`. */
+export function takenRequests(since: string): string {
+  return `((SELECT count(*) FROM data_requests WHERE created_at ${since})
+        + (SELECT count(*) FROM event_outbox WHERE event_type = 'data_request_verification'
+              AND payload_json->>'${REPEATED_REQUEST_PAYLOAD_KEY}' = 'true' AND created_at ${since}))::int`;
+}
 
 /** A hard storage ceiling was reached; the caller answers 429 with the contact address. */
 export class StorageCapExceededError extends Error {
@@ -489,10 +505,10 @@ export async function raiseAlert(db: Queryable, now: Date): Promise<void> {
 export type DataRequestAdmission = "instant" | "deferred" | "refused" | "quota_full";
 
 /**
- * Decides how a NEW data request is handled; the caller holds the shared
- * transaction lock. Runs BEFORE the duplicate check, so a refusal is the same
- * answer for everyone and cannot tell a caller that an address has a recent
- * request (review O-2).
+ * Decides how a data request is handled; the caller holds the shared
+ * transaction lock. Does not look at the address, so a refusal is the same
+ * answer for everyone (review O-2); a repeated form counts like a new one, so
+ * it leaves the same room behind as well (YL-092).
  *
  * A full mail bucket never loses the request: it is stored and its
  * verification mail is DEFERRED (`requestDeferred` in the outbox payload); the
@@ -522,8 +538,7 @@ export async function admitDataRequest(
     // never leaves the queue and would otherwise hold its place for 30 days
     // (review N-1). Dead rows are counted apart and raise the alert.
     `SELECT
-       (SELECT count(*) FROM data_requests
-         WHERE created_at > $1::timestamptz - interval '1 hour' * $2)::int AS requests_window,
+       ${takenRequests("> $1::timestamptz - interval '1 hour' * $2")} AS requests_window,
        count(*) FILTER (WHERE delivered_at IS NULL AND attempts < $3)::int AS pending_request,
        count(*) FILTER (
          WHERE delivered_at IS NULL AND attempts < $3 AND ${NOT_HELD}
