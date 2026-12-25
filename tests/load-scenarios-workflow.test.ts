@@ -23,7 +23,7 @@ afterEach(() => folders.splice(0).forEach((one) => rmSync(one, { recursive: true
 describe("load-scenarios.yml", () => {
   it("starts by hand only, one at a time, with a time limit, read-only and without a secret", () => {
     expect(Object.keys(workflow.on)).toEqual(["workflow_dispatch"]);
-    expect(Object.keys(workflow.on.workflow_dispatch.inputs)).toEqual(["commit", "scenarios", "sender", "runtime"]); // No address.
+    expect(Object.keys(workflow.on.workflow_dispatch.inputs)).toEqual(["commit", "scenarios", "sender", "runtime", "old_commit", "rounds"]); // No address.
     expect(workflow.on.workflow_dispatch.inputs.runtime).toMatchObject({ type: "choice", default: "node", options: ["node", "worker"] });
     expect(job.env.LOAD_RUNTIME).toBe("${{ inputs.runtime || 'node' }}");
     expect(job.env).toMatchObject({ NEXT_PUBLIC_W8_EXPERIENCE: "1", NEXT_PUBLIC_JOURNEY_PAGES: "1" }); // As 2.0 ships.
@@ -39,12 +39,12 @@ describe("load-scenarios.yml", () => {
 
   it("uses the same pinned actions as the test gate and leaves no credentials behind", () => {
     const used = job.steps.flatMap((one) => one.uses ?? []);
-    expect(used).toHaveLength(4);
+    expect(used).toHaveLength(5);
     for (const action of used) {
       expect(action).toMatch(/@[0-9a-f]{40}$/);
       expect(read("ci.yml")).toContain(action);
     }
-    expect(text).toContain("persist-credentials: false");
+    expect(text.match(/persist-credentials: false/g)).toHaveLength(2);
   });
 
   it("never puts an input into a script, only into its environment", () => {
@@ -58,6 +58,24 @@ describe("load-scenarios.yml", () => {
   ])("inputs %j, %j: exit %i", (commit, scenarios, code) => {
     const checked = spawnSync("bash", ["-c", step("The inputs").run!], { env: { PATH: process.env.PATH, LOAD_COMMIT: commit, LOAD_SCENARIOS: scenarios } as unknown as NodeJS.ProcessEnv });
     expect(checked.status).toBe(code);
+  });
+
+  it.each([
+    ["b".repeat(40), "mixed", "3", 0], ["a".repeat(40), "mixed", "5", 0], ["", "all", "9", 0],
+    ["main", "mixed", "3", 1], ["b".repeat(40), "all", "3", 1], ["b".repeat(40), "mixed db-away", "3", 1], ["b".repeat(40), "mixed", "2", 1], ["b".repeat(40), "mixed", "3; id", 1],
+  ])("a comparison with %j of %j in %j rounds: exit %i", (old, scenarios, rounds, code) => {
+    const env = { PATH: process.env.PATH, LOAD_COMMIT: "a".repeat(40), LOAD_SCENARIOS: scenarios, OLD_COMMIT: old, ROUNDS: rounds } as unknown as NodeJS.ProcessEnv;
+    expect(spawnSync("bash", ["-c", step("The inputs").run!], { env }).status).toBe(code);
+  });
+
+  it("keeps the old commit out of the new one, gives it the new tool, and builds both the same way", () => {
+    const beside = step("Put the old commit beside");
+    expect([beside.if, step("Checkout the old commit").if]).toEqual(["${{ inputs.old_commit != '' }}", "${{ inputs.old_commit != '' }}"]);
+    expect(beside.run).toContain('mv old "$RUNNER_TEMP/old"');
+    expect(beside.run).toContain('cp -R scripts/ops/load "$RUNNER_TEMP/old/scripts/ops/load"');
+    const { run } = step("Build as 2.0 ships");
+    expect(run).toMatch(/\nbuild\nif \[ -n "\$OLD_COMMIT" \]; then cd "\$RUNNER_TEMP\/old"; build; fi\n$/);
+    expect(job.steps.indexOf(beside)).toBeLessThan(job.steps.indexOf(step("Build as 2.0 ships")));
   });
 
   it("tests the refusal of addresses first, then runs the scenarios with the loopback device only", () => {
@@ -85,12 +103,13 @@ describe("load-scenarios.yml", () => {
   });
 
   /** The script behind the wall, with a pretended `node` that lists three scenarios and fails where told. */
-  function inside(scenarios: string, { failing = "none", silent = "none", known = "showcase\\nmixed\\ndb-away\\n", guard = 0, runtime = "" } = {}) {
+  function inside(scenarios: string, { failing = "none", silent = "none", known = "showcase\\nmixed\\ndb-away\\n", guard = 0, runtime = "", old = "" } = {}) {
     const home = folder();
     const tools = path.join(home, "bin");
     mkdirSync(tools);
     const put = (name: string, body: string) => { writeFileSync(path.join(tools, name), `#!/bin/bash\n${body}\n`); chmodSync(path.join(tools, name), 0o755); };
     put("node", `[ "$2" = run ] && exit ${guard}
+case "$3" in */compare.ts) echo "$@"; [ "$4" != "${failing}" ]; exit;; esac
 [ "$4" = list ] && { printf '${known}'; exit 0; }
 [ "\${7:-}" = "${runtime && "--worker"}" ] || exit 9
 [ "$4" = "${silent}" ] || touch "$6/$4-now.json"
@@ -98,7 +117,7 @@ describe("load-scenarios.yml", () => {
     put("timeout", `shift 2; exec "$@"`);
     put("cut", "echo 0");
     const script = /<<'INSIDE'\n([\s\S]*?)\nINSIDE\n/.exec(step("Run the scenarios").run!)![1];
-    const done = spawnSync("bash", ["-c", script], { encoding: "utf8", env: { PATH: `${tools}:${process.env.PATH}`, LOAD_SCENARIOS: scenarios, LOAD_OUT: home, ...(runtime ? { LOAD_RUNTIME: runtime } : {}) } as unknown as NodeJS.ProcessEnv });
+    const done = spawnSync("bash", ["-c", script], { encoding: "utf8", env: { PATH: `${tools}:${process.env.PATH}`, LOAD_SCENARIOS: scenarios, LOAD_OUT: home, ...(runtime ? { LOAD_RUNTIME: runtime } : {}), ...(old ? { OLD_COMMIT: old, OLD_ROOT: "/old", ROUNDS: "3" } : {}) } as unknown as NodeJS.ProcessEnv });
     const runs = path.join(home, "runs.txt");
     return { code: done.status, out: done.stdout, runs: existsSync(runs) ? readFileSync(runs, "utf8").trim().split("\n").map((line) => line.replace(/^\S+ /, "")) : [] };
   }
@@ -111,6 +130,13 @@ describe("load-scenarios.yml", () => {
     expect(inside("mixed", { runtime: "worker" })).toMatchObject({ code: 0, runs: ["mixed exit 0"] });
     expect(step("Build as 2.0 ships").run).toContain("pnpm exec opennextjs-cloudflare build");
     expect(step("Run the scenarios").run).toContain('LOAD_RUNTIME="$LOAD_RUNTIME"');
+  });
+  it("compares instead when there is an old commit, and is red when the comparison is", () => {
+    const good = inside("mixed", { old: "b".repeat(40), runtime: "worker" });
+    expect(good).toMatchObject({ code: 0, runs: [] });
+    expect(good.out).toMatch(/^--import tsx scripts\/ops\/load\/compare\.ts mixed --old \/old --new \S+ --out \S+ --rounds 3 --worker\n$/);
+    expect(inside("mixed", { old: "b".repeat(40), failing: "mixed" })).toMatchObject({ code: 1 });
+    expect(inside("nothing", { old: "b".repeat(40) })).toMatchObject({ code: 1 });
   });
   it("runs nothing when a name is unknown", () => {
     expect(inside("mixed nothing")).toMatchObject({ code: 1, runs: [] });
