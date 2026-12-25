@@ -1327,6 +1327,7 @@ jobs:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_E2E_PORT: '4320'
       LEADS_ENABLED: '1'
+      STUDIO_ENABLED: 'true'
       NEXT_PUBLIC_ATTRIBUTION_ENABLED: '1'
       NEXT_PUBLIC_FIELD_SPEED_ENABLED: '1'
       YULA_BUILD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}

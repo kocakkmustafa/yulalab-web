@@ -5,7 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
  * YL-088: the paths a visitor needs, in the two engines the other browser tests do not use (CI job `engines-e2e`, one run each).
  *   pnpm exec playwright test --config .github/ci/engines.playwright.config.ts --project=firefox-desktop
  * A configuration of its own: playwright.config.ts starts Chromium with a switch only Chromium knows, over plain http.
- * Needs a build with LEADS_ENABLED=1, NEXT_PUBLIC_ATTRIBUTION_ENABLED=1 and NEXT_PUBLIC_FIELD_SPEED_ENABLED=1.
+ * Needs a build with LEADS_ENABLED=1, STUDIO_ENABLED=true, NEXT_PUBLIC_ATTRIBUTION_ENABLED=1 and NEXT_PUBLIC_FIELD_SPEED_ENABLED=1.
  * WebKit here is not Safari on an iPhone: what only a real phone shows stays with a person.
  */
 const root = path.resolve(__dirname, "../..");
@@ -24,8 +24,8 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: address, ignoreHTTPSErrors: true, locale: "tr-TR", trace: "retain-on-failure" },
   projects: [
-    // What waits for the scripts is the same on both windows, and the early language list needs the wide one.
-    { name: "webkit-phone", grepInvert: /before the scripts are there/, use: { ...devices["iPhone 15"] } },
+    // The early language list needs the wide window. Which case runs where stands by name in tests/ci-required-gate.test.ts.
+    { name: "webkit-phone", grepInvert: /a language chosen before the scripts are there/, use: { ...devices["iPhone 15"] } },
     { name: "webkit-desktop", use: { ...devices["Desktop Safari"], viewport: { width: 1440, height: 900 } } },
     { name: "firefox-desktop", use: { ...devices["Desktop Firefox"], viewport: { width: 1440, height: 900 } } },
   ],

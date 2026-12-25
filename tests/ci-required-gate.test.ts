@@ -858,7 +858,7 @@ describe("the unit tests have their own job (YL-081)", () => {
     // No project of the set is left out.
     const set = readFileSync(path.resolve(import.meta.dirname, "../.github/ci/engines.playwright.config.ts"), "utf8");
     expect([...set.matchAll(/\{ name: "([a-z-]+)"/g)].map((m) => m[1])).toEqual(["webkit-phone", "webkit-desktop", "firefox-desktop"]);
-    expect(job.env).toMatchObject({ LEADS_ENABLED: "1", NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1", NEXT_PUBLIC_FIELD_SPEED_ENABLED: "1" });
+    expect(job.env).toMatchObject({ LEADS_ENABLED: "1", STUDIO_ENABLED: "true", NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1", NEXT_PUBLIC_FIELD_SPEED_ENABLED: "1" });
     expect(JSON.stringify(job)).not.toMatch(/NEXT_PUBLIC_JOURNEY_|continue-on-error|secrets\./);
     const runs = stepsOf(job).map((st) => String(st.run ?? ""));
     expect(runs).toContain("bash .github/ci/install-chromium.sh ${{ matrix.engine }}");
@@ -866,6 +866,47 @@ describe("the unit tests have their own job (YL-081)", () => {
       "pnpm exec playwright test --config .github/ci/engines.playwright.config.ts --project=${{ matrix.project }} --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure",
     ]);
     expect(runs.join("\n")).toContain("--expect 1 playwright-report engines-${{ matrix.project }}-results.json");
+  });
+
+  // By name, so that no case is lost without a word: one that is taken away, renamed, filtered out or tied to a switch the
+  // job does not set is red here. A new case is written down here too.
+  it("engines-e2e runs every case that is meant to run, and skips none", { timeout: 60_000 }, () => {
+    const everywhere = [
+      ...["tr", "en", "ar", "hi"].map((lang) => `${lang}: every kind of page is whole, in its direction, without a fault`),
+      "letters twice as large: no page slides sideways",
+      "a section of a product page opens on a phone, and its text appears",
+      "menu, language and theme",
+      ...["/projects", "/contact", "/delete-account/lifeos", "/studio"].map((page) => `loaded again, ${page} waits again before the scripts are there`),
+      "a link to a section, and Back",
+      "contact form: an empty field, an answer that fails, then stored",
+      "deletion form with the keyboard",
+      "confirmation page: the link leaves the address, one press confirms",
+      "the choice about the count is asked, kept and can be changed",
+    ];
+    const wideWindow = [
+      ...["mouse", "keyboard", "touch"].map((way) => `${way}: no choice is taken before, one choice works afterwards`),
+      "it looks the same before and after, nothing moves, and it is spoken as not usable yet",
+      "the focus stays where it was, and the list is the next stop once it is usable",
+      "loaded again, the list waits for the scripts again",
+    ];
+    const root = path.resolve(import.meta.dirname, "..");
+    // The switches of the job and nothing of this computer's: a case behind a switch counts only when the job sets it.
+    const env = { PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: "test", ...(jobs["engines-e2e"].env as Record<string, string>) } as NodeJS.ProcessEnv;
+    const listed = spawnSync("pnpm", ["exec", "playwright", "test", "--config", ".github/ci/engines.playwright.config.ts", "--list", "--reporter=json"], { cwd: root, env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    expect(listed.status, listed.stderr).toBe(0);
+    const runs: Record<string, string[]> = {};
+    type Suite = { specs?: { title: string; tests: { projectName: string; expectedStatus: string }[] }[]; suites?: Suite[] };
+    const visit = (suite: Suite): void => {
+      for (const { title, tests } of suite.specs ?? []) for (const { projectName, expectedStatus } of tests) (runs[projectName] ??= []).push(expectedStatus === "passed" ? title : `${expectedStatus}: ${title}`);
+      suite.suites?.forEach(visit);
+    };
+    visit(JSON.parse(listed.stdout) as Suite);
+    const sorted = (titles: string[]) => [...titles].sort();
+    expect(sorted(runs["webkit-phone"])).toEqual(sorted(everywhere));
+    expect(sorted(runs["webkit-desktop"])).toEqual(sorted([...everywhere, ...wideWindow]));
+    expect(sorted(runs["firefox-desktop"])).toEqual(sorted([...everywhere, ...wideWindow]));
+    // A case that skips itself while it runs is not seen in the list.
+    for (const file of [".github/ci/engines.e2e.ts", "e2e/helpers/language-early-suite.ts"]) expect(readFileSync(path.join(root, file), "utf8"), file).not.toMatch(/\.(?:skip|fixme|fail|only)\(/);
   });
 
   it("mobile-e2e runs as two shards, each with its own report that is checked", () => {

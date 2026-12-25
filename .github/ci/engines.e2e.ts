@@ -174,18 +174,18 @@ test("menu, language and theme", async ({ page }) => {
 defineLanguageEarlySuite({ name: "header", address: at("tr", "/projects"), scope: "header", still: true });
 
 // Firefox keeps the state of fields and buttons over a reload, `disabled` too.
-const WAITING: ReadonlyArray<[path: string, control: string]> = [
+const WAITING = [
   ["/projects", "header select:has(option[value=system])"],
   ["/contact", "main form button[type=submit]"],
   ["/delete-account/lifeos", "[data-account-deletion-request] button[type=submit]"],
-  // The job builds without this form.
-  ...(process.env.STUDIO_ENABLED === "true" ? [["/studio", "main form button[type=submit]"] as [string, string]] : []),
-];
+  ["/studio", "main form button[type=submit]"],
+] as const;
 for (const [path, control] of WAITING) {
   test(`loaded again, ${path} waits again before the scripts are there`, async ({ page }) => {
     const scripts = await holdScripts(page);
     scripts.release();
     await page.goto(at("tr", path));
+    await expect(page).toHaveURL(ends(at("tr", path))); // a closed form sends its visitor to another page that has one
     const waiting = page.locator(control).first();
     await expect(waiting).toBeEnabled();
     scripts.again();
