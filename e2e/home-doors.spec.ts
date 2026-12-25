@@ -7,8 +7,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-// WEB-UX-05d. `/lab` (05e) and `/contact#yollar` (05f) are not on this base:
-// only their href attribute is checked, no test navigates to them.
+// WEB-UX-05d. Here only the href attribute of these doors is checked; the last tests of this file open `/contact#yollar`.
 const DOOR_HREFS = ["/projects", "/consulting", "/contact#yollar", "/lab", "/transparency"];
 
 test.describe("home doors strip", () => {
@@ -191,3 +190,28 @@ test.describe("menu opened during the opening card", () => {
     expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
   });
 });
+
+// YL-085: the door to a section of the contact page, chosen again while that page is open.
+for (const width of [1440, 390]) {
+  test(`the partners door works a second time on the contact page, and the next page begins at its top (${width} px)`, async ({ page }) => {
+    const phone = width === 390;
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/en/contact");
+    const choose = async (door: string) => {
+      await page.locator(phone ? "header button[aria-controls='site-mobile-navigation']" : "[data-site-doors-trigger]").click();
+      await page.locator(phone ? "[data-site-mobile-panel][data-open='true']" : "[data-site-doors-panel]").locator(`a[data-site-door="${door}"]`).click();
+    };
+    const distance = () => page.locator("#yollar").evaluate((element) => Math.abs(element.getBoundingClientRect().top));
+    for (const time of ["first", "second"]) {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await expect.poll(distance).toBeGreaterThan(200);
+      await choose("partners");
+      await expect.poll(distance, { message: `${time} choice` }).toBeLessThan(150);
+      await expect(page).toHaveURL(/\/en\/contact#yollar$/);
+    }
+    await choose("work");
+    await expect(page).toHaveURL(/\/en\/consulting$/);
+    await expect(page.locator("main h1")).toBeInViewport();
+    await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(0);
+  });
+}

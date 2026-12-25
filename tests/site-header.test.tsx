@@ -187,3 +187,26 @@ describe("Header (WEB-075)", () => {
     expect(document.activeElement).toBe(first);
   });
 });
+
+// YL-085: the door that leads to a section of the contact page, chosen while that page is open already.
+describe("Header: a door to a section of the page that is open", () => {
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  for (const place of ["desktop panel", "drawer"]) {
+    it(`goes to the section and closes the ${place}`, () => {
+      vi.stubGlobal("requestAnimationFrame", (run: () => void) => { run(); return 0; });
+      nav.pathname = "/contact";
+      window.history.replaceState(null, "", "/contact#yollar");
+      render(<><Header /><section id="yollar" /></>);
+      const scroll = vi.fn();
+      document.getElementById("yollar")!.scrollIntoView = scroll;
+      fireEvent.click(place === "drawer" ? screen.getByRole("button", { name: "header.menuOpen" }) : doorsTrigger());
+      const door = (place === "drawer" ? dialog() : header()).querySelector('[data-site-door="partners"]')!;
+      // fireEvent answers false when the click was prevented: the router does not get it.
+      expect(fireEvent.click(door)).toBe(false);
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(dialog().open).toBe(false);
+      expect(document.querySelector("[data-site-doors-panel]")).toBeNull();
+    });
+  }
+});

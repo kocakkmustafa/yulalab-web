@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { fieldSpeedEnabled } from "@/lib/field-speed";
 import { requestAllows } from "@/lib/measurement-choice";
 import { getPool, isDatabaseConfigured } from "@/server/db";
+import { withDatabase } from "@/server/database-scope";
 import { errorName, reportError, sqlState } from "@/server/error-report";
 import { parseFieldSpeed, recordFieldSpeed } from "@/server/field-speed";
 import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
@@ -25,7 +26,7 @@ const refuse = (reason: string, status: number) =>
  * 404 switch off · 403 not sent by a page of this site · 204 no yes from the visitor, or the browser asks not to be tracked: nothing read or kept
  * 429 too many · 400/408/413 not exactly the agreed message · 503 no storage (also: table not there yet) · 202 taken (one drawn value is counted)
  */
-export async function POST(request: Request): Promise<Response> {
+export const POST = withDatabase(async (request: Request): Promise<Response> => {
   if (!fieldSpeedEnabled()) return refuse("off", 404);
   // Every browser that can measure sends this header. A script can forge it: a filter, not an authentication.
   if (request.headers.get("sec-fetch-site") !== "same-origin") return refuse("origin", 403);
@@ -57,7 +58,7 @@ export async function POST(request: Request): Promise<Response> {
     return refuse("storage_unavailable", 503);
   }
   return NextResponse.json({ accepted: true }, { status: 202, headers: NO_STORE });
-}
+});
 
 export async function GET(): Promise<Response> {
   return NextResponse.json({ error: "method_not_allowed" }, { status: 405 });

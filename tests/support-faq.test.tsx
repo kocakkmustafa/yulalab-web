@@ -207,8 +207,12 @@ describe("linked question and copyable address (YL-028)", () => {
     const link = within(screen.getByTestId("support-product-nav")).getByText("Ostinato");
     fireEvent.click(link, { metaKey: true });
     expect(document.activeElement).toBe(document.body);
+    const target = container.querySelector('[id="ostinato"]')!;
+    const scroll = vi.fn();
+    target.scrollIntoView = scroll;
     fireEvent.click(link);
-    expect(document.activeElement).toBe(container.querySelector('[id="ostinato"]'));
+    expect(document.activeElement).toBe(target);
+    await waitFor(() => expect(scroll).toHaveBeenCalledTimes(1));
   });
 
   it("copies the address and says so in words", async () => {

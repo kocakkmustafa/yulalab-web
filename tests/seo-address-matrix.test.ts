@@ -307,14 +307,23 @@ describe("sitemap lists exactly the indexable pages", () => {
     expect(wrong).toEqual([]);
   });
 
-  it("route handlers under [locale] (verification, consent) are noindex, have no page and are not listed", () => {
+  it("route handlers under [locale] (verification, consent) are noindex, have no page and are not listed", async () => {
     const handlers = Object.entries(ROUTE_FILES);
     expect(handlers.length).toBeGreaterThan(0);
     const pageRouteSet = new Set(routes());
     const listed = new Set(entries().map((e) => new URL(e.url).pathname));
     for (const [file, source] of handlers) {
       const route = routeOf(file);
-      expect(source, route).toMatch(/x-robots-tag"?:\s*"noindex/i);
+      // YL-092: the header stands in the file the routes share with the ready pages. The route has to use it, and only it.
+      const shared = /^import \{ privatePageHeaders \} from "@\/lib\/private-pages\/headers";$/m.test(source);
+      if (shared) expect(source.match(/status: 200, headers: privatePageHeaders\(/g), route).toHaveLength(1);
+      expect(shared ? readFileSync(join(__dirname, "../src/lib/private-pages/headers.ts"), "utf8") : source, route).toMatch(/x-robots-tag"?:\s*"noindex/i);
+      const { GET } = (await import(join(__dirname, file))) as { GET: (request: Request, context: { params: Promise<{ locale: string }> }) => Promise<Response> };
+      for (const locale of SUPPORTED_LOCALES) {
+        const answer = await GET(new Request(expectedUrl(locale, route)), { params: Promise.resolve({ locale }) });
+        expect(answer.status, `${locale}${route}`).toBe(200);
+        expect(answer.headers.get("x-robots-tag"), `${locale}${route}`).toMatch(/^noindex\b/);
+      }
       expect(pageRouteSet.has(route), route).toBe(false);
       for (const l of SUPPORTED_LOCALES) expect(listed.has(strip(`${l === "tr" ? "" : `/${l}`}${route}`)), `${l}${route}`).toBe(false);
     }

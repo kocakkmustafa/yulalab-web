@@ -2,7 +2,7 @@ import "./helpers/sender-sendgrid";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cacheAnswer, createDriver, madeUpAddress } from "../scripts/ops/load/driver";
+import { cacheAnswer, createDriver, madeUpAddress, pageFrom } from "../scripts/ops/load/driver";
 import { evaluate, figuresOf, reconcile } from "../scripts/ops/load/evaluate";
 import { SCENARIOS, type WritePlan } from "../scripts/ops/load/scenarios";
 import { acceptedOf, attemptsSpent, readMails, readRows, setFault, siteSettings, startWire } from "../scripts/ops/load/stand";
@@ -295,6 +295,8 @@ describe("dry run", () => {
 
   it("reads Next's word on the cache, also when it is sent twice", () => {
     expect(["HIT", "HIT, HIT", "HIT, MISS", ["HIT", "STALE"], "", undefined].map(cacheAnswer)).toEqual(["HIT", "HIT", "MISS", "STALE", "none", "none"]);
+    expect([{ "x-opennext-cache": "HIT" }, { "x-opennext-cache": "STALE" }, { "x-nextjs-cache": "MISS", "x-opennext-cache": "HIT" }, { "x-nextjs-cache": "HIT", "x-yula-ready-file": "1" }, {}].map(pageFrom))
+      .toEqual(["HIT", "STALE", "MISS", "SITE FAILED", "none"]);
   });
 
   it("warms up only on pages that are right", async () => {

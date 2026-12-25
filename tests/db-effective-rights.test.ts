@@ -270,6 +270,29 @@ describe("the rights table", () => {
     expect(rights().red).toEqual([]);
   });
 
+  it("the paths for Hyperdrive: refused to the owner and for a wrong name, red until named, green when named, and taken back", () => {
+    const three = { intake_role: SITE.intake, mail_role: SITE.mail, purge_role: SITE.purge };
+    const paths = (vars: Record<string, string> = {}, user: string = ADMIN) => psql(user, "set-role-paths.sql", { ...three, ...vars });
+    const lines = (["intake", "mail", "purge"] as const).map((kind) => `role setting | ${SITE[kind]} | ${kind}`).sort();
+    for (const [vars, why] of [
+      [{ mail_role: NARROW.backup }, "is not one of the narrow logins"], [{ mail_role: SITE.owner }, "is not one of the narrow logins"], [{ mail_role: "t_er_nobody" }, "is not one of the narrow logins"],
+      [{ mail_role: SITE.intake }, "three different logins"], [{ schema: "public" }, "does not hold the tables"], [{ remove: "maybe" }, "remove is yes or no"],
+    ] as const) {
+      const run = paths(vars);
+      expect([run.status, run.stdout, run.stderr], JSON.stringify(vars)).toEqual([3, "", expect.stringContaining(why)]);
+    }
+    expect(paths({}, SITE.owner).stderr).toMatch(/permission denied/);
+    expect(rights().red).toEqual([]); // none of that changed anything
+
+    for (let i = 0; i < 2; i++) expect([paths().status, paths().stdout.trim()]).toEqual([0, "done: the three logins find the schema by themselves"]);
+    expect(rights().red.sort()).toEqual(lines);
+    expect(rights({ ...allVars, role_paths: "done" })).toMatchObject({ status: 0, red: [] });
+
+    expect(paths({ remove: "yes" }).stdout.trim()).toBe("done: the three logins have no path of their own any more");
+    expect(rights({ ...allVars, role_paths: "done" }).red.sort()).toEqual(lines);
+    expect(rights()).toMatchObject({ status: 0, red: [] });
+  });
+
   it("red: an accepted role that gets one more power", async () => {
     await admin.query(`CREATE ROLE ${EXTRA} BYPASSRLS`);
     try {

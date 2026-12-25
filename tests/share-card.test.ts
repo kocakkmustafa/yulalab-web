@@ -26,6 +26,8 @@ vi.setConfig({ testTimeout: 60_000 }); // the first import of a page takes its t
 const DIR = path.resolve(__dirname, "../src/app/[locale]");
 // The home page has the card of the layout; the prototype is closed to visitors; an unknown address says "not found".
 const FILES = readdirSync(DIR, { recursive: true }).map(String).filter((f) => /\/page\.tsx$/.test(f) && !/^prototype\/|^\[\.\.\.rest\]/.test(f)).sort();
+/** YL-091: made ready while building for every address of no page; what it says is what `[...rest]` says. */
+const UNKNOWN = "page-not-found/page.tsx";
 type Page = { generateMetadata?: (a: { params: Promise<{ locale: string; slug: string }> }) => Promise<Metadata> };
 const slugsOf = (file: string) => (file.startsWith("projects/[slug]") ? projects.map((p) => p.slug) : file.startsWith("notes/[slug]") ? articleNotes.map((n) => n.slug) : [""]);
 const cases = FILES.flatMap((file) => slugsOf(file).map((slug) => ({ file, slug, page: `/${file.replace("/page.tsx", "").replace("[slug]", slug)}` })));
@@ -55,6 +57,16 @@ describe("the card of a shared link", () => {
       const image = project ? `/og/projects/${slug}.png` : `/opengraph-image/${locale}.png`;
       expect(String(title).length, locale).toBeGreaterThan(1);
       expect(String(description).length, locale).toBeGreaterThan(9);
+      if (file === UNKNOWN) {
+        // The not-found page itself: a page of no address names the home page and shows the site's card, as `[...rest]` does.
+        const home = `https://yulalab.com${locale === "tr" ? "/" : `/${locale}`}`;
+        const card = "https://yulalab.com/opengraph-image/tr.png";
+        expect(meta, locale).toEqual(await metadataOf("[...rest]/page.tsx", slug, locale));
+        expect(meta.openGraph, locale).toEqual({ type: "website", locale: OG_LOCALES[locale], url: home, siteName: "Yula Lab", title, description, images: [{ url: card, width: 1200, height: 630, alt: "Yula Lab — product lab" }] });
+        expect(meta.twitter, locale).toEqual({ card: "summary_large_image", title, description, images: [card] });
+        expect(meta.robots, locale).toEqual({ index: false, follow: false });
+        continue;
+      }
       expect(meta.openGraph, locale).toEqual({ type: "website", locale: OG_LOCALES[locale], siteName: "Yula Lab", title, description, images: [{ url: image, width: 1200, height: 630 }] });
       expect(meta.twitter, locale).toEqual({ card: "summary_large_image", title, description, images: [image] });
     }

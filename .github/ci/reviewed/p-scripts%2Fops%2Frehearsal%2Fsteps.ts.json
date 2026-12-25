@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/rehearsal/steps.ts",
+  "publishedSha256": null,
+  "candidateSha256": "15c8fec74c0c7a7e46ea0d21e76d087aaea0631c572728873a09ba8855bc066f",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-092: forms on the Worker (questions in one piece, a connection we end is not lost), rehearsal in parts, joined with batch 120; read by two independent sessions"
+}

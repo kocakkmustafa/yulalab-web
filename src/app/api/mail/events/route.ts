@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPool, isDatabaseConfigured } from "@/server/db";
+import { withDatabase } from "@/server/database-scope";
 import { errorName, reportError } from "@/server/error-report";
 import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
 import { settleMailEvents } from "@/server/mail";
@@ -17,7 +18,7 @@ const MAX_BODY_BYTES = 1_000_000;
  * Closed unless the staff notice is switched on with the provider's public key. The body names addresses of the whole
  * account: nothing of it is logged, stored or answered. A failure is 503, and the provider sends the bundle again.
  */
-export async function POST(request: Request): Promise<Response> {
+export const POST = withDatabase(async (request: Request): Promise<Response> => {
   const notice = staffNotice();
   if (notice.state !== "ready" || !notice.eventsKey || !isDatabaseConfigured("mail")) {
     return NextResponse.json({ error: "not_configured" }, { status: 503 });
@@ -43,4 +44,4 @@ export async function POST(request: Request): Promise<Response> {
     reportError(error, "/api/mail/events");
     return NextResponse.json({ error: "temporarily_unavailable" }, { status: 503 });
   }
-}
+});

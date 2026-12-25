@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-late-server.mjs",
   "publishedSha256": null,
-  "candidateSha256": "0434c6ddd10bb3f7ba6221b35d642d9756f0dcdd37aa40addd975919bdd46abe",
+  "candidateSha256": "941ff3394820b682d882f2e28a17e241e6c1854c1aebe118d51b84062f1385f4",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-093: the server part and the language texts of the Worker are loaded with the first request that needs them, not at the start; the build splits them, the guards and CI hold the size"
+  "reason": "YL-093: the server part and the language texts of the Worker are loaded with the first request that needs them, not at the start; the build splits them, the guards and CI hold the size YL-091 with batch 118: ready not-found page in front of the late server part"
 }

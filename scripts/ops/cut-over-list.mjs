@@ -65,6 +65,7 @@ export const SETTINGS = Object.freeze([
     row("site", "secret", `MAIL_QUOTA_${k}`, "missing", "number of the mail limits, which are off")),
   row("site", "secret", "MAIL_QUOTA_MONTH_START", "missing", "number of the mail limits, which are off", { soon: "YL-062" }),
   row("site", "secret", "CRON_SECRET", "missing", "opens the deletion route; never on this Worker"),
+  ...["INTAKE", "MAIL"].map((k) => row("site", "secret", `YULA_${k}_HYPERDRIVE`, "missing", "the prepared way through Hyperdrive is a binding in the reviewed file, both roles or none; never a secret")),
   row("site", "secret", "YULA_PURGE_DATABASE_URL", "missing", "access that may delete; never on this Worker"),
   row("site", "secret", "YULA_COUNT_DATABASE_URL", "missing", "access of the count job; never on this Worker"),
   row("site", "secret", "YULA_MOTION_CONSENT_ENDPOINT", "missing", "tests only: would send parents' consents to another address"),
@@ -87,6 +88,7 @@ export const SETTINGS = Object.freeze([
   row("purge", "text", "YULA_DATABASE_SCHEMA", "right", "stated = the timer Worker exists and stands ready"),
   row("purge", "secret", "YULA_PURGE_DATABASE_URL", "either", "the access that may delete lies here and nowhere else"),
   row("purge", "secret", "CRON_SECRET", "missing", "the Worker makes its own for each run"),
+  row("purge", "text", "YULA_PURGE_HYPERDRIVE", "either", "binding: the way to a database whose certificate comes from the provider's own authority; never on the site Worker"),
 
   row("github", "secret", "MAIL_CRON_SECRET", "there", "the same new value as on the site Worker", { group: MAIL }),
   row("github", "switch", "YULA_LEADS_ENABLED", { before: "off", after: "on" }, "opens the 6-hour backup of the timer"),
@@ -101,6 +103,7 @@ export const SETTINGS = Object.freeze([
   row("github", "secret", "YULA_BACKUP_TARGET_KEY_ID", "either", "backup job, private target"),
   row("github", "secret", "YULA_BACKUP_TARGET_SECRET", "either", "backup job, private target"),
   row("github", "text", "YULA_BACKUP_PG_MAJOR", "either", "backup job"),
+  row("github", "text", "YULA_DATABASE_CA", "either", "backup and count job: the public certificate of a provider with an authority of its own"),
   row("github", "text", "YULA_JOBS_BASE_URL", "either", "alarm for late jobs", { soon: "YL-077" }),
   row("github", "secret", "YULA_ALARM_TOKEN", "either", "alarm for late jobs", { soon: "YL-077" }),
   row("github", "secret", "YULA_ALARM_REPOSITORY", "either", "alarm for late jobs", { soon: "YL-077" }),

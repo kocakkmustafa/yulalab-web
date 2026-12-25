@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/rehearsal/mail-acts.ts",
   "publishedSha256": null,
-  "candidateSha256": "937e78104560c44d1a829e5ed3f40bee9999c22c4134a5d95817de53d779b539",
+  "candidateSha256": "3b7c3e137df497cd4e5f698b910adb1be0eec89f5fd6d4290ea1e2d81136a80a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-110: the opening rehearsal walks the sender of the build (Google or SendGrid), its faults and the change between them; tools and tests only, pretended providers on the loopback YL-110: load scenarios with either mail sender, two new scenarios; no limit changed"
+  "reason": "YL-110: the opening rehearsal walks the sender of the build (Google or SendGrid), its faults and the change between them; tools and tests only, pretended providers on the loopback YL-110: load scenarios with either mail sender, two new scenarios; no limit changed YL-092: forms on the Worker (questions in one piece, a connection we end is not lost), rehearsal in parts, joined with batch 120; read by two independent sessions"
 }
