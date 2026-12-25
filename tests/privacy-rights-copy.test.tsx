@@ -3,7 +3,9 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
-import { SUPPORTED_LOCALES } from "@/i18n/locales";
+import { LINE_SCRIPT, SAVED_LANGUAGE_SCRIPT } from "@/i18n/language-line";
+import { SAVED_LANGUAGE_SECONDS, SUPPORTED_LOCALES } from "@/i18n/locales";
+import { routing } from "@/i18n/routing";
 import { DATA_RIGHTS_COPY, LANGUAGE_STORAGE_COPY, CHILD_DATA_CONTACT } from "@/data/privacy-copy";
 import LifeosPrivacyPage from "@/app/[locale]/privacy/lifeos/page";
 import BraavolabsPrivacyPage from "@/app/[locale]/privacy/braavolabs/page";
@@ -87,13 +89,18 @@ const SESSION_COOKIE_PHRASE: Record<(typeof SUPPORTED_LOCALES)[number], string> 
 
 describe("NEXT_LOCALE cookie duration notice", () => {
   it("matches the code: no max-age or expires is set anywhere the cookie is written", () => {
+    // Written in two places, both in the page and after a choice only: the language menu (routing.ts) and the line. The one
+    // value for how long is SAVED_LANGUAGE_SECONDS: whoever sets it changes the published sentence first.
     const root = join(__dirname, "..");
     const middleware = readFileSync(join(root, "src/middleware.ts"), "utf8");
-    const routing = readFileSync(join(root, "src/i18n/routing.ts"), "utf8");
-    expect(middleware).toMatch(/cookies\.set\("NEXT_LOCALE", locale, \{ path: "\/", sameSite: "lax", \.\.\.LOCALE_COOKIE_SECURE \}\)/);
-    expect(middleware).not.toMatch(/maxAge|max-age|expires/i);
-    expect(routing).toMatch(/LOCALE_COOKIE_SECURE = process\.env\.NODE_ENV === "production" \? \{ secure: true \} : \{\};/);
-    expect(routing).not.toMatch(/maxAge|max-age|expires/i);
+    const source = readFileSync(join(root, "src/i18n/routing.ts"), "utf8");
+    expect(middleware).not.toMatch(/cookies\.set|set-cookie|maxAge|max-age|expires/i);
+    expect(SAVED_LANGUAGE_SECONDS).toBeNull();
+    expect(source).toMatch(/LOCALE_COOKIE_SECURE = process\.env\.NODE_ENV === "production" \? \{ secure: true \} : \{\};/);
+    expect(routing.localeCookie).toEqual({});
+    expect(LINE_SCRIPT).toContain('"NEXT_LOCALE="+v+"; Path=/; SameSite=Lax"+(p.protocol==="https:"?"; Secure":"")');
+    expect(LINE_SCRIPT + SAVED_LANGUAGE_SCRIPT).not.toMatch(/max-age|expires/i);
+    expect(SAVED_LANGUAGE_SCRIPT).not.toMatch(/cookie\s*=[^=]/);
   });
 
   it.each(SUPPORTED_LOCALES)("states the session lifetime in %s", (locale) => {

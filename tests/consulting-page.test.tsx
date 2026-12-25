@@ -35,11 +35,11 @@ afterEach(() => {
 });
 
 describe("consulting page metadata", () => {
-  it("keeps the Turkish root address and prefixes the others", async () => {
+  it("keeps the English root address and prefixes the others", async () => {
     const trMeta = await generateMetadata({ params: Promise.resolve({ locale: "tr" }) });
     const enMeta = await generateMetadata({ params: Promise.resolve({ locale: "en" }) });
-    expect(trMeta.alternates?.canonical).toBe("/consulting");
-    expect(enMeta.alternates?.canonical).toBe("/en/consulting");
+    expect(trMeta.alternates?.canonical).toBe("/tr/consulting");
+    expect(enMeta.alternates?.canonical).toBe("/consulting");
     expect(enMeta.title).toBe(en.consulting.nav);
     expect(enMeta.description).toBe(en.consulting.intro);
   });
