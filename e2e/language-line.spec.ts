@@ -25,6 +25,29 @@ const days = async (page: Page) => {
   const kept = (await page.context().cookies()).find((cookie) => cookie.name === "NEXT_LOCALE")!;
   return kept.expires < 0 ? -1 : Math.round((kept.expires - Date.now() / 1000) / 86_400);
 };
+/** Adds up every jump of the page from its first moment on. */
+const watchMoves = (page: Page) => page.addInitScript(() => {
+  const moved: number[] = [];
+  Object.assign(window, { moved });
+  new PerformanceObserver((list) => {
+    for (const e of list.getEntries() as Array<PerformanceEntry & { value: number }>) moved.push(e.value);
+  }).observe({ type: "layout-shift", buffered: true });
+});
+const moves = async (page: Page) => {
+  await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 100)))));
+  return page.evaluate(() => (window as unknown as { moved: number[] }).moved.reduce((sum, v) => sum + v, 0));
+};
+/** Knows the file with the texts of the line by what is in it, counts how often it is asked for and may lose it on the way. */
+async function textsFile(page: Page, lost: boolean) {
+  const asked: string[] = [];
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    const answer = await route.fetch();
+    if (!(await answer.text()).includes(READ_HERE.de)) return route.fulfill({ response: answer });
+    asked.push(route.request().url());
+    return lost ? route.abort("connectionreset") : route.fulfill({ response: answer });
+  });
+  return asked;
+}
 const choose = (page: Page, value: string) => page.context().addCookies([{ name: "NEXT_LOCALE", value, url: ORIGIN }]);
 
 test("a German browser: English page, nobody moved, the line leads to the same place in German and that is remembered", async ({ browser }) => {
@@ -184,13 +207,7 @@ for (const locale of ["ar", "de-DE"] as const) {
 
 test("nothing on the page moves when the line is there or goes", async ({ browser }) => {
   await visit(browser, { locale: "ja-JP", viewport: { width: 390, height: 844 } }, async (page) => {
-    await page.addInitScript(() => {
-      const moved: number[] = [];
-      Object.assign(window, { moved });
-      new PerformanceObserver((list) => {
-        for (const e of list.getEntries() as Array<PerformanceEntry & { value: number }>) moved.push(e.value);
-      }).observe({ type: "layout-shift", buffered: true });
-    });
+    await watchMoves(page);
     await page.goto("/terms", { waitUntil: "load" });
     await expect(line(page)).toBeVisible();
     const top = () => page.locator("main h1").evaluate((el) => el.getBoundingClientRect().top);
@@ -198,8 +215,35 @@ test("nothing on the page moves when the line is there or goes", async ({ browse
     await close(page).click();
     await expect(line(page)).toBeHidden();
     expect(await top()).toBe(before);
-    await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 100)))));
-    expect(await page.evaluate(() => (window as unknown as { moved: number[] }).moved.reduce((sum, v) => sum + v, 0))).toBeLessThan(0.001);
+    expect(await moves(page)).toBeLessThan(0.001);
+  });
+});
+
+test("the texts are a file of their own: when it does not arrive there is no line, no error and no jump", async ({ browser }) => {
+  for (const lost of [false, true]) {
+    await visit(browser, { locale: "de-DE", viewport: { width: 390, height: 844 }, serviceWorkers: "block" }, async (page) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      await watchMoves(page);
+      const asked = await textsFile(page, lost);
+      await page.goto("/terms", { waitUntil: "load" });
+      await expect.poll(() => asked.length).toBeGreaterThan(0);
+      // The first round shows that the file named here is the one the line needs.
+      if (lost) await page.waitForLoadState("networkidle");
+      await expect(line(page)).toBeVisible({ visible: !lost });
+      expect(await moves(page)).toBeLessThan(0.001);
+      await expect(line(page)).toBeVisible({ visible: !lost });
+      expect(errors).toEqual([]);
+      await expect(page.locator("main h1")).toBeVisible();
+    });
+  }
+});
+
+test("an English browser never asks for the texts of the line", async ({ browser }) => {
+  await visit(browser, { locale: "en-GB", serviceWorkers: "block" }, async (page) => {
+    const asked = await textsFile(page, false);
+    for (const path of ["/", "/terms", "/no-such-page"]) await page.goto(path, { waitUntil: "networkidle" });
+    expect(asked).toEqual([]);
   });
 });
 
