@@ -132,6 +132,7 @@ describe("counting", () => {
   ] as const)("%s: four at once; who finds no place is told that nothing was stored, and that is no fault to report", async (address, route, body) => {
     for (const [name, value] of Object.entries({
       NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1", NEXT_PUBLIC_FIELD_SPEED_ENABLED: "1", YULA_BUILD_SHA: release, ATTRIBUTION_SECRET: "test-secret-not-a-real-one",
+      YULA_DATABASE_SCHEMA: "t_none", YULA_TALLY_DATABASE_URL: "postgres://tally@127.0.0.1:9/x",
     })) vi.stubEnv(name, value);
     const { POST } = await route();
     const ask = async () => (await POST(post(address, body))).status;
@@ -151,12 +152,19 @@ describe("counting", () => {
 
 describe("every way to the database without a proof of work or a secret", () => {
   it("goes through a place", () => {
-    for (const [route, kind] of [["data-request", "links"], ["events", "counts"], ["field-speed", "counts"]]) {
+    // Both counting routes have only this one way, and no login of a form.
+    for (const route of ["events", "field-speed"]) {
       const code = readFileSync(path.join(root, `src/app/api/${route}/route.ts`), "utf8");
-      // A data request comes to its proof of work with the first line that has one; the sender works after an answer "yes".
-      const open = code.split("await verifyAltchaPayload(")[0].split("\n").filter((line) => line.includes("getPool(") && !line.includes("drainWithLease("));
-      expect(open, route).toHaveLength(1);
-      expect(open[0], route).toContain(`inPlace("${kind}", `);
+      expect(code, route).toMatch(/\bcount\(\(pool\) =>/);
+      expect(code, route).not.toMatch(/getPool|isDatabaseConfigured|"intake"/);
     }
+    const read = (file: string) => readFileSync(path.join(root, file), "utf8");
+    expect(read("src/server/tally.ts")).toMatch(/inPlace\("counts", COUNT_WAIT_MS, withDatabase\(async \(\) => \{[^}]*getPool\("tally"\)/);
+    // The body of a delivery message is read inside the place already.
+    expect(read("src/app/api/mail/events/route.ts")).toMatch(/inPlace\("deliveries", PLACE_WAIT_MS, withDatabase\(async \(\): Promise<Response> => \{\n +const read = await readBounded\(/);
+    // A data request comes to its proof of work with the first line that has one; the sender works after an answer "yes".
+    const open = read("src/app/api/data-request/route.ts").split("await verifyAltchaPayload(")[0].split("\n").filter((line) => line.includes("getPool(") && !line.includes("drainWithLease("));
+    expect(open).toHaveLength(1);
+    expect(open[0]).toContain('inPlace("links", ');
   });
 });

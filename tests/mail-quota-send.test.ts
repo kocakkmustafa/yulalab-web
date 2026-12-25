@@ -26,7 +26,7 @@ installFakeTemplateIds();
  * the real drain as the real mail role, no real provider; every quota is made up.
  */
 const [DB, SCHEMA] = ["t_mqs_db", "t_mqs"];
-const NAMES = ["owner", "viewowner", "intake", "mail", "purge", "count"] as const;
+const NAMES = ["owner", "viewowner", "intake", "mail", "purge", "count", "tally"] as const;
 const ROLE = Object.fromEntries(NAMES.map((name) => [name, `t_mqs_${name}`])) as Record<(typeof NAMES)[number], string>;
 let root: Pool;
 let admin: Pool;
@@ -53,6 +53,7 @@ beforeAll(async () => {
     await root.query(`CREATE ROLE ${ROLE[name]} ${name === "viewowner" ? "NOLOGIN" : "LOGIN"} NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
   }
   await root.query(`ALTER ROLE ${ROLE.count} CONNECTION LIMIT 2`);
+  await root.query(`ALTER ROLE ${ROLE.tally} CONNECTION LIMIT 8`);
   await root.query(`ALTER ROLE ${ROLE.count} SET statement_timeout = '10s'`);
   admin = open(url(), 3);
   await admin.query(`CREATE SCHEMA ${SCHEMA} AUTHORIZATION ${ROLE.owner}`);
@@ -64,7 +65,7 @@ beforeAll(async () => {
       ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(PG|NODE_)/.test(name))),
       NODE_ENV: "test", YULA_MIGRATE_TARGET: "test", MIGRATION_DATABASE_URL: target.toString(), YULA_MIGRATE_SCHEMA: SCHEMA,
       YULA_MIGRATE_INTAKE_ROLE: ROLE.intake, YULA_MIGRATE_MAIL_ROLE: ROLE.mail, YULA_MIGRATE_PURGE_ROLE: ROLE.purge,
-      YULA_MIGRATE_COUNT_ROLE: ROLE.count, YULA_MIGRATE_VIEW_OWNER_ROLE: ROLE.viewowner,
+      YULA_MIGRATE_COUNT_ROLE: ROLE.count, YULA_MIGRATE_TALLY_ROLE: ROLE.tally, YULA_MIGRATE_VIEW_OWNER_ROLE: ROLE.viewowner,
     } as NodeJS.ProcessEnv,
   });
   mail = open(url(ROLE.mail), 4);

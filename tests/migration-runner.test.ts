@@ -456,7 +456,8 @@ const INTAKE = "t_mig_intake";
 const MAIL = "t_mig_mail";
 const PURGE = "t_mig_purge";
 const COUNT = "t_mig_count";
-const ROLES = [OWNER, VIEW_OWNER, INTAKE, MAIL, PURGE, COUNT];
+const TALLY = "t_mig_tally";
+const ROLES = [OWNER, VIEW_OWNER, INTAKE, MAIL, PURGE, COUNT, TALLY];
 
 describe("migration runner (test database; verified in CI)", () => {
   let root: Pool;
@@ -480,6 +481,7 @@ describe("migration runner (test database; verified in CI)", () => {
     YULA_MIGRATE_MAIL_ROLE: MAIL,
     YULA_MIGRATE_PURGE_ROLE: PURGE,
     YULA_MIGRATE_COUNT_ROLE: COUNT,
+    YULA_MIGRATE_TALLY_ROLE: TALLY,
     YULA_MIGRATE_VIEW_OWNER_ROLE: VIEW_OWNER,
     ...extra,
   });
@@ -511,6 +513,7 @@ describe("migration runner (test database; verified in CI)", () => {
       await root.query(`CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
     }
     await root.query(`ALTER ROLE ${COUNT} CONNECTION LIMIT 2`);
+    await root.query(`ALTER ROLE ${TALLY} CONNECTION LIMIT 8`);
     await root.query(`ALTER ROLE ${COUNT} SET statement_timeout = '10s'`);
     const url = new URL(testDatabaseUrl("public"));
     url.pathname = `/${DB}`;

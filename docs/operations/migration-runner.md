@@ -36,7 +36,7 @@ and it is not, the runner reports `skipped` and never runs it (it would narrow `
 
 `MIGRATION_DATABASE_URL`; `YULA_MIGRATE_TARGET=test` (required for `apply`/`baseline`, and the address must be loopback or a unix socket);
 the flag `--throwaway-db <database name>` (any mode; YL-051: names a disposable local test database so it may be used without TLS; see "Tunnels" below);
-`YULA_MIGRATE_SCHEMA` (default `public`); `YULA_MIGRATE_INTAKE_ROLE`, `_MAIL_ROLE`, `_PURGE_ROLE`, `_COUNT_ROLE`, `_VIEW_OWNER_ROLE`
+`YULA_MIGRATE_SCHEMA` (default `public`); `YULA_MIGRATE_INTAKE_ROLE`, `_MAIL_ROLE`, `_PURGE_ROLE`, `_COUNT_ROLE`, `_VIEW_OWNER_ROLE` and, for `0027`, `_TALLY_ROLE`
 (passed to the files as `yulalab.*` settings, as the `apply-*.sql` wrappers do). Test only: `YULA_MIGRATE_ORDER_FILE`, `YULA_MIGRATE_MIGRATIONS_DIR`.
 The runner connects as the table-owning migration role; 0008/0010 additionally need that role to hold ADMIN (no SET, no INHERIT) on the view owner, the founder's set-up described in the `apply-0008`/`apply-0010` headers.
 

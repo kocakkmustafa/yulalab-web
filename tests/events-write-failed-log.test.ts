@@ -10,7 +10,7 @@ vi.mock("@/server/attribution", () => ({
 }));
 vi.mock("@/server/db", () => ({
   getPool: () => ({}),
-  isDatabaseConfigured: () => true,
+  validateDatabaseRoleConfiguration: () => ({ ready: true }),
 }));
 
 const ORIGIN = "https://yulalab.com";

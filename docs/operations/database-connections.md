@@ -15,6 +15,10 @@ reaches the database is wrapped in `withDatabase`, and work given to `after` get
 one connection, opened at the first use and closed at the end, also after an error. Outside it `getPool` refuses on the
 Worker. A new route without the wrapper is red in `tests/database-scope.test.ts`.
 
+**Counting has a login of its own** (role `tally`, `YULA_TALLY_DATABASE_URL`, migration `0027`), used through `src/server/tally.ts` only. The login of the
+forms has no right to count. Without that address, or with one that is not a login of its own, `/api/events` and `/api/field-speed` answer 503
+`no_counting_login` and the log says why once per server; the site and the forms do not look at it.
+
 The rest is the same on both: one access per role, the schema check, a verified certificate, one transaction on one connection.
 
 ## How many connections
@@ -45,6 +49,7 @@ A form is sent with a proof of work, a run of ours with a secret. Three requests
 |---|---|---|---|
 | the link of a data request | the seal in the link; then 30 a minute for the same link | 3 s | 503, the page offers to try again |
 | a counted visit, a speed value | the visitor's yes, the closed list, 30 a minute for an address | 1 s, both share the places | 503, not counted; the visitor sees nothing |
+| a delivery message of the mail provider | its size, and its signature | 1 s | 503, the provider sends it again |
 
 A link holds its token, its end and a seal made with the key of the row (`sealDataRequestLink` in `data-request-token.ts`). What is not sealed with our current
 or previous key, or is past its end, is answered "not confirmed" without the database, in the words an unknown one gets. The row alone still decides about a sealed one.
@@ -53,8 +58,10 @@ or previous key, or is past its end, is answered "not confirmed" without the dat
 - The previous key stays in place until no mail waits with it **and** 24 hours have passed since the last one left. A leaked key goes at once: card
   [Key leaked](cards/key-leaked.md).
 - A version of the site older than this one neither makes nor takes such a link. Once a link is mailed, do not go back behind it.
-- Places are counted in one server; Cloudflare may run several, and all share the limit of the login. The number for the whole site is the limit of the login or of
-  the Hyperdrive configuration, so before a count is switched on it is to be decided whether counts get a login of their own.
+- Places are counted in one server; Cloudflare may run several, and all share the limit of the login. The number for the whole site is therefore the limit of the
+  login: 8 connections for `tally` (`prepare-empty-target.sql`; `0027` refuses more than 10), or the limit of its Hyperdrive configuration. When it is reached a visit
+  is not counted, and that server leaves the database alone for 2 seconds. How several servers full of made-up visits meet the forms: `tests/tally-servers-db.test.ts`.
+- The links use the login of the forms, so for them the places hold per server only; what is not sealed by us never gets that far.
 
 A new request without proof or secret needs a kind here (`tests/places.test.ts`).
 
@@ -86,25 +93,25 @@ The lock is held for about one way to the database and back, not for one per que
 requests that run code; ready pages and files still come from the place nearest to the visitor. Cloudflare on Hyperdrive: "Each query adds
 round-trip latency: 20-30ms from a distant region, or 1-3ms when placed nearby" (read 2026-12-25). It belongs into the same change as the ids of Hyperdrive.
 `checkConfig` accepts it in the production file only, in exactly this form (`aws`, `gcp` or `azure`); whether the region is that of the database is compared by a person.
-`cloudflare-proof.mjs production` knows the names of the two ways to the database once this file holds them.
+`cloudflare-proof.mjs production` knows the names of the ways to the database once this file holds them.
 
 ## Through Hyperdrive: prepared, switched off
 
 Off means: no binding in `wrangler.production.jsonc`, and the role's address is an ordinary one. To switch it on:
 
-1. In the database, as its admin and not as its owner (the step `role-paths`), for each of the two roles:
+1. In the database, as its admin and not as its owner (the step `role-paths`), for each of the three roles:
    `ALTER ROLE <role> SET search_path = <schema>`. Hyperdrive's documents do
    not say that the startup option we send otherwise reaches the database. The order counts: a connection Hyperdrive already holds keeps the
    old path, and the check below asks only one of them. So a role whose path changes later gets a new configuration, not the old one.
-2. In Cloudflare one configuration per role, `intake` and `mail`, for the site's Worker never the purge or count role (the Worker
+2. In Cloudflare one configuration per role, `intake`, `mail` and, before counting is switched on, `tally`, for the site's Worker never the purge or count role (the Worker
    `yulalab-purge` has a configuration of its own): direct address of the database (not the
    provider's pooler), **caching off** (`--caching-disabled`; it is on by default, and some of our SELECTs change rows),
    `verify-full` with the provider's certificate. The certificate takes two steps on Cloudflare's page "TLS/SSL certificates for Hyperdrive":
-   the upload, and the second one that switches it on for the configuration. Connection limit 15 for `intake` and 5 for `mail`; 5 is the
+   the upload, and the second one that switches it on for the configuration. Connection limit 15 for `intake`, 5 for `mail` and 5 for `tally`; 5 is the
    smallest number Cloudflare takes, and it may go over the limit for a moment.
 3. In `wrangler.production.jsonc`, by a reviewed change: `hyperdrive` with `YULA_INTAKE_HYPERDRIVE` and `YULA_MAIL_HYPERDRIVE`, each with its
-   own id. `checkConfig` accepts exactly these two.
-4. The secrets `YULA_INTAKE_DATABASE_URL` and `YULA_MAIL_DATABASE_URL` become `postgres://<role>@hyperdrive.invalid/<database>`: no
+   own id; `YULA_TALLY_HYPERDRIVE` with a third id only once counting has its login. `checkConfig` accepts exactly the two or the three.
+4. The secrets `YULA_INTAKE_DATABASE_URL` and `YULA_MAIL_DATABASE_URL` (and `YULA_TALLY_DATABASE_URL`) become `postgres://<role>@hyperdrive.invalid/<database>`: no
    password, only the name of the role. That host exists nowhere, so the address opens nothing by itself.
 
 On every new connection of a request, before any statement of ours, the code asks the database for its login, its name, `search_path` and encryption.

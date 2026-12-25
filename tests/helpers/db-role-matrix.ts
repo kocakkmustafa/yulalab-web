@@ -5,14 +5,14 @@
  *
  * A right without brackets covers the whole table; `UPDATE(a b)` covers only those columns; "" is nothing; "ALL" is
  * an owner's full set (the table owner can also lift row security, so its login reaches every row). Row rules narrow some
- * of these rights further (ROW_RULES below, 0018, 0020 to 0022 and 0025). Decide a new entry by what the code of that role needs, never
+ * of these rights further (ROW_RULES below, 0018, 0020 to 0022, 0025 and 0027). Decide a new entry by what the code of that role needs, never
  * by copying what the test printed.
  *
  * YL-061g (migration 0020): the 17 rights YL-071a had found wider than the code needs are gone; the columns below are the
  * ones the code names. The intake role's SELECT on all of event_outbox and data_requests stays: its code reads the whole
  * row through to_jsonb (mail-admission.ts, data-requests.ts), and PostgreSQL allows that only with a right on every column.
  */
-export const ROLE_NAMES = ["owner", "viewowner", "intake", "mail", "purge", "count"] as const;
+export const ROLE_NAMES = ["owner", "viewowner", "intake", "mail", "purge", "count", "tally"] as const;
 export type RoleName = (typeof ROLE_NAMES)[number];
 type Answer = Record<RoleName, string> & {
   columns: string;
@@ -33,8 +33,9 @@ export const RELATIONS: Record<string, Answer> = {
     rowSecurity: "forced",
     // The view owner also owns visit_totals() (0024), which counts different session values: four columns, no page, tag or language.
     owner: "ALL", viewowner: "SELECT(created_at event_name product_slug purge_at session_id_hash)",
-    intake: "INSERT(campaign content created_at event_name event_version locale medium page_path product_slug purge_at session_id_hash source target_category target_url)",
-    mail: "", purge: "SELECT(purge_at) DELETE", count: "",
+    // 0027: only the tally role counts; the form role lost its right.
+    intake: "", mail: "", purge: "SELECT(purge_at) DELETE", count: "",
+    tally: "INSERT(campaign content created_at event_name event_version locale medium page_path product_slug purge_at session_id_hash source target_category target_url)",
   },
   leads: {
     columns: "company created_at dedupe_key display_locale email id intent locale message name product_slug retention_until status",
@@ -42,19 +43,19 @@ export const RELATIONS: Record<string, Answer> = {
     owner: "ALL", viewowner: `SELECT(${PURGE_READS.leads})`,
     intake: "SELECT(created_at dedupe_key email id intent message product_slug) INSERT(company created_at dedupe_key display_locale email intent locale message name product_slug)",
     mail: "SELECT(created_at display_locale id)",
-    purge: `SELECT(${PURGE_READS.leads}) DELETE`, count: "",
+    purge: `SELECT(${PURGE_READS.leads}) DELETE`, count: "", tally: "",
   },
   lead_consents: {
     columns: "accepted_at id lawful_basis lead_id notice_version",
     rowSecurity: "forced",
-    owner: "ALL", viewowner: "", intake: "INSERT(accepted_at lawful_basis lead_id notice_version)", mail: "", purge: "", count: "",
+    owner: "ALL", viewowner: "", intake: "INSERT(accepted_at lawful_basis lead_id notice_version)", mail: "", purge: "", count: "", tally: "",
   },
   event_outbox: {
     columns: "aggregate_id attempts created_at delivered_at event_type id payload_json purge_at send_started_at",
     rowSecurity: "forced",
     owner: "ALL", viewowner: `SELECT(${PURGE_READS.event_outbox}) INSERT(aggregate_id created_at event_type payload_json)`, intake: "SELECT INSERT(aggregate_id created_at event_type payload_json)",
     mail: "SELECT UPDATE(attempts delivered_at purge_at send_started_at) DELETE",
-    purge: `SELECT(${PURGE_READS.event_outbox}) DELETE`, count: "",
+    purge: `SELECT(${PURGE_READS.event_outbox}) DELETE`, count: "", tally: "",
   },
   data_requests: {
     columns: "assigned_to completed_at created_at display_locale email id product purge_at request_type verification_expires_at verification_queue_expires_at verification_sent_at verification_state verification_token_hash verification_token_key_id",
@@ -63,78 +64,89 @@ export const RELATIONS: Record<string, Answer> = {
     owner: "ALL", viewowner: "SELECT(completed_at created_at id product purge_at verification_expires_at verification_queue_expires_at verification_sent_at verification_state verification_token_hash) UPDATE(assigned_to completed_at verification_state verification_token_hash)",
     intake: "SELECT INSERT(created_at display_locale email id product purge_at request_type verification_queue_expires_at verification_state verification_token_hash verification_token_key_id) UPDATE(assigned_to completed_at verification_state verification_token_hash)",
     mail: "SELECT(created_at display_locale email id purge_at request_type verification_expires_at verification_queue_expires_at verification_sent_at verification_state verification_token_hash verification_token_key_id) UPDATE(purge_at verification_expires_at verification_sent_at verification_state verification_token_hash)",
-    purge: `SELECT(${PURGE_READS.data_requests}) UPDATE(verification_state verification_token_hash) DELETE`, count: "",
+    purge: `SELECT(${PURGE_READS.data_requests}) UPDATE(verification_state verification_token_hash) DELETE`, count: "", tally: "",
   },
   // 0023: digest and end of the staff credential. No login reads it; the table owner writes it (set-completion-key.sql).
   data_request_completion_key: {
     columns: "expires_at one_row proof_sha256",
     rowSecurity: "forced",
-    owner: "ALL", viewowner: "SELECT(expires_at proof_sha256)", intake: "", mail: "", purge: "", count: "",
+    owner: "ALL", viewowner: "SELECT(expires_at proof_sha256)", intake: "", mail: "", purge: "", count: "", tally: "",
   },
   request_gate_buckets: {
     columns: "expires_at hits key scope window_start",
     rowSecurity: "forced",
-    owner: "ALL", viewowner: "SELECT(expires_at)", intake: "SELECT INSERT UPDATE(expires_at hits window_start) DELETE", mail: "", purge: "SELECT(expires_at) DELETE", count: "",
+    owner: "ALL", viewowner: "SELECT(expires_at)", intake: "SELECT INSERT UPDATE(expires_at hits window_start) DELETE", mail: "", purge: "SELECT(expires_at) DELETE", count: "", tally: "",
   },
   request_gate_salts: {
     columns: "created_at day salt",
     rowSecurity: "forced",
-    owner: "ALL", viewowner: "SELECT(day)", intake: "SELECT(day salt) INSERT(day salt) DELETE", mail: "", purge: "SELECT(day) DELETE", count: "",
+    owner: "ALL", viewowner: "SELECT(day)", intake: "SELECT(day salt) INSERT(day salt) DELETE", mail: "", purge: "SELECT(day) DELETE", count: "", tally: "",
   },
   mail_drain_lease: {
     columns: "acquired_at expires_at name owner",
     rowSecurity: "forced",
-    owner: "ALL", viewowner: "", intake: "", mail: "SELECT UPDATE(acquired_at expires_at owner)", purge: "", count: "",
+    owner: "ALL", viewowner: "", intake: "", mail: "SELECT UPDATE(acquired_at expires_at owner)", purge: "", count: "", tally: "",
   },
   // 0021 and 0022: numbers only. Nobody but the purge deletes, and it reaches only what is past its period (ROW_RULES).
   mail_quota_hours: {
     columns: "hour staff verification",
     rowSecurity: "forced",
-    owner: "ALL", viewowner: "SELECT(hour)", intake: "SELECT", mail: "SELECT INSERT UPDATE(staff verification)", purge: "SELECT(hour) DELETE", count: "",
+    owner: "ALL", viewowner: "SELECT(hour)", intake: "SELECT", mail: "SELECT INSERT UPDATE(staff verification)", purge: "SELECT(hour) DELETE", count: "", tally: "",
   },
   field_speed_counts: {
     columns: "device hits metric page value week",
     rowSecurity: "forced",
-    owner: "ALL", viewowner: "SELECT", intake: "SELECT INSERT UPDATE(hits)", mail: "", purge: "SELECT(week) DELETE", count: "",
+    owner: "ALL", viewowner: "SELECT", intake: "", mail: "", purge: "SELECT(week) DELETE", count: "", tally: "SELECT INSERT UPDATE(hits)",
   },
   // 0025: what stays of a handled data request. Written by its trigger with the view owner's rights; no login reads the number or the result.
   data_request_proofs: {
     columns: "closed_on request_number result",
     rowSecurity: "forced",
-    owner: "ALL", viewowner: "SELECT(closed_on) INSERT(closed_on request_number result)", intake: "", mail: "", purge: "SELECT(closed_on) DELETE", count: "",
+    owner: "ALL", viewowner: "SELECT(closed_on) INSERT(closed_on request_number result)", intake: "", mail: "", purge: "SELECT(closed_on) DELETE", count: "", tally: "",
   },
   // The only way the speed numbers leave the table: percentiles of at least 100 values (0022).
   field_speed_report: {
     columns: "device metric p75 page sample",
     rowSecurity: "none",
-    owner: "", viewowner: "ALL", intake: "", mail: "", purge: "", count: "SELECT",
+    owner: "", viewowner: "ALL", intake: "", mail: "", purge: "", count: "SELECT", tally: "",
+  },
+  // 0027: how many visits a day has stored, in eight counters. Only its trigger function and its view reach it.
+  visit_day_places: {
+    columns: "day full_at place stored",
+    rowSecurity: "forced",
+    owner: "ALL", viewowner: "SELECT INSERT(day place) UPDATE(full_at stored) DELETE", intake: "", mail: "", purge: "", count: "", tally: "",
+  },
+  visit_full_days: {
+    columns: "day full_from",
+    rowSecurity: "none",
+    owner: "", viewowner: "ALL", intake: "", mail: "", purge: "", count: "SELECT", tally: "",
   },
   yulalab_migration_ledger: {
     columns: "applied_at applied_by migration_id prestate",
     rowSecurity: "none",
-    owner: "ALL", viewowner: "", intake: "", mail: "", purge: "", count: "",
+    owner: "ALL", viewowner: "", intake: "", mail: "", purge: "", count: "", tally: "",
   },
   yulalab_migration_runner_ledger: {
     columns: "applied_at mode name sha256",
     rowSecurity: "none",
-    owner: "ALL", viewowner: "", intake: "", mail: "", purge: "", count: "",
+    owner: "ALL", viewowner: "", intake: "", mail: "", purge: "", count: "", tally: "",
   },
   // Views: the rows are read with the view owner's rights; only dates and numbers come out.
   purge_due_schedule: {
     columns: "due_from due_until target",
     rowSecurity: "none",
-    owner: "", viewowner: "ALL", intake: "", mail: "", purge: "SELECT", count: "",
+    owner: "", viewowner: "ALL", intake: "", mail: "", purge: "SELECT", count: "", tally: "",
   },
   purge_pending_counts: {
     columns: "affected target",
     rowSecurity: "none",
-    owner: "", viewowner: "ALL", intake: "", mail: "", purge: "", count: "SELECT",
+    owner: "", viewowner: "ALL", intake: "", mail: "", purge: "", count: "SELECT", tally: "",
   },
   // 0026: the same number per target, with the age of the due rows in whole days and fixed steps.
   purge_due_ages: {
     columns: "affected days_1_6 days_30_89 days_365_up days_7_29 days_90_364 oldest_days target today without_date",
     rowSecurity: "none",
-    owner: "", viewowner: "ALL", intake: "", mail: "", purge: "", count: "SELECT",
+    owner: "", viewowner: "ALL", intake: "", mail: "", purge: "", count: "SELECT", tally: "",
   },
 };
 
@@ -151,6 +163,8 @@ export const FUNCTIONS: Record<string, readonly RoleName[]> = {
   "purge_expired(boolean,timestamp with time zone)": ["owner", "purge"],
   "set_lead_retention()": ["owner"],
   "set_outbox_purge()": ["owner"],
+  // Runs only as the trigger of attributions, with the rights of the view owner.
+  "take_visit_place()": ["viewowner"],
   "verify_data_request(text)": ["intake", "viewowner"],
   "visit_totals(integer)": ["count", "viewowner"],
 };
@@ -159,7 +173,7 @@ export const FUNCTIONS: Record<string, readonly RoleName[]> = {
 export const OTHER_RIGHTS: readonly string[] = [
   "PUBLIC: CONNECT on database",
   "PUBLIC: USAGE on schema public",
-  ...["count", "intake", "mail", "purge", "viewowner"].map((role) => `${role}: USAGE on schema`),
+  ...["count", "intake", "mail", "purge", "tally", "viewowner"].map((role) => `${role}: USAGE on schema`),
 ];
 
 type Probe = { role: RoleName; probe: string };
@@ -200,7 +214,7 @@ export const ROW_RULES: ReadonlyArray<Probe & { code: "42501" | "no row" }> = [
   { role: "intake", code: "42501", probe: "INSERT INTO leads (name, email, intent, message, locale, dedupe_key, created_at) VALUES ('X', 'x@example.test', 'studio', 'x', 'tr', repeat('e', 64), '2999-01-01')" },
   { role: "intake", code: "42501", probe: "INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at) VALUES ('lead_internal_route', gen_random_uuid(), '{}', '2999-01-01')" },
   {
-    role: "intake", code: "42501",
+    role: "tally", code: "42501",
     probe: "INSERT INTO attributions (event_version, session_id_hash, event_name, locale, page_path, purge_at) VALUES (1, repeat('f', 64), 'home_primary_cta', 'tr', '/tr', 'infinity')",
   },
   // The form role: a running count cannot be set back or stretched.
@@ -210,8 +224,8 @@ export const ROW_RULES: ReadonlyArray<Probe & { code: "42501" | "no row" }> = [
   ...["'2999-01-01', 1, '2999-01-02'", "now(), 2147483647, now() + interval '1 day'"].map((values) =>
     ({ role: "intake", code: "42501", probe: `INSERT INTO request_gate_buckets (key, scope, window_start, hits, expires_at) VALUES (repeat('b', 64), 'probe', ${values})` }) as const),
   { role: "intake", code: "42501", probe: "INSERT INTO request_gate_salts (day, salt) VALUES ('2999-01-01', decode(repeat('ab', 32), 'hex'))" },
-  // The form role: speed counts of the running week only, and no other week can be written.
-  { role: "intake", code: "42501", probe: "INSERT INTO field_speed_counts (week, device, page, metric, value, hits) VALUES (date_trunc('week', now() AT TIME ZONE 'UTC')::date - 7, 'phone', 'home', 'lcp', 1300, 1)" },
+  // The tally role: speed counts of the running week only, and no other week can be written.
+  { role: "tally", code: "42501", probe: "INSERT INTO field_speed_counts (week, device, page, metric, value, hits) VALUES (date_trunc('week', now() AT TIME ZONE 'UTC')::date - 7, 'phone', 'home', 'lcp', 1300, 1)" },
   // The purge role: only what is due.
   ...["attributions", "leads", "event_outbox", "data_requests", "mail_quota_hours", "field_speed_counts", "data_request_proofs"].map((table) => ({ role: "purge", code: "no row", probe: `DELETE FROM ${table}` }) as const),
   { role: "purge", code: "42501", probe: "UPDATE data_requests SET verification_state = 'expired', verification_token_hash = NULL" },

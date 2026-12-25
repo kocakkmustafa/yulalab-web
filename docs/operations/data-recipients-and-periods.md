@@ -25,6 +25,9 @@ Without personal data, so in no row above: `mail_quota_hours` (migration `0021`)
 verification mails and how many mails to ourselves left in it. No address, no request, no contact message. It is kept 62
 days (`mail-quotas.md`).
 
+Also without personal data: `visit_day_places` (migration `0027`) holds a day, eight numbers that together say how many visits were stored on it, and the moment each
+was full. No address, no session value, no page. The rows of a day go when a new day begins 32 days later or more (`visit-count.md`).
+
 Also without personal data: `field_speed_counts` (migration `0022`) holds the week, the kind of device, the kind of page,
 the measure, the step the value falls into, and how often that was seen. No address, no identifier, no exact page, no site
 version, no time of day; of one page load at most one value is counted. A row is deleted `speedWeeks` after the start of its

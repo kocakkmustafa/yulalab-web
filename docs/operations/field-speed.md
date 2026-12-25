@@ -13,7 +13,7 @@ the inline script in the page head is byte for byte the old one, no request is m
 answers 404. A build that does not know its commit sends nothing even when on.
 
 Before switching on, in this order:
-1. the table exists (migration `0022`);
+1. the table exists (migration `0022`), and so do `0027` and its login on the site (`YULA_TALLY_DATABASE_URL`, `visit-count.md`, "Switch");
 2. the daily clean-up is itself switched on (`YULA_PURGE_ENABLED`, off by default) and one real run was seen that answers
    `speedCounts` with a number (`null` means: no table);
 3. the privacy text that describes it and the choice is published in all languages (YL-073);
@@ -67,13 +67,13 @@ is a sample of about a third of the page loads.
 **The version is not stored.** It would split a week into small groups. To compare two versions, compare weeks.
 
 A counter of 1 can exist inside the table. It says "one page load of this kind on this kind of device, this week, had this
-speed". Who can see it: the table owner and a backup; the form role sees the running week, because it counts there. The
+speed". Who can see it: the table owner and a backup; the login for counting sees the running week, because it counts there. The
 report never shows it. Not claimed: that nobody could ever link one. Whoever reads the raw table again and again AND holds
 the host's request log (address and time of each message) could tie one value to one address while there is little traffic.
 So the host's log stays short, and the database logs no statement parameters.
 
 Answers: 202 taken (also when the drawn measure was not sent and nothing is counted), 204 no yes, or browser signal, 400/408/413 not the agreed message, 403 other site, 404 off, 429 too many,
-503 no storage, or no free place for a second (nothing in the log). Until the table exists no value is kept: the answer is 503 with the fixed error line in the log, or 202 when nothing was to
+503 no storage, no login for counting, or no free place for a second (nothing in the log). Until the table exists no value is kept: the answer is 503 with the fixed error line in the log, or 202 when nothing was to
 be counted.
 
 ## Report
@@ -109,7 +109,7 @@ Usual limits for "good": LCP 2500 ms, INP 200 ms, CLS 0.10.
 
 ## Table
 
-Migration `0022_field_speed_counts.sql`: table, checks, rights, row rules, purge and report view. The form role counts in the
+Migration `0022_field_speed_counts.sql`: table, checks, rights, row rules, purge and report view. The login for counting (`0027`; before that file the form role) counts in the
 running week: it cannot read, add or change any other week and cannot delete. The mail role has no right.
 
 **Lifetime: 13 weeks from the start of the week, then deleted by the next run of the daily clean-up (92nd day at the

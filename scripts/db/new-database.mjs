@@ -6,7 +6,7 @@
  *
  * <file> lies outside the repository and holds names only, never a password:
  *   {"host": "", "port": 5432, "database": "", "admin": "", "certificate": "system", "schema": "", "owner_role": "", "view_owner_role": "",
- *    "intake_role": "", "mail_role": "", "purge_role": "", "count_role": "", "plan_role": "", "backup_role": ""}
+ *    "intake_role": "", "mail_role": "", "purge_role": "", "count_role": "", "tally_role": "", "plan_role": "", "backup_role": ""}
  *   certificate   "system", or the full path of the provider's own certificate file
  *   this_computer  true, and only then, when host is localhost: that way is not checked by a certificate (a rehearsal, a restore)
  *   login_suffix  optional: what a session pooler wants behind the name of every login, for example ".abcd"
@@ -20,7 +20,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const ROOT = realpathSync(path.resolve(import.meta.dirname, "../.."));
-const SITE = ["owner_role", "view_owner_role", "intake_role", "mail_role", "purge_role", "count_role"];
+const SITE = ["owner_role", "view_owner_role", "intake_role", "mail_role", "purge_role", "count_role", "tally_role"];
 const NAMES = ["schema", ...SITE, "plan_role", "backup_role"];
 const NEEDED = ["host", "port", "database", "admin", "certificate", ...NAMES];
 const OPTIONAL = ["login_suffix", "known", "this_computer"];
@@ -98,7 +98,7 @@ const asOwner = (it, ...inner) => ["-c", `GRANT ${it.owner_role} TO CURRENT_USER
 
 /** step -> which login, which arguments. In the order of the document. */
 export const STEPS = {
-  "roles": { login: "admin", args: (it) => [...sets(it, ["schema", ...SITE]), ...file("prepare-empty-target.sql")], says: "six roles without a password, one empty schema" },
+  "roles": { login: "admin", args: (it) => [...sets(it, ["schema", ...SITE]), ...file("prepare-empty-target.sql")], says: "seven roles without a password, one empty schema" },
   "tables": { login: "admin", args: (it) => [...sets(it, ["schema", ...SITE]), ...file("apply-empty-target.sql")], judge: "tables", says: "every migration, line for line as recorded" },
   "plan-access": { login: "admin", args: (it) => [...sets(it, ["schema", "owner_role", "plan_role"]), ...file("access-plan.sql")] },
   "password-plan": password("plan_role"),
@@ -108,11 +108,12 @@ export const STEPS = {
   "password-form": password("intake_role"),
   "password-mail": password("mail_role"),
   "password-count": password("count_role"),
+  "password-tally": password("tally_role"),
   "completion-key": { login: "admin", owner: true, secret: "DATA_REQUEST_COMPLETION_SECRET", args: (it) => ["--set=ON_ERROR_STOP=1", ...sets(it, ["schema"]), `--set=expires_at=${process.env.DATA_REQUEST_COMPLETION_EXPIRES_AT}`,
     ...asOwner(it, ...file("set-completion-key.sql"))] },
   "take-owner-back": { login: "admin", args: (it) => ["-c", `REVOKE ${it.owner_role} FROM CURRENT_USER`], says: "only after an error of completion-key or of the second step of 0023" },
-  "role-paths": { login: "admin", args: (it) => [...sets(it, ["schema", "intake_role", "mail_role", "purge_role"]), ...file("set-role-paths.sql")] },
-  "role-paths-back": { login: "admin", args: (it) => [...sets(it, ["schema", "intake_role", "mail_role", "purge_role"]), "--set=remove=yes", ...file("set-role-paths.sql")] },
+  "role-paths": { login: "admin", args: (it) => [...sets(it, ["schema", "intake_role", "mail_role", "purge_role", "tally_role"]), ...file("set-role-paths.sql")] },
+  "role-paths-back": { login: "admin", args: (it) => [...sets(it, ["schema", "intake_role", "mail_role", "purge_role", "tally_role"]), "--set=remove=yes", ...file("set-role-paths.sql")] },
   "rights-with-paths": rights(["role_paths"]),
   "first-row": { login: "mail_role", args: (it) => ["-c", `INSERT INTO ${it.schema}.mail_quota_hours (hour) VALUES (date_trunc('hour', now(), 'UTC'))`], says: "INSERT 0 1; a counter without a person" },
   "backup-access": { login: "admin", args: (it) => [...sets(it, ["schema", "owner_role", "backup_role"]), ...file("access-backup.sql")] },

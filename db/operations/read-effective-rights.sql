@@ -3,7 +3,7 @@
 --
 -- From the repository root (it asks `node` for the expected rights):
 --   psql "<address of the plan role>" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> \
---     --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> \
+--     --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> --set=tally_role=<r> \
 --     [--set=backup_role=<r>] [--set=plan_role=<r>] [--set=admin_role=<r>] [--set=known='<a>;<b>'] [--set=view_bodies='<json>'] [--set=second_step_0023=done] [--set=role_paths=done] --file db/operations/read-effective-rights.sql
 --
 -- Leave backup_role and plan_role out while they do not exist; any role that is not named and holds a right is red.
@@ -23,7 +23,7 @@
 -- migrations). PostgreSQL may print a view differently in another major version. Where none is recorded, the bodies are printed as info; compare them:
 -- view_bodies = {"<major> <view>": "<actual>", ...} from a throwaway database of the same major version, fresh from the migrations. It replaces the record.
 -- second_step_0023: only after second-step-0023-request-rights.sql ran. The form role's UPDATE on data_requests is then red, not expected.
--- role_paths: only after set-role-paths.sql ran. Without the name the three paths are red; with it a login without its path, or with another one, is.
+-- role_paths: only after set-role-paths.sql ran. Without the name the four paths are red; with it a login without its path, or with another one, is.
 -- A function that the matrix gives to the view owner is expected to belong to it and to run with its rights (0023).
 \set ON_ERROR_STOP on
 \if :{?second_step_0023} \else \set second_step_0023 '' \endif
@@ -43,13 +43,13 @@ SET LOCAL search_path = pg_catalog, pg_temp;
 WITH
 r AS (
   SELECT v.kind, v.name, p.oid, p.rolconnlimit, v.attributes, v.lim,
-         CASE WHEN :'role_paths' = 'done' AND v.kind IN ('intake', 'mail', 'purge') THEN 'search_path=' || quote_ident(:'schema') ELSE v.settings END AS settings,
+         CASE WHEN :'role_paths' = 'done' AND v.kind IN ('intake', 'mail', 'purge', 'tally') THEN 'search_path=' || quote_ident(:'schema') ELSE v.settings END AS settings,
          concat_ws(' ', CASE WHEN rolcanlogin THEN 'login' ELSE 'nologin' END, CASE WHEN rolsuper THEN 'SUPERUSER' END, CASE WHEN rolbypassrls THEN 'bypassrls' END,
            CASE WHEN rolcreaterole THEN 'CREATEROLE' END, CASE WHEN rolcreatedb THEN 'CREATEDB' END, CASE WHEN rolreplication THEN 'REPLICATION' END, CASE WHEN rolinherit THEN 'INHERIT' END,
            'VALID UNTIL ' || nullif(rolvaliduntil, 'infinity')) AS found
     FROM (VALUES ('owner', :'owner_role', 'login', 5, ''), ('viewowner', :'view_owner_role', 'nologin', NULL, ''),
                  ('intake', :'intake_role', 'login', 60, ''), ('mail', :'mail_role', 'login', 5, ''), ('purge', :'purge_role', 'login', 5, ''),
-                 ('count', :'count_role', 'login', 5, 'statement_timeout=10s'),
+                 ('count', :'count_role', 'login', 5, 'statement_timeout=10s'), ('tally', :'tally_role', 'login', 10, ''),
                  ('backup', :'backup_role', 'login bypassrls', 2, 'default_transaction_read_only=on'),
                  ('plan', :'plan_role', 'login', 2, 'default_transaction_read_only=on; statement_timeout=30s')) v(kind, name, attributes, lim, settings)
     LEFT JOIN pg_roles p ON p.rolname = v.name

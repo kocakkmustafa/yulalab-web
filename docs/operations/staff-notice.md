@@ -57,6 +57,10 @@ less than two days away from our clock: the provider repeats a bundle for up to 
 queue id, the kind and the time of an event; the addresses in the bundle are not logged, stored or answered. It changes only
 rows of this one type, and only for the send the event belongs to (`yulalab_send`). If it answers 503, the provider sends the bundle again.
 
+A body is read before its signature can be checked, so it is limited: 800,000 bytes, four at once in one server (`src/server/places.ts`), 5 seconds each. The provider posts
+"within approximately 30 seconds or when the batch size reaches 768 kilobytes" (its page "Event Webhook Overview", read 2026-12-25). Who finds no place within a second gets
+503; the provider repeats a bundle for up to 24 hours.
+
 ## Switching on
 
 1. Migrations up to `0021`, then the code, still off.

@@ -11,7 +11,8 @@ import { formatLine, parseFieldSpeed, readFieldSpeed, recordFieldSpeed } from "@
 import { resetRateLimit } from "@/server/rate-limit";
 
 const db = vi.hoisted(() => ({ query: vi.fn(), configured: true }));
-vi.mock("@/server/db", () => ({ getPool: () => ({ query: db.query }), isDatabaseConfigured: () => db.configured }));
+vi.mock("@/server/db", () => ({ getPool: () => ({ query: db.query }), 
+  validateDatabaseRoleConfiguration: () => (db.configured ? { ready: true } : { ready: false, reason: "missing_role_database_url" }) }));
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const SHA = "a1".repeat(20);
@@ -294,7 +295,10 @@ describe("POST /api/field-speed", () => {
 
   it("says 503 without storage or without the table, and logs no value", async () => {
     db.configured = false;
-    expect((await post(good)).status).toBe(503);
+    const closed = await post(good);
+    expect([closed.status, await closed.json()]).toEqual([503, { stored: false, reason: "no_counting_login" }]);
+    expect(vi.mocked(console.error).mock.calls).toEqual([["counting is closed, the login for it is not usable:", "missing_role_database_url"]]);
+    vi.mocked(console.error).mockClear();
     db.configured = true;
     db.query.mockRejectedValue(Object.assign(new Error("relation missing"), { code: "42P01" }));
     const res = await post(good);

@@ -67,7 +67,7 @@ the move, and the check for it: [`cut-over.md`](cut-over.md).
 4. **Secrets** on `yulalab-web` (panel, type "Secret"). Now: `YULA_HEALTH_SECRET`. Only when forms open:
    `YULA_INTAKE_DATABASE_URL`, `YULA_MAIL_DATABASE_URL` (or their Hyperdrive bindings), `MAIL_CRON_SECRET`,
    `SENDGRID_API_KEY` (or, with the switch on Google, `MAIL_GOOGLE_KEY` and `MAIL_GOOGLE_USER`), `ALTCHA_HMAC_KEY`, `DATA_REQUEST_TOKEN_CURRENT_SECRET`, `DATA_REQUEST_COMPLETION_SECRET`,
-   `ATTRIBUTION_SECRET`; the complete list is what `node scripts/ops/cut-over-check.mjs sheet` prints under "site". Never here: `CRON_SECRET`, `YULA_PURGE_DATABASE_URL`, the count role.
+   and only for a count `ATTRIBUTION_SECRET` and `YULA_TALLY_DATABASE_URL`; the complete list is what `node scripts/ops/cut-over-check.mjs sheet` prints under "site". Never here: `CRON_SECRET`, `YULA_PURGE_DATABASE_URL`, the count role.
 5. **DNS** last, with the switch step: record the present records first (`cloudflare-rollback.md` section 3), then add
    `yulalab.com` and `www` under the Worker's Domains & Routes.
 

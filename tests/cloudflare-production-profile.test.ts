@@ -532,12 +532,14 @@ describe("database bindings", () => {
   const production = readProfile(root, "production");
   const intake = { binding: "YULA_INTAKE_HYPERDRIVE", id: "a".repeat(32) };
   const mail = { binding: "YULA_MAIL_HYPERDRIVE", id: "b".repeat(32) };
+  const tally = { binding: "YULA_TALLY_HYPERDRIVE", id: "d".repeat(32) };
   const problems = (hyperdrive: unknown) => checkConfig("production", { ...production, hyperdrive });
 
   it("only the production file may get them; the committed file is judged as it is, with or without", () => {
     expect(checkConfig("production", production)).toEqual([]);
     expect("hyperdrive" in readProfile(root, "preview")).toBe(false);
     expect(problems([intake, mail])).toEqual([]);
+    expect(problems([tally, mail, intake])).toEqual([]);
     expect(checkConfig("preview", { ...readProfile(root, "preview"), hyperdrive: [intake, mail] })).toEqual([expect.stringMatching(/"hyperdrive" is not allowed/)]);
   });
 
@@ -545,6 +547,10 @@ describe("database bindings", () => {
     ["one role alone", [intake]],
     ["the access that may delete", [intake, mail, { binding: "YULA_PURGE_HYPERDRIVE", id: "c".repeat(32) }]],
     ["the deleting access in place of the mail", [intake, { ...mail, binding: "YULA_PURGE_HYPERDRIVE" }]],
+    ["counting without the mail", [intake, tally]],
+    ["counting alone", [tally]],
+    ["counting twice", [intake, mail, tally, { ...tally, id: "e".repeat(32) }]],
+    ["counting on the configuration of the forms", [intake, mail, { ...tally, id: intake.id }]],
     ["one role twice", [intake, { ...intake, id: mail.id }]],
     ["both roles on one configuration", [intake, { ...mail, id: intake.id }]],
     ["a made-up id", [intake, { ...mail, id: "0".repeat(32) }]],

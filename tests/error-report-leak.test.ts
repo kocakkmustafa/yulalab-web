@@ -42,7 +42,7 @@ function hostileError(): Error {
 
 vi.mock("@/server/db", () => {
   const fail = async () => { throw hostileError(); };
-  return { isDatabaseConfigured: () => true, getPool: () => ({ query: fail, connect: fail }) };
+  return { isDatabaseConfigured: () => true, validateDatabaseRoleConfiguration: () => ({ ready: true }), getPool: () => ({ query: fail, connect: fail }) };
 });
 
 let written: string[];
@@ -167,7 +167,8 @@ async function callEverything(file: string, bodies: unknown[], guarded = false) 
 
 describe("no personal data in anything the server writes", () => {
   it("knows every route that reaches the database", () => {
-    const withDatabase = ROUTE_FILES.filter((f) => readFileSync(path.join(ROOT, f), "utf8").includes("getPool(")).map(patternOf);
+    // `count((`: with the login for counting (src/server/tally.ts).
+    const withDatabase = ROUTE_FILES.filter((f) => /getPool\(|\bcount\(\(/.test(readFileSync(path.join(ROOT, f), "utf8"))).map(patternOf);
     expect(withDatabase.filter((r) => r !== "/api/health/deep" && r !== "/api/health/jobs").sort()).toEqual(Object.keys(REACHES).sort());
   });
 
@@ -225,6 +226,7 @@ describe("every log call holds fixed text or a checked value", () => {
     "src/app/api/purge/route.ts": ["gate.deleted", "gate.salts", "gate.overdue", "gate.remaining"],
     "src/server/altcha.ts": ["reason"],
     "src/server/intake-switches.ts": ["name"],
+    "src/server/tally.ts": ["reason"],
     "src/server/error-report.ts": ["/^[0-9a-f]{40}$/.test(sha) ? sha : null", "new Date().toISOString()"],
     "workers/mail-trigger/src/index.ts": ["outcome.reason", "outcome.status", "timer", "outcome.github[timer]", "outcome.words[timer]"],
     "workers/purge/src/index.ts": ["missing", "outcome"], // `missing`: names of our own steps, letters only

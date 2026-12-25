@@ -4,13 +4,14 @@
  *
  * It counts inside one server only: the host may run several, and each has its own places. Nothing about the caller is kept.
  */
-export type Kind = "links" | "counts";
-const PLACES: Readonly<Record<Kind, number>> = { links: 4, counts: 4 };
+/** `deliveries`: what the mail provider sends to /api/mail/events, held in memory until its signature is checked. */
+export type Kind = "links" | "counts" | "deliveries";
+const PLACES: Readonly<Record<Kind, number>> = { links: 4, counts: 4, deliveries: 4 };
 /** Longer than a holder takes (connection 5 s, its check 3 s, up to three answers of 3 s, goodbye 1 s): the place of a request the runtime ended itself is free again then. */
 export const HELD_AT_MOST_MS = 20_000;
 const LOOK_AGAIN_MS = 25;
 
-const held: Record<Kind, Map<symbol, number>> = { links: new Map(), counts: new Map() };
+const held: Record<Kind, Map<symbol, number>> = { links: new Map(), counts: new Map(), deliveries: new Map() };
 
 export class NoPlaceError extends Error {
   constructor() {

@@ -8,7 +8,8 @@ migration applied somewhere is not written here. The records and periods are als
 1. A page calls `track()` (`src/lib/analytics/client.ts`), which sends one small message to `POST /api/events`
    with `sendBeacon`. links.yulalab.com has its own script and sends to the same address.
 2. The server checks it (`src/lib/analytics/events.ts`) and writes one row into the table `attributions`
-   (`src/server/attribution.ts`).
+   (`src/server/attribution.ts`), with a login that can do nothing else (`src/server/tally.ts`). A trigger of the table takes a place of the day first:
+   a day has room for 20,000 rows ("The day has a limit").
 3. The purge run deletes a row 30 days after it was written (up to a day later; `YULA_PURGE_ENABLED`, off by default).
 
 ## What may be counted
@@ -81,7 +82,7 @@ On the site:
 The page works the same in every case: an event is never waited for.
 
 The hub has a script of its own. For its messages the right-hand column is the rule: the server drops a refused one
-whatever the script did. Before the hub is switched on, its script has to follow the left-hand column too (step 6).
+whatever the script did. Before the hub is switched on, its script has to follow the left-hand column too (step 6 of "Switch").
 
 ## The choice
 
@@ -112,6 +113,18 @@ Texts in 14 languages: `src/data/measurement-choice-texts.ts`. Code: `src/lib/me
 **Our own visits:** nothing is counted without a yes. Say no once in each browser of each device; that is
 possible only while a switch is on. A browser inside another app has its own cookies.
 
+## The day has a limit
+
+At most **20,000 rows a day**, all servers together, day as in the report (Istanbul). Exceeded by 0: the database counts a row in the same transaction that
+stores it, under the lock of one of eight counters (`visit_day_places`, migration `0027`), 2,500 rows each. A row takes a counter that nobody holds, so rows do not
+wait for each other, except for a moment at the first row of a day and at the last few places.
+
+- After the last place a message is dropped: 204, the visitor sees nothing, nothing in the log. The next day begins empty by itself.
+- The counters hold the day, eight numbers and when each was full. Nothing of a visitor. They go when a day begins 32 days later or more, not with the purge.
+  Deleting visits gives no place back.
+- The number stands in one place, `day_limit` in `take_visit_place()`. To change it: a new migration that replaces the function.
+- Whoever sends made-up events can fill a day: one address may send 30 a minute to each server. Then the numbers of that day end early; the disk and the forms are safe.
+
 ## Switch
 
 `NEXT_PUBLIC_ATTRIBUTION_ENABLED`, on only with exactly `1`, fixed at build. Off: no page sends and the route answers
@@ -119,18 +132,21 @@ possible only while a switch is on. A browser inside another app has its own coo
 
 1. migration 0006 is there, then `EVENTS_V2_ENABLED=1`. Without it home, forms and every language except Turkish and
    English are left out (204);
-2. `ATTRIBUTION_SECRET` is set (without it 503, nothing stored), the purge is on and one real run was seen;
-3. the privacy text that describes this count is published in all languages;
-4. the variable and `EVENTS_V2_ENABLED` are set to `1` under `vars` in `wrangler.production.jsonc`; the build reads them there;
-5. the site may go first. The hub stays off until its script follows the same rules as `client.ts`: ask for the browser's signal and for `yula_count_visits=yes` before anything is
+2. migration `0027` is there and its login is on the site as `YULA_TALLY_DATABASE_URL`. A database made before `0027` gets the role first, by its admin:
+   `CREATE ROLE <tally> LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 8;`, `GRANT CONNECT ON DATABASE <d> TO <tally>;`, after the file
+   `\password <tally>`. Without the address 503 `no_counting_login`; there is no way back to the login of the forms;
+3. `ATTRIBUTION_SECRET` is set (without it 503, nothing stored), the purge is on and one real run was seen;
+4. the privacy text that describes this count is published in all languages;
+5. the variable and `EVENTS_V2_ENABLED` are set to `1` under `vars` in `wrangler.production.jsonc`; the build reads them there;
+6. the site may go first. The hub stays off until its script follows the same rules as `client.ts`: ask for the browser's signal and for `yula_count_visits=yes` before anything is
    kept or sent, no second way beside `sendBeacon` (it would send no cookie), only listed tags, one value per page load
    when storage is blocked. Until then clicks on the hub are missing in the report, so it says nothing about the way
    from the hub to a store.
 
 Way back: switch off, new build. The rows go by themselves after 30 days.
 
-Answers: 202 stored, 204 no yes, or a browser signal (or schema not there yet), 400/408/413 not the agreed message, 403
-other site, 404 off, 429 too many, 503 no storage or no free place for a second ([`database-connections.md`](database-connections.md)).
+Answers: 202 stored, 204 no yes, or a browser signal (or schema not there yet, or a full day), 400/408/413 not the agreed message, 403
+other site, 404 off, 429 too many, 503 no storage, no login for counting, or no free place for a second ([`database-connections.md`](database-connections.md)).
 
 ## Report
 
@@ -140,12 +156,16 @@ last 30 days in Istanbul with the running one, so no day is partly deleted.
 
     2026-01-05  any event                                           12 visits     31 messages
     2026-01-05    product_view · ostinato                            7 visits      9 messages
+    2026-01-06  full from 14:32, no total
+    2026-01-06    product_view · ostinato                         1204 visits   1310 messages until 14:32
 
-**Who can read:** nobody reads the table for this. The login of the site may only write; the count login may, beside its two
+A full day has no total: its lines say what was counted until that minute, and nothing about the rest of the day. The minute comes from the view `visit_full_days`.
+
+**Who can read:** nobody reads the table for this. The login of the site may only write; the count login may, beside its
 views, only call `visit_totals(days)` (migration `0024`): day, event, product and the two numbers, for 1 to 30 days. Asked every few seconds it
 would show when a number grows, so this login is for the reports only. The function belongs to a role
 without login. If that role ever saw only a part of the rows, the function stops with 42501 instead of showing a number that is too small.
-42883: `0024` is not applied, or the schema name is wrong. 25000: the day changed while it was counting, start it again. 42501 right after `0020` was run again: run `0024` again too.
+42883: `0024` is not applied, or the schema name is wrong. 42P01: `0027` is not applied. 25000: the day changed while it was counting, start it again. 42501 right after `0020` was run again: run `0024` again too.
 
 - `visits`: different tabs that did this on that day. A repeated click, a reload or a message that arrives twice
   changes nothing. **Not persons**: one person with two tabs, or on two days, is two visits; a duplicated tab is the same visit.
@@ -157,16 +177,17 @@ without login. If that role ever saw only a part of the rows, the function stops
 - Lines of different days must not be added up to "visitors of the month".
 
 Checked with a known number of visits on a real PostgreSQL, also with double sending, a cut connection and the change
-of day: `tests/visit-count-db.test.ts`; the function, the real roles and the script: `tests/visit-totals-db.test.ts`.
+of day: `tests/visit-count-db.test.ts`; the function, the real roles and the script: `tests/visit-totals-db.test.ts`;
+the login and the limit of a day: `tests/tally-login-db.test.ts`; several servers at once: `tests/tally-servers-db.test.ts`.
 
 ## Limits of the numbers
 
-- Too low: visitors who did not say yes or who block, lost messages, messages in a crowd that found no free place (503, not in the log), and more than 30 messages a minute from one connection (a
+- Too low: visitors who did not say yes or who block, lost messages, messages in a crowd that found no free place (503, not in the log), everything after a day was full, and more than 30 messages a minute from one connection (a
   large office or mobile network can share one).
 - Too high: robots, link previews and monitoring that run the page like a browser; only those that say so
   (`navigator.webdriver`) are left out, and a page the browser opened in advance counts only when it is shown. Speed
-  tests of our own against the live site count too. Anyone can also send made-up events that fit the lists; the limit
-  only slows that down. The numbers are for our
+  tests of our own against the live site count too. Anyone can also send made-up events that fit the lists; the limits
+  only slow that down, and 20,000 of them end the day. The numbers are for our
   own work, not proof for a public claim.
 - With storage blocked in the browser, each page load is a visit of its own.
 - A day without a line, or with a small number, can be a quiet day, a day with the switch off, or a failure. The report

@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import { attributionEnabled } from "@/lib/analytics/client";
 import { parseEventPayload, type EventPayload } from "@/lib/analytics/events";
 import { requestAllows } from "@/lib/measurement-choice";
-import { getPool, isDatabaseConfigured } from "@/server/db";
 import { withDatabase } from "@/server/database-scope";
-import { inPlace, NoPlaceError } from "@/server/places";
+import { NoPlaceError } from "@/server/places";
+import { count, countingClosed } from "@/server/tally";
 import { recordAttribution } from "@/server/attribution";
 import { allowRequest, clientIp, ipCounterSubject } from "@/server/rate-limit";
 import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
@@ -17,9 +17,6 @@ export const dynamic = "force-dynamic";
 
 /** Well above any legitimate event, well below anything worth parsing. */
 const MAX_BODY_BYTES = 2_048;
-/** Then the event is not stored, and the answer says so. The visitor never waits for it. */
-const COUNT_WAIT_MS = 1_000;
-
 
 /**
  * WEB-P1-03 schema gate. The three funnel events and every language except
@@ -166,6 +163,8 @@ function clientKey(request: Request): string {
  *                          body is not even read.
  * - 404                  — the count is switched off (YL-079). Before this, only
  *                          the browser looked at the switch.
+ * - 204 is also the answer when the day has no room left, and 503
+ *   `no_counting_login` when the login for counting is missing or wrong (YL-092).
  *
  * The 503 matters more than it looks. Returning 202 when there is no
  * database would make every dropped event indistinguishable from a stored
@@ -223,7 +222,9 @@ export const POST = withDatabase(async (request: Request): Promise<Response> => 
   }
 
   const secret = process.env.ATTRIBUTION_SECRET;
-  if (!isDatabaseConfigured("intake") || !secret) {
+  const closed = countingClosed();
+  if (closed) return NextResponse.json({ stored: false, reason: closed }, { status: 503 });
+  if (!secret) {
     return NextResponse.json(
       { stored: false, reason: "storage_unavailable" },
       { status: 503 },
@@ -231,8 +232,10 @@ export const POST = withDatabase(async (request: Request): Promise<Response> => 
   }
 
   try {
-    // YL-092: a few at a time, so that counting never takes the connections of a form.
-    await inPlace("counts", COUNT_WAIT_MS, withDatabase(async () => recordAttribution(await getPool("intake"), parsed.value, { now: new Date(), secret })));
+    // YL-092: with a login of its own, so that counting never takes the connections of a form.
+    const stored = await count((pool) => recordAttribution(pool, parsed.value, { now: new Date(), secret }));
+    // The day has no room left (migration 0027): dropped on purpose, and the report says so.
+    if (!stored) return new Response(null, { status: 204 });
   } catch (error) {
     // Every place taken: not a fault, so no line and no report.
     if (error instanceof NoPlaceError) return NextResponse.json({ stored: false, reason: "write_failed" }, { status: 503 });

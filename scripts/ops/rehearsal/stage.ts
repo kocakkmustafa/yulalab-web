@@ -164,6 +164,7 @@ export async function openDay({ name, postgres, sender, command, traces, steps =
     // Reads and deletes nothing here, and has no place on the site.
     delete on.YULA_PURGE_DATABASE_URL;
     const as = (user: string) => Object.assign(new URL(address), { username: user, password: "" }).toString();
+    on.YULA_TALLY_DATABASE_URL = as(database.role.tally);
 
     const hide = (line: string) => hideIn(line, [...boxes.sendgrid.secrets(), ...boxes.google.secrets()]);
     let stranger = 0;
