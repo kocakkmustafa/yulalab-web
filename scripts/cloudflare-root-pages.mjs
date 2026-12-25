@@ -98,7 +98,7 @@ const leadForm = (subject) => '<form novalidate="" aria-busy="false" method="pos
   + row("message", '<textarea id="id-message" name="message" required="" maxlength="4000" rows="6"></textarea>')
   + '<div aria-hidden="true" style="position:absolute;inset-inline-start:-9999px"><label for="id-website">t</label><input id="id-website" tabindex="-1" autocomplete="off" name="website" value=""/></div>'
   + '<label><input type="checkbox" required="" name="consent"/><span>t<a href="/privacy">t</a></span></label>'
-  + '<div id="id-outcome" role="status" aria-live="polite"></div><button type="submit" disabled="" style="outline-color:var(--yula-focus)">t</button>'
+  + '<div id="id-outcome" role="status" aria-live="polite"></div><button type="submit" disabled="" autocomplete="off" style="outline-color:var(--yula-focus)">t</button>'
   + '<noscript><p>t<a href="mailto:support@yulalab.com">t</a></p></noscript></form>';
 export const EMPTY_CONTACT_FORM = leadForm(choice("intent", ["product", "studio*", "partnership", "press", "privacy"]));
 const STUDIO_CLOSED = leadForm(choice("intent", ["product*", "partnership", "press", "privacy"]) + choice("productslug", ["*"], "product"));

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { LocaleSwitcher } from "@/components/layout/LocaleSwitcher";
 
@@ -46,6 +47,19 @@ describe("LocaleSwitcher", () => {
     expect(navigation.replace).toHaveBeenCalledWith(
       "/privacy/motion#motion-account-deletion", { locale: "en" },
     );
+  });
+
+  it.each([true, false])("takes no choice in the page as sent, and does once the page is alive (compact: %s)", (compact) => {
+    const place = document.body.appendChild(document.createElement("div"));
+    place.innerHTML = renderToString(<LocaleSwitcher compact={compact} />);
+    const list = place.querySelector("select")!;
+    expect(list.disabled).toBe(true);
+    expect(list.value).toBe("tr");
+    render(<LocaleSwitcher compact={compact} />, { container: place, hydrate: true });
+    expect(place.querySelector("select")).toBe(list); // the same list, not a new one
+    expect(list.disabled).toBe(false);
+    fireEvent.change(list, { target: { value: "de" } });
+    expect(navigation.replace).toHaveBeenCalledOnce();
   });
 
   describe("in the menu drawer, after a change of language", () => {

@@ -28,6 +28,7 @@ The public log says only fixed sentences, never which job. The person's name sta
 | a mail waits | more than 30 min |
 | a mail put off for the daily budget waits (daily summary, verifications without a free place) | more than 26 h |
 | a mail that nothing sends any more (`mail-recovery.md`, step 5) | at once |
+| the note to us about a confirmed data request (`staff-notice.md`) | like the two kinds above: waiting, or not sent any more. One that has not left is parked, no fault, only while `STAFF_NOTICE_ENABLED` is off; one that left without a word of its arrival counts also then |
 | a row past its deletion date is still there | more than 36 h, only while the deletion is on or its workflow is scheduled |
 | the site does not answer the question | three tries in one run |
 | `mail-drain.yml` (backup of the mail run) | no scheduled run for 1000 min |

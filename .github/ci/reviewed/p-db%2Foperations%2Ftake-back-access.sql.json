@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "db/operations/take-back-access.sql",
   "publishedSha256": null,
-  "candidateSha256": "1aec988dc94b3b8e82331bf8fddcc5aefb0ca13f27f42304fb99bcf925d25a65",
+  "candidateSha256": "6ba64b64241d0a07871b86e293c8ac5934bc2acfcfc5c51d7805d0acc3a8cf81",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-052a and YL-054a: new, empty database (order, rights table, narrow accesses); local tools and test, nothing the site ships"
+  "reason": "YL-052a and YL-054a: new, empty database (order, rights table, narrow accesses); local tools and test, nothing the site ships YL-READ: the reading desk (a login that only reads open messages and confirmed requests, and the tool for it), and a held note about a confirmed request in the job ages"
 }

@@ -78,15 +78,15 @@ run them **as the mail role**: row security is forced, so the table owner can se
     WHERE l.relation = 'yulalab_private.mail_drain_lease'::regclass AND a.pid <> pg_backend_pid();
    ```
 5. **Held rows.** One of the type `data_request_verification` whose `aggregate_id` is in no data request is a form that was
-   sent again (`payload_json` holds `"repeated": true`): nobody waits for it, it may be released or left. List them (the two minutes keep a mail that is being sent right now out of it, the second line a
-   verification that will be sent again by itself, the third a staff notice whose delivery the provider has two hours
-   to confirm; leave those alone):
+   sent again (`payload_json` holds `"repeated": true`): nobody waits for it, it may be released or left. List them (the two minutes keep a mail that is being sent right now out of it, the last condition a
+   verification that will be sent again by itself; leave those alone):
 
    ```sql
-   SELECT id, event_type, aggregate_id, attempts, send_started_at, purge_at FROM yulalab_private.event_outbox
+   SELECT id, event_type, aggregate_id, attempts, send_started_at, purge_at,
+          event_type = 'data_request_staff_notice' AND attempts = 0 AND send_started_at > now() - interval '2 hours' AS word_may_come
+     FROM yulalab_private.event_outbox
     WHERE delivered_at IS NULL AND send_started_at < now() - interval '2 minutes'
       AND (event_type <> 'data_request_verification' OR attempts >= 5)
-      AND (event_type <> 'data_request_staff_notice' OR attempts > 0 OR send_started_at < now() - interval '2 hours')
     ORDER BY send_started_at;
    ```
 
@@ -102,6 +102,9 @@ run them **as the mail role**: row security is forced, so the table owner can se
    **`data_request_staff_notice`** (staff-notice.md) goes to the desk that handles data requests: look there, and at the
    provider for a bounce. If the address is wrong, correct the variable first. It is there: mark it sent; otherwise release it.
    Do not wait: behind it is a legal request with a deadline.
+   **`word_may_come` is `true`:** it matters only while SendGrid sends, the notice is switched on and `MAIL_EVENTS_PUBLIC_KEY`
+   is set. Then the provider still has the rest of its two hours to report the delivery, and no run counts the row as held:
+   leave it. In every other case, so always with Google, nobody will report anything: settle it like the others.
 
    ```sql
    UPDATE yulalab_private.event_outbox SET delivered_at = now(), purge_at = GREATEST(purge_at, now() + interval '24 hours')
@@ -115,8 +118,7 @@ run them **as the mail role**: row security is forced, so the table owner can se
    ```sql
    UPDATE yulalab_private.event_outbox SET send_started_at = NULL, attempts = 0
     WHERE id = ANY ('{<checked ids>}'::uuid[]) AND delivered_at IS NULL AND send_started_at < now() - interval '2 minutes'
-      AND (event_type <> 'data_request_verification' OR attempts >= 5)
-      AND (event_type <> 'data_request_staff_notice' OR attempts > 0 OR send_started_at < now() - interval '2 hours');
+      AND (event_type <> 'data_request_verification' OR attempts >= 5);
    ```
 
    The next run sends it; a summary row waits for the next summary (at most 24 hours), a verification for a free

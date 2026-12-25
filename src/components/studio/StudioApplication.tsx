@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { useHydrated } from "@/lib/forms/use-hydrated";
+import { useHydrated, WAITS_AGAIN } from "@/lib/forms/use-hydrated";
 import { track } from "@/lib/analytics/client";
 import {
   STUDIO_QUALIFIERS,
@@ -365,6 +365,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
         type="submit"
         aria-describedby={shown.length > 0 ? `${id}-errors` : undefined}
         disabled={!hydrated || state === "sending"}
+        {...WAITS_AGAIN}
         className="focusable rounded-full border border-hairline-strong px-6 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-50 disabled:opacity-60"
       >
         {state === "sending" ? t("sending") : t("submit")}

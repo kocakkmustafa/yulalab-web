@@ -195,7 +195,7 @@ describe("the form, sent by a stranger for an address", () => {
   });
 
   it("takes the same time for a known address as for a new one, compared in turns over a slow connection", async () => {
-    const TRIP = 40; // One more trip for one kind of address lifts even its fastest answer this far. A busy computer only slows some answers.
+    const TRIP = 40; // One trip more or less for one kind of address moves its usual answer this far. A single answer can be slower, or a trip faster when two questions meet on the way.
     const direct = new URL(process.env.YULA_INTAKE_DATABASE_URL!);
     const line = createServer((site) => {
       const database = connect(Number(direct.port || 5432), direct.hostname.replace(/^\[|\]$/g, ""));
@@ -220,9 +220,16 @@ describe("the form, sent by a stranger for an address", () => {
         await request((["queued", "sent", "verified"] as const)[round % 3], { email: `known-${round}@example.test` });
         for (const kind of round % 2 ? ["known", "new"] as const : ["new", "known"] as const) taken[kind].push(await time(`${kind}-${round}@example.test`));
       }
-      const fastest = Math.min(...taken.new);
-      expect(fastest).toBeGreaterThan(3 * TRIP); // the slow connection is in use
-      expect(Math.abs(Math.min(...taken.known) - fastest), JSON.stringify(taken)).toBeLessThan(TRIP / 2);
+      const usual = (times: number[]) => {
+        const sorted = [...times].sort((a, b) => a - b);
+        return (sorted[(sorted.length - 1) >> 1] + sorted[sorted.length >> 1]) / 2;
+      };
+      expect(Math.min(...taken.new)).toBeGreaterThan(3 * TRIP); // the slow connection is in use
+      const fresh = usual(taken.new);
+      // All known addresses together, and each state of a request alone: one state that answers otherwise is not hidden by the others.
+      for (const known of [taken.known, ...[0, 1, 2].map((state) => taken.known.filter((_, round) => round % 3 === state))]) {
+        expect(Math.abs(usual(known) - fresh), JSON.stringify(taken)).toBeLessThan(TRIP / 2);
+      }
     } finally {
       line.close();
     }

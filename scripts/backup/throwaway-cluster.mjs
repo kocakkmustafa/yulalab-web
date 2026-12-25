@@ -10,7 +10,7 @@ import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 export const ADMIN = "proof_admin";
-export const ROLES = { owner_role: "proof_owner", view_owner_role: "proof_viewowner", intake_role: "proof_intake", mail_role: "proof_mail", purge_role: "proof_purge", count_role: "proof_count", tally_role: "proof_tally" };
+export const ROLES = { owner_role: "proof_owner", view_owner_role: "proof_viewowner", intake_role: "proof_intake", mail_role: "proof_mail", purge_role: "proof_purge", count_role: "proof_count", tally_role: "proof_tally", desk_role: "proof_desk" };
 export const BACKUP_ROLE = "proof_backup";
 
 /** The environment of every program started here: nothing that could lead libpq to another server. */
@@ -53,13 +53,14 @@ export async function startCluster(dir) {
   return {
     port, tls, url, sql,
     version: must("psql", ["--version"]).trim(),
-    /** An empty database with the site's roles, schema and every migration, and the narrow backup access (YL-052). */
+    /** An empty database with the site's roles, schema and every migration, the desk access and the narrow backup access (YL-052). */
     site(db, schema) {
       sql("postgres", `CREATE DATABASE ${db}`);
       const vars = Object.entries({ schema, ...ROLES }).map(([k, v]) => `--set=${k}=${v}`);
       const file = (name, more = []) => psql(db, [...vars, ...more, "--file", path.join(ROOT, "db/operations", name)], { cwd: ROOT, env: cleanEnv({ PGOPTIONS: "-c client_min_messages=warning" }) });
       file("prepare-empty-target.sql");
       file("apply-empty-target.sql");
+      file("access-desk.sql");
       file("access-backup.sql", [`--set=backup_role=${BACKUP_ROLE}`]);
     },
     /** One line per table of the schema: name, rows, and a hash over every value. */

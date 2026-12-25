@@ -66,6 +66,9 @@ after its date, up to a day later, and a missed run adds a day. With daily runs 
 | Supabase | on the Motion consent page: IP address, code, decision | `src/data/motion-consent-config.ts` | the region chosen for the project; not visible in the code |
 | Provider of the private target | encrypted backup file | not named (`db-backup.yml` reads the address from a secret) | not known from the code |
 
+On our side the person who answers reads open contact messages and confirmed, open data requests on their own Mac, with a login that can only read these
+([`desk-read.md`](desk-read.md)). Nothing of it is stored there, and nothing past its date is shown.
+
 The browser loads nothing from other companies: the content policy allows our own address only, and on the consent page
 also the consent service (`next.config.mjs`, `motion/consent/route.ts`). There is no receipt mail to the person after a
 contact message (`src/server/leads.ts`).

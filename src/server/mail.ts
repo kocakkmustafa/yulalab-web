@@ -149,13 +149,13 @@ const IS_DEFERRED = `payload_json->>'${DEFERRED_PAYLOAD_KEY}' = 'true'`;
 export const PARKED_STAFF_NOTICE_EVENT = "data_request_staff_notice";
 const NOT_PARKED = `event_type <> '${PARKED_STAFF_NOTICE_EVENT}'`;
 /** This role may not delete a notice whose request is gone (0004): it is passed over, and the purge takes it. */
-const NOTICE_HAS_REQUEST = `(event_type <> '${PARKED_STAFF_NOTICE_EVENT}' OR EXISTS (
+export const NOTICE_HAS_REQUEST = `(event_type <> '${PARKED_STAFF_NOTICE_EVENT}' OR EXISTS (
   SELECT 1 FROM data_requests AS r WHERE r.id = event_outbox.aggregate_id AND r.verification_state = 'verified'))`;
 /** A staff notice that nobody has sent for this long is reported. */
 export const STAFF_NOTICE_OVERDUE_HOURS = 24;
 /** The provider took it; its word "delivered" is expected within this time, then the row counts as held. */
 export const DELIVERY_CONFIRMATION_HOURS = 2;
-const AWAITS_CONFIRMATION = `(event_type = '${PARKED_STAFF_NOTICE_EVENT}' AND attempts = 0
+export const AWAITS_CONFIRMATION = `(event_type = '${PARKED_STAFF_NOTICE_EVENT}' AND attempts = 0
   AND send_started_at > now() - interval '${DELIVERY_CONFIRMATION_HOURS} hours')`;
 const IS_ALERT = `payload_json->>'${ALERT_PAYLOAD_KEY}' = 'true'`;
 const NOT_ALERT = `payload_json->>'${ALERT_PAYLOAD_KEY}' IS DISTINCT FROM 'true'`;

@@ -5,7 +5,8 @@
 --
 -- Always, and at once: the role can no longer log in, its password is gone, its open connections are closed. This is the whole
 -- step for the COUNT role (the view of 0008 belongs with it) and for a leaked password; `ALTER ROLE <r> LOGIN` and a new
--- `\password <r>` open it again. With remove=yes the role itself goes too: for the BACKUP and PLAN roles only.
+-- `\password <r>` open it again. The DESK role too is only locked: copies of the database name it, and a restore needs it.
+-- With remove=yes the role itself goes too: for the BACKUP and PLAN roles only.
 \set ON_ERROR_STOP on
 -- A mistyped name must not lock out the admin or the role that owns the tables.
 SELECT NOT (rolsuper OR rolcreaterole OR rolname IN (current_user, session_user, :'owner_role')) AS may_lock FROM pg_roles WHERE rolname = :'role'

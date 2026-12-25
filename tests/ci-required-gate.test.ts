@@ -530,7 +530,7 @@ describe("W8 regression: on paralel shard + kapı + ayrı birim işi", () => {
       "pnpm exec playwright test --project=w8-regression --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/10",
     ]);
     const e2eStep = stepsOf(w8Shard).find((st) => String(st.run ?? "").startsWith("pnpm exec playwright test"));
-    expect(e2eStep?.env).toEqual({ PWTEST_SHARD_WEIGHTS: "77:31:63:17:9:15:9:58:49:90", PLAYWRIGHT_JSON_OUTPUT_FILE: "playwright-report/w8-results-shard-${{ matrix.shard }}.json" });
+    expect(e2eStep?.env).toEqual({ PWTEST_SHARD_WEIGHTS: "78:30:64:17:8:16:9:60:50:92", PLAYWRIGHT_JSON_OUTPUT_FILE: "playwright-report/w8-results-shard-${{ matrix.shard }}.json" });
     expect(e2eStep).not.toHaveProperty("continue-on-error");
     expect(w8ShardRuns.join("\n")).toMatch(/git diff --exit-code\ngit diff --cached --exit-code/);
     const up = stepsOf(w8Shard).filter((st) => String(st.uses ?? "").startsWith("actions/upload-artifact@"));
@@ -628,7 +628,7 @@ describe("job time limits (YL-081b)", () => {
 
   it("the README times are the numbers of the table (five main runs, web-checks-2026-12-22.md; estimates for the split jobs)", () => {
     const measured: Record<string, number> = {
-      "production-mode": 5.6, "unit-shard": 6.5, unit: 1.5, "production-e2e": 5.5, "w8-regression": 9.3, lighthouse: 6.1, "leads-open-e2e": 4.9, "candidate-e2e": 9.0, "measurement-e2e": 5.0, "engines-e2e": 5.0, "worker-boundary": 12.0, "worker-size": 0.5, "mobile-e2e": 5.6,
+      "production-mode": 5.6, "unit-shard": 6.5, unit: 1.5, "production-e2e": 5.5, "w8-regression": 9.3, lighthouse: 6.1, "leads-open-e2e": 4.9, "candidate-e2e": 9.0, "measurement-e2e": 5.0, "engines-e2e": 7.3, "worker-boundary": 12.0, "worker-size": 0.5, "mobile-e2e": 5.6,
       "w8-unit": 0.5, "osv-scanner": 0.5, gitleaks: 0.5, "production-e2e-gate": 0.5, "w8-regression-gate": 0.5, "build-and-test": 0.5, "deploy-gate": 0.5,
     };
     for (const [id, time] of Object.entries(measured)) expect(tableOf.get(id)?.time, id).toBe(time);
@@ -852,17 +852,61 @@ describe("the unit tests have their own job (YL-081)", () => {
     expect(JSON.stringify(others)).not.toMatch(/NEXT_PUBLIC_(?:(?:ATTRIBUTION|FIELD_SPEED)_ENABLED|JOURNEY_)/);
   });
 
-  it("engines-e2e runs the visitor's paths once in WebKit and once in Firefox, each with its own report (YL-088)", () => {
+  it("engines-e2e runs the visitor's paths in WebKit, phone and computer apart, and in Firefox, each with its own report (YL-088)", () => {
     const job = jobs["engines-e2e"];
-    expect(job.strategy).toEqual({ "fail-fast": false, matrix: { engine: ["webkit", "firefox"] } });
-    expect(job.env).toMatchObject({ LEADS_ENABLED: "1", NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1", NEXT_PUBLIC_FIELD_SPEED_ENABLED: "1" });
+    expect(job.strategy).toEqual({ "fail-fast": false, matrix: { project: ["webkit-phone", "webkit-desktop", "firefox-desktop"], include: [{ engine: "webkit" }, { project: "firefox-desktop", engine: "firefox" }] } });
+    // No project of the set is left out.
+    const set = readFileSync(path.resolve(import.meta.dirname, "../.github/ci/engines.playwright.config.ts"), "utf8");
+    expect([...set.matchAll(/\{ name: "([a-z-]+)"/g)].map((m) => m[1])).toEqual(["webkit-phone", "webkit-desktop", "firefox-desktop"]);
+    expect(job.env).toMatchObject({ LEADS_ENABLED: "1", STUDIO_ENABLED: "true", NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1", NEXT_PUBLIC_FIELD_SPEED_ENABLED: "1" });
     expect(JSON.stringify(job)).not.toMatch(/NEXT_PUBLIC_JOURNEY_|continue-on-error|secrets\./);
     const runs = stepsOf(job).map((st) => String(st.run ?? ""));
     expect(runs).toContain("bash .github/ci/install-chromium.sh ${{ matrix.engine }}");
     expect(runs.filter((r) => r.startsWith("pnpm exec playwright test"))).toEqual([
-      "pnpm exec playwright test --config .github/ci/engines.playwright.config.ts --project='${{ matrix.engine }}-*' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure",
+      "pnpm exec playwright test --config .github/ci/engines.playwright.config.ts --project=${{ matrix.project }} --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure",
     ]);
-    expect(runs.join("\n")).toContain("--expect 1 playwright-report engines-${{ matrix.engine }}-results.json");
+    expect(runs.join("\n")).toContain("--expect 1 playwright-report engines-${{ matrix.project }}-results.json");
+  });
+
+  // By name, so that no case is lost without a word: one that is taken away, renamed, filtered out or tied to a switch the
+  // job does not set is red here. A new case is written down here too.
+  it("engines-e2e runs every case that is meant to run, and skips none", { timeout: 60_000 }, () => {
+    const everywhere = [
+      ...["tr", "en", "ar", "hi"].map((lang) => `${lang}: every kind of page is whole, in its direction, without a fault`),
+      "letters twice as large: no page slides sideways",
+      "a section of a product page opens on a phone, and its text appears",
+      "menu, language and theme",
+      ...["/projects", "/contact", "/delete-account/lifeos", "/studio"].map((page) => `loaded again, ${page} waits again before the scripts are there`),
+      "a link to a section, and Back",
+      "contact form: an empty field, an answer that fails, then stored",
+      "deletion form with the keyboard",
+      "confirmation page: the link leaves the address, one press confirms",
+      "the choice about the count is asked, kept and can be changed",
+    ];
+    const wideWindow = [
+      ...["mouse", "keyboard", "touch"].map((way) => `${way}: no choice is taken before, one choice works afterwards`),
+      "it looks the same before and after, nothing moves, and it is spoken as not usable yet",
+      "the focus stays where it was, and the list is the next stop once it is usable",
+      "loaded again, the list waits for the scripts again",
+    ];
+    const root = path.resolve(import.meta.dirname, "..");
+    // The switches of the job and nothing of this computer's: a case behind a switch counts only when the job sets it.
+    const env = { PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: "test", ...(jobs["engines-e2e"].env as Record<string, string>) } as NodeJS.ProcessEnv;
+    const listed = spawnSync("pnpm", ["exec", "playwright", "test", "--config", ".github/ci/engines.playwright.config.ts", "--list", "--reporter=json"], { cwd: root, env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    expect(listed.status, listed.stderr).toBe(0);
+    const runs: Record<string, string[]> = {};
+    type Suite = { specs?: { title: string; tests: { projectName: string; expectedStatus: string }[] }[]; suites?: Suite[] };
+    const visit = (suite: Suite): void => {
+      for (const { title, tests } of suite.specs ?? []) for (const { projectName, expectedStatus } of tests) (runs[projectName] ??= []).push(expectedStatus === "passed" ? title : `${expectedStatus}: ${title}`);
+      suite.suites?.forEach(visit);
+    };
+    visit(JSON.parse(listed.stdout) as Suite);
+    const sorted = (titles: string[]) => [...titles].sort();
+    expect(sorted(runs["webkit-phone"])).toEqual(sorted(everywhere));
+    expect(sorted(runs["webkit-desktop"])).toEqual(sorted([...everywhere, ...wideWindow]));
+    expect(sorted(runs["firefox-desktop"])).toEqual(sorted([...everywhere, ...wideWindow]));
+    // A case that skips itself while it runs is not seen in the list.
+    for (const file of [".github/ci/engines.e2e.ts", "e2e/helpers/language-early-suite.ts"]) expect(readFileSync(path.join(root, file), "utf8"), file).not.toMatch(/\.(?:skip|fixme|fail|only)\(/);
   });
 
   it("mobile-e2e runs as two shards, each with its own report that is checked", () => {
