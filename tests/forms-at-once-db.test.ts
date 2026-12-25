@@ -5,6 +5,7 @@ import path from "node:path";
 import { createIsolatedSchema, testDatabaseUrl } from "./helpers/attribution-db";
 import { applyMailDrainMigrations } from "./helpers/mail-lease-db";
 import { createDataRequest } from "@/server/data-requests";
+import { getPool, resetPool } from "@/server/db";
 import { DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV } from "@/server/data-request-token";
 import { createLead, type LeadInput } from "@/server/leads";
 import {
@@ -101,6 +102,27 @@ const lead = (sender: number, over: Partial<LeadInput> = {}): LeadInput => ({
 });
 const request = (sender: number) => ({ email: `sender-${sender}@example.com`, requestType: "access" as const });
 
+it("a connection that is thrown away with open questions is closed at once: a form that gave up must not hold the lock later", async () => {
+  vi.stubEnv("YULA_DATABASE_SCHEMA", SCHEMA);
+  vi.stubEnv("YULA_INTAKE_DATABASE_URL", Object.assign(new URL(testDatabaseUrl(SCHEMA)), { username: INTAKE, search: "" }).toString());
+  const holder = await admin.connect();
+  try {
+    await holder.query("BEGIN; SELECT pg_advisory_xact_lock(92)");
+    const client = await (await getPool("intake")).connect();
+    const asked = Promise.allSettled([client.query("SELECT pg_advisory_xact_lock(92)"), client.query("SELECT 1")]);
+    const { stream } = (client as unknown as { connection: { stream: NodeJS.EventEmitter } }).connection;
+    const closed = new Promise((resolve) => stream.once("close", () => resolve("closed")));
+    client.release(true);
+    // The lock is still taken: nothing was answered. Without the cut the driver waits for the answers (3 s, slowed down here).
+    expect(await Promise.race([closed, new Promise((resolve) => setTimeout(() => resolve("open"), 500))])).toBe("closed");
+    expect((await asked).map((one) => one.status)).toEqual(["rejected", "rejected"]);
+  } finally {
+    await holder.query("ROLLBACK");
+    holder.release();
+    await resetPool("intake");
+  }
+});
+
 describe.each([["in one trip", "true"], ["one after the other", "false"]])("eight senders at the same moment, questions %s", (_how, key) => {
   const messages = (input = lead, now: (sender: number) => Date = () => NOW) =>
     atOnce(pools[key], (sender) => createLead(pools[key], input(sender), { now: now(sender) }));
@@ -186,6 +208,15 @@ describe.each([["in one trip", "true"], ["one after the other", "false"]])("eigh
     expect(refused).toEqual([]);
     expect(got).toHaveLength(SENDERS);
     expect([await count("leads"), await count("data_requests")]).toEqual([SENDERS / 2, SENDERS / 2]);
+  });
+
+  it("a month limit that cannot be counted yet stops no form", async () => {
+    for (const [name, value] of Object.entries({ [E.enabled]: "1", [E.timeZone]: "UTC", [E.otherProductsPercent]: "50", [E.month]: "20" })) vi.stubEnv(name, value);
+    // A database before the migrations a quota needs: the quota is refused as a whole, with a line in the log.
+    await admin.query("ALTER TABLE mail_quota_hours RENAME TO not_yet; ALTER TABLE event_outbox RENAME COLUMN send_started_at TO not_yet");
+    try {
+      expect([(await messages()).refused, (await requests()).refused]).toEqual([[], []]);
+    } finally { await admin.query("ALTER TABLE not_yet RENAME TO mail_quota_hours; ALTER TABLE event_outbox RENAME COLUMN not_yet TO send_started_at"); }
   });
 
   it("a row the database refuses leaves nothing behind, and the connection serves the next form", async () => {

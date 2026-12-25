@@ -243,6 +243,21 @@ function sendTogether(client: PoolClient): void {
   };
 }
 
+/**
+ * YL-092: a connection that is thrown away while questions are open. With `pipeline` pg would wait for all their answers and
+ * only then say goodbye; until then a form that gave up can hold the lock of all forms. So the line is cut, as pg does without it.
+ */
+type Piped = { pipeline?: boolean; _getActiveQuery(): unknown; _sentQueryQueue: unknown[]; connection: { stream: { destroy(): void } }; end(...args: unknown[]): unknown };
+function cutWhenThrownAway(client: PoolClient): void {
+  const piped = client as unknown as Piped;
+  if (!piped.pipeline) return;
+  const end = piped.end.bind(piped);
+  piped.end = (...args) => {
+    if (piped._getActiveQuery() || piped._sentQueryQueue.length) piped.connection.stream.destroy();
+    return end(...args);
+  };
+}
+
 function makePool(role: DatabaseRole, schema: string, url: string, PoolOfPackage: typeof Pool): Pool {
   const hyperdrive = throughHyperdrive(url);
   const pool = new PoolOfPackage({
@@ -285,6 +300,7 @@ function makePool(role: DatabaseRole, schema: string, url: string, PoolOfPackage
   // it tells the pool.
   pool.on("connect", (client) => {
     sendTogether(client);
+    cutWhenThrownAway(client);
     client.prependListener("error", () => { if ((client as { _ending?: boolean })._ending) endedByUs.add(client); });
   });
   return pool;

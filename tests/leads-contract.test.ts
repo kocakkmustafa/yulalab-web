@@ -4,6 +4,7 @@ import {
   createLead, dedupeKey, receiptIdFor, LEAD_DB_TIMEOUT_MS,
   LEAD_TRANSACTION_BUDGET_MS, type LeadInput,
 } from "@/server/leads";
+import { together } from "@/server/together";
 
 const NOW = new Date("2026-10-20T00:05:00Z");
 const LEAD_ID = "00000000-0000-4000-8000-000000000001";
@@ -370,5 +371,17 @@ describe("a message on a connection that takes several questions in one trip (YL
     const s = fixture(steps, undefined, true);
     await expect(createLead(s.pool, input, { now: NOW })).rejects.toMatchObject({ name: "LeadCommitUncertainError" });
     s.consumed(true);
+  });
+
+  it("gives the first error of a trip, and only when every question of it is answered", async () => {
+    const [slow, fast] = [deferred<void>(), deferred<void>()];
+    let ended = false;
+    const trip = together({ pipeline: true }, [() => slow.promise, () => fast.promise]).finally(() => { ended = true; });
+    const failed = expect(trip).rejects.toThrow("the cause");
+    fast.reject(new Error("what followed from it"));
+    await settleMicrotasks();
+    expect(ended).toBe(false);
+    slow.reject(new Error("the cause"));
+    await failed;
   });
 });

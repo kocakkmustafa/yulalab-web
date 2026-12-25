@@ -402,8 +402,9 @@ async function readUsage<T>(
   const active = activeMailQuota();
   if (!active) return { usage: (await counts()).rows[0], quota: null, room: null };
   const known = hourly ?? await hasHourlyCount(db);
+  const refused = !known && active.own.month !== "unknown"; // acceptedMailQuota says so without a question.
   const [{ rows }, quota, room] = await together(db, [
-    counts, () => acceptedMailQuota(db, now, known), () => readPeriods(db, active, now, known),
+    counts, () => acceptedMailQuota(db, now, known), () => refused ? null : readPeriods(db, active, now, known),
   ]);
   return { usage: rows[0], quota, room: quota && room };
 }

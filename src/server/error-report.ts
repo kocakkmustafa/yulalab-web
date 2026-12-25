@@ -50,7 +50,7 @@ const UNREACHABLE_MESSAGES = new Set([
 /** `error` and `DatabaseError` are the two names pg uses for one class. */
 const KNOWN_NAMES = new Set([
   ...CODE_ERRORS, ...TIMEOUTS, "Error", "AggregateError", "error", "DatabaseError",
-  "DataRequestCapacityError", "DataRequestTokenConfigurationError", "DataRequestTransactionError",
+  "DataRequestCapacityError", "DataRequestCommitUncertainError", "DataRequestTokenConfigurationError", "DataRequestTransactionError",
   "DataRequestUnauthorizedError", "LeadCommitUncertainError", "LeadTransactionError", "MailLeaseLostError",
   "MailProviderRejectionError", "MailTemplateError", "OnceClaimUnavailableError", "RequestGateUnavailableError", "StorageCapExceededError",
 ]);

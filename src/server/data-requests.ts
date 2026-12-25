@@ -89,6 +89,14 @@ export class DataRequestCapacityError extends Error {
   }
 }
 
+/** The connection broke or the time ran out after the rows and the COMMIT were sent: they may be stored or not. */
+export class DataRequestCommitUncertainError extends Error {
+  constructor() {
+    super("data request commit outcome is unknown");
+    this.name = "DataRequestCommitUncertainError";
+  }
+}
+
 export function normalizeDataRequestEmail(email: string): string {
   return email.trim().toLowerCase();
 }
@@ -131,6 +139,7 @@ export async function createDataRequest(
 
   const db = await pool.connect();
   let poisoned = false;
+  let storing = false;
   try {
     // YL-092: every form waits for the lock, so the time under it counts for all of them. What needs no lock is asked
     // before it, then everything the locks protect in one trip with them, then the rows and the COMMIT in one trip.
@@ -254,6 +263,7 @@ export async function createDataRequest(
         now,
       ],
     );
+    storing = true;
     await together(db, [
       ...raise, () => db.query("SAVEPOINT new_request"), storeRequest, queueMail,
       () => db.query(open ? "ROLLBACK TO SAVEPOINT new_request" : "RELEASE SAVEPOINT new_request"),
@@ -271,6 +281,7 @@ export async function createDataRequest(
     });
     poisoned = rollbackFailed;
     if (rollbackFailed) {
+      if (storing) throw new DataRequestCommitUncertainError();
       const transactionError = new Error("data request transaction rollback failed");
       transactionError.name = "DataRequestTransactionError";
       throw transactionError;

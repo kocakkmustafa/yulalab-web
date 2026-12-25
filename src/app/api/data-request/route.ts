@@ -20,6 +20,7 @@ import { leadsEnabled } from "@/server/lead-surface";
 import {
   createDataRequest,
   DataRequestCapacityError,
+  DataRequestCommitUncertainError,
   isDataRequestProduct,
   verifyDataRequest,
   type DataRequestType,
@@ -120,6 +121,8 @@ const SUBMITTED = { status: "submitted" } as const;
  */
 const CONTACT = REFUSAL_CONTACT;
 const TEMPORARILY_UNAVAILABLE = { error: "temporarily_unavailable", contact: CONTACT } as const;
+/** The word of `/api/leads`: it may be stored or not. No form takes it for a refusal (src/lib/forms/deletion-request.ts). */
+const OUTCOME_UNKNOWN = { error: "storage_unavailable", contact: CONTACT } as const;
 const NOT_ACCEPTING = { error: "not_accepting_submissions", contact: CONTACT } as const;
 
 export const POST = withDatabase(async (request: Request): Promise<Response> => {
@@ -301,6 +304,8 @@ export const POST = withDatabase(async (request: Request): Promise<Response> => 
     // signal about that address. Logged as a shape only.
     console.error("data request write failed", errorName(error));
     reportError(error, "/api/data-request");
+    // The same for every address: known or not, the same rows are written. The form then says that it does not know.
+    if (error instanceof DataRequestCommitUncertainError) return NextResponse.json(OUTCOME_UNKNOWN, { status: 503 });
     return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
   }
   return NextResponse.json(SUBMITTED, { status: 202 });
