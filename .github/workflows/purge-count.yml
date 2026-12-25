@@ -59,18 +59,18 @@ jobs:
       with:
         fetch-depth: 1
         persist-credentials: false
-      - name: The provider's own certificate authority, when it has one (a public file, no secret)
-        if: ${{ steps.gate.outputs.run == 'true' }}
-        shell: bash
-        env:
-          CA: ${{ vars.YULA_DATABASE_CA }}
-        run: |
-          set -euo pipefail
-          file="$RUNNER_TEMP/yula-database-ca.crt"
-          [ -n "$CA" ] || { echo "none: the certificate comes from a public authority"; exit 0; }
-          printf '%s\n' "$CA" > "$file"
-          openssl x509 -in "$file" -noout -checkend 0 >/dev/null 2>&1 || { echo "::error::YULA_DATABASE_CA is no certificate that is valid today"; exit 1; }
-          echo "written"
+    - name: The provider's own certificate authority, when it has one (a public file, no secret)
+      if: ${{ steps.gate.outputs.run == 'true' }}
+      shell: bash
+      env:
+        CA: ${{ vars.YULA_DATABASE_CA }}
+      run: |
+        set -euo pipefail
+        file="$RUNNER_TEMP/yula-database-ca.crt"
+        [ -n "$CA" ] || { echo "none: the certificate comes from a public authority"; exit 0; }
+        printf '%s\n' "$CA" > "$file"
+        openssl x509 -in "$file" -noout -checkend 0 >/dev/null 2>&1 || { echo "::error::YULA_DATABASE_CA is no certificate that is valid today"; exit 1; }
+        echo "written"
 
     - name: Look at every table with a period, without a number
       if: ${{ steps.gate.outputs.run == 'true' }}

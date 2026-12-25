@@ -76,33 +76,44 @@ const password = (role) => ({ login: "admin", args: (it) => ["-c", "SHOW passwor
 const rights = (more = []) => ({ login: "plan_role", args: (it) => [...sets(it, ["schema", ...SITE, "plan_role"]), `--set=admin_role=${it.admin}`, ...(it.known ? [`--set=known=${it.known}`] : []),
   ...more.flatMap((one) => (one === "backup_role" ? sets(it, [one]) : [`--set=${one}=done`])), ...file("read-effective-rights.sql")], says: "GREEN" });
 
+/** The owner has no password: the admin takes that role for these commands only and gives it back. */
+const asOwner = (it, ...inner) => ["-c", `GRANT ${it.owner_role} TO CURRENT_USER WITH INHERIT FALSE, SET TRUE`, "-c", `SET ROLE ${it.owner_role}`, ...inner,
+  "-c", "RESET ROLE", "-c", `REVOKE ${it.owner_role} FROM CURRENT_USER`];
+
 /** step -> which login, which arguments. In the order of the document. */
 export const STEPS = {
   "roles": { login: "admin", args: (it) => [...sets(it, ["schema", ...SITE]), ...file("prepare-empty-target.sql")], says: "six roles without a password, one empty schema" },
   "tables": { login: "admin", args: (it) => [...sets(it, ["schema", ...SITE]), ...file("apply-empty-target.sql")], judge: "tables", says: "every migration, line for line as recorded" },
   "plan-access": { login: "admin", args: (it) => [...sets(it, ["schema", "owner_role", "plan_role"]), ...file("access-plan.sql")] },
   "password-plan": password("plan_role"),
-  "state": { login: "plan_role", args: () => ["--csv", ...file("read-live-state.sql")], judge: "state", path: true, says: "every file applied; 0004_studio leaves no trace of its own" },
+  "state": { login: "plan_role", // In the session itself, not as a start option: a pooler may not pass that on.
+    args: (it) => ["--csv", "-c", `SET search_path TO ${it.schema}`, ...file("read-live-state.sql")], judge: "state", says: "every file applied; 0004_studio leaves no trace of its own" },
   "rights": rights(),
   "password-form": password("intake_role"),
   "password-mail": password("mail_role"),
   "password-count": password("count_role"),
   "completion-key": { login: "admin", secret: "DATA_REQUEST_COMPLETION_SECRET", args: (it) => ["--set=ON_ERROR_STOP=1", ...sets(it, ["schema"]), `--set=expires_at=${process.env.DATA_REQUEST_COMPLETION_EXPIRES_AT}`,
-    "-c", `GRANT ${it.owner_role} TO CURRENT_USER WITH INHERIT FALSE, SET TRUE`, "-c", `SET ROLE ${it.owner_role}`, ...file("set-completion-key.sql"), "-c", "RESET ROLE", "-c", `REVOKE ${it.owner_role} FROM CURRENT_USER`] },
-  "take-owner-back": { login: "admin", args: (it) => ["-c", `REVOKE ${it.owner_role} FROM CURRENT_USER`], says: "only after an error of completion-key" },
+    ...asOwner(it, ...file("set-completion-key.sql"))] },
+  "take-owner-back": { login: "admin", args: (it) => ["-c", `REVOKE ${it.owner_role} FROM CURRENT_USER`], says: "only after an error of completion-key or of the second step of 0023" },
   "role-paths": { login: "admin", args: (it) => [...sets(it, ["schema", "intake_role", "mail_role", "purge_role"]), ...file("set-role-paths.sql")] },
   "role-paths-back": { login: "admin", args: (it) => [...sets(it, ["schema", "intake_role", "mail_role", "purge_role"]), "--set=remove=yes", ...file("set-role-paths.sql")] },
   "rights-with-paths": rights(["role_paths"]),
   "first-row": { login: "mail_role", args: (it) => ["-c", `INSERT INTO ${it.schema}.mail_quota_hours (hour) VALUES (date_trunc('hour', now(), 'UTC'))`], says: "INSERT 0 1; a counter without a person" },
   "backup-access": { login: "admin", args: (it) => [...sets(it, ["schema", "owner_role", "backup_role"]), ...file("access-backup.sql")] },
   "password-backup": password("backup_role"),
-  "rights-with-backup": rights(["role_paths", "backup_role"]),
+  "rights-with-backup": rights(["backup_role"]),
+  "rights-with-paths-and-backup": rights(["role_paths", "backup_role"]),
+  // Whoever types this name says what the file asks to be confirmed; its header has the conditions.
+  "second-step-0023-new-code-is-live-and-read-back": { login: "admin", args: (it) => [...sets(it, ["schema", "intake_role"]), "--set=confirm=new-code-is-live-and-read-back",
+    ...asOwner(it, ...file("second-step-0023-request-rights.sql"))] },
+  "rights-after-0023": rights(["backup_role", "second_step_0023"]),
+  "rights-after-0023-with-paths": rights(["role_paths", "backup_role", "second_step_0023"]),
   "password-purge": { ...password("purge_role"), says: "only with the founder's written word for deletion" },
 };
 
 export function command(it, name) {
   const step = STEPS[name];
-  return ["psql", [address(it, it[step.login]), "--no-psqlrc", "--set=ON_ERROR_STOP=1", ...step.args(it)], step.path ? { PGOPTIONS: `-c search_path=${it.schema}` } : {}];
+  return ["psql", [address(it, it[step.login]), "--no-psqlrc", "--set=ON_ERROR_STOP=1", ...step.args(it)]];
 }
 
 function main([where, name, ...rest]) {
@@ -126,10 +137,10 @@ function main([where, name, ...rest]) {
     if (!process.env[step.secret]) return refuse(`${step.secret} is not set in this window: read -rs ${step.secret} && export ${step.secret}`);
     if (!/^\d{4}-\d\d-\d\dT00:00:00Z$/.test(process.env.DATA_REQUEST_COMPLETION_EXPIRES_AT ?? "")) return refuse("DATA_REQUEST_COMPLETION_EXPIRES_AT is not set as <YYYY-MM-DD>T00:00:00Z");
   }
-  const [program, args, more] = command(it, name);
-  if (show) { console.log([...Object.entries(more).map(([k, v]) => `${k}='${v}'`), program, ...args.map((a) => `'${a.replaceAll("'", `'\\''`)}'`)].join(" ")); return 0; }
+  const [program, args] = command(it, name);
+  if (show) { console.log([program, ...args.map((a) => `'${a.replaceAll("'", `'\\''`)}'`)].join(" ")); return 0; }
   // Nothing of the shell may lead psql elsewhere: only what the address names counts.
-  const env = { ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("PG"))), ...more };
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("PG")));
   const run = spawnSync(program, args, { cwd: ROOT, env, encoding: "utf8", stdio: ["inherit", step.judge ? "pipe" : "inherit", "inherit"], maxBuffer: 1 << 26 });
   if (step.judge && run.stdout) process.stdout.write(run.stdout);
   if (run.error || run.status !== 0) { console.error(`STEP FAILED: ${name}${run.error ? " (is psql installed?)" : ""}`); return 1; }

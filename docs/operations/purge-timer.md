@@ -38,15 +38,16 @@ connection, and the check is never switched off: every run would end with 503. `
 2. The provider's certificate lies at Cloudflare once for the account (`pnpm exec wrangler cert upload certificate-authority --ca-cert <file> --name <name>`; it prints an id). It is a public file with exactly one certificate in it. Cloudflare's page names a second step after the upload, which switches the
    certificate on ("TLS/SSL certificates for Hyperdrive", read 2026-12-25): do it as written there on that day.
 3. The founder makes one configuration for the deletion role alone, in Cloudflare's panel, so that the password is typed there and never into a
-   command: direct address, caching off, `verify-full` with that certificate, limit 5 connections, the lowest Cloudflare takes (read 2026-12-25). The role itself allows 2,
+   command: direct address, caching off, `verify-full` with that certificate, the host word for word the one of the site's own database, limit 5 connections, the lowest Cloudflare takes (read 2026-12-25). The role itself allows 2,
    and one run needs one at a time; a run that is refused for it says `no answer` and deletes nothing.
 4. By a reviewed change `workers/purge/wrangler.jsonc` gets `"hyperdrive": [{ "binding": "YULA_PURGE_HYPERDRIVE", "id": "<id>" }]`, and the case in
    `tests/purge-worker.test.ts` that says "no binding" names it. Then `pnpm exec wrangler deploy --config workers/purge/wrangler.jsonc`.
 5. `YULA_PURGE_DATABASE_URL` becomes `postgres://<deletion role>@hyperdrive.invalid/<database>`: no password, and a host that exists nowhere.
 
 Before anything can be deleted the Worker asks the database for its login, its name, the schema path and encryption. A wrong answer ends the run:
-`purge behind Hyperdrive refused:` with `address`, `binding`, `no answer`, `login`, `database`, `schema` or `encryption`. It does not see whether caching is off or
-the certificate was checked: both are read in the panel. The site Worker never gets this binding.
+`purge behind Hyperdrive refused:` with `address`, `binding`, `no answer`, `login`, `database`, `schema` or `encryption`. It does not see whether caching is off,
+whether the certificate was checked, or **which host** the configuration points at: a second database with the same names (a rehearsal, the old one) gives the
+same answers. All three are read in the panel before the binding is deployed. The site Worker never gets this binding.
 
 Way back: an ordinary address in the secret; the binding is then not used. At once and for sure: section "Close it", and delete the configuration.
 
@@ -69,5 +70,7 @@ Set `YULA_PURGE_ENABLED` to `0`. At once and for sure: delete the secret `YULA_P
 ## Proven and not proven
 
 `tests/purge-worker.test.ts` runs the bundled Worker in the Workers runtime against PostgreSQL: closed it deletes nothing, open only
-what is due, directly and through wrangler's local stand-in for Hyperdrive, which passes a connection through and pools nothing. Not proven: the
-encrypted connection from Cloudflare to a hosted database, a real Hyperdrive, and the processor time of a large first run on the plan in use.
+what is due. Also through wrangler's local stand-in for Hyperdrive, which passes a connection through and pools nothing: a wrong path and a way
+without encryption are refused, and against a server that speaks TLS the due row goes (run 2026-12-25; GitHub's test server speaks none, there the same
+case shows the refusal). Not proven: the encrypted connection from Cloudflare to a hosted database, a real Hyperdrive, and the processor time of a large
+first run on the plan in use.

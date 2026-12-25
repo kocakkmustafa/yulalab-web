@@ -180,13 +180,13 @@ describe("in the Workers runtime, against PostgreSQL", () => {
   };
 
   /** Starts the Worker as wrangler bundles it, fires its timer once, returns the status and what it logged. */
-  async function fire(enabled: string, behind?: { address: string; schema: string }) {
+  async function fire(enabled: string, behind?: { address: string; schema: string; real?: string }) {
     const port = await freePort();
     let file = path.join(dir, "wrangler.jsonc");
     if (behind) {
       file = path.join(out, "wrangler.json");
       writeFileSync(file, JSON.stringify({ ...config, $schema: undefined, main: path.join(dir, "src/index.ts"), alias: { "next/server": path.join(dir, "src/next-server.ts") },
-        hyperdrive: [{ binding: "YULA_PURGE_HYPERDRIVE", id: "0".repeat(32), localConnectionString: withPassword(testDatabaseUrl(SCHEMA)) }] }));
+        hyperdrive: [{ binding: "YULA_PURGE_HYPERDRIVE", id: "0".repeat(32), localConnectionString: behind.real ?? withPassword(testDatabaseUrl(SCHEMA)) }] }));
     }
     const vars = behind ? { YULA_PURGE_ENABLED: enabled, YULA_PURGE_DATABASE_URL: behind.address, YULA_DATABASE_SCHEMA: behind.schema } : { YULA_PURGE_ENABLED: enabled, YULA_PURGE_DATABASE_URL: testDatabaseUrl(SCHEMA), YULA_DATABASE_SCHEMA: SCHEMA };
     const child = spawn(process.execPath, [
@@ -233,5 +233,34 @@ describe("in the Workers runtime, against PostgreSQL", () => {
     // The login of this test has no path of its own: PostgreSQL's default is named here, to come as far as the last question.
     expect((await fire("1", { address, schema: '"$user", public' })).log).toContain("purge behind Hyperdrive refused: encryption");
     expect((await pool.query("SELECT 1 FROM request_gate_buckets")).rowCount).toBe(before);
+  }, 180_000);
+
+  // With a login that has its path. Where the server of this run speaks TLS the way is encrypted and the due row goes; where it does not
+  // (GitHub's service container), the same run has to be refused. Which of the two it was stands in the server's own answer.
+  it("a real binding: deletes what is due only where the way to the database is encrypted", async () => {
+    const role = "t_purge_behind";
+    const drop = `DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${role}') THEN DROP OWNED BY ${role}; DROP ROLE ${role}; END IF; END $$`;
+    const encrypted = (await pool.query<{ ssl: string }>("SHOW ssl")).rows[0].ssl === "on";
+    await pool.query(drop);
+    // No superuser: the rights table of another test file on the same server would rightly call that one red.
+    await pool.query(`CREATE ROLE ${role} LOGIN PASSWORD 'none'`);
+    try {
+      await pool.query(`GRANT USAGE ON SCHEMA ${SCHEMA} TO ${role}`);
+      await pool.query(`GRANT SELECT, UPDATE, DELETE ON ALL TABLES IN SCHEMA ${SCHEMA} TO ${role}`);
+      await pool.query(`ALTER ROLE ${role} SET search_path = ${SCHEMA}`);
+      await pool.query("DELETE FROM request_gate_buckets");
+      await pool.query("INSERT INTO request_gate_buckets VALUES (now() - interval '3 days'), (now() + interval '1 day')");
+      const real = new URL(withPassword(testDatabaseUrl(SCHEMA)));
+      real.username = role;
+      real.password = "none";
+      real.search = encrypted ? "?sslmode=require" : "";
+      const { log } = await fire("1", { address: `postgres://${role}@hyperdrive.invalid${real.pathname}`, schema: SCHEMA, real: real.toString() });
+      expect(log).toContain(encrypted ? "purge: 200" : "purge behind Hyperdrive refused: encryption");
+      expect((await pool.query("SELECT 1 FROM request_gate_buckets")).rowCount).toBe(encrypted ? 1 : 2);
+    } finally {
+      server?.kill("SIGINT");
+      await pool.query("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = $1", [role]);
+      await pool.query(drop);
+    }
   }, 180_000);
 });

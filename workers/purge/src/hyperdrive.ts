@@ -36,7 +36,8 @@ function read(address: string): URL | undefined {
 
 /**
  * The address the purge route uses. An ordinary one comes back unchanged. For the host above: the binding's own, once the
- * database has proven to be the right one. Anything else throws with a word that names the fault and never the address.
+ * database has given the expected login, name, schema path and encryption. Two databases with the same names look alike here:
+ * which host the configuration points at is read in the panel. Anything else throws with a word that names the fault and never the address.
  */
 export async function purgeAddress(address: string | undefined, schema: string | undefined, binding: Binding | undefined, ask = askDatabase): Promise<string | undefined> {
   const wanted = address === undefined ? undefined : read(address);

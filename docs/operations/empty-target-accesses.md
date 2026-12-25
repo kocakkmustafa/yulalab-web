@@ -18,7 +18,8 @@ command and runs nothing. `tests/new-database.test.ts` goes this way on a throwa
 | 6 | `completion-key` (after an error: `take-owner-back`) |
 | before Hyperdrive | `role-paths`, then `rights-with-paths` (way back: `role-paths-back`) |
 | 7 | `first-row` |
-| section 3 | `backup-access` · `password-backup` · `rights-with-backup` |
+| section 3 | `backup-access` · `password-backup` · `rights-with-backup` (after `role-paths`: `rights-with-paths-and-backup`) |
+| the second step of `0023`, days after the move | `second-step-0023-new-code-is-live-and-read-back` (its conditions: head of `second-step-0023-request-rights.sql`; after an error: `take-owner-back`), then `rights-after-0023` (after `role-paths`: `rights-after-0023-with-paths`); both expect the backup access |
 | only with the founder's word for deletion | `password-purge` |
 
 `certificate` is `system` when a public authority signed the database's certificate, else the full path of the provider's own file. When the direct address cannot

@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -10,7 +11,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
  */
 const ROOT = path.resolve(import.meta.dirname, "..");
 const JOBS = [["db-backup.yml", "Encrypted backup (output outside the checkout)"], ["purge-count.yml", "Look at every table with a period, without a number"]] as const;
-const NAME = "      - name: The provider's own certificate authority";
+const NAME = "The provider's own certificate authority, when it has one (a public file, no secret)";
+// Read as GitHub reads it: a step that stands at the wrong depth makes the whole file unreadable, and no job starts.
+const { parse: parseYaml } = createRequire(import.meta.url)("../node_modules/.pnpm/node_modules/yaml") as { parse: (text: string) => unknown };
+type Step = { name?: string; run?: string; env?: Record<string, string> };
+const steps = (job: string) => Object.values((parseYaml(readFileSync(path.join(ROOT, ".github/workflows", job), "utf8")) as { jobs: Record<string, { steps: Step[] }> }).jobs).flatMap((one) => one.steps);
 const AT_GITHUB = "/home/runner/work/_temp/yula-database-ca.crt";
 
 /** Made here, without a key that still exists; valid on 2020-01-01 only. */
@@ -31,12 +36,9 @@ afterEach(() => { rmSync(temp, { recursive: true, force: true }); });
 
 const env = (more: Record<string, string>) => ({ PATH: process.env.PATH, HOME: temp, ...more }) as unknown as NodeJS.ProcessEnv;
 function step(job: string): string {
-  const file = readFileSync(path.join(ROOT, ".github/workflows", job), "utf8");
-  const own = file.slice(file.indexOf(NAME)).split("\n      - name:", 1)[0];
-  expect(own).toContain("CA: ${{ vars.YULA_DATABASE_CA }}");
-  const lines = own.slice(own.indexOf("run: |\n") + 7).split("\n");
-  const end = lines.findIndex((line) => !line.startsWith(" ".repeat(10)));
-  return lines.slice(0, end).map((line) => line.slice(10)).join("\n");
+  const own = steps(job).find((one) => one.name === NAME);
+  expect(own?.env).toEqual({ CA: "${{ vars.YULA_DATABASE_CA }}" });
+  return own?.run ?? "";
 }
 const run = (job: string, CA: string) => spawnSync("bash", ["-c", step(job)], { encoding: "utf8", env: env({ RUNNER_TEMP: temp, CA }) });
 const written = () => path.join(temp, "yula-database-ca.crt");
@@ -48,9 +50,9 @@ function certificate(): string {
 
 describe.each(JOBS)("%s", (job, next) => {
   it("stands before the step that connects", () => {
-    const file = readFileSync(path.join(ROOT, ".github/workflows", job), "utf8");
-    expect(file.split(NAME)).toHaveLength(2);
-    expect(file.indexOf(NAME)).toBeLessThan(file.indexOf(`- name: ${next}`));
+    const order = steps(job).map((one) => one.name);
+    expect(order.filter((name) => name === NAME)).toHaveLength(1);
+    expect(order.indexOf(NAME) + 1).toBe(order.indexOf(next));
   });
 
   it("without the variable nothing is written and the job goes on", () => {
@@ -70,6 +72,17 @@ describe.each(JOBS)("%s", (job, next) => {
       expect([done.status, done.stdout.trim(), done.stderr]).toEqual([1, "::error::YULA_DATABASE_CA is no certificate that is valid today", ""]);
     }
   });
+});
+
+it("every workflow can be read as YAML and has a job", () => {
+  const files = readdirSync(path.join(ROOT, ".github/workflows")).filter((name) => /\.ya?ml$/.test(name));
+  expect(files.length).toBeGreaterThan(5);
+  for (const name of files) {
+    const read = () => parseYaml(readFileSync(path.join(ROOT, ".github/workflows", name), "utf8")) as { jobs?: object };
+    expect(read, name).not.toThrow();
+    expect(Object.keys(read().jobs ?? {}).length, name).toBeGreaterThan(0);
+  }
+  expect(() => parseYaml("steps:\n    - name: a\n      run: b\n      - name: c\n        run: d\n")).toThrow();
 });
 
 it("the backup takes an address that names this place, and refuses the file without the check", () => {

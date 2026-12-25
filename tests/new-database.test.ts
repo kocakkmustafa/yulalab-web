@@ -5,7 +5,6 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-// @ts-expect-error -- plain module without types
 import { command, faults, STEPS } from "../scripts/db/new-database.mjs";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 
@@ -114,14 +113,20 @@ describe("on an empty database, in the order of the list", () => {
     expect(superusers.length, await known()).toBeGreaterThan(0);
     const accepted = { known: superusers.join(";") };
     good("rights", {}, accepted);
-    good("completion-key", { DATA_REQUEST_COMPLETION_SECRET: randomBytes(32).toString("hex"),DATA_REQUEST_COMPLETION_EXPIRES_AT: `${new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10)}T00:00:00Z` });
+    good("completion-key", { DATA_REQUEST_COMPLETION_SECRET: randomBytes(32).toString("hex"), DATA_REQUEST_COMPLETION_EXPIRES_AT: `${new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10)}T00:00:00Z` });
     good("role-paths");
     expect(tool([names(accepted), "rights"]).status).toBe(1);
     good("rights-with-paths", {}, accepted);
     expect(good("first-row").out).toContain("INSERT 0 1");
     good("backup-access");
     expect(tool([names(accepted), "rights-with-paths"]).status).toBe(1); // an access nobody named
-    good("rights-with-backup", {}, accepted);
+    good("rights-with-paths-and-backup", {}, accepted);
+    expect(tool([names(accepted), "rights-with-backup"]).status).toBe(1); // the paths stand and nobody named them
+    expect(tool([names(accepted), "rights-after-0023-with-paths"]).status).toBe(1); // the second step has not run
+    good("second-step-0023-new-code-is-live-and-read-back");
+    good("rights-after-0023-with-paths", {}, accepted);
     good("role-paths-back");
+    good("rights-after-0023", {}, accepted);
+    expect(tool([names(accepted), "rights-with-backup"]).status).toBe(1);
   });
 });
