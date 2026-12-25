@@ -42,6 +42,7 @@ is Hyperdrive, which takes the authority's certificate as an upload and keeps a 
 requests that run code; ready pages and files still come from the place nearest to the visitor. Cloudflare on Hyperdrive: "Each query adds
 round-trip latency: 20-30ms from a distant region, or 1-3ms when placed nearby" (read 2026-12-25). It belongs into the same change as the ids of Hyperdrive.
 `checkConfig` accepts it in the production file only, in exactly this form (`aws`, `gcp` or `azure`); whether the region is that of the database is compared by a person.
+`cloudflare-proof.mjs production` knows the names of the two ways to the database once this file holds them.
 
 ## Through Hyperdrive: prepared, switched off
 

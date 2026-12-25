@@ -74,7 +74,7 @@ function databaseBindingsRight(value) {
 }
 
 /** YL-092: the Worker runs next to the database: one named region, no host and not Cloudflare's own choice. */
-const placementRight = (value) => sameKeys(value, ["region"]) && /^(aws|gcp|azure):[a-z0-9]+(-[a-z0-9]+)*$/.test(value.region);
+const placementRight = (value) => sameKeys(value, ["region"]) && typeof value.region === "string" && /^(aws|gcp|azure):[a-z0-9]+(-[a-z0-9]+)*$/.test(value.region);
 
 /** Parsed profile file. Throws on a syntax error. */
 export function readProfile(root, profile) {
