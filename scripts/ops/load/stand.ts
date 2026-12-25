@@ -310,8 +310,9 @@ export async function readQueue(admin: Pick<Pool, "query">): Promise<{ waiting: 
 }
 export async function readMails(admin: Pick<Pool, "query">, accepted: ReadonlyMap<string, number>): Promise<Mails> {
   const { waiting, unknown, summary } = await readQueue(admin);
-  // What was folded into a summary never leaves by itself.
-  const { rows } = await admin.query<{ id: string }>("SELECT id::text FROM event_outbox WHERE delivered_at IS NOT NULL AND payload_json->>'deferred' IS DISTINCT FROM 'true'");
+  // What was folded into a summary never leaves by itself, and the place of a data request sent again (YL-092) is no mail.
+  const { rows } = await admin.query<{ id: string }>(`SELECT id::text FROM event_outbox WHERE delivered_at IS NOT NULL
+    AND payload_json->>'deferred' IS DISTINCT FROM 'true' AND payload_json->>'repeated' IS DISTINCT FROM 'true'`);
   return { lost: rows.filter(({ id }) => !accepted.has(id)).length, accepted: accepted.size, twice: [...accepted.values()].filter((times) => times > 1).length, waiting, unknown, summary };
 }
 

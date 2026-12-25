@@ -34,6 +34,7 @@ import {
   verifyAltchaPayload,
 } from "@/server/altcha";
 import { errorName, reportError } from "@/server/error-report";
+import { canReceiveMail } from "@/server/intake-text";
 import { OnceClaimUnavailableError } from "@/server/once-claim";
 import { openDataRequestLink } from "@/server/data-request-token";
 import { inPlace, NoPlaceError } from "@/server/places";
@@ -45,7 +46,6 @@ const MAX_BODY_BYTES = 2_048;
 /** The page behind the link waits 15 s for the answer; a slow database may need 12 of them. */
 const LINK_WAIT_MS = 3_000;
 const TYPES: readonly DataRequestType[] = ["access", "delete", "correct"];
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const ALLOWED_FIELDS = new Set(["email", "requestType", "locale", "displayLocale", "token", "altcha", "product"]);
 
 const ALLOWED_ORIGINS = new Set(["https://yulalab.com", "https://www.yulalab.com"]);
@@ -198,7 +198,7 @@ export const POST = withDatabase(async (request: Request): Promise<Response> => 
   // Submission arm. Shape errors are still 400 — a caller that sent the wrong
   // thing needs to know — but nothing beyond shape is ever revealed.
   const email = typeof body.email === "string" ? body.email.trim() : "";
-  if (!EMAIL.test(email) || email.length > 254) {
+  if (!canReceiveMail(email)) {
     return NextResponse.json({ error: "email" }, { status: 400 });
   }
   if (!TYPES.includes(body.requestType as DataRequestType)) {
@@ -299,10 +299,11 @@ export const POST = withDatabase(async (request: Request): Promise<Response> => 
       // (a full mail bucket stores the request and defers its mail). Orchestration
       // decision (2026-12-01): a request that is NOT stored must never be
       // answered 202 (that would drop a legal request silently); it gets a 429
-      // with the contact address, so it is never a dead end. Accepted cost: a
-      // caller over the ceiling can tell it from an exact duplicate (202), but
-      // the ceiling is a flood state, not a per-address signal. Keep the log
-      // free of request fields; the lead summary mail carries the UYARI line.
+      // with the contact address, so it is never a dead end. The ceiling does not
+      // look at the address, and a repeated form takes a place like a new one
+      // (YL-092): neither this answer nor the next one says whether an address is
+      // known. Keep the log free of request fields; the lead summary mail carries
+      // the UYARI line.
       if (error.reason === "mail_quota") {
         // The provider's quota can stay full for days: the same 429 with the contact address, but no "in an hour".
         console.error("data request refused (429): the mail quota has no room for its verification mail");

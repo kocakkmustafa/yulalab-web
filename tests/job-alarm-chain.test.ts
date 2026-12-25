@@ -125,6 +125,7 @@ describe("the ages, read with the login of the mail job", () => {
   it.each([
     ["the oldest waiting mail counts", async () => { await mail(50); await mail(7); }, { waiting: 50 }],
     ["a sent mail does not wait", async () => mail(90, { delivered: 80 }), { lastSent: 80 }],
+    ["the place of a data request sent again is no sent mail", async () => { await mail(90, { delivered: 80 }); await mail(9, { type: "data_request_verification", delivered: 3, payload: { repeated: "true" } }); }, { lastSent: 80 }],
     ["notes for the daily summary have their own age", async () => { await mail(600, { payload: { deferred: "true" } }); await mail(500, { payload: { alert: "true" } }); }, { summary: 600 }],
     ["a verification put off for the daily budget is not late", async () => mail(700, { type: "data_request_verification", payload: { requestDeferred: "true" } }), { summary: 700 }],
     ["a mail with an unknown outcome is held", async () => mail(300, { started: 200, attempts: 1 }), { held: 200 }],

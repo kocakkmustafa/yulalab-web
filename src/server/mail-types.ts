@@ -103,7 +103,7 @@ export interface DrainResult {
   transient: number;
   /** Such a failure hit a row already waiting TRANSIENT_STUCK_HOURS: several runs without progress. */
   transientStuck: boolean;
-  /** The record this row belonged to is gone, so there is nobody to send to. */
+  /** Nobody to send to: the record this row belonged to is gone, or a data request was sent again (YL-092). */
   dropped: number;
   /** This consumer cannot address the message; see `resolveRecipient`. */
   blocked: number;

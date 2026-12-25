@@ -59,7 +59,7 @@ export function Footer({ studioEnabled }: { studioEnabled: boolean }) {
           </div>
         </div>
 
-        <div>
+        <div className="break-any">
           <div className="font-mono text-[11px] tracking-widest text-ink-300 uppercase mb-4">
             {t("founderHeading")}
           </div>
@@ -81,7 +81,7 @@ export function Footer({ studioEnabled }: { studioEnabled: boolean }) {
         </div>
       </div>
       <div className="px-[clamp(24px,3.5vw,50px)] pb-2 grid gap-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-        <div className="grid grid-cols-2 md:grid-cols-[repeat(3,max-content)] gap-x-10 md:gap-x-16 gap-y-10 min-w-0 text-[14px] [&_ul]:gap-0 [&_li]:leading-8">
+        <div className="footer-links">
         <div>
             <div className="font-mono text-[11px] tracking-widest text-ink-300 uppercase mb-4">
               {t("projectsHeading")}

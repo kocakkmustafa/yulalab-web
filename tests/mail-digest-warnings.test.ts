@@ -3,6 +3,7 @@ import type { Pool, PoolClient } from "pg";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createIsolatedSchema, dropSchema } from "./helpers/attribution-db";
+import { DATA_REQUEST_MAIL_LIMIT } from "@/server/mail-admission";
 import { drainOutbox, MAX_ATTEMPTS, DATA_REQUEST_STALE_HOURS } from "@/server/mail";
 import type { MailMessage, MailTransport } from "@/server/mail";
 import {
@@ -102,6 +103,29 @@ describe("digest warning lines (database)", () => {
     expect(String(transport.sent[0].data.warning)).toContain("deneme hakkı bitti) veri talebi: 1");
     expect(result.dead).toBe(1);
     expect(error).toHaveBeenCalledWith("data requests could not be mailed within the retry limit");
+  });
+
+  it("counts people who wait, not how often they sent the form", async () => {
+    await queueAlert();
+    // No mail place left today: what waits, waits on.
+    await pool.query(`INSERT INTO event_outbox (event_type, aggregate_id, payload_json, delivered_at, attempts)
+      SELECT 'data_request_verification', gen_random_uuid(), '{"locale":"tr","tokenKeyId":"k1"}', now(), 1 FROM generate_series(1, $1)`, [DATA_REQUEST_MAIL_LIMIT]);
+    const long = `now() - interval '${DATA_REQUEST_STALE_HOURS + 1} hours'`;
+    await queueRequestMail(`created_at)
+       SELECT 'data_request_verification', id, '{"locale":"tr","tokenKeyId":"k1","requestDeferred":true}'::jsonb, ${long} FROM req`);
+    await pool.query(`INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at, attempts)
+      SELECT 'data_request_verification', gen_random_uuid(), '{"repeated":true,"requestDeferred":true}', ${long}, n FROM unnest(ARRAY[0, 0, 0, ${MAX_ATTEMPTS}]) AS n`);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const transport = okTransport();
+    const result = await drainOutbox(pool, transport);
+    expect(transport.sent).toHaveLength(1);
+    const warning = String(transport.sent[0].data.warning);
+    expect(warning).toContain("ertelenmiş veri talebi: 1");
+    expect(warning).toContain(`${DATA_REQUEST_STALE_HOURS} saatten uzun bekleyen veri talebi: 1`);
+    expect(warning).not.toContain("deneme hakkı bitti");
+    expect(result).toMatchObject({ deferredRequests: 1, dead: 1 }); // The row itself is not hidden from the operator.
+    expect(error).not.toHaveBeenCalledWith("data requests could not be mailed within the retry limit");
   });
 
   it("names a request that expired in the queue before any mail was sent", async () => {

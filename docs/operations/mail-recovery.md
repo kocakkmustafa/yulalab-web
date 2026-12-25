@@ -77,7 +77,8 @@ run them **as the mail role**: row security is forced, so the table owner can se
    SELECT a.pid, a.usename, a.state, a.xact_start, l.mode FROM pg_locks l JOIN pg_stat_activity a USING (pid)
     WHERE l.relation = 'yulalab_private.mail_drain_lease'::regclass AND a.pid <> pg_backend_pid();
    ```
-5. **Held rows.** List them (the two minutes keep a mail that is being sent right now out of it, the second line a
+5. **Held rows.** One of the type `data_request_verification` whose `aggregate_id` is in no data request is a form that was
+   sent again (`payload_json` holds `"repeated": true`): nobody waits for it, it may be released or left. List them (the two minutes keep a mail that is being sent right now out of it, the second line a
    verification that will be sent again by itself, the third a staff notice whose delivery the provider has two hours
    to confirm; leave those alone):
 

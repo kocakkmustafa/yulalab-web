@@ -126,15 +126,19 @@ describe("the form, sent by a stranger for an address", () => {
       const before = await state();
       answers.add(JSON.stringify(await server.post({ email, requestType: "delete", locale: "en" })));
       const stored = kind === null || kind === "completed" || kind === "expired";
-      // A refused duplicate changes the counters of the sender's network (hour and day), and nothing else.
+      // A duplicate changes the counters of the sender's network (hour and day) and takes the place of a mail, and nothing else.
       const after = await state();
       expect([kind, changed(before, after)]).toEqual([kind, [
-        ...(stored ? ["data_requests", "event_outbox"] : []), "request_gate_buckets", ...(kind === null ? ["request_gate_salts"] : []), // the salt of the day, once
+        ...(stored ? ["data_requests"] : []), "event_outbox", "request_gate_buckets", ...(kind === null ? ["request_gate_salts"] : []), // the salt of the day, once
       ]]);
       for (const table of ["data_requests", "event_outbox"]) {
         expect(after[table]).toEqual(expect.arrayContaining(before[table]));
-        expect(after[table]).toHaveLength(before[table].length + (stored ? 1 : 0));
+        expect(after[table]).toHaveLength(before[table].length + (stored || table === "event_outbox" ? 1 : 0));
       }
+      // That place carries nothing of the form: no language, no key, and the number of no request.
+      const [place] = rows(after.event_outbox.filter((row) => !before.event_outbox.includes(row)));
+      expect(place.payload_json).toEqual(stored ? { locale: "en", tokenKeyId: "k1" } : { repeated: true });
+      expect(await sql("SELECT 1 FROM data_requests WHERE id = $1", [place.aggregate_id])).toHaveLength(stored ? 1 : 0);
       expect(await sql("SELECT scope, hits FROM request_gate_buckets ORDER BY scope")).toEqual([{ scope: "dsr_ip_day", hits: 1 }, { scope: "dsr_ip_hour", hits: 1 }]);
     }
     expect([...answers].map((answer) => JSON.parse(answer))).toMatchObject([{ status: 202, text: '{"status":"submitted"}' }]);
@@ -167,13 +171,17 @@ describe("the form, sent by a stranger for an address", () => {
     const fresh = await form(server, "second@example.test", lost);
     expect(fresh.answer).toMatchObject(lost ? { status: 503, text: expect.stringContaining('"storage_unavailable"') } : { status: 202, text: '{"status":"submitted"}' });
     const storing = fresh.asked.filter((text) => /INSERT INTO (data_requests|event_outbox)/.test(text));
-    expect(storing).toHaveLength(1);
-    expect(storing[0]).toMatch(/^WITH request AS \(\s*INSERT INTO data_requests [\s\S]* RETURNING id, created_at\s*\)\s*INSERT INTO event_outbox [\s\S]* FROM request -- \d+ values$/);
-    // One mail row, and it is made from the row of the request: both were written.
-    expect(fresh.written).toEqual([1]);
-    expect(fresh.asked.slice(-4)).toEqual(["SAVEPOINT new_request", storing[0], "RELEASE SAVEPOINT new_request", "COMMIT"]);
-    // Only the word that keeps the rows or takes them back differs; it stands in the same place.
-    const kept = { ...fresh, asked: [...fresh.asked.slice(0, -2), "ROLLBACK TO SAVEPOINT new_request", "COMMIT"] };
+    expect(storing).toHaveLength(2);
+    expect(storing[0]).toMatch(/^INSERT INTO event_outbox [^;]* -- 3 values$/); // the place alone
+    expect(storing[1]).toMatch(/^WITH request AS \(\s*INSERT INTO data_requests [\s\S]* RETURNING id, created_at\s*\)\s*INSERT INTO event_outbox [\s\S]* FROM request -- \d+ values$/);
+    // One mail row each, and the second is made from the row of the request: all were written.
+    expect(fresh.written).toEqual([1, 1]);
+    const last = (place: string, request: string) => [
+      "SAVEPOINT place_only", storing[0], `${place} SAVEPOINT place_only`, "SAVEPOINT new_request", storing[1], `${request} SAVEPOINT new_request`, "COMMIT",
+    ];
+    expect(fresh.asked.slice(-7)).toEqual(last("ROLLBACK TO", "RELEASE"));
+    // Only the words that keep the one and take back the other differ; they stand in the same places.
+    const kept = { ...fresh, asked: [...fresh.asked.slice(0, -7), ...last("RELEASE", "ROLLBACK TO")] };
     expect(await form(server, "second@example.test", lost)).toEqual(kept);
     for (const kind of ["queued", "sent", "verified", "completed", "expired"] as const) {
       await request(kind, { email: `${kind}@example.test` });
@@ -182,7 +190,7 @@ describe("the form, sent by a stranger for an address", () => {
       const open = kind !== "completed" && kind !== "expired";
       expect([kind, await form(server, `${kind}@example.test`, lost)]).toEqual([kind, open ? kept : fresh]);
       const after = await state();
-      for (const table of ["data_requests", "event_outbox"]) expect([kind, after[table].length - before[table].length]).toEqual([kind, open ? 0 : 1]);
+      expect([kind, ...["data_requests", "event_outbox"].map((table) => after[table].length - before[table].length)]).toEqual([kind, open ? 0 : 1, 1]);
     }
   });
 
