@@ -23,6 +23,7 @@ vi.mock("next-intl/server", () => ({
 vi.mock("@/server/studio-surface", () => ({ studioEnabled: () => flags.studio }));
 vi.mock("@/components/theme/ThemeProvider", () => ({ ThemeProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock("@/components/layout/PageTransition", () => ({ PageTransition: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
+vi.mock("@/i18n/navigation", () => ({ usePathname: () => "/" }));
 vi.mock("@/components/layout/Header", () => ({ Header: () => <header data-stub="header" /> }));
 vi.mock("@/components/layout/Footer", () => ({
   Footer: ({ studioEnabled }: { studioEnabled: boolean }) => <footer data-stub="footer" data-studio={String(studioEnabled)} />,
@@ -31,6 +32,7 @@ vi.mock("@/components/layout/SiteEffects", () => ({ SiteEffects: () => null }));
 vi.mock("@/components/common/StructuredData", () => ({ StructuredData: () => null }));
 
 import LocaleLayout, { generateMetadata, generateStaticParams } from "@/app/[locale]/layout";
+import { LINE_SCRIPT, SAVED_LANGUAGE_SCRIPT } from "@/i18n/language-line";
 import { routing } from "@/i18n/routing";
 import { THEME_BOOTSTRAP } from "@/lib/theme";
 import { MONO_LATER_SCRIPT } from "@/lib/mono-later";
@@ -72,7 +74,7 @@ describe("locale layout", () => {
 
   it("adds nothing to the page while the speed measurement is off, and one inline script when it is on (YL-103)", async () => {
     vi.stubEnv("YULA_BUILD_SHA", "a1".repeat(20));
-    const headScript = async () => /<script>([\s\S]*?)<\/script>/.exec(await render("en"))?.[1];
+    const headScript = async () => /<script>([\s\S]*?)<\/script>/.exec(await render("de"))?.[1];
     for (const value of [undefined, "", "0", "true"]) {
       vi.stubEnv("NEXT_PUBLIC_FIELD_SPEED_ENABLED", value);
       expect(await headScript()).toBe(THEME_BOOTSTRAP);
@@ -82,6 +84,16 @@ describe("locale layout", () => {
     vi.unstubAllEnvs();
   });
 
+  it("brings the saved choice first in the head and the line after the skip link, on the English page only (YL-LANG)", async () => {
+    const html = await render("en");
+    expect(/<script>([\s\S]*?)<\/script>/.exec(html)?.[1]).toBe(SAVED_LANGUAGE_SCRIPT);
+    expect(html).toContain(`<script>${THEME_BOOTSTRAP}</script>`);
+    expect(html).toMatch(/header\.skipToContent<\/a><nav id="read-here" hidden=""/);
+    expect(html.split(LINE_SCRIPT)).toHaveLength(2);
+    expect(html).toMatch(/<noscript><nav aria-label="Languages"/);
+    for (const locale of ["tr", "ar"]) expect(await render(locale)).not.toMatch(/read-here|NEXT_LOCALE|<noscript>/);
+  });
+
   it("holds the mono typeface back in a script of its own in the head, before anything of the page (YL-041)", async () => {
     const html = await render("ar");
     expect(html.split(MONO_LATER_SCRIPT)).toHaveLength(2);
@@ -89,17 +101,17 @@ describe("locale layout", () => {
   });
 
   it("leaves the page as it was while both switches are off, and brings the choice with either of them (YL-079)", async () => {
-    const off = await render("en");
+    const off = await render("de");
     expect(off).toContain('header.skipToContent</a><header data-stub="header"></header>');
     for (const value of ["", "0", "true"]) {
       vi.stubEnv("NEXT_PUBLIC_ATTRIBUTION_ENABLED", value);
       vi.stubEnv("NEXT_PUBLIC_FIELD_SPEED_ENABLED", value);
-      expect(await render("en")).toBe(off);
+      expect(await render("de")).toBe(off);
     }
     for (const [visits, speed] of [["1", "0"], ["0", "1"], ["1", "1"]]) {
       vi.stubEnv("NEXT_PUBLIC_ATTRIBUTION_ENABLED", visits);
       vi.stubEnv("NEXT_PUBLIC_FIELD_SPEED_ENABLED", speed);
-      const on = await render("en");
+      const on = await render("de");
       // Only the empty place for the spoken answer: the question itself waits for the browser.
       expect(on).toContain('header.skipToContent</a><p role="status" class="sr-only"></p><header');
       expect(on).not.toContain("<section");
@@ -111,11 +123,11 @@ describe("locale layout", () => {
     expect(generateStaticParams()).toEqual(routing.locales.map((locale) => ({ locale })));
   });
 
-  it("metadata: Turkish is canonical at the root, other locales are prefixed, and titles come from messages", async () => {
+  it("metadata: English is canonical at the root, other locales are prefixed, and titles come from messages", async () => {
     const tr = await generateMetadata({ params: Promise.resolve({ locale: "tr" }) });
     const en = await generateMetadata({ params: Promise.resolve({ locale: "en" }) });
-    expect(tr.alternates?.canonical).toBe("/");
-    expect(en.alternates?.canonical).toBe("/en");
+    expect(tr.alternates?.canonical).toBe("/tr");
+    expect(en.alternates?.canonical).toBe("/");
     expect(en.title).toEqual({ default: "site.title", template: "%s · Yula Lab" });
     expect(en.description).toBe("site.description");
     expect(en.manifest).toBe("/manifest.webmanifest");

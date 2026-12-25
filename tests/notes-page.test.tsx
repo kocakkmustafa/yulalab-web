@@ -28,9 +28,10 @@ const render = (element: ReactElement, locale: "en" | "tr") =>
 const escaped = (value: string) => renderToStaticMarkup(<>{value}</>);
 
 describe("notes page metadata", () => {
-  it("canonical is the bare path for Turkish and prefixed for the rest", async () => {
+  it("canonical is the bare path for English and prefixed for the rest", async () => {
     const meta = async (locale: string) => generateMetadata({ params: Promise.resolve({ locale }) });
-    expect((await meta("tr")).alternates?.canonical).toBe("/notes");
+    expect((await meta("en")).alternates?.canonical).toBe("/notes");
+    expect((await meta("tr")).alternates?.canonical).toBe("/tr/notes");
     expect((await meta("fr")).alternates?.canonical).toBe("/fr/notes");
   });
 
