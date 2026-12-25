@@ -102,6 +102,15 @@ describe.each(SUPPORTED_LOCALES)("%s /support (WEB-038)", (locale) => {
     expect([...nav.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["#lifeos", "#braavolabs", "#ostinato"]);
   });
 
+  it("the answer about deleting an account leads to the page of every account it names (YL-090)", async () => {
+    const { container } = await show(locale);
+    const answer = container.querySelector('[id="general-delete-account"]')!;
+    for (const [name, href] of [["Motion", "/delete-account/motion"], ["LifeOS", "/delete-account/lifeos"], ["Braavolabs", "https://www.braavolabs.com/legal/account-deletion"]]) {
+      expect(answer.textContent, name).toContain(name);
+      expect(answer.querySelector(`a[href="${href}"]`)?.textContent, href).toContain(name);
+    }
+  });
+
   it("uses a single support address and no other email address", async () => {
     const { container } = await show(locale);
     const addresses = new Set(container.innerHTML.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g) ?? []);
