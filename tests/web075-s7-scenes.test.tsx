@@ -78,13 +78,13 @@ describe("Scene4Engineering", () => {
 
   it("links to the studio when it is open and to transparency otherwise, under the locale prefix", () => {
     const { unmount } = render(<Scene4Engineering t={t} ts={ts} lang="tr" locale="en" studioOpen />);
-    expect(document.querySelector('[data-scene4-link="studio"]')?.getAttribute("href")).toBe("/en/studio");
+    expect(document.querySelector('[data-scene4-link="studio"]')?.getAttribute("href")).toBe("/studio");
     expect(document.querySelector('[data-scene4-link="transparency"]')).toBeNull();
     unmount();
     render(<Scene4Engineering t={t} ts={ts} lang="tr" locale="tr" studioOpen={false} />);
-    expect(document.querySelector('[data-scene4-link="transparency"]')?.getAttribute("href")).toBe("/transparency");
+    expect(document.querySelector('[data-scene4-link="transparency"]')?.getAttribute("href")).toBe("/tr/transparency");
     expect(document.querySelector('[data-scene4-link="studio"]')).toBeNull();
-    expect(document.querySelector('[data-scene4-link="operating-system"]')?.getAttribute("href")).toBe("/operating-system");
+    expect(document.querySelector('[data-scene4-link="operating-system"]')?.getAttribute("href")).toBe("/tr/operating-system");
   });
 });
 
@@ -94,7 +94,7 @@ describe("Scene6Trust", () => {
     const line = (id: string) => document.querySelector(`[data-scene6-line="${id}"]`) as HTMLElement;
     // Record and privacy page: both sources with a separator.
     expect(line("protection.lifeos").querySelector("[data-scene6-source]")?.getAttribute("data-scene6-source")).toBe("projects/lifeos");
-    expect(line("protection.lifeos").querySelector("[data-scene6-privacy]")?.getAttribute("href")).toBe("/en/privacy/lifeos");
+    expect(line("protection.lifeos").querySelector("[data-scene6-privacy]")?.getAttribute("href")).toBe("/privacy/lifeos");
     expect(line("protection.lifeos").querySelector('[aria-hidden="true"]')).not.toBeNull();
     // Privacy page only.
     expect(line("protection.braavolabs").querySelector("[data-scene6-source]")).toBeNull();

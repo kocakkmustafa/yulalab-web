@@ -75,8 +75,8 @@ describe("the Studio surface is fail-closed", () => {
   });
 
   it.each([
-    ["tr", "/contact"],
-    ["en", "/en/contact"],
+    ["tr", "/tr/contact"],
+    ["en", "/contact"],
   ] as const)("redirects disabled %s Studio to localized contact", async (locale, destination) => {
     delete process.env.STUDIO_ENABLED;
     await expect(StudioPage({ params: Promise.resolve({ locale }) })).rejects.toThrow(
