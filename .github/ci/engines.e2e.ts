@@ -66,13 +66,17 @@ const cutOff = (page: Page) => page.evaluate(() => [...document.querySelectorAll
   return width > 1 && (left < -1 || right > innerWidth + 1);
 }).map((node) => node.textContent!.trim().slice(0, 60)));
 
-/** Headings and text that take up room and cannot be seen. */
-const unseen = (page: Page) => page.evaluate(() => [...document.querySelectorAll("main h1, main h2, main p")].filter((node) => {
-  if (!node.textContent?.trim() || !node.getClientRects().length || node.closest("[aria-hidden=true], dialog")) return false;
-  let opacity = 1;
-  for (let up: Element | null = node; up; up = up.parentElement) opacity *= Number(getComputedStyle(up).opacity);
-  return opacity < 0.5;
-}).map((node) => node.textContent!.trim().slice(0, 60)));
+/** Headings and text that take up room and cannot be seen. The first of them is brought onto the screen: what enters on the way enters then. */
+const unseen = (page: Page) => page.evaluate(() => {
+  const hidden = [...document.querySelectorAll("main h1, main h2, main p")].filter((node) => {
+    if (!node.textContent?.trim() || !node.getClientRects().length || node.closest("[aria-hidden=true], dialog")) return false;
+    let opacity = 1;
+    for (let up: Element | null = node; up; up = up.parentElement) opacity *= Number(getComputedStyle(up).opacity);
+    return opacity < 0.5;
+  });
+  hidden[0]?.scrollIntoView({ block: "center", behavior: "instant" });
+  return hidden.map((node) => node.textContent!.trim().slice(0, 60));
+});
 
 /** Large titles whose lines run into each other in Arabic and Hindi. The home title of a phone (34 px) is tighter on purpose, so that the first link stays on the first screen: not judged here. */
 const tightTitles = (page: Page) => page.evaluate(() => [...document.querySelectorAll("main h1")].filter((title) => {
