@@ -73,6 +73,9 @@ function databaseBindingsRight(value) {
   return shaped && DATABASE_BINDINGS.every((name) => value.some((b) => b.binding === name)) && new Set(value.map((b) => b.id)).size === value.length;
 }
 
+/** YL-092: the Worker runs next to the database: one named region, no host and not Cloudflare's own choice. */
+const placementRight = (value) => sameKeys(value, ["region"]) && /^(aws|gcp|azure):[a-z0-9]+(-[a-z0-9]+)*$/.test(value.region);
+
 /** Parsed profile file. Throws on a syntax error. */
 export function readProfile(root, profile) {
   const file = path.join(root, PROFILES[profile].file);
@@ -103,7 +106,7 @@ export function checkConfig(profile, config) {
   }
   if (!(config.compatibility_date >= NEW_MODULES_SINCE) || config.compatibility_flags?.includes("legacy_module_registry")) out.push(`${file}: "compatibility_date" must be ${NEW_MODULES_SINCE} or later (YL-093)`);
   const allowed = [...Object.keys(expected), ...Object.keys(LATE_SETTINGS), "$schema", "build", "compatibility_date", "compatibility_flags", "assets", "vars",
-    ...(profile === "production" ? ["hyperdrive"] : [])];
+    ...(profile === "production" ? ["hyperdrive", "placement"] : [])];
   for (const key of Object.keys(config)) {
     if (!allowed.includes(key)) out.push(`${file}: "${key}" is not allowed in this profile`);
   }
@@ -113,6 +116,9 @@ export function checkConfig(profile, config) {
   }
   if (profile === "production" && "hyperdrive" in config && !databaseBindingsRight(config.hyperdrive)) {
     out.push(`${file}: "hyperdrive" must be exactly ${DATABASE_BINDINGS.join(" and ")}, each with its own id and nothing else`);
+  }
+  if (profile === "production" && "placement" in config && !placementRight(config.placement)) {
+    out.push(`${file}: "placement" must be exactly { "region": "<aws, gcp or azure>:<region of the database>" }`);
   }
   const extra = profile === "production" ? CANDIDATE_VARS : {};
   const names = Object.keys(config.vars ?? {});

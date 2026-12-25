@@ -554,6 +554,32 @@ describe("database bindings", () => {
   });
 });
 
+// YL-092: with the way through Hyperdrive the Worker has to run next to the database; the line comes with the ids.
+describe("the place next to the database", () => {
+  const production = readProfile(root, "production");
+
+  it("is in neither file, and only the production file may name it", () => {
+    expect("placement" in production || "placement" in readProfile(root, "preview")).toBe(false);
+    for (const region of ["aws:eu-central-1", "gcp:europe-west3", "azure:westeurope"]) {
+      expect(checkConfig("production", { ...production, placement: { region } }), region).toEqual([]);
+    }
+    expect(checkConfig("preview", { ...readProfile(root, "preview"), placement: { region: "aws:eu-central-1" } }))
+      .toEqual([expect.stringMatching(/"placement" is not allowed/)]);
+  });
+
+  it.each<[string, unknown]>([
+    ["Cloudflare's own choice", { mode: "smart" }],
+    ["a region without its cloud", { region: "eu-central-1" }],
+    ["an address of a host", { host: "db.example.test:5432" }],
+    ["a region and something else", { region: "aws:eu-central-1", mode: "targeted" }],
+    ["a region with a space", { region: "aws:eu central 1" }],
+    ["a list", [{ region: "aws:eu-central-1" }]],
+    ["nothing", null],
+  ])("refuses %s", (_name, placement) => {
+    expect(checkConfig("production", { ...production, placement })).toEqual([expect.stringMatching(/"placement" must be exactly/)]);
+  });
+});
+
 // YL-045: the settings of the full candidate live in the reviewed production file, and only there.
 describe("settings of the candidate", () => {
   const withVar = (profile: Profile, name: string, value: string) => {
