@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "workers/purge/src/index.ts",
   "publishedSha256": null,
-  "candidateSha256": "337a34c68659e9a111d5c96328cddbffa2bca2c265fcd2c9d5b42380c46ea6ca",
+  "candidateSha256": "8c1df6d877c1347110feef572e840613081c885cec5cd1f4019eb75b5bd1bc71",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer YL-PROOFS: one command per step for a new database, the clean-up's way through Hyperdrive (off), the provider's certificate for the two jobs, with tests"
+  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer YL-PROOFS: one command per step for a new database, the clean-up's way through Hyperdrive (off), the provider's certificate for the two jobs, with tests YL-PROOFS: the switch of the clean-up takes the Worker's settings as they are typed; same question, same answer"
 }
