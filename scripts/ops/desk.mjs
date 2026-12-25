@@ -27,6 +27,7 @@ const IDLE_MS = 10 * 60_000;
 const PASSWORD = /^[A-Za-z0-9]{20,128}$/;
 const NOT_NOTHING = "Bu, “bekleyen yok” demek DEĞİLDİR.";
 
+const SMALLEST = { columns: 60, rows: 20 };
 /** One screen after the other. Every page fits the window, so nothing ever scrolls; `write`, `size` and `keys` are the window's own. */
 export function makeScreen({ write, size, keys, gone = () => {} }) {
   let wake = null;
@@ -34,15 +35,15 @@ export function makeScreen({ write, size, keys, gone = () => {} }) {
   let left = false;
   // While something is being read there is nothing to type, but Control-C always ends it.
   keys({ data: (text) => (wake ? wake(text) : text.includes("\x03") && gone()), resize: () => repaint() });
-  const pagesOf = (lines, { columns, rows }) => {
+  const high = (text, columns) => Math.max(1, Math.ceil(width(text) / columns));
+  const pagesOf = (lines, columns, room) => {
     const pages = [[]];
     let used = 0;
     for (const line of lines) {
       const text = typeof line === "string" ? line : line.raw;
-      const high = Math.max(1, Math.ceil(width(text) / columns));
-      if (used + high > Math.max(4, rows - 6) && pages.at(-1).length) { pages.push([]); used = 0; }
+      if (used + high(text, columns) > room && pages.at(-1).length) { pages.push([]); used = 0; }
       pages.at(-1).push(text);
-      used += high;
+      used += high(text, columns);
     }
     return pages;
   };
@@ -59,8 +60,10 @@ export function makeScreen({ write, size, keys, gone = () => {} }) {
       return new Promise((resolve) => {
         let [page, typed, more] = [0, "", false];
         const paint = () => {
-          const now = size();
-          const pages = pagesOf(lines(Math.max(20, Math.min(now.columns, 100))), now);
+          const { columns, rows } = size();
+          if (columns < SMALLEST.columns || rows < SMALLEST.rows) return write("\x1b[2J\x1b[3J\x1b[HPencere küçük: köşesinden çekip büyüt.");
+          const below = 2 + (said ? high(said, columns) : 0) + high(`${" ".repeat(90)}${prompt}`, columns); // 90: the page number and what is typed
+          const pages = pagesOf(lines(Math.min(columns, 100)), columns, rows - below);
           page = Math.min(page, pages.length - 1);
           more = page < pages.length - 1;
           const place = pages.length > 1 ? `[sayfa ${page + 1}/${pages.length}${more ? ", devamı için Enter" : ""}] ` : "";
@@ -243,6 +246,8 @@ async function main([where, step, ...rest]) {
   const refuse = (text) => { console.error(text); return 2; };
   if (!where || !["setup", "open", "remove"].includes(step) || rest.length) return refuse("usage: node scripts/ops/desk.mjs <file of names> setup | open | remove");
   if (!process.stdin.isTTY || !process.stdout.isTTY || !process.stderr.isTTY) return refuse("Yalnız bir Terminal penceresinde çalışır; çıktısı bir dosyaya ya da başka bir programa verilmez.");
+  const set = ["NODE_OPTIONS", "NODE_DEBUG", "NODE_EXTRA_CA_CERTS"].filter((name) => process.env[name]); // they could load, print or trust something else
+  if (set.length) return refuse(`Bu pencerede bir ayar açık, bu yüzden başlamadı: unset ${set.join(" ")}`);
   let it, names;
   try {
     names = realpathSync(where);

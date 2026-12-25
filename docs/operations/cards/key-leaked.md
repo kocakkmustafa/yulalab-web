@@ -116,7 +116,7 @@ the database admin without a password: `host=<h> port=<p> dbname=<d> user=<admin
    A session of the site has no `application_name` and the address of the host. Any other one, for example `psql`: ask the founder and everybody who knows this login. Nobody says "mine": it is a sign of use.
    What stands under `query` may hold data of a person: it goes into no public place.
 2. Lock the login and throw everybody out: `psql "$A" --no-psqlrc --set=schema=<s> --set=owner_role=<owner> --set=role=<r> --file db/operations/take-back-access.sql`.
-   It must end with `closed connections:` and no error. A new password alone leaves open connections open.
+   It must end with `closed connections:` and no error. A new password alone leaves open connections open, and any open connection can keep the others waiting.
 3. In `psql "$A" --no-psqlrc`: `\password <r>`, then `ALTER ROLE <r> LOGIN;`
 
  Forms or mails answer 503 until the end; that is expected. Then the same address with only the password changed, in the place where the old one

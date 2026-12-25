@@ -26,15 +26,16 @@ const language = (code) => {
 /** The number that stands in the note to us (leads.ts, receiptIdFor). */
 export const numberOf = (id) => `YL-${id.replaceAll("-", "").slice(0, 8).toUpperCase()}`;
 
-// Controls (ESC among them), everything invisible, and what turns the reading direction. Two joiners stay: Persian and emoji need them.
-const HIDDEN = /[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Cn}\p{Zl}\p{Zp}ᅟᅠ⠀ㅤﾠ]/gu;
-export const clean = (text) => String(text).replace(HIDDEN, (one) => (one === "‌" || one === "‍" ? one : ""));
+// Controls (ESC among them), everything invisible, and what turns the reading direction. Two joiners and the emoji sign stay: Persian and emoji need them.
+const HIDDEN = /[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Cn}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/gu;
+export const clean = (text) => String(text).replace(HIDDEN, (one) => ("\u200C\u200D\uFE0F".includes(one) ? one : ""));
 /** An address may be copied into an answer, so a doubtful one is shown with its doubt. */
 export const doubtful = (address) => !/^[\x21-\x7E]+$/.test(address) || /["(),:;<>[\\\]]/.test(address);
 
 const graphemes = new Intl.Segmenter("tr", { granularity: "grapheme" });
-const WIDE = /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹯＀-｠￠-￦]|\p{Emoji_Presentation}|️/u;
-export const width = (text) => [...graphemes.segment(text)].reduce((sum, { segment }) => sum + (WIDE.test(segment) ? 2 : 1), 0);
+// Never too small: a line wider than we think would run on without its bar. What a terminal draws smaller only wraps early.
+const NARROW = /[\0-\u10FF\u1E00-\u205E\u20A0-\u20BF\u2500-\u257F]/u;
+export const width = (text) => [...text].reduce((sum, one) => sum + (NARROW.test(one) ? 1 : 2), 0);
 /** Lines no wider than `cols`; a word that is longer is cut. */
 export function wrap(text, cols) {
   const out = [];
@@ -43,7 +44,7 @@ export function wrap(text, cols) {
     for (const word of part.split(/(?<= )/)) {
       if (width(line) + width(word.trimEnd()) > cols && line) { out.push(line.trimEnd()); line = ""; }
       if (width(word.trimEnd()) <= cols) { line += word; continue; }
-      for (const { segment } of graphemes.segment(word)) {
+      for (const segment of [...graphemes.segment(word)].flatMap((one) => (width(one.segment) > cols ? [...one.segment] : one.segment))) {
         if (width(line) + width(segment) > cols) { out.push(line); line = ""; }
         line += segment;
       }
@@ -65,11 +66,11 @@ export function deadline(created, now) {
 }
 
 /** The first page. `entries` is what a typed place in the list means. */
-export function listPage({ now, requests, messages }) {
+export function listPage({ now, requests, messages, place }) {
   const entries = [...requests.map((row) => ({ kind: "request", id: row.id })), ...messages.map((row) => ({ kind: "message", id: row.id }))];
   const lines = (cols) => [
     "YULA LAB · GELENLER",
-    ...own("Yalnız gösterir: hiçbir şeyi değiştirmez, kaydetmez, göndermez.", cols), "",
+    ...own("Yalnız gösterir: hiçbir şeyi değiştirmez, kaydetmez, göndermez.", cols), ...(place ? own(`Baktığı veritabanı: ${place}`, cols) : []), "",
     `Bekleyen veri talebi: ${requests.length}`,
     ...requests.flatMap((row, i) => own(`  ${i + 1}) ${REQUESTS[row.request_type] ?? "?"} · ${product(row.product)} · son gün ${deadline(row.created_at, now)}`, cols)), "",
     `Bekleyen mesaj: ${messages.length}`,
@@ -124,12 +125,18 @@ export const resultPage = (row) => (cols) => [
   ...own("Seçtiğin sonuç 3 yıl kanıt olarak kalır ve sonradan değiştirilemez.", cols),
 ];
 
+/** The products of the route behind the line. */
+const CLOSABLE = [null, "lifeos", "motion"];
 /** The line that closes it, for another window: this tool sends nothing. The key is typed there, unseen, and stands in no command. */
 export function closingLine(row, result) {
+  // It runs in a shell, so nothing gets in but what the page behind it takes.
+  if (!/^[0-9a-f-]{36}$/.test(row.id) || !CLOSABLE.includes(row.product ?? null)) return null;
   const body = JSON.stringify({ requestId: row.id, assignedTo: "staff-1", product: row.product ?? null, result });
-  return `printf 'Kapatma anahtarı: '; read -rs C; echo; printf 'header = "Authorization: Bearer %s"\\n' "$C" | curl -sS -K - -H 'Content-Type: application/json' -d '${body}' ${SITE}/api/data-request/complete; unset C; echo`;
+  return `printf 'Kapatma anahtarı: '; read -rs C; echo; printf 'header = "Authorization: Bearer %s"\\n' "$C" | curl -q -sS -K - -H 'Content-Type: application/json' -d '${body}' ${SITE}/api/data-request/complete; unset C; echo`;
 }
-export const closingPage = (row, [result, words]) => (cols) => [
+export const closingPage = (row, [result, words]) => (cols) => closingLine(row, result) === null ? [
+  "KAYDI KAPAT", "", ...own("Bu talebin ürün adı tanıdık değil, bu yüzden kapatma satırı verilmedi. Hiçbir şey yapma, bize haber ver. (Kod: URUN)", cols),
+] : [
   "KAYDI KAPAT · 2/2", "", ...own(`Sonuç: ${words}`, cols), "",
   ...own("1. Aşağıdaki satırın tamamını seç, ⌘C ile kopyala.", cols),
   ...own("2. ⌘N ile yeni bir pencere aç, ⌘V ile yapıştır, Enter'a bas.", cols),

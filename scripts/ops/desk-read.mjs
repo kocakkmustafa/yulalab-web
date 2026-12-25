@@ -2,11 +2,12 @@
  * What the desk may read, and how (docs/operations/desk-read.md). Only ever read: every look is one READ ONLY transaction, with the
  * login of db/operations/access-desk.sql, which the database itself holds to open messages and confirmed, open requests.
  *
- * "No access" must never look like "nothing waits": before a number is believed, the same transaction proves that this login sees what
- * it should (its own rights, its own two row rules and no other). Whatever fails is a DeskError with a fixed sentence: nothing of
+ * "No access" must never look like "nothing waits": before a number is believed, the same transaction holds both tables and proves that
+ * this login reads exactly what it should in our schema (its columns, its own two row rules and no other). Whatever fails is a DeskError with a fixed sentence: nothing of
  * the driver's text, which can repeat an address or a row, goes further than its short code.
  */
 import { readFileSync } from "node:fs";
+import { isIP } from "node:net";
 
 const RULE = "yulalab_desk_read";
 /** The columns of access-desk.sql, and its two row rules as PostgreSQL prints them. */
@@ -49,6 +50,8 @@ export function inWords(error) {
 const LOCAL = ["localhost", "127.0.0.1"];
 /** Where to, with which certificate. The names were checked by faults() of scripts/db/new-database.mjs. */
 export function connectionOf(it, password) {
+  // With a bare number as address the certificate would be compared with another name than the server's.
+  if (isIP(it.host) && !LOCAL.includes(it.host)) throw new DeskError("Adların dosyasında sunucunun adı yerine bir sayı var. Bize haber ver.", "ADRES");
   return {
     host: it.host, port: it.port, database: it.database, user: `${it.desk_role}${it.login_suffix ?? ""}`, password,
     // Always checked, whatever NODE_TLS_REJECT_UNAUTHORIZED says; only a database of this very computer has no certificate.
@@ -65,6 +68,12 @@ const PROOF = `
                     WHERE p.polrelid = c.oid AND p.polroles && ARRAY[0::oid, r.oid] AND p.polcmd IN ('r', '*')), '[]') AS rules
     FROM pg_catalog.pg_roles r, pg_catalog.pg_class c WHERE r.rolname = current_user AND c.oid = to_regclass($1)`;
 
+const EXTRA = `
+  SELECT pg_catalog.pg_is_in_recovery() AS old, EXISTS (
+    SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+     WHERE c.relnamespace = (SELECT oid FROM pg_catalog.pg_namespace WHERE nspname = $1) AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+       AND has_column_privilege(c.oid, a.attnum, 'SELECT') AND c.relname || '.' || a.attname <> ALL ($2::text[])) AS extra`;
+
 /** `Client` is pg's; given in, so that this file loads without it and a missing installation can be told in words. */
 export async function openDesk(Client, it, password) {
   const client = new Client(connectionOf(it, password));
@@ -73,7 +82,12 @@ export async function openDesk(Client, it, password) {
 
   async function look(ask) {
     try {
-      await client.query("BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
+      await client.query("BEGIN TRANSACTION ISOLATION LEVEL READ COMMITTED READ ONLY");
+      // First a look at both: from here to the end nobody can change their rules, and the proof below sees them as they are.
+      for (const table of Object.keys(SEEN)) await client.query(`SELECT id FROM ${at(table)} LIMIT 0`);
+      const { rows: [{ old, extra }] } = await client.query(EXTRA, [it.schema, Object.entries(SEEN).flatMap(([table, { columns }]) => columns.map((one) => `${table}.${one}`))]);
+      if (old) throw new DeskError("Bu, veritabanının geriden gelen bir eşi, bu yüzden sayıya güvenilmez. Bize haber ver.", "ESKI");
+      if (extra) throw new DeskError("Bu giriş gerekenden fazlasını okuyabiliyor. Hiçbir şey okunmadı. Bize haber ver.", "GENIS");
       for (const [table, { columns, rule }] of Object.entries(SEEN)) {
         const { rows: [one] } = await client.query(PROOF, [at(table), columns]);
         if (!one) throw new DeskError("Kayıtların tablosu bulunamadı. Bize haber ver.", "TABLO");
@@ -100,6 +114,7 @@ export async function openDesk(Client, it, password) {
   return {
     /** Newest message first, oldest request first: that one's time runs out first. No name, address or text yet. */
     list: () => look(async () => ({
+      place: `${it.database}, ${it.host}`,
       now: (await rows("SELECT now() AS now"))[0].now,
       requests: await rows(`SELECT id::text, created_at, request_type, product FROM ${at("data_requests")} ORDER BY created_at, id`),
       messages: await rows(`SELECT id::text, created_at, intent, product_slug FROM ${at("leads")} ORDER BY created_at DESC, id`),

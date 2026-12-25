@@ -21,21 +21,23 @@ The periods of `data-recipients-and-periods.md` therefore hold here too. An answ
 
 A role of its own, made closed by `prepare-empty-target.sql` (`desk_role`) and opened by `db/operations/access-desk.sql`:
 
-- `SELECT` on ten columns of `leads` and six of `data_requests`, and one row rule on each. No other table, no view, no function, no change.
+- `SELECT` on ten columns of `leads` and six of `data_requests`, and one row rule on each. No other table or view, and no change to any. (What PostgreSQL lets every login do stays: it can change its own password, for example.)
 - Read-only by default, two connections, 30 seconds for a statement.
 - It is not the backup login: that one reads every row of every table, also those past their date.
 
 The price is one more role, one more password and one more line in the rights table. `read-effective-rights.sql` compares both row rules word for word.
 
-**"No access" never looks like "nothing waits".** A login without a row rule sees 0 rows without an error. So every look proves in the same
-transaction that this login has exactly these rights and that exactly these two rules stand; otherwise it says so in a sentence and shows no number.
+**"No access" never looks like "nothing waits".** A login without a row rule sees 0 rows without an error. So every look holds both tables and proves in the same
+transaction that this login reads exactly these columns of our schema and that exactly these two rules stand; otherwise it says so in a sentence and shows no number. It also refuses a copy of the database that
+runs behind. **Which** database it asks stands on the first page: after a move to another one, change the file of names and lock the old login (below), or the window goes on showing the old one.
 
 ## Where data can stay
 
 | Place | What is done |
 | --- | --- |
 | Files, logs, history of the shell | nothing is written; the icon starts the program without an argument that names a person |
-| Scroll-back of the window | the pages stand on the second screen of the Terminal, which has none; every page fits the window. At the end both screens and the scroll-back are wiped |
+| Scroll-back of the window | the pages stand on the second screen of the Terminal, which has none; every page fits the window, and a window under 60 x 20 is only asked to grow. At the end both screens and the scroll-back are wiped |
+| The second window, for closing a request | the line stands in the history of that shell: number of the request and result, no address, no key |
 | An open window | closes itself after ten minutes without a key |
 | An error | one of our own sentences and a short code, never the text of the database; memory images are off |
 | The password | the Mac's keychain; macOS asks for it itself and asks for the person's consent at each opening |
