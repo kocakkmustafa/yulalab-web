@@ -32,7 +32,7 @@ const root = path.resolve(here, "../../..");
 const port = Number(process.argv.at(-1));
 /** Of this process, not of the site. */
 const NOT_SETTINGS = /^(PATH|HOME|TMPDIR|NODE_ENV|NODE_CHANNEL_\w+|NEXT_TELEMETRY_DISABLED|PWD|SHLVL|_|__CF\w*)$/;
-const DATABASES = ["YULA_INTAKE_DATABASE_URL", "YULA_MAIL_DATABASE_URL", "YULA_PURGE_DATABASE_URL"];
+const DATABASES = ["YULA_INTAKE_DATABASE_URL", "YULA_MAIL_DATABASE_URL", "YULA_PURGE_DATABASE_URL", "YULA_TALLY_DATABASE_URL"];
 const BLOCKED = "stage: an address outside this computer was refused";
 
 const listen = (server) => new Promise((resolve, reject) => {

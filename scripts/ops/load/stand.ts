@@ -234,7 +234,7 @@ const MAIL_FROM = "yula@yulalab.com";
 export const LINK_SECRET = "load-test-only-token-secret-0123456789abcdef";
 
 /** The settings of the site's process: forms, counter and proof of work on; every value made up for this process. */
-export function siteSettings(database: { url: string; schema: string; role: Record<"intake" | "mail" | "purge", string> }, provider: string, now = new Date()) {
+export function siteSettings(database: { url: string; schema: string; role: Record<"intake" | "mail" | "purge" | "tally", string> }, provider: string, now = new Date()) {
   const as = (user: string) => Object.assign(new URL(database.url), { username: user, password: "" }).toString();
   const templates = Object.fromEntries([...readFileSync(path.join(ROOT, ".env.example"), "utf8").matchAll(/^(SENDGRID_TEMPLATE_[A-Z_]+)=(\S+)$/gm)].map((m) => [m[1], m[2]]));
   return {
@@ -242,6 +242,7 @@ export function siteSettings(database: { url: string; schema: string; role: Reco
       YULA_PLATFORM: "cloudflare", LEADS_ENABLED: "1", REQUEST_GATE_ENABLED: "1", ALTCHA_ENABLED: "1",
       ALTCHA_HMAC_KEY: "load-test-only-proof-key-0123456789abcdef", YULA_DATABASE_SCHEMA: database.schema,
       YULA_INTAKE_DATABASE_URL: as(database.role.intake), YULA_MAIL_DATABASE_URL: as(database.role.mail), YULA_PURGE_DATABASE_URL: as(database.role.purge),
+      YULA_TALLY_DATABASE_URL: as(database.role.tally), ATTRIBUTION_SECRET: "load-test-only-visits-0123456789abcdef",
       DATA_REQUEST_TOKEN_CURRENT_KEY_ID: "load-test", DATA_REQUEST_TOKEN_CURRENT_SECRET: LINK_SECRET,
       MAIL_CRON_SECRET: "load-test-only-mail-secret", SENDGRID_API_KEY: "load-test-not-a-key", LOAD_PROVIDER_URL: provider,
       YULA_MAIL_FROM: MAIL_FROM, YULA_FROM_NAME: "Yula Lab", YULA_REPLY_TO: MAIL_FROM, YULA_LEADS_INTERNAL_ADDRESS: MAIL_FROM,

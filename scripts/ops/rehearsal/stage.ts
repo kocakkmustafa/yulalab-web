@@ -157,14 +157,13 @@ export async function openDay({ name, postgres, sender, command, traces, steps =
     address.pathname = `/${prefix}_db`;
     const ends = new Date(Date.now() + 86_400_000).toISOString();
     const on: Record<string, string> = {
-      ...siteSettings({ url: address.toString(), schema: prefix, role: database.role as Record<"intake" | "mail" | "purge", string> }, "").base, ...dayOn(ends),
+      ...siteSettings({ url: address.toString(), schema: prefix, role: database.role as Record<"intake" | "mail" | "purge" | "tally", string> }, "").base, ...dayOn(ends),
       // Both senders are set up, as on the day: the one the switch does not name must never be asked.
       ...boxes.sendgrid.settings, ...boxes.google.settings,
     };
     // Reads and deletes nothing here, and has no place on the site.
     delete on.YULA_PURGE_DATABASE_URL;
     const as = (user: string) => Object.assign(new URL(address), { username: user, password: "" }).toString();
-    on.YULA_TALLY_DATABASE_URL = as(database.role.tally);
 
     const hide = (line: string) => hideIn(line, [...boxes.sendgrid.secrets(), ...boxes.google.secrets()]);
     let stranger = 0;
