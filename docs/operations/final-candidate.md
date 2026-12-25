@@ -6,7 +6,7 @@ and its deploy: [`production-profile.md`](production-profile.md).
 
 ## Before the last commit is named
 
-- The founder's public key is in `scripts/ops/release-signers.txt` (section 3).
+- The founder's public key is in `scripts/ops/release-signers.txt` (section 3): done 2026-12-25.
 - The acceptance table is read once more on the newest main and names that commit in its line "State of this table". The change that
   writes this down is the last commit: it holds the table, its review receipt and the tree pin, nothing else. It comes after both
   commits of step 1 of the day, has their switches, and is then the candidate that step speaks of.
@@ -91,8 +91,9 @@ output; that is accepted only as a complete and unchanged copy.
 ## 3. The signature
 
 The list is what gets signed: one small text that fixes every file. Only the founder signs, on their own machine; the private
-key is never in this repository, in GitHub or with an assistant. The public line is in `scripts/ops/release-signers.txt`. **No key
-is named there today, so every signature is refused, and with it every production deploy.**
+key is never in this repository, in GitHub or with an assistant. The public line is in `scripts/ops/release-signers.txt`
+since 2026-12-25. **A named key opens nothing by itself: every production deploy is refused until this key has signed the list of exactly
+that output.** That a signature of the founder's passes is seen for the first time on the day (step 6): no assistant can try it before.
 
 Once, before the last commit is named (its line is a reviewed change of its own, in an earlier commit):
 
