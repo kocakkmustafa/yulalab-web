@@ -3,6 +3,7 @@ import { attributionEnabled } from "@/lib/analytics/client";
 import { parseEventPayload, type EventPayload } from "@/lib/analytics/events";
 import { requestAllows } from "@/lib/measurement-choice";
 import { getPool, isDatabaseConfigured } from "@/server/db";
+import { withDatabase } from "@/server/database-scope";
 import { recordAttribution } from "@/server/attribution";
 import { allowRequest, clientIp, ipCounterSubject } from "@/server/rate-limit";
 import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
@@ -171,7 +172,7 @@ function clientKey(request: Request): string {
  * blocked on the response — so the honest status code costs nothing and
  * keeps the metric truthful.
  */
-export async function POST(request: Request): Promise<Response> {
+export const POST = withDatabase(async (request: Request): Promise<Response> => {
   if (!attributionEnabled()) {
     return NextResponse.json({ stored: false, reason: "off" }, { status: 404 });
   }
@@ -248,7 +249,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   return NextResponse.json({ stored: true }, { status: 202 });
-}
+});
 
 export async function GET(): Promise<Response> {
   return NextResponse.json({ error: "method_not_allowed" }, { status: 405 });

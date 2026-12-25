@@ -1,4 +1,5 @@
-import type { Pool } from "pg";
+import type { Pool, PoolClient } from "pg";
+import { connectionsEndWithRequest, currentDatabaseScope } from "@/server/database-scope";
 import { errorName, reportError } from "@/server/error-report";
 
 /**
@@ -59,6 +60,25 @@ export function databaseUrl(role: DatabaseRole): string | undefined {
   return process.env[ROLE_ENV[role]] || undefined;
 }
 
+/**
+ * YL-092: the way through Cloudflare Hyperdrive, off unless a role's address names this host, which exists nowhere:
+ * `postgres://<role>@hyperdrive.invalid/<database>`. The address then holds no password; it says who the role is, so every
+ * rule below stays as it is, and the binding holds the access. docs/operations/database-connections.md.
+ * The purge has no binding: its access never lies on the site.
+ */
+const HYPERDRIVE_HOST = "hyperdrive.invalid";
+const ROLE_BINDING: Partial<Record<DatabaseRole, string>> = { intake: "YULA_INTAKE_HYPERDRIVE", mail: "YULA_MAIL_HYPERDRIVE" };
+
+const throughHyperdrive = (connectionString: string) => new URL(connectionString).hostname === HYPERDRIVE_HOST;
+
+/** What the binding of a role says, or nothing. OpenNext keeps the bindings of a request under this symbol. */
+function hyperdriveAddress(role: DatabaseRole): string | undefined {
+  const name = ROLE_BINDING[role];
+  const context = (globalThis as Record<symbol, unknown>)[Symbol.for("__cloudflare-context__")] as { env?: Record<string, unknown> } | undefined;
+  const address = name && (context?.env?.[name] as { connectionString?: unknown } | undefined)?.connectionString;
+  return typeof address === "string" && address ? address : undefined;
+}
+
 type DatabaseRoleConfiguration =
   | { ready: true }
   | {
@@ -67,6 +87,7 @@ type DatabaseRoleConfiguration =
         | "missing_role_database_url"
         | "invalid_role_database_url"
         | "shared_role_database_identity"
+        | "missing_database_binding"
         | "missing_database_schema"
         | "unsafe_database_schema"
         | "connection_schema_override";
@@ -107,8 +128,14 @@ export function validateDatabaseRoleConfiguration(role?: DatabaseRole): Database
   if (new Set(identities).size !== urls.length) {
     return { ready: false, reason: "shared_role_database_identity" };
   }
-  for (const connectionString of urls) {
+  for (const one of DATABASE_ROLES) {
+    const connectionString = databaseUrl(one);
+    if (!connectionString) continue;
     const url = new URL(connectionString);
+    if (throughHyperdrive(connectionString)) {
+      if (url.password || url.search || url.pathname.length < 2) return { ready: false, reason: "invalid_role_database_url" };
+      if (!hyperdriveAddress(one)) return { ready: false, reason: "missing_database_binding" };
+    }
     if (url.searchParams.has("search_path")) {
       return { ready: false, reason: "connection_schema_override" };
     }
@@ -128,11 +155,14 @@ export function isDatabaseConfigured(role: DatabaseRole): boolean {
  * The database package is loaded here, with the first pool, and not with the route file: a request that is
  * refused, or whose form is closed, never pays for it (YL-039). After the `await` everything runs in one
  * piece, so two requests at the same moment still share one pool.
+ *
+ * On a Cloudflare Worker nothing is shared: the pool belongs to the request, and a caller outside `withDatabase` is
+ * refused instead of getting a connection that nobody closes (database-scope.ts, YL-092).
  */
 export async function getPool(role: DatabaseRole): Promise<Pool> {
   requireConfiguration(role);
   const { Pool } = await import("pg");
-  return sharedPool(role, Pool);
+  return poolFor(role, Pool);
 }
 
 function requireConfiguration(role: DatabaseRole): string {
@@ -144,43 +174,106 @@ function requireConfiguration(role: DatabaseRole): string {
   return url;
 }
 
-function sharedPool(role: DatabaseRole, PoolOfPackage: typeof Pool): Pool {
+function poolFor(role: DatabaseRole, PoolOfPackage: typeof Pool): Pool {
   const url = requireConfiguration(role);
   const schema = process.env.YULA_DATABASE_SCHEMA as string;
   const cacheKey = `${role}\u0000${schema}\u0000${url}`;
-  const existing = pools.get(cacheKey);
-  if (existing) return existing;
+  const make = () => makePool(role, schema, url, PoolOfPackage);
+  if (connectionsEndWithRequest()) {
+    const scope = currentDatabaseScope();
+    if (!scope) throw new Error("database used outside withDatabase");
+    return scope.pool(cacheKey, make);
+  }
+  let pool = pools.get(cacheKey);
+  if (!pool) pools.set(cacheKey, pool = make());
+  return pool;
+}
 
-  {
-    const pool = new PoolOfPackage({
-      connectionString: url,
-      max: 1,
-      idleTimeoutMillis: 10_000,
-      connectionTimeoutMillis: 5_000,
-      ...(role === "intake" ? { query_timeout: INTAKE_ANSWER_TIMEOUT_MS } : {}),
-      // Managed Postgres (Neon/Supabase/RDS) terminates plaintext; local
-      // development does not speak TLS at all. Decided by the URL rather
-      // than by NODE_ENV so a production-pointing local run still uses TLS.
-      //
-      // Matched against the parsed HOSTNAME, not the whole string: testing
-      // the connection string meant a production URL whose password or
-      // database name happened to contain "localhost" silently dropped TLS
-      // and sent those very credentials in the clear.
+/**
+ * Hyperdrive's documents do not say that a startup option reaches the database, nor can this side see how the way behind it
+ * is encrypted, and a configuration can change while a Worker runs. So the database itself is asked on every new connection,
+ * before any statement of ours: the right login and database, exactly our schema (set on the role, `ALTER ROLE ... SET
+ * search_path`) and an encrypted connection. Anything else gets no statement at all.
+ */
+function proveFirst(role: DatabaseRole, schema: string, address: string) {
+  const { username, pathname } = new URL(address);
+  const [login, database] = [username, pathname.slice(1)].map(decodeURIComponent);
+  return (client: PoolClient, done: (error?: Error) => void) => {
+    client.query<{ login: string; database: string; path: string; encrypted: boolean | null }>(`
+      SELECT current_user::text AS login, current_database()::text AS database, current_setting('search_path') AS path,
+             (SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()) AS encrypted`).then(({ rows: [said] }) => {
+      const wrong = said?.login !== login ? "login" : said.database !== database ? "database" : said.path !== schema ? "schema" : said.encrypted !== true ? "encryption" : null;
+      if (wrong) {
+        console.error("database behind Hyperdrive refused:", role === "mail" ? "mail" : "intake",
+          wrong === "login" ? "login" : wrong === "database" ? "database" : wrong === "schema" ? "schema" : "encryption");
+        return done(new Error(`database behind Hyperdrive refused: ${wrong}`));
+      }
+      done();
+    }, done);
+  };
+}
+
+/**
+ * YL-092: pg sends one question as five messages and holds them together with `cork`, which the socket of the Workers
+ * runtime does not have. Each then leaves alone, and on many ways the second waits for the receipt of the first (Nagle and
+ * delayed acknowledgement, 40 ms): for every question, also while the lock is held that all forms wait for. So the socket
+ * gets the two words pg asks for. A socket of Node has them and stays as it is.
+ */
+type Socket = { write(data: Uint8Array, ...rest: unknown[]): unknown; cork?: () => void; uncork?: () => void };
+function sendTogether(client: PoolClient): void {
+  const socket = (client as unknown as { connection?: { stream?: Socket } }).connection?.stream;
+  if (!socket || socket.cork) return;
+  const write = socket.write.bind(socket);
+  let held: Uint8Array[] | null = null;
+  socket.write = (data, ...rest) => (held ? held.push(data) > 0 : write(data, ...rest));
+  socket.cork = () => { held ??= []; };
+  socket.uncork = () => {
+    const all = held;
+    held = null;
+    if (all?.length) write(Buffer.concat(all));
+  };
+}
+
+function makePool(role: DatabaseRole, schema: string, url: string, PoolOfPackage: typeof Pool): Pool {
+  const hyperdrive = throughHyperdrive(url);
+  const pool = new PoolOfPackage({
+    connectionString: hyperdrive ? hyperdriveAddress(role) : url,
+    max: 1,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 5_000,
+    ...(role === "intake" ? { query_timeout: INTAKE_ANSWER_TIMEOUT_MS } : {}),
+    // Managed Postgres (Neon/Supabase/RDS) terminates plaintext; local
+    // development does not speak TLS at all. Decided by the URL rather
+    // than by NODE_ENV so a production-pointing local run still uses TLS.
+    //
+    // Matched against the parsed HOSTNAME, not the whole string: testing
+    // the connection string meant a production URL whose password or
+    // database name happened to contain "localhost" silently dropped TLS
+    // and sent those very credentials in the clear.
+    ...(hyperdrive ? { verify: proveFirst(role, schema, url) } : {
       ssl: isLocalHost(url) ? undefined : { rejectUnauthorized: true },
       options: `-c search_path=${schema}`,
-    });
-    // YL-078: a connection that breaks while idle is reported on the pool. Without a listener it
-    // becomes an uncaught exception that is printed whole, the connection object included. pg has
-    // already dropped the connection; the next query opens a new one.
-    pool.on("error", (error) => {
-      console.error("idle database connection lost", errorName(error));
-      reportError(error, null);
-    });
-    // The same for a connection in use: its statement already fails and is reported by its caller.
-    pool.on("connect", (client) => { client.on("error", () => {}); });
-    pools.set(cacheKey, pool);
-    return pool;
-  }
+    }),
+  });
+  // YL-078: a connection that breaks while idle is reported on the pool. Without a listener it
+  // becomes an uncaught exception that is printed whole, the connection object included. pg has
+  // already dropped the connection; the next query opens a new one.
+  // YL-092: a connection we ended ourselves (the pool closes, a client is thrown away, idle too long) is not lost. pg passes
+  // over that by the error codes of Node; the Workers runtime has none.
+  const endedByUs = new WeakSet<object>();
+  pool.on("error", (error, client) => {
+    if (endedByUs.has(client)) return;
+    console.error("idle database connection lost", errorName(error));
+    reportError(error, null);
+  });
+  // The same for a connection in use: its statement already fails and is reported by its caller.
+  // Here, not above, it can still be seen who ended it: pg-pool's own listener comes after this one and ends the client before
+  // it tells the pool.
+  pool.on("connect", (client) => {
+    sendTogether(client);
+    client.prependListener("error", () => { if ((client as { _ending?: boolean })._ending) endedByUs.add(client); });
+  });
+  return pool;
 }
 
 /** Test-only: drop the cached pool so a suite can point at another database. */

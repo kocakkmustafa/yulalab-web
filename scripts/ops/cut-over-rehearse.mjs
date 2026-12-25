@@ -12,9 +12,11 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { WRAPPED_WORKER } from "../cloudflare-answer-rules.mjs";
 import { writeSampleServer } from "../cloudflare-late-server.mjs";
+import { makePrivatePages, PRIVATE_CALL, writePrivatePages } from "../cloudflare-private-pages.mjs";
 import { STATIC_ANSWERS } from "../cloudflare-static-answers.mjs";
 import { buildRecord, PROFILES, readProfile, RECORD } from "../cloudflare-profile.mjs";
 import { listTurkishPages, plainPrerender, writeReadyFiles } from "../cloudflare-static-config.mjs";
+import { SOURCE_PAGE, writeUnknownPages } from "../cloudflare-unknown-address.mjs";
 import { listTurkishAddresses, NAMES, turkishAddresses, writeTurkishAddresses } from "../cloudflare-turkish-address.mjs";
 import { DELETION_FORMS, TURKISH_STATIC_PAGES } from "../cloudflare-turkish-pages.mjs";
 import { checkCandidate, FORM_PAGES, languages, namesRead, rowsFor } from "./cut-over-check.mjs";
@@ -102,6 +104,9 @@ export function buildTurkish(out, formsOpen, page = turkishPage) {
   }
 }
 
+const LANGUAGES = ["tr", ...Object.keys(NAMES)];
+const PRIVATE = await makePrivatePages(LANGUAGES);
+
 /** The parts of a finished build that the check reads, in the places where the real one puts them. */
 function writeBuild(root, write, head) {
   const next = path.dirname(SERVER);
@@ -111,7 +116,8 @@ function writeBuild(root, write, head) {
   write(`${next}/BUILD_ID`, "b1");
   write(SERVER, JSON.stringify({ config: { env: { NEXT_PUBLIC_W8_EXPERIENCE: "1", YULA_BUILD_SHA: head } } }));
   write(`${next}/routes-manifest.json`, JSON.stringify({ headers: [{ source: "/:path*", headers: [{ key: "X-A", value: "1" }] }] }));
-  write(".open-next/worker.js", `${WRAPPED_WORKER}\n{ "X-A": "1" }\n`);
+  write(".open-next/worker.js", `${WRAPPED_WORKER}\n{ "X-A": "1" }\n${PRIVATE_CALL}\n`);
+  writePrivatePages(path.join(root, ".open-next"), path.join(root, ".open-next/assets"), PRIVATE, LANGUAGES);
   write(".open-next/site-worker.js", "export default {};\n");
   writeSampleServer(root);
   write(".open-next/answer-rules.mjs", readFileSync(path.join(SOURCE, "scripts/cloudflare-answer-rules.mjs"), "utf8"));
@@ -122,6 +128,14 @@ function writeBuild(root, write, head) {
   // The setting the real build gets, from the same file (productionBuildEnv).
   const turkish = buildTurkish(path.join(root, ".open-next/assets"), readProfile(root, "production").vars?.LEADS_ENABLED === "1");
   for (const [i, page] of turkish.entries()) write(`${cache}/APP_PAGE/l${i}/$/tr${page.url}.cache`, JSON.stringify({ type: "app", html: page.html }));
+  // YL-091: the not-found page of each language, in the page cache and in front of the site.
+  const unknown = ["tr", ...Object.keys(NAMES)].map((locale, i) => {
+    const file = `${cache}/APP_PAGE/u${i}/$/${locale}/${SOURCE_PAGE}`;
+    write(`${file}.cache`, JSON.stringify({ type: "app", html }));
+    write(`${file}.html`, html);
+    return { locale, source: path.join(root, `${file}.html`) };
+  });
+  writeUnknownPages(path.join(root, ".open-next"), path.join(root, ".open-next/assets"), unknown);
   const robots = "User-Agent: *\nAllow: /\nSitemap: https://yulalab.com/sitemap.xml\n";
   write(`${cache}/APP_ROUTE/h1/$/robots.txt.cache`, JSON.stringify({ type: "route", body: robots }));
   for (const url of STATIC_ANSWERS) write(`.open-next/assets${url}`, url === "/robots.txt" ? robots : "x");

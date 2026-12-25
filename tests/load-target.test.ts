@@ -7,7 +7,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createDriver } from "../scripts/ops/load/driver";
 import { refuseSettingsFiles, startSite, walled } from "../scripts/ops/load/stand";
-import { allowedTarget, ForbiddenTargetError, TEST_TARGETS } from "../scripts/ops/load/target";
+import { allowedTarget, ForbiddenTargetError, inspectorSocket, TEST_TARGETS } from "../scripts/ops/load/target";
 
 /** YL-076: the load tool can only ever reach this computer. No request leaves the machine in this file. */
 const FOLDER = path.resolve(import.meta.dirname, "../scripts/ops/load");
@@ -42,6 +42,15 @@ describe("target", () => {
     expect(TEST_TARGETS).toEqual([]);
   });
 
+  it("asks the inspector of its own Worker on this computer, whatever address the inspector names", () => {
+    expect(inspectorSocket(9229, "ws://127.0.0.1:9229/core:user:site")).toBe("ws://127.0.0.1:9229/core:user:site");
+    for (const said of ["ws://example.com/ws", "wss://yulalab.com:443/ws", "x:@example.com", "x:@example.com/ws", "x://example.com//example.com/ws", "ws://a//example.com/ws", "x:.example.com", "x:1@example.com:80/"]) {
+      const { protocol, host, username, password } = new URL(inspectorSocket(9229, said));
+      expect([protocol, host, username, password], said).toEqual(["ws:", "127.0.0.1:9229", "", ""]);
+    }
+    for (const port of [80, Number.NaN, "9229@example.com" as unknown as number]) expect(() => inspectorSocket(port, "ws://127.0.0.1/ws")).toThrow(ForbiddenTargetError);
+  });
+
   it("sends from one place only, and the command takes no address", () => {
     const sources = Object.fromEntries(readdirSync(FOLDER).map((name) => [name, readFileSync(path.join(FOLDER, name), "utf8")]));
     const senders = Object.entries(sources).filter(([, text]) => /\.request\(|\bfetch\(|http\.get\(|net\.connect\(/.test(text)).map(([name]) => name);
@@ -51,6 +60,13 @@ describe("target", () => {
     expect(sources["stand.ts"]).toContain("const address = `http://127.0.0.1:${port}`");
     expect(sources["run.ts"]).toContain('options: { out: { type: "string" }, scale: { type: "string", default: "1" } }');
     expect(sources["run.ts"]).toContain("createDriver(site.address,");
+    // A socket of the browser's kind is a way out as well: one, to the inspector of the run's own Worker, on this computer.
+    const all = Object.values(sources).join("\n");
+    expect(all.match(/\bnew WebSocket\b/g)).toHaveLength(1);
+    expect(sources["worker-site.mjs"]).toContain('const { inspectorSocket } = await import("./target.ts");');
+    expect(sources["worker-site.mjs"]).toContain("new WebSocket(inspectorSocket(inspectorPort, target.webSocketDebuggerUrl), {");
+    expect(sources["worker-site.mjs"].match(/createDriver\(/g)).toHaveLength(1);
+    expect(sources["worker-site.mjs"]).toContain("createDriver(`http://127.0.0.1:${inspectorPort}`,");
   });
 
   it("does not follow a redirect and takes paths only", async () => {

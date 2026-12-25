@@ -68,12 +68,12 @@ describe("registry figures", () => {
 });
 
 describe("no hand-written Intl or toLocale* outside the helper", () => {
-  // consent/verify routes ship inline browser scripts and cannot import; siteDate is a fixed en-CA machine format;
+  // the consent and verify pages ship inline browser scripts and cannot import; siteDate is a fixed en-CA machine format;
   // src/components/experience/** is outside this item (founder limit).
   const ALLOWED = [
     "src/lib/locale-format.ts",
     "src/lib/public-registry.ts",
-    "src/app/[locale]/motion/consent/route.ts",
+    "src/lib/private-pages/consent.ts",
     "src/components/experience/",
     "src/lib/figure-match.ts", // toLocaleLowerCase for matching, not display
     "src/components/projects/LifeosDecisionDemo.tsx", // resolvedOptions().timeZone only

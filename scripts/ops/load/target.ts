@@ -20,6 +20,12 @@ export class ForbiddenTargetError extends Error {
   }
 }
 
+/** Where the inspector of the run's own Worker listens. Of its answer only the path counts: the computer is this one, whatever it says. */
+export function inspectorSocket(port: number, said: string): string {
+  const { origin } = allowedTarget(`http://127.0.0.1:${port}`);
+  return Object.assign(new URL(origin.replace("http:", "ws:")), { pathname: new URL(said).pathname }).href;
+}
+
 /** The address to dial. "localhost" becomes 127.0.0.1, so that no name is ever looked up for a local run. */
 export function allowedTarget(address: string, named: readonly string[] = TEST_TARGETS): URL {
   let url: URL;

@@ -60,6 +60,12 @@ export function quiet(day: Day, into: Notes, expected: RegExp = STAND_IN, { oneS
 const emailOf = async (day: Day, id: string) => (await day.database.admin.query<{ email: string }>("SELECT email FROM data_requests WHERE id::text = $1", [id])).rows[0]?.email ?? "";
 export const requestOf = async (day: Day, email: string) => (await day.database.admin.query<{ id: string; state: string; done: boolean; product: string; locale: string }>(
   "SELECT id::text, verification_state AS state, completed_at IS NOT NULL AS done, product, display_locale AS locale FROM data_requests WHERE email = $1", [email])).rows;
+/** The one request of this person. Without it the act ends, and says what the site answered to the form. */
+export async function theRequest(day: Pick<Day, "database" | "told">, email: string) {
+  const rows = await requestOf(day as Day, email);
+  if (rows.length !== 1) throw new Error(`${rows.length} requests stored for one person; the form was answered "${day.told.findLast(({ key }) => key === email)?.said ?? "nothing"}"`);
+  return rows[0];
+}
 export const noteAbout = (id: string) => (mail: Mail) => mail.text.includes(`Talep numarası: ${id}`);
 
 /** A proof mail in our own words of this language. */
@@ -107,7 +113,7 @@ async function walkDeletion(day: Day, browser: Browser, row: PathRow): Promise<v
     row.confirmed = (await page.locator("#status").innerText()).trim();
     want(row.confirmed === VERIFICATION_COPY[locale].verified, "not confirmed");
 
-    const [record] = await requestOf(day, email);
+    const record = await theRequest(day, email);
     const note = await day.waitForMail(noteAbout(record.id)); // By itself, without waiting for the timer.
     if (!note) throw new Error("no note to us");
     row.number = /Talep numarası: (\S+)/.exec(note.text)?.[1] ?? "";
@@ -136,7 +142,7 @@ async function walkDeletion(day: Day, browser: Browser, row: PathRow): Promise<v
 
 /** Act 1: the 42 paths. */
 export async function actPaths(day: Day, browser: Browser, rows: PathRow[]): Promise<Notes> {
-  const into = notes();
+  const into = day.notes;
   day.storeCompletionKey();
   day.front.show((await day.start()).address);
   for (const product of PATHS) for (const locale of SUPPORTED_LOCALES) {
@@ -182,9 +188,11 @@ async function leadArrived(day: Day, email: string, receipt: string, topic: stri
  * Act 2: from the opening page to a form with and without a yes to counting, then every topic in three languages.
  * `scene`: this computer has a graphics card, so the opening must be the 3D scene. Without one the site shows the same page
  * without it (.github/ci/README.md, "hardware-WebGL"); that is walked, and the scene stands in the report as not measured.
+ * `files`: the pages lie ready as files, as on Cloudflare. A link then loads the whole new page (a decision of 2026-12-16,
+ * scripts/cloudflare-static-config.mjs); from `next start` the page changes in place, and nothing else will do.
  */
-export async function actForms(day: Day, browser: Browser, scene: boolean): Promise<Notes> {
-  const into = notes();
+export async function actForms(day: Day, browser: Browser, scene: boolean, files = false): Promise<Notes> {
+  const into = day.notes;
   if (!scene) into.notMeasured = ["3D scene"];
   day.front.show((await day.start()).address);
   const number = async (sql: string) => Number((await day.database.admin.query<{ n: string }>(sql)).rows[0].n);
@@ -209,19 +217,23 @@ export async function actForms(day: Day, browser: Browser, scene: boolean): Prom
       into.checks.push(check(`"${count}": the opening is ${scene ? "the 3D scene" : "the page for a computer without a graphics card"}`, scene ? drawn && !flat : flat && !drawn, `scene ${drawn ? "drawn" : "not drawn"}, page without a scene ${flat ? "shown" : "not shown"}`));
       const link = page.locator('[data-site-footer="true"] a[href="/en/contact"]:visible').first();
       await link.scrollIntoViewIfNeeded();
+      await day.steps.step("a mark on the opening page", 30_000, () => page.evaluate(() => { document.documentElement.dataset.leaves = "1"; }));
       await Promise.all([page.waitForURL(/\/en\/contact$/, { waitUntil: "commit", timeout: 90_000 }), link.click({ noWaitAfter: true })]);
       // The page that leaves already shows the new form while it fades out, and takes it away again.
-      await page.locator('main [data-route-entry="nav"] form').waitFor({ timeout: 90_000 });
+      const inPlace = page.locator('main [data-route-entry="nav"] form');
+      const loaded = page.locator('html:not([data-leaves]) main [data-route-entry="initial"] form'); // A new document: the mark is gone.
+      await (files ? inPlace.or(loaded) : inPlace).waitFor({ timeout: 90_000 });
+      into.lines.push(`"${count}": the link to the form ${await inPlace.count() ? "changes the page in place" : "loads the new page whole"}.`);
       await fillLead(page, email, { intent: "product", productSlug: "lifeos" });
       await pressSend(page);
       const { receipt } = await readLeadAnswer(page);
       day.told.push({ key: email, said: "accepted", receipt });
       into.checks.push({ ...await leadArrived(day, email, receipt, "product", "en"), name });
       const putAway = async () => {
-        await page.evaluate(() => {
+        await day.steps.step("the page that is put away", 30_000, () => page.evaluate(() => {
           Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
           document.dispatchEvent(new Event("visibilitychange"));
-        });
+        }));
         await wait(1_500);
       };
       await putAway();
@@ -273,7 +285,7 @@ export async function actForms(day: Day, browser: Browser, scene: boolean): Prom
 
 /** Act 3: our side. Notes, a mail provider that is away for a while, and a mail timer that stands still. */
 export async function actStaff(day: Day): Promise<Notes> {
-  const into = notes();
+  const into = day.notes;
   const say = (name: string, ok: boolean, says: unknown) => void into.checks.push(check(name, ok, says));
   day.storeCompletionKey();
   day.front.show((await day.start()).address);
@@ -281,7 +293,7 @@ export async function actStaff(day: Day): Promise<Notes> {
   const first = await day.submit("request");
   await day.mailRun();
   await day.box.away(true);
-  const [request] = await requestOf(day, first.key);
+  const request = await theRequest(day, first.key);
   const confirmed = await day.confirm(tokenIn(linkIn(day.mailTo(first.key)[0] ?? { text: "", data: {} })));
   const second = await day.submit("request");
   const lead = await day.submit("contact");
@@ -336,7 +348,7 @@ export async function actStaff(day: Day): Promise<Notes> {
 type Sent = { at: number; word: string; kind: Kind };
 /** The old version ends what it has begun; one that never ends is a fault, not a reason to wait for ever. */
 export async function finished(day: Day, address: string) {
-  for (const until = performance.now() + 60_000; day.front.busy(address); await wait(20)) if (performance.now() > until) throw new Error("a request was not answered within a minute");
+  for (const until = performance.now() + 60_000; day.front.busy(address); await wait(20)) if (performance.now() > until) throw new Error(`waited a minute for ${day.front.busy(address)} answers of the version that goes`);
 }
 /** People who send at a steady pace while something is switched. */
 export function traffic(day: Day, count: number, perSecond: number) {
@@ -352,6 +364,7 @@ export function traffic(day: Day, count: number, perSecond: number) {
     }
     await Promise.all(running);
   })();
+  all.catch(() => {}); // Told to whoever waits for it.
   return { sent, all };
 }
 /** On a busy computer the first answer can take longer than the pause before a change; a change before it would show nothing. */
@@ -365,6 +378,7 @@ export async function someoneAccepted({ sent }: { sent: readonly { word: string 
 export function mailTimer(day: Day) {
   let on = true;
   const loop = (async () => { while (on) { await day.mailRun(); await wait(400); } })();
+  loop.catch(() => {}); // Told to whoever stops it.
   return async () => { on = false; await loop; };
 }
 
@@ -406,7 +420,7 @@ async function change(day: Day, into: Notes, title: string, old: { address: stri
 
 /** Act 4: closing by switch and by the resting version, both in the middle of traffic, and opening again after each. */
 export async function actClosing(day: Day, browser: Browser | null, resting: readonly string[] | null): Promise<Notes> {
-  const into = notes();
+  const into = day.notes;
   const say = (name: string, ok: boolean, says: unknown) => void into.checks.push(check(name, ok, says));
   day.storeCompletionKey();
   let site = await day.start();
@@ -471,7 +485,7 @@ export async function actClosing(day: Day, browser: Browser | null, resting: rea
       }
 
       const confirmed = await day.confirm(link);
-      const [request] = await requestOf(day, early.key);
+      const request = await theRequest(day, early.key);
       const left = await day.emptyQueue();
       const note = day.mails.filter(noteAbout(request.id));
       const done = await day.complete(request.id, "lifeos");
@@ -500,7 +514,7 @@ export async function actClosing(day: Day, browser: Browser | null, resting: rea
 
 /** Act 5: a start with half of the switches, one after the other, and what is caught up on once all are on. */
 export async function actHalfSets(day: Day): Promise<Notes> {
-  const into = notes();
+  const into = day.notes;
   const say = (name: string, ok: boolean, says: unknown) => void into.checks.push(check(name, ok, says));
   let site: Awaited<ReturnType<Day["start"]>> | undefined;
   const start = async (settings: Readonly<Record<string, string | undefined>>) => {
@@ -552,7 +566,7 @@ export async function actHalfSets(day: Day): Promise<Notes> {
   const [without, off] = [await day.driver.send("read", "/api/purge", { good: () => true }), await day.driver.send("read", "/api/purge", { headers: { authorization: `Bearer ${purgeKey}` }, good: () => true })];
   say("deletion asked for while it is off: refused", without.status === 401 && off.status === 503 && off.body.includes("purge_disabled"), `${without.status}, then ${off.status} ${off.body}`);
   const dry = spawnSync(process.execPath, ["--import", "tsx", "scripts/ops/purge-count-report.ts"], {
-    cwd: ROOT, encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME, YULA_COUNT_DATABASE_URL: day.as(day.database.role.count), YULA_DATABASE_SCHEMA: day.on.YULA_DATABASE_SCHEMA } as unknown as NodeJS.ProcessEnv,
+    cwd: ROOT, encoding: "utf8", timeout: 60_000, env: { PATH: process.env.PATH, HOME: process.env.HOME, YULA_COUNT_DATABASE_URL: day.as(day.database.role.count), YULA_DATABASE_SCHEMA: day.on.YULA_DATABASE_SCHEMA } as unknown as NodeJS.ProcessEnv,
   });
   say("deletion as a dry run: every table read, nothing due, nothing deleted", dry.status === 0 && dry.stdout.includes("would take 0 rows") && (await day.count()).kept === before.kept, dry.stdout.split("\n").find((line) => line.startsWith("A deletion now")) ?? `exit ${dry.status}`);
 

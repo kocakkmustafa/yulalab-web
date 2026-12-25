@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/api/mail/timers/route.ts",
   "publishedSha256": null,
-  "candidateSha256": "8f61b24c51b8c8689ca1e8e4c198e4b978d0a2746b21b5fee22a804f967a2649",
+  "candidateSha256": "418ff1d35daad21bdd655b6db85c8f7a7db91e438f0e3187d6116ebc09de7279",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-030, YL-055: the mail timer Worker asks GitHub once a day, without a key, when our timers there last ran; the site judges it and mails our own inbox through the queue. Off by default, no migration, no new secret. YL-039: getPool loads pg late; read by a fresh reader, nothing serious"
+  "reason": "YL-030, YL-055: the mail timer Worker asks GitHub once a day, without a key, when our timers there last ran; the site judges it and mails our own inbox through the queue. Off by default, no migration, no new secret. YL-039: getPool loads pg late; read by a fresh reader, nothing serious YL-092: on the Cloudflare Worker a database connection lives as long as the request, timer run or work behind the answer that opened it (a socket there belongs to its request); Node keeps its shared pool. Rights per role, schema check and encryption stay as strict. The way through Hyperdrive is prepared and off. The opening rehearsal and the load tool can run the site as the real Worker."
 }

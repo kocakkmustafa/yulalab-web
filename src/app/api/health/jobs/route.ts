@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getPool } from "@/server/db";
+import { withDatabase } from "@/server/database-scope";
 import { readJobAges } from "@/server/job-ages";
 import { purgeEnabled } from "@/server/purge-switch";
 
@@ -21,7 +22,7 @@ function bearerMatches(request: Request, secret: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export async function GET(request: Request): Promise<Response> {
+export const GET = withDatabase(async (request: Request): Promise<Response> => {
   const secret = process.env.YULA_HEALTH_SECRET;
   if (!secret) {
     return NextResponse.json({ ok: false, status: "disabled" }, { status: 503, headers: HEADERS });
@@ -43,4 +44,4 @@ export async function GET(request: Request): Promise<Response> {
   } finally {
     if (timer) clearTimeout(timer);
   }
-}
+});

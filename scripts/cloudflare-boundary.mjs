@@ -159,6 +159,8 @@ export async function buildMatrix() {
       ...(e.path === "/portfolio-registry.json" ? { cors: HUB.slice(0, -1) } : {}),
     });
   }
+  // YL-091: the page every unknown address is answered with; at its own address it is not found either.
+  for (const locale of SUPPORTED_LOCALES) add("not-found", localePath(locale, "/page-not-found"), { status: [404], cache: CACHE.never, script: "to be read", type: /^text\/html/ });
   for (const feed of FEEDS) add("static-file", feed, { cache: CACHE.feed, type: /application\/rss\+xml/, day: feed });
   add("static-file", "/robots.txt", { method: "HEAD", name: "HEAD /robots.txt", cache: CACHE.file, type: /text\/plain/ });
   return rows;
@@ -168,6 +170,7 @@ export async function buildMatrix() {
 
 const LETTERS = { ja: /[\p{sc=Hira}\p{sc=Kana}\p{sc=Han}]/gu, ko: /\p{sc=Hang}/gu, ar: /\p{sc=Arab}/gu, hi: /\p{sc=Deva}/gu, "zh-Hans": /\p{sc=Han}/gu };
 const hash = (text) => createHash("sha256").update(text).digest("hex");
+const fingerprint = (e) => `'sha256-${createHash("sha256").update(e.textContent).digest("base64")}'`;
 
 /** What a visitor without script has: the document before any script, without parts that wait for one. */
 export function readPage(html) {
@@ -186,6 +189,7 @@ export function readPage(html) {
     share: { title: meta("og:title"), description: meta("og:description"), image: meta("og:image"), type: meta("og:type"), language: meta("og:locale"), site: meta("og:site_name") },
     card: { type: meta("twitter:card"), title: meta("twitter:title"), description: meta("twitter:description"), image: meta("twitter:image") },
     nonces: [...document.querySelectorAll("script, style")].map((e) => e.getAttribute("nonce")),
+    prints: Object.fromEntries(["script", "style"].map((tag) => [tag, [...document.querySelectorAll(tag)].map(fingerprint).join(" ")])),
     readsToken: [...document.querySelectorAll("script")].some((e) => e.textContent.includes("location.hash")),
     buttons: [...document.querySelectorAll("button[id]")].map((e) => e.id),
     parts: [...new Set([...document.querySelectorAll('script[src], img[src], link[rel="stylesheet"], link[rel="preload"], link[rel="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]')].map(partOf).filter(Boolean))],
@@ -347,14 +351,16 @@ export function judge(row, { rows = [row], now, profile = "preview", commit }) {
     say("referrer", h["referrer-policy"] === "no-referrer", `Referrer-Policy "${h["referrer-policy"]}"`);
     const rule = Object.fromEntries(csp.split(";").map((d) => d.trim().split(/ (.*)/s)));
     const key = `'nonce-${page.nonces[0]}'`;
-    say("nonce", page.nonces.length > 1 && page.nonces[0] && new Set(page.nonces).size === 1 && rule["default-src"] === "'none'" && rule["script-src"] === key && rule["style-src"] === key, "a script or style without the key of the policy, or a wider policy");
+    // YL-092: a ready file has no random key; its policy names the fingerprint of every script and style, and nothing else.
+    const allowed = page.nonces.some(Boolean) ? new Set(page.nonces).size === 1 && rule["script-src"] === key && rule["style-src"] === key : rule["script-src"] === page.prints.script && rule["style-src"] === page.prints.style;
+    say("nonce", page.nonces.length > 1 && allowed && rule["default-src"] === "'none'", "a script or style without the key or fingerprint of the policy, or a wider policy");
     say("action", page.readsToken && row.secretPage.buttons.every((b) => page.buttons.includes(b)) && rule["connect-src"] === row.secretPage.connect, `${page.readsToken ? "" : "no script that reads the token; "}buttons ${page.buttons.join(", ") || "none"}; may ask ${rule["connect-src"]}`);
     say("foreign", page.foreign === 0, `${page.foreign} parts are loaded from an address`);
   }
   if (row.sameAs) {
     const first = rows.find((r) => r.id === row.sameAs)?.answer;
     say("same", first && first.status === status && first.same === answer.same, `another page than "${row.sameAs}"`);
-    if (row.secretPage) say("nonce", first?.page?.nonces[0] !== page?.nonces[0], "the same key twice: a stored answer");
+    if (row.secretPage) say("nonce", page && (!page.nonces.some(Boolean) || first?.page?.nonces[0] !== page.nonces[0]), "the same key twice: a stored answer");
   }
   if (row.day && status === 200) {
     try {

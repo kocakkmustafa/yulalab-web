@@ -14,7 +14,7 @@ import { FAULTS } from "../scripts/ops/rehearsal/mail-acts";
 import { type Mail, readMail, startBoxes } from "../scripts/ops/rehearsal/mailbox";
 import { senderIn, withSender } from "../scripts/ops/rehearsal/run";
 import {
-  ACTS, type Count, countRecords, emptyRow, judgeCount, judgePaths, type Kept, OWN_SITE, PATHS, pathsCsv, type PathRow, type Report, resultOf, type Told, toMarkdown, verdict,
+  ACTS, type Count, countRecords, emptyRow, joinReports, judgeCount, judgePaths, type Kept, OWN_SITE, PATHS, pathsCsv, type PathRow, type Report, resultOf, type Told, toMarkdown, verdict,
 } from "../scripts/ops/rehearsal/record";
 import { askFront, HIDDEN, hideIn, linkIn, pagePath, readCookie, redirectTo, saidBy, startFront, tokenIn } from "../scripts/ops/rehearsal/stage";
 import { BUILD, CLOSED, halfSetsOf, orderOf, RESTING_BUILD, SENDER_SETTINGS, STAY_OFF } from "../scripts/ops/rehearsal/switches";
@@ -104,6 +104,25 @@ describe("the report", () => {
     const lost = report();
     lost.acts[1].counts.end.lost = 1;
     expect(verdict(lost).lost).toBe(1);
+  });
+  describe("walked in parts (YL-092)", () => {
+    const partOf = (...ids: string[]): Report => ({ ...report(), part: ids, paths: ids.includes("paths") ? rows() : [], acts: report().acts.filter(({ id }) => ids.includes(id)) });
+    const both = () => [partOf("staff", "closing", "half-sets"), partOf("paths", "forms", "mail-faults", "other-sender")];
+    it("a part is judged by its own acts and says so; the parts together are the whole report in its order", () => {
+      expect(both().map((one) => verdict(one).red)).toEqual([[], []]);
+      expect(toMarkdown(both()[0]).split("\n")[0]).toBe("# Opening rehearsal, only staff, closing, half-sets: PASSED");
+      const broken = partOf("staff", "closing");
+      broken.acts.pop();
+      expect(verdict(broken).red).toEqual(["closing: not walked"]);
+      expect(joinReports(both(), report().commit)).toEqual(report());
+    });
+    it("a part that is missing is red, and nothing else is ever joined", () => {
+      expect(verdict(joinReports(both().slice(0, 1), report().commit)).red).toEqual(["paths: not walked", "forms: not walked", "mail-faults: not walked", "other-sender: not walked"]);
+      expect(() => joinReports([], null)).toThrow("no part");
+      expect(() => joinReports(both(), "f".repeat(40))).toThrow("not of the commit asked for");
+      expect(() => joinReports([...both(), partOf("staff")], report().commit)).toThrow("in two parts");
+      for (const name of ["commit", "build", "sender"] as const) expect(() => joinReports([both()[0], { ...both()[1], [name]: "other" }], report().commit)).toThrow(`another ${name}`);
+    });
   });
   it("says what was not measured, in the first line and by itself, and never as a green check", () => {
     const made = report();

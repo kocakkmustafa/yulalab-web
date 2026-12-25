@@ -65,6 +65,8 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `MAIL_QUOTA_TIME_ZONE` | site | secret | missing | number of the mail limits, which are off |
 | `MAIL_QUOTA_MONTH_START` | site | secret | missing | number of the mail limits, which are off |
 | `CRON_SECRET` | site | secret | missing | opens the deletion route; never on this Worker |
+| `YULA_INTAKE_HYPERDRIVE` | site | secret | missing | the prepared way through Hyperdrive is a binding in the reviewed file, both roles or none; never a secret |
+| `YULA_MAIL_HYPERDRIVE` | site | secret | missing | the prepared way through Hyperdrive is a binding in the reviewed file, both roles or none; never a secret |
 | `YULA_PURGE_DATABASE_URL` | site | secret | missing | access that may delete; never on this Worker |
 | `YULA_COUNT_DATABASE_URL` | site | secret | missing | access of the count job; never on this Worker |
 | `YULA_MOTION_CONSENT_ENDPOINT` | site | secret | missing | tests only: would send parents' consents to another address |
@@ -95,6 +97,7 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `YULA_DATABASE_SCHEMA` | purge | text | right | stated = the timer Worker exists and stands ready |
 | `YULA_PURGE_DATABASE_URL` | purge | secret | either | the access that may delete lies here and nowhere else |
 | `CRON_SECRET` | purge | secret | missing | the Worker makes its own for each run |
+| `YULA_PURGE_HYPERDRIVE` | purge | text | either | a binding, only for a database whose certificate comes from the provider's own authority ([`purge-timer.md`](purge-timer.md)) |
 
 ## Secrets and variables of the repository's Actions
 
@@ -113,6 +116,7 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `YULA_BACKUP_TARGET_KEY_ID` | github | secret | either | backup job, private target |
 | `YULA_BACKUP_TARGET_SECRET` | github | secret | either | backup job, private target |
 | `YULA_BACKUP_PG_MAJOR` | github | text | either | backup job |
+| `YULA_DATABASE_CA` | github | text | either | backup and count job: the public certificate of a provider with an authority of its own |
 | `YULA_JOBS_BASE_URL` | github | text | either | alarm for late jobs |
 | `YULA_ALARM_TOKEN` | github | secret | either | alarm for late jobs |
 | `YULA_ALARM_REPOSITORY` | github | secret | either | alarm for late jobs |
