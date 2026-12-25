@@ -7,6 +7,7 @@ import { LINE_SCRIPT, SAVED_LANGUAGE_SCRIPT } from "@/i18n/language-line";
 import { SAVED_LANGUAGE_SECONDS, SUPPORTED_LOCALES } from "@/i18n/locales";
 import { routing } from "@/i18n/routing";
 import { DATA_RIGHTS_COPY, LANGUAGE_STORAGE_COPY, CHILD_DATA_CONTACT } from "@/data/privacy-copy";
+import notice from "@/data/privacy-notice-text.json";
 import LifeosPrivacyPage from "@/app/[locale]/privacy/lifeos/page";
 import BraavolabsPrivacyPage from "@/app/[locale]/privacy/braavolabs/page";
 import BurunfarkiPrivacyPage from "@/app/[locale]/privacy/burunfarki/page";
@@ -67,49 +68,52 @@ it("keeps the EN KVKK deadline distinct from conditional GDPR rights and an expl
   expect(CHILD_DATA_CONTACT.en).toContain("do not give a blanket guarantee");
 });
 
-// YENİ-32 (dar): the NEXT_LOCALE cookie is written by src/middleware.ts and by
-// next-intl's default routing cookie. Neither sets max-age/expires, so it is a
-// session cookie; the notice must say so in every approved locale.
-const SESSION_COOKIE_PHRASE: Record<(typeof SUPPORTED_LOCALES)[number], string> = {
-  "tr": "tarayıcı oturumu",
-  "en": "browser session",
-  "es-419": "sesión del navegador",
-  "pt-BR": "sessão do navegador",
-  "de": "Browsersitzung",
-  "fr": "session du navigateur",
-  "ja": "ブラウザーを閉じる",
-  "ar": "جلسة المتصفح",
-  "it": "sessione del browser",
-  "ko": "브라우저 세션",
-  "id": "sesi browser",
-  "pl": "sesji przeglądarki",
-  "hi": "ब्राउज़र सत्र",
-  "zh-Hans": "浏览器会话",
+// YENİ-32 (dar): the NEXT_LOCALE cookie is written after a choice only, by the language menu (next-intl) and by the line.
+// Both keep it for a year (founder, 2026-12-25); the notice must say "at most 12 months" in every approved locale.
+const YEAR_PHRASE: Record<(typeof SUPPORTED_LOCALES)[number], string> = {
+  "tr": "en fazla 12 ay",
+  "en": "at most 12 months",
+  "es-419": "como máximo 12 meses",
+  "pt-BR": "no máximo 12 meses",
+  "de": "höchstens 12 Monate",
+  "fr": "au maximum 12 mois",
+  "ja": "最長 12 か月",
+  "ar": "12 شهرًا على الأكثر",
+  "it": "al massimo 12 mesi",
+  "ko": "최대 12개월",
+  "id": "paling lama 12 bulan",
+  "pl": "najwyżej 12 miesięcy",
+  "hi": "अधिकतम 12 महीने",
+  "zh-Hans": "最多保留 12 个月",
 };
 
 describe("NEXT_LOCALE cookie duration notice", () => {
-  it("matches the code: no max-age or expires is set anywhere the cookie is written", () => {
+  it("matches the code: 365 days wherever the cookie is written, and no answer of the server writes it", () => {
     // Written in two places, both in the page and after a choice only: the language menu (routing.ts) and the line. The one
     // value for how long is SAVED_LANGUAGE_SECONDS: whoever sets it changes the published sentence first.
     const root = join(__dirname, "..");
     const middleware = readFileSync(join(root, "src/middleware.ts"), "utf8");
     const source = readFileSync(join(root, "src/i18n/routing.ts"), "utf8");
     expect(middleware).not.toMatch(/cookies\.set|set-cookie|maxAge|max-age|expires/i);
-    expect(SAVED_LANGUAGE_SECONDS).toBeNull();
+    expect(SAVED_LANGUAGE_SECONDS).toBe(365 * 24 * 60 * 60);
     expect(source).toMatch(/LOCALE_COOKIE_SECURE = process\.env\.NODE_ENV === "production" \? \{ secure: true \} : \{\};/);
-    expect(routing.localeCookie).toEqual({});
-    expect(LINE_SCRIPT).toContain('"NEXT_LOCALE="+v+"; Path=/; SameSite=Lax"+(p.protocol==="https:"?"; Secure":"")');
-    expect(LINE_SCRIPT + SAVED_LANGUAGE_SCRIPT).not.toMatch(/max-age|expires/i);
+    expect(routing.localeCookie).toEqual({ maxAge: SAVED_LANGUAGE_SECONDS });
+    expect(LINE_SCRIPT).toContain('"NEXT_LOCALE="+v+"; Path=/; SameSite=Lax; Max-Age=31536000"+(p.protocol==="https:"?"; Secure":"")');
+    expect(LINE_SCRIPT.match(/max-age|expires/gi)).toHaveLength(1);
+    expect(SAVED_LANGUAGE_SCRIPT).not.toMatch(/max-age|expires/i);
     expect(SAVED_LANGUAGE_SCRIPT).not.toMatch(/cookie\s*=[^=]/);
   });
 
-  it.each(SUPPORTED_LOCALES)("states the session lifetime in %s", (locale) => {
-    expect(LANGUAGE_STORAGE_COPY[locale]).toContain(SESSION_COOKIE_PHRASE[locale]);
+  it.each(SUPPORTED_LOCALES)("states the year in %s, in the next notice too", (locale) => {
+    const next = notice.sections.flatMap((section) => section.paragraphs).map((one) => one.text[locale]).find((text) => text.includes("NEXT_LOCALE"))!;
+    const last = (text: string) => text.slice(text.lastIndexOf("NEXT_LOCALE"));
+    expect(last(LANGUAGE_STORAGE_COPY[locale])).toContain(YEAR_PHRASE[locale]);
+    expect(last(next)).toBe(last(LANGUAGE_STORAGE_COPY[locale]));
   });
 
-  // WEB-216: Arabic said "ملف جلسة" ("session file"); it must name a session cookie.
-  it("calls it a session cookie in Arabic, not a session file", () => {
-    expect(LANGUAGE_STORAGE_COPY.ar).toContain("ملف تعريف ارتباط للجلسة");
+  // WEB-216: Arabic said "ملف جلسة" ("session file"); it must name a cookie.
+  it("calls it a cookie in Arabic, not a session file", () => {
+    expect(LANGUAGE_STORAGE_COPY.ar).toContain("ملف تعريف الارتباط NEXT_LOCALE");
     expect(LANGUAGE_STORAGE_COPY.ar).not.toMatch(/ملف جلسة/);
   });
 });

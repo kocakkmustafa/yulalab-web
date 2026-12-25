@@ -19,6 +19,11 @@ async function visit(browser: Browser, options: BrowserContextOptions, look: (pa
   }
 }
 const saved = async (page: Page) => (await page.context().cookies()).find((cookie) => cookie.name === "NEXT_LOCALE")?.value;
+/** How long the saved choice stays, in whole days; -1 would be: until the browser is closed. */
+const days = async (page: Page) => {
+  const kept = (await page.context().cookies()).find((cookie) => cookie.name === "NEXT_LOCALE")!;
+  return kept.expires < 0 ? -1 : Math.round((kept.expires - Date.now() / 1000) / 86_400);
+};
 const choose = (page: Page, value: string) => page.context().addCookies([{ name: "NEXT_LOCALE", value, url: ORIGIN }]);
 
 test("a German browser: English page, nobody moved, the line leads to the same place in German and that is remembered", async ({ browser }) => {
@@ -36,6 +41,7 @@ test("a German browser: English page, nobody moved, the line leads to the same p
     await expect(page.locator("html")).toHaveAttribute("lang", "de");
     await expect(line(page)).toHaveCount(0);
     expect(await saved(page)).toBe("de");
+    expect(await days(page)).toBe(365);
 
     // Another address without a language, from a mail or a search: the same place in German, and "back" still works.
     await page.goto("/terms?b=2#x");
@@ -97,6 +103,7 @@ test("the language menu: Turkish stays Turkish on the next plain address, Englis
     await expect(menu()).toBeEnabled();
     await menu().selectOption("tr");
     await expect(page).toHaveURL(`${ORIGIN}/tr/terms`);
+    expect(await days(page), "the menu keeps it as long as the line").toBe(365);
     await page.goto("/privacy");
     await expect(page).toHaveURL(`${ORIGIN}/tr/privacy`);
     await expect(menu()).toBeEnabled();

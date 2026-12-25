@@ -115,9 +115,9 @@ describe("the quiet line", () => {
     const { cookies } = see(["tr"]);
     link().addEventListener("click", (e) => e.preventDefault());
     link().click();
-    expect(cookies).toEqual(["NEXT_LOCALE=tr; Path=/; SameSite=Lax; Secure"]);
+    expect(cookies).toEqual(["NEXT_LOCALE=tr; Path=/; SameSite=Lax; Max-Age=31536000; Secure"]);
     line().querySelector("button")!.click();
-    expect(cookies[1]).toBe("NEXT_LOCALE=en; Path=/; SameSite=Lax; Secure");
+    expect(cookies[1]).toBe("NEXT_LOCALE=en; Path=/; SameSite=Lax; Max-Age=31536000; Secure");
     expect(line().hidden).toBe(true);
     expect(document.activeElement).toBe(document.querySelector("main"));
   });
