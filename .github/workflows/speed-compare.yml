@@ -16,7 +16,13 @@ name: Speed comparison of two commits (manual, read-only)
 # With journey_pages = 1 (YL-104) one commit is measured against itself: "old" is built with the new look of the product
 # list off, "new" with it on; the scroll scene and the 3D opening stay off, so there is one job, on /projects in three languages.
 #
-# A limit that is not met does not turn the run red, it is written into the table; a missing run does.
+# With page_set = products (YL-085) the pages of all products and the contact page are measured instead, in Turkish and
+# English, on the phone, old_commit against new_commit as usual. Sixteen pages do not fit into one job: four jobs take four
+# pages each, and every job builds and measures both states itself, with the 3D opening on, as 2.0 ships.
+#
+# The run is red when a run is missing, when a limit is not met in the new state, or when the first view of a page is not decided.
+# The largest paint on the phone is judged by "applied" and "http2"; the modelled one (HTTP/1.1) is only shown beside them. The table
+# is written in every case.
 # Manual trigger only, no secret, read-only. It builds and measures; it deploys nothing.
 #
 # old_commit default: the last main before #375 (2026-12-17), the first change that counts for YL-041.
@@ -44,6 +50,12 @@ name: Speed comparison of two commits (manual, read-only)
         default: '0'
         type: choice
         options: ['0', '1']
+      page_set:
+        description: site = the usual pages; products = all product pages and the contact page (journey_pages stays 0)
+        required: false
+        default: site
+        type: choice
+        options: [site, products]
 permissions:
   contents: read
 concurrency:
@@ -51,13 +63,15 @@ concurrency:
   cancel-in-progress: false
 jobs:
   measure:
-    name: ${{ inputs.journey_pages == '1' && 'Product list, new look off and on' || format('Old and new state, 3D opening {0}', matrix.opening) }}
+    name: ${{ inputs.journey_pages == '1' && 'Product list, new look off and on' || inputs.page_set == 'products' && format('Product pages and contact, part {0}', matrix.part) || format('Old and new state, 3D opening {0}', matrix.opening) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
-        opening: ${{ fromJSON(inputs.journey_pages == '1' && '["off"]' || '["on","off"]') }}
+        opening: ${{ fromJSON(inputs.journey_pages == '1' && '["off"]' || inputs.page_set == 'products' && '["on"]' || '["on","off"]') }}
+        # One part for the other pages: '-' is only a placeholder there.
+        part: ${{ fromJSON(inputs.page_set == 'products' && '["1","2","3","4"]' || '["-"]') }}
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       # The contact form is in the page only when it is open at build time; its name field is tapped, nothing is sent.
@@ -68,7 +82,8 @@ jobs:
       OLD_COMMIT: ${{ inputs.journey_pages == '1' && (inputs.new_commit || github.sha) || inputs.old_commit }}
       ROUNDS: ${{ inputs.rounds }}
       LOOK: ${{ inputs.journey_pages }}
-      SPEED_SET: ${{ inputs.journey_pages == '1' && 'projects' || 'site' }}
+      PAGE_SET: ${{ inputs.page_set }}
+      SPEED_SET: ${{ inputs.journey_pages == '1' && 'projects' || inputs.page_set == 'products' && format('products-{0}', matrix.part) || 'site' }}
     defaults:
       run:
         shell: bash
@@ -78,6 +93,7 @@ jobs:
         set -euo pipefail
         [[ "$NEW_COMMIT" =~ ^[0-9a-f]{40}$ && "$OLD_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::a full lowercase 40-character commit is needed"; exit 1; }
         [[ "$LOOK" =~ ^[01]$ ]] || { echo "::error::journey_pages: 0 or 1"; exit 1; }
+        [ "$LOOK" = 0 ] || [ "$PAGE_SET" = site ] || { echo "::error::journey_pages 1 and page_set products are two runs"; exit 1; }
         [ "$LOOK" = 1 ] || [ "$NEW_COMMIT" != "$OLD_COMMIT" ] || { echo "::error::old and new commit are the same"; exit 1; }
         [[ "$ROUNDS" =~ ^([1-9]|1[01])$ ]] || { echo "::error::rounds: a number from 1 to 11"; exit 1; }
     - name: Checkout new state
@@ -133,6 +149,10 @@ jobs:
         # lighthouse.mjs has a list of its own; for the product list it gets these pages, the Turkish one comes from speed-compare.mjs.
         listed=()
         if [ "$LOOK" = 1 ]; then listed=(--routes /en/projects,/hi/projects --presets mobile); fi
+        if [ "$PAGE_SET" = products ]; then
+          routes="$(node "$tools/speed-compare.mjs" routes)"
+          listed=(--routes "$routes" --presets mobile)
+        fi
         for run in $(seq 1 "$ROUNDS"); do
           [ "$SECONDS" -lt 11700 ] || break
           for state in old new; do
@@ -175,7 +195,7 @@ jobs:
       if: ${{ always() }}
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
-        name: ${{ inputs.journey_pages == '1' && 'speed-product-list' || format('speed-3d-{0}', matrix.opening) }}
+        name: ${{ inputs.journey_pages == '1' && 'speed-product-list' || inputs.page_set == 'products' && format('speed-products-{0}', matrix.part) || format('speed-3d-{0}', matrix.opening) }}
         path: ${{ runner.temp }}/speed/
         if-no-files-found: error
         retention-days: 90

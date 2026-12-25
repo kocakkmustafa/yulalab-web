@@ -27,7 +27,7 @@ export type ErrorClass =
 const PAGES = [
   "", "/[...rest]", "/accessibility", "/consulting", "/contact", "/data-request/verify",
   "/delete-account/lifeos", "/delete-account/motion", "/lab", "/manifesto", "/motion/consent", "/notes",
-  "/notes/[slug]", "/operating-system", "/press", "/privacy", "/privacy/braavolabs", "/privacy/burunfarki",
+  "/notes/[slug]", "/operating-system", "/page-not-found", "/press", "/privacy", "/privacy/braavolabs", "/privacy/burunfarki",
   "/privacy/lifeos", "/privacy/motion", "/projects", "/projects/[slug]", "/prototype/contact",
   "/prototype/projects", "/prototype/projects/[slug]", "/prototype/start", "/start", "/studio", "/support",
   "/terms", "/transparency", "/why-yula",

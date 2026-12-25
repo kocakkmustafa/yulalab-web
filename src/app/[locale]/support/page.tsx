@@ -7,7 +7,7 @@ import { CopyAddress } from "@/components/support/CopyAddress";
 import { OpenLinkedQuestion } from "@/components/support/OpenLinkedQuestion";
 import { ProductSectionLink } from "@/components/support/ProductSectionLink";
 import type { Metadata } from "next";
-import NextLink from "next/link";
+import { SectionLink } from "@/components/common/SectionLink";
 import { setRequestLocale } from "next-intl/server";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -159,6 +159,7 @@ function Support() {
                 q={text(locale, "Hesabımı nasıl silerim?", "How do I delete my account?")}
                 a={accountName(locale, text(locale, "Motion için uygulamada Hesap > Hesabı sil yolunu kullan; uygulamaya erişemiyorsan support@yulalab.com adresine Motion hesabı silme talebi gönder. Motion ortak hesabı bütün Motion uygulamalarında silinir; diğer ürünlerde kapsam farklıdır. Braavolabs’ta başka üyeleri olan çalışma alanı kayıtları kalabilir. LifeOS için hesap ve veri silme kapsamını aşağıdaki bağlantıdan incele. Aboneliği iptal etmek ayrı bir işlemdir.", "For Motion, use Account > Delete account in the app, or email support@yulalab.com to request deletion if you cannot access the app. The shared Motion account is deleted across all Motion apps; other products have different scopes. In Braavolabs, workspace records can remain when other members still belong to that workspace. For LifeOS, check the account and data deletion scope using the link below. Cancel subscriptions separately."))}
                 links={[
+                  { href: "/delete-account/motion", label: accountName(locale, text(locale, "Motion hesap ve veri silme", "Motion account and data deletion")) },
                   { href: "/delete-account/lifeos", label: text(locale, "LifeOS hesap ve veri silme", "LifeOS account and data deletion") },
                   { href: "https://www.braavolabs.com/legal/account-deletion", label: text(locale, "Braavolabs hesabını silme", "Delete your Braavolabs account") },
                 ]}
@@ -275,10 +276,10 @@ function FAQ({ id, q, a, links = [], linkLabel, product }: { id: string; q: stri
           ))}
         </ul>
       )}
-      {/* next/link, not a plain anchor: the router ignores Back to a history entry it did not write. */}
-      <NextLink href={`#${id}`} prefetch={false} aria-label={linkName} className="mt-2 inline-flex min-h-11 items-center text-[13px] text-ink-400 underline underline-offset-4 hover:text-ink-100 focusable">
+      {/* SectionLink, not a plain anchor: the router ignores Back to a history entry it does not know. */}
+      <SectionLink href={`#${id}`} prefetch={false} aria-label={linkName} className="mt-2 inline-flex min-h-11 items-center text-[13px] text-ink-400 underline underline-offset-4 hover:text-ink-100 focusable">
         {linkLabel}
-      </NextLink>
+      </SectionLink>
     </details>
   );
 }

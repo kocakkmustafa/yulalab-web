@@ -11,11 +11,14 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { WRAPPED_WORKER } from "../cloudflare-answer-rules.mjs";
+import { writeSampleServer } from "../cloudflare-late-server.mjs";
+import { makePrivatePages, PRIVATE_CALL, writePrivatePages } from "../cloudflare-private-pages.mjs";
 import { STATIC_ANSWERS } from "../cloudflare-static-answers.mjs";
 import { buildRecord, PROFILES, readProfile, RECORD } from "../cloudflare-profile.mjs";
 import { listTurkishPages, plainPrerender, writeReadyFiles } from "../cloudflare-static-config.mjs";
+import { SOURCE_PAGE, writeUnknownPages } from "../cloudflare-unknown-address.mjs";
 import { listTurkishAddresses, NAMES, turkishAddresses, writeTurkishAddresses } from "../cloudflare-turkish-address.mjs";
-import { DELETION_FORMS, TURKISH_STATIC_PAGES } from "../cloudflare-turkish-pages.mjs";
+import { CONTACT_PAGE, DELETION_FORMS, EMPTY_CONTACT_FORM, TURKISH_STATIC_PAGES } from "../cloudflare-turkish-pages.mjs";
 import { checkCandidate, FORM_PAGES, languages, namesRead, rowsFor } from "./cut-over-check.mjs";
 import { SETTINGS, SHEET_PLACES, WORDS } from "./cut-over-list.mjs";
 
@@ -65,11 +68,11 @@ export function makeCandidate(sender = "sendgrid") {
   return root;
 }
 
-/** A made-up Turkish page that meets the rules of a real one; with the forms open the two deletion pages hold their form. */
+/** A made-up Turkish page that meets the rules of a real one; with the forms open the two deletion pages and the contact page hold their form. */
 export function turkishPage(url, formsOpen) {
   const product = formsOpen && DELETION_FORMS[url];
   const form = product ? `<div class="x" data-account-deletion-request="true" data-product="${product}"><form method="post" noValidate="" class="x">`
-    + '<input id="a-email" name="email" type="email" required="" maxLength="254" autoComplete="email" dir="ltr" class="x" aria-describedby="a-status"/></form></div>' : "";
+    + '<input id="a-email" name="email" type="email" required="" maxLength="254" autoComplete="email" dir="ltr" class="x" aria-describedby="a-status"/></form></div>' : formsOpen && url === CONTACT_PAGE ? EMPTY_CONTACT_FORM : "";
   return `<html lang="tr"><head><title>Example</title><link rel="canonical" href="https://yulalab.com${url}"/></head><body><main><h1>Example</h1>`
     + `<p>${"Example text. ".repeat(50)}</p><a href="mailto:support@yulalab.com">support@yulalab.com</a>${form}</main></body></html>`;
 }
@@ -101,6 +104,9 @@ export function buildTurkish(out, formsOpen, page = turkishPage) {
   }
 }
 
+const LANGUAGES = ["tr", ...Object.keys(NAMES)];
+const PRIVATE = await makePrivatePages(LANGUAGES);
+
 /** The parts of a finished build that the check reads, in the places where the real one puts them. */
 function writeBuild(root, write, head) {
   const next = path.dirname(SERVER);
@@ -108,10 +114,12 @@ function writeBuild(root, write, head) {
   const form = "<html><body><form method=\"post\"></form></body></html>";
   const cache = ".open-next/cache/b1/route-cache";
   write(`${next}/BUILD_ID`, "b1");
-  write(SERVER, JSON.stringify({ config: { env: { NEXT_PUBLIC_W8_EXPERIENCE: "1", YULA_BUILD_SHA: head } } }));
+  write(SERVER, JSON.stringify({ config: { env: { NEXT_PUBLIC_W8_EXPERIENCE: "1", NEXT_PUBLIC_JOURNEY_PAGES: "1", YULA_BUILD_SHA: head } } }));
   write(`${next}/routes-manifest.json`, JSON.stringify({ headers: [{ source: "/:path*", headers: [{ key: "X-A", value: "1" }] }] }));
-  write(".open-next/worker.js", `${WRAPPED_WORKER}\n{ "X-A": "1" }\n`);
+  write(".open-next/worker.js", `${WRAPPED_WORKER}\n{ "X-A": "1" }\n${PRIVATE_CALL}\n`);
+  writePrivatePages(path.join(root, ".open-next"), path.join(root, ".open-next/assets"), PRIVATE, LANGUAGES);
   write(".open-next/site-worker.js", "export default {};\n");
+  writeSampleServer(root);
   write(".open-next/answer-rules.mjs", readFileSync(path.join(SOURCE, "scripts/cloudflare-answer-rules.mjs"), "utf8"));
   write(".open-next/cloudflare/next-env.mjs", "export const production = {};\nexport const development = {};\nexport const test = {};\n");
   write(".open-next/assets/_headers", `/*\n  X-A: 1\n${STATIC_ANSWERS.map((url) => `${url}\n  Content-Type: x\n`).join("")}`);
@@ -120,6 +128,14 @@ function writeBuild(root, write, head) {
   // The setting the real build gets, from the same file (productionBuildEnv).
   const turkish = buildTurkish(path.join(root, ".open-next/assets"), readProfile(root, "production").vars?.LEADS_ENABLED === "1");
   for (const [i, page] of turkish.entries()) write(`${cache}/APP_PAGE/l${i}/$/tr${page.url}.cache`, JSON.stringify({ type: "app", html: page.html }));
+  // YL-091: the not-found page of each language, in the page cache and in front of the site.
+  const unknown = ["tr", ...Object.keys(NAMES)].map((locale, i) => {
+    const file = `${cache}/APP_PAGE/u${i}/$/${locale}/${SOURCE_PAGE}`;
+    write(`${file}.cache`, JSON.stringify({ type: "app", html }));
+    write(`${file}.html`, html);
+    return { locale, source: path.join(root, `${file}.html`) };
+  });
+  writeUnknownPages(path.join(root, ".open-next"), path.join(root, ".open-next/assets"), unknown);
   const robots = "User-Agent: *\nAllow: /\nSitemap: https://yulalab.com/sitemap.xml\n";
   write(`${cache}/APP_ROUTE/h1/$/robots.txt.cache`, JSON.stringify({ type: "route", body: robots }));
   for (const url of STATIC_ANSWERS) write(`.open-next/assets${url}`, url === "/robots.txt" ? robots : "x");
@@ -131,7 +147,7 @@ function writeBuild(root, write, head) {
     }
   }
   // Left over from an earlier build: must not answer for this one.
-  write(".open-next/cache/b0/route-cache/APP_PAGE/p0/$/tr/contact.cache", JSON.stringify({ type: "app", html: form }));
+  write(".open-next/cache/b0/route-cache/APP_PAGE/p1/$/tr/consulting.cache", JSON.stringify({ type: "app", html: form }));
   write(RECORD, buildRecord(root, head));
 }
 
@@ -224,8 +240,8 @@ export const FAULTS = {
   "build made with other settings": { ...inFile(RECORD, swap('"NEXT_PUBLIC_ATTRIBUTION_ENABLED": "0"', '"NEXT_PUBLIC_ATTRIBUTION_ENABLED": "1"'), /made with other settings/), build: true },
   "build made by hand": { ...inFile(RECORD, null, /no record of its settings/), build: true },
   "a file of the build damaged": { ...inFile(SERVER, () => "made-up-value-7f3", /could not be read$/), build: true },
-  "a page of the build damaged": { ...inFile(".open-next/cache/b1/route-cache/APP_PAGE/p0/$/tr/contact.cache", () => "made-up-value-7f3", /1 page\(s\) could not be read/), build: true },
-  "Turkish page without its form, an older build had one": { ...inFile(".open-next/cache/b1/route-cache/APP_PAGE/p0/$/tr/contact.cache", swap(/<form.*<\/form>/, ""), /tr\/contact was made without its form/), build: true },
+  "a page of the build damaged": { ...inFile(".open-next/cache/b1/route-cache/APP_PAGE/p1/$/tr/consulting.cache", () => "made-up-value-7f3", /1 page\(s\) could not be read/), build: true },
+  "Turkish page without its form, an older build had one": { ...inFile(".open-next/cache/b1/route-cache/APP_PAGE/p1/$/tr/consulting.cache", swap(/<form.*<\/form>/, ""), /tr\/consulting was made without its form/), build: true },
   "German page without its form": { ...inFile(".open-next/assets/de/contact.html", swap(/<form.*<\/form>/, ""), /de\/contact was made without its form/), build: true },
   "a commit the go did not name": { commit: "f".repeat(40), only: [/not the one named with --expect-sha/], build: true },
   "page made without its form": { ...inFile(CONTACT, swap(/<form.*<\/form>/, ""), /en\/contact was made without its form/), build: true },

@@ -89,6 +89,18 @@ jobs:
         set -euo pipefail
         sudo sysctl -w kernel.core_pattern=core
         [ "$(cat /proc/sys/kernel/core_pattern)" = "core" ] || { echo "::error::memory images are not switched off"; exit 1; }
+    - name: The provider's own certificate authority, when it has one (a public file, no secret)
+      shell: bash
+      env:
+        CA: ${{ vars.YULA_DATABASE_CA }}
+      run: |
+        set -euo pipefail
+        file="$RUNNER_TEMP/yula-database-ca.crt"
+        [ -n "$CA" ] || { echo "none: the certificate comes from a public authority"; exit 0; }
+        printf '%s\n' "$CA" > "$file"
+        openssl x509 -in "$file" -noout -checkend 0 >/dev/null 2>&1 || { echo "::error::YULA_DATABASE_CA is no certificate that is valid today"; exit 1; }
+        echo "written"
+
     - name: Encrypted backup (output outside the checkout)
       shell: bash
       env:

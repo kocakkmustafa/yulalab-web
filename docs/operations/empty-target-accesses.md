@@ -5,6 +5,32 @@ throwaway database, with an admin that is not a superuser.
 
 ## 1. Order
 
+**One short command per step**, the same in every shell: `node scripts/db/new-database.mjs <file> <step>`. `<file>` lies outside the repository and holds
+the names once (host, port, database, admin, certificate, schema, roles; the head of the script shows it), never a password: `psql` asks for that. It refuses wrong input before
+anything runs, compares the answers of steps 2 and 3 with the records of this repository, and ends with `STEP GOOD` or `STEP FAILED`. `--show` prints the
+command and runs nothing. `tests/new-database.test.ts` goes this way on a throwaway database.
+
+| Step of the table below | `<step>`, in this order |
+| --- | --- |
+| 1 and 2 | `roles` · `tables` |
+| 3 and 4 | `plan-access` · `password-plan` · `state` · `rights` |
+| 5 | `password-form` · `password-mail` · `password-count` |
+| 6 | `completion-key` (after an error: `take-owner-back`) |
+| before Hyperdrive | `role-paths`, then `rights-with-paths` (way back: `role-paths-back`) |
+| 7 | `first-row` |
+| section 3 | `backup-access` · `password-backup` · `rights-with-backup` (after `role-paths`: `rights-with-paths-and-backup`) |
+| the second step of `0023`, days after the move | `second-step-0023-new-code-is-live-and-read-back` (its conditions: head of `second-step-0023-request-rights.sql`; after an error: `take-owner-back`), then `rights-after-0023` (after `role-paths`: `rights-after-0023-with-paths`); both expect the backup access |
+| only with the founder's word for deletion | `password-purge` |
+
+`localhost` is taken only with `"this_computer": true` (a rehearsal, a restore): a tunnel to a far database says localhost too and would go unchecked.
+`certificate` is `system` when a public authority signed the database's certificate, else the full path of the provider's own file. When the direct address cannot
+be reached (IPv6 only), `host`, `port` and `login_suffix` name the provider's session pooler; the transaction pooler (6543) is refused.
+
+`role-paths` writes the schema path into the form, mail and deletion logins (`db/operations/set-role-paths.sql`): Hyperdrive's documents do not say that the
+path we send otherwise reaches the database. The admin runs it, the owner may not change a role. From then on the rights table is red without `--set=role_paths=done`.
+
+The same by hand:
+
 `A` = the address of the database admin (owner of the database; a superuser or a role with CREATEROLE), direct connection, no pooler,
 without the password (`psql` asks for it): `host=<h> port=<p> dbname=<d> user=<admin> sslmode=verify-full sslrootcert=system`.
 Run from the repository root after `pnpm install`. All names are plain lowercase and all different. In bash:

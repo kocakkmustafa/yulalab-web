@@ -10,7 +10,10 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { copyBuild, get, PORT, serve } from "./cloudflare-local.mjs";
-import { CANDIDATE_VARS, checkSource, DEMO_FLAGS, NOINDEX_META, PROFILES, readProfile, SIGNED_LIST } from "./cloudflare-profile.mjs";
+import { uploadSize } from "./cloudflare-late-server.mjs";
+import { CANDIDATE_VARS, checkSource, DEMO_FLAGS, NOINDEX_META, PREVIEW_BUILD, PROFILES, readProfile, SIGNED_LIST } from "./cloudflare-profile.mjs";
+import { SOURCE_PAGE } from "./cloudflare-unknown-address.mjs";
+import { localePath, SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 
 /** Secrets of the live site, by name. None may have a value in any build. */
 export const SECRET_NAMES = ["YULA_HEALTH_SECRET", "YULA_INTAKE_DATABASE_URL", "YULA_MAIL_DATABASE_URL", "YULA_PURGE_DATABASE_URL", "YULA_COUNT_DATABASE_URL",
@@ -49,7 +52,7 @@ export function judgeNames(profile, given, file) {
 
 /**
  * Names in the build itself. The switches of the count, the speed measurement and the new look (YL-104) are always written into it: they must say "0", or
- * in the production build what the profile file says. Any other name does not belong there.
+ * in the production build what the profile file says, in the preview what its build command sets. Any other name does not belong there.
  */
 const BUILT = ["NEXT_PUBLIC_W8_EXPERIENCE", "YULA_IMG_VARIANTS", "YULA_BUILD_SHA", ...DEMO_FLAGS];
 const BUILT_SWITCHES = ["NEXT_PUBLIC_ATTRIBUTION_ENABLED", "NEXT_PUBLIC_FIELD_SPEED_ENABLED", "NEXT_PUBLIC_JOURNEY_PAGES", "NEXT_PUBLIC_JOURNEY_SCENE"];
@@ -57,7 +60,7 @@ export function judgeBuilt(profile, env, vars = {}) {
   return Object.entries(env).flatMap(([name, value]) => {
     if (BUILT.includes(name)) return [];
     if (!BUILT_SWITCHES.includes(name)) return [`build value ${name} is not on the list`];
-    const wanted = profile === "production" && vars[name] === "1" ? "1" : "0";
+    const wanted = (profile === "production" ? vars : PREVIEW_BUILD)[name] === "1" ? "1" : "0";
     return value === wanted ? [] : [`build value ${name} must be ${wanted}`];
   });
 }
@@ -83,8 +86,9 @@ const COMMENT = /^\s*(?:\/\/|\*|\/\*|#)/;
 const TOOL = "(?:\\bwrangler|opennextjs-cloudflare|@opennextjs\\/cloudflare)";
 const NAMES_TOOL = new RegExp(`${TOOL}|cloudflare\\/(?:wrangler|pages)-action|api\\.cloudflare\\.com`);
 const PUBLISH = new RegExp(`${TOOL}[^;]{0,200}?["'\`,\\s[](?:deploy|versions|upload|rollback|triggers|publish|delete|secret)(?![\\w-])|cloudflare\\/(?:wrangler|pages)-action|api\\.cloudflare\\.com`);
-// The only two lines of code that name such a command without publishing: this file's dry run and the guard's message.
-const KNOWN = { "scripts/cloudflare-proof.mjs": /, \["deploy", "--dry-run", /, "scripts/cloudflare-profile.mjs": /"build: page cache not filled; / };
+// The only three lines of code that name such a command without publishing: two dry runs and the guard's message.
+const DRY_RUN = /, \["deploy", "--dry-run", /;
+const KNOWN = { "scripts/cloudflare-proof.mjs": DRY_RUN, "scripts/cloudflare-late-server.mjs": DRY_RUN, "scripts/cloudflare-profile.mjs": /"build: page cache not filled; / };
 /** Lines of code that would publish or change a Worker. The command may go on in the next three lines. */
 export function publishers(files) {
   return Object.entries(files).flatMap(([file, text]) => {
@@ -103,7 +107,7 @@ const work = path.join(root, ".wrangler/proof");
 const bench = path.join(work, "checkout");
 const VERIFY = ["/data-request/verify", "/motion/consent"].flatMap((p) => [p, `/en${p}`]);
 // Answers made at run time: every kind that is neither a file nor a prerendered page.
-const RUN_TIME = [...VERIFY, "/yok-boyle", "/en/yok-boyle", "/sv/privacy", "/x.txt", "/_next/static/none.js", "/_next/data/x/index.json", "/tr/privacy", "/EN/privacy", "/links", "/studio", "/en/studio",
+const RUN_TIME = [...VERIFY, "/yok-boyle", "/en/yok-boyle", ...SUPPORTED_LOCALES.map((l) => localePath(l, `/${SOURCE_PAGE}`)), "/sv/privacy", "/x.txt", "/_next/static/none.js", "/_next/data/x/index.json", "/tr/privacy", "/EN/privacy", "/links", "/studio", "/en/studio",
   "/privacy/", "/projects/burunfarki", "/%ff", "/api/health", "/api/health/deep", "/api/health/jobs", "/api/challenge?purpose=lead", "/api/leads", "/api/events", "/api/mail", "/api/purge", "/api/data-request", "/api/field-speed", "/api/none"];
 
 function run(command, args, options = {}) {
@@ -326,6 +330,9 @@ async function main(profile) {
   row(profile === "preview" ? "guard lets this build through" : "guard misses nothing but the signature", "real guard, local dry run", good.problems);
   if (failed) return end(); // the rows below read what this one makes
   row("the Worker gets only these names", names.join(" "), [...judgeNames(profile, names, ["ASSETS", ...Object.keys(readProfile(root, profile).vars ?? {})]), ...(good.text.match(CONNECTION) ? ["a database address is among the values"] : [])]);
+
+  const size = uploadSize(good.out);
+  row("small enough to start in time", `${size.start} bytes at every start, ${size.all} in all`, size.problems);
 
   const other = profile === "preview" ? "production" : "preview";
   const parts = [[path.join(bench, ".open-next/assets"), "assets"], ...(good.bundled ? [[good.out, "Worker"]] : [])];

@@ -13,16 +13,21 @@ Three verdicts, never mixed up: `right`, `wrong` (it was read and differs) and `
 never right. The code says why:
 
   right   ok
-  wrong   not_found, no_listing, wrong_version, wrong_name, wrong_price, wrong_country, wrong_page, now_public
+  wrong   not_found, no_listing, wrong_version, wrong_name, wrong_price, wrong_country, wrong_page, now_public,
+          known_gone, known_late (see below)
   unread  network_error, cut_off, too_many_requests, budget_exhausted (the time of the whole run, not a store fault),
           unknown_layout (something came, but not a page in the form we know: redesigned, a consent or a waiting page),
           other_host (it ends at another site: a sign-in, a block page or a sold name), stale_record (nothing is read),
           missing (named by one file only), reader_fault
 
+A known difference is a fourth answer, never `right`: `knownDifferences` in the manifest names one field of one App Store row,
+the value that stands there today, the wanted one and a last day. Exactly that value is counted as known and keeps the run
+green. Any other value is wrong as ever; the wanted value is `known_gone` (take the entry out), the last day over `known_late`.
+
 Apart from the verdicts: a record that ends within `renewal.warnDays` days makes the run red, with the role that renews it.
 No script moves a date, and a date without evidence of its own day is refused (docs/operations/store-readback.md).
 
-Exit 0: everything right, nothing to renew. 1: anything else. 2: a file is invalid.
+Exit 0: everything right or a known difference, nothing to renew. 1: anything else. 2: a file is invalid.
 Usage: python3 -I scripts/release/store-readback.py [--dry-run | --dates] [--report FILE] [--public]
   --dry-run  checks both files and prints the targets; no network.
   --report   also writes the full report to FILE. Keep it outside this public repository.
@@ -51,8 +56,9 @@ SITE = "https://yulalab.com"
 ISTANBUL = timezone(timedelta(hours=3))
 VERDICTS = {
     "ok": "right",
+    "known_difference": "known",
     **dict.fromkeys(("not_found", "no_listing", "wrong_version", "wrong_name", "wrong_price", "wrong_country",
-                     "wrong_page", "now_public"), "wrong"),
+                     "wrong_page", "now_public", "known_gone", "known_late"), "wrong"),
     **dict.fromkeys(("network_error", "cut_off", "too_many_requests", "budget_exhausted", "unknown_layout",
                      "other_host", "stale_record", "missing", "reader_fault"), "unread"),
 }
@@ -62,6 +68,12 @@ REGIONS = ("us", "tr", "de")
 KEYS = ("product", "surface", "region", "url", "name", "version", "price", "currency", "source", "verifiedAt", "expiresAt")
 NOT_PUBLIC_KEYS = ("product", "surface", "url", "source", "verifiedAt", "expiresAt")
 SITE_KEYS = ("finalHost", "lang", "title")
+KNOWN_KEYS = ("store", "product", "region", "language", "field", "standsToday", "wanted", "reason", "addedAt", "lastDay")
+KNOWN_FIELDS = ("name", "version", "price")
+# What the store itself writes behind the name in the title of its page. The German store joins its "App" to the name
+# with a hyphen that does not break (U+2011) and writes spaces that do not break (U+00A0), read on 2026-12-24.
+STORE_ENDING = re.compile(r"((\s+|\u2011)App)?\s+(-|–|—|on the|im)\s+App\sStore")
+LANGUAGES = {"us": "en", "tr": "tr", "de": "de"}  # the language a store page is read in, per country
 MAX_WINDOW_DAYS = 60  # the same limit as tests/registry-single-source.test.ts
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -100,6 +112,43 @@ def _record_problems(label, record, today):
         problems.append(f"{label}: source does not name the read of {record['verifiedAt']}; a date alone is no evidence")
     if today is not None and verified > today:
         problems.append(f"{label}: verifiedAt is in the future")
+    return problems
+
+
+def _known_problems(known, rows, today):
+    """Faults of the list of known differences. `rows`: the App Store rows by (product, region)."""
+    if not isinstance(known, list):
+        return ["knownDifferences must be a list"]
+    problems, seen = [], set()
+    for index, item in enumerate(known):
+        label = f"knownDifferences[{index}]"
+        if not isinstance(item, dict) or tuple(item) != KNOWN_KEYS:
+            problems.append(f"{label}: keys must be exactly {list(KNOWN_KEYS)} in order")
+            continue
+        row = rows.get((item["product"], item["region"])) if item["store"] == "apple" else None
+        if row is None or item["language"] != LANGUAGES.get(item["region"]) or item["field"] not in KNOWN_FIELDS:
+            problems.append(f"{label}: names no field of an App Store row of this manifest")
+            continue
+        label += f" {item['product']}/{item['region']}/{item['field']}"
+        if (item["product"], item["region"]) in seen:
+            problems.append(f"{label}: one known difference per row")
+        seen.add((item["product"], item["region"]))
+        if item["wanted"] != row[item["field"]]:
+            problems.append(f"{label}: wanted is not what the row expects")
+        kind = (int, float) if item["field"] == "price" else str
+        if not isinstance(item["standsToday"], kind) or isinstance(item["standsToday"], bool) or item["standsToday"] in ("", item["wanted"]):
+            problems.append(f"{label}: standsToday must be another value of the same kind")
+        if not isinstance(item["reason"], str) or not item["reason"].strip() or "@" in item["reason"]:
+            problems.append(f"{label}: a reason in words, without an address")
+        try:
+            added, last = parse_date(item["addedAt"]), parse_date(item["lastDay"])
+        except ValueError as error:
+            problems.append(f"{label}: {error}")
+            continue
+        if not 0 < (last - added).days <= MAX_WINDOW_DAYS:
+            problems.append(f"{label}: lastDay must be 1 to {MAX_WINDOW_DAYS} days after addedAt")
+        if today is not None and added > today:
+            problems.append(f"{label}: addedAt is in the future")
     return problems
 
 
@@ -171,6 +220,9 @@ def validate_manifest(manifest, today=None):
         if (record["product"], "android") in {k[:2] for k in seen}:
             problems.append(f"{label}: duplicate row, or public and not public at once")
         seen.add((record["product"], "android", None))
+    if not problems:  # the rows are sound, so they can be compared with
+        problems += _known_problems(manifest.get("knownDifferences", []),
+                                    {(e["product"], e["region"]): e for e in entries if e["surface"] == "ios"}, today)
     if problems:
         raise ValueError("; ".join(problems))
     return entries
@@ -415,7 +467,7 @@ def _apple(address):
     return found.groups() if parts.hostname == "apps.apple.com" and found else None
 
 
-def _check_ios(entry, fetch):
+def _check_ios(entry, fetch, exact=False):
     app_id, region = re.search(r"/id(\d+)", entry["url"]).group(1), entry["region"]
     # The lookup comes first: it says plainly whether the app is there.
     code, payload = _get(fetch, f"https://itunes.apple.com/lookup?id={app_id}&country={region}")
@@ -454,7 +506,8 @@ def _check_ios(entry, fetch):
         return "wrong_page", f"store page of app {place[1]}"
     if place[0] != region:
         return "wrong_country", f"store page of country {place[0]}"
-    if not facts["og_title"].startswith(entry["name"]):
+    title, name = facts["og_title"], entry["name"]
+    if not title.startswith(name) or exact and title != name and not STORE_ENDING.fullmatch(title[len(name):]):
         return "wrong_name", f"store page: {facts['og_title']}"
     return "ok", found
 
@@ -549,6 +602,23 @@ def expected_text(target):
     return f"{address}, language {lang}" + (f", title with {site['title']}" if site["title"] else "")
 
 
+def _check_known(entry, fetch, today):
+    """An App Store row with a known difference: read as recorded, and once more with the one value that is known. Every
+    other field, the other page and every other value of this field are compared as in any row."""
+    known, field = entry["known"], entry["known"]["field"]
+    code, found = _check_ios(entry, fetch)
+    if code == "ok":
+        return "known_gone", f"{found}; the wanted {field} is there: take this entry out of knownDifferences"
+    if code != f"wrong_{field}":
+        return code, found
+    code, found = _check_ios({**entry, field: known["standsToday"]}, fetch, exact=True)
+    if code != "ok":
+        return code, found
+    if today > parse_date(known["lastDay"]):
+        return "known_late", f"{found}; the last day of this known difference was {known['lastDay']}"
+    return "known_difference", f"{found}; known until {known['lastDay']}: {known['reason']}"
+
+
 def check_target(target, fetch, today):
     """Classify one target. Returns (code, found). `fetch(url) -> (status, bytes, final address)`."""
     data = target.data
@@ -556,6 +626,8 @@ def check_target(target, fetch, today):
         return "missing", data
     if "expiresAt" in data and parse_date(data["expiresAt"]) < today:
         return "stale_record", f"expired {data['expiresAt']}, today {today.isoformat()}"
+    if "known" in data:
+        return _check_known(data, fetch, today)
     return {"ios": _check_ios, "android": _check_play, "not_public": _check_not_public,
             "web": _check_page, "page": _check_page}[target.kind](data, fetch)
 
@@ -564,6 +636,13 @@ def with_sites(targets, manifest):
     """The web rows of the manifest are read like every other page."""
     sites = manifest["sites"]
     return [t._replace(data={**t.data, "site": sites.get(urllib.parse.urlsplit(t.data["url"]).hostname)}) if t.kind == "web" else t
+            for t in targets]
+
+
+def with_known(targets, manifest):
+    """Each known difference goes to its one App Store row; validate_manifest has made sure that there is one."""
+    known = {(k["product"], "ios", k["region"]): k for k in manifest.get("knownDifferences", [])}
+    return [t._replace(data={**t.data, "known": known[key]}) if t.kind == "ios" and (key := (t.data["product"], "ios", t.data["region"])) in known else t
             for t in targets]
 
 
@@ -624,10 +703,18 @@ def render_renewal(renew, renewal, today):
 def render_summary(rows, today, renew=(), renewal=None, lost=(), public=False):
     """The report. In public everything that is not right is only counted: which target differs or does not answer, and
     how, belongs into no public log. The reasons of the unread ones are totals: they tell a refused reader from the rest."""
-    count = {v: sum(VERDICTS[r.code] == v for r in rows) for v in ("right", "wrong", "unread")}
-    lines = ["## Store readback", "", f"Istanbul date {today.isoformat()}. {len(rows)} targets: {count['right']} right, "
+    count = {v: sum(VERDICTS[r.code] == v for r in rows) for v in ("right", "known", "wrong", "unread")}
+    known = f"{count['known']} known difference{'s' if count['known'] > 1 else ''}, " if count["known"] else ""
+    right = f"{count['right']} right, {known}"
+    if public and count["right"] + count["known"] != len(rows) and any(r.target.kind == "ios" and "known" in r.target.data for r in rows):
+        # The list is public: a known difference missing from the count would say that its row is the faulty one.
+        right = f"{count['right'] + count['known']} right or known, "
+    lines = ["## Store readback", "", f"Istanbul date {today.isoformat()}. {len(rows)} targets: {right}"
              f"{count['wrong']} wrong, {count['unread']} could not be read.", ""]
-    if public and count["right"] != len(rows):
+    # The list of known differences is in the public repository: that an entry of it is over may be said anywhere.
+    lines += [f"{r.target.key}: {'the wanted value is there; take the entry out' if r.code == 'known_gone' else 'the last day is over; repair it, the entry is no longer valid'}"
+              " (knownDifferences in scripts/release/store-manifest.json).\n" for r in rows if r.code in ("known_gone", "known_late")]
+    if public and count["right"] + count["known"] != len(rows):
         reasons = [r.code for r in rows if VERDICTS[r.code] == "unread"]
         if reasons:
             lines += ["Not read: " + ", ".join(f"{code} {reasons.count(code)}" for code in sorted(set(reasons))), ""]
@@ -660,7 +747,7 @@ def main(argv=None, fetch=http_get, now=None, sleep=time.sleep):
         validate_manifest(manifest, today)
         with open(args.registry, encoding="utf-8") as handle:
             registry = json.load(handle)
-        targets = with_sites(build_targets(manifest, registry), manifest)
+        targets = with_known(with_sites(build_targets(manifest, registry), manifest), manifest)
         renew = to_renew(manifest, registry, today)
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         print(f"manifest or registry invalid: {type(error).__name__}: {error}", file=sys.stderr)
@@ -696,7 +783,7 @@ def main(argv=None, fetch=http_get, now=None, sleep=time.sleep):
         if path:
             with open(path, mode, encoding="utf-8") as handle:
                 handle.write(text)
-    if lost or renew or any(r.code != "ok" for r in rows):
+    if lost or renew or any(VERDICTS[r.code] not in ("right", "known") for r in rows):
         print("Not all right: see the report above", file=sys.stderr)
         return 1
     return 0

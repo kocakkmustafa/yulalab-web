@@ -41,9 +41,9 @@ describe("server part loaded while the Worker starts (YL-039)", () => {
     expect(load).not.toHaveBeenCalled();
   });
 
-  it("the entry does not wait for it, so a server part that never finishes cannot stop the Worker", () => {
+  it("the entry loads nothing early: the start took 871 ms of the 1 s allowed (2026-12-24)", () => {
     const entry = readFileSync(path.join(root, "scripts/cloudflare-worker.mjs"), "utf8");
-    expect(entry).toMatch(/^startServer\(\{ env, prepare: runWithCloudflareRequestContext, load: /m);
+    expect(entry).not.toMatch(/startServer|server-functions/);
     expect(entry).not.toMatch(/\bawait\b/);
   });
 });

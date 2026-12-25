@@ -33,6 +33,8 @@ Production is refused when:
 - a preview variable or Worker name is used, or the profile file differs from its fixed list (so no other binding);
 - the token was not taken from `CLOUDFLARE_PRODUCTION_API_TOKEN`, or an old or account-wide key is set;
 - it runs in an automatic job (`CI`, `WORKERS_CI`, `GITHUB_ACTIONS`, `NETLIFY`);
+- the server part was not taken out of the Worker's first file, is of another build, lacks one of its texts, or the profile lacks what loading it late needs:
+  the three settings and a `compatibility_date` from 2026-11-17 on (YL-093, [`../cloudflare-preview.md`](../cloudflare-preview.md); the same for the preview);
 - the page cache is not filled (`wrangler deploy` used instead of `opennextjs-cloudflare deploy`);
 - `YULA_RELEASE_LIST` and `YULA_RELEASE_SIGNATURE` do not name the file list of exactly this output and the founder's signature over it
   (YL-084, [`final-candidate.md`](final-candidate.md)). Asked last, when nothing else is wrong. There is no switch that leaves it out, and
@@ -44,11 +46,14 @@ Production is refused when:
 The preview is refused when its build is not noindex in all three places, when a local `.env*` file is inside the Worker, when it uses the production name or a
 production variable, or when its profile file gained anything outside its fixed list.
 
-Adding a binding (Hyperdrive, Images) is a change of the list in `checkConfig`, with review.
+Adding a binding is a change of the list in `checkConfig`, with review. One is prepared: the two database bindings of
+[`database-connections.md`](database-connections.md), both or none. The file holds neither.
 
 **Settings (YL-045).** Besides the three demo flags, `vars` of the production file may hold the names of `CANDIDATE_VARS`, each only with
 a value the code knows; the preview file may not. `build-production` gives the switches among them to the build, so the
-pages and the Worker cannot disagree. Today the file holds none of them: every form is off. Which state each must have on the day of
+pages and the Worker cannot disagree. Today the file holds one of them, the new look of the products list and the text pages
+(`NEXT_PUBLIC_JOURNEY_PAGES`, YL-104); every form is off. The closed preview gets the same look from `pnpm cf:build`. The guard reads
+the look out of the finished build and refuses another one, and the scroll scene in both; the Netlify site is built without it. Which state each must have on the day of
 the move, and the check for it: [`cut-over.md`](cut-over.md).
 
 ## What the founder does (only after his word "geç"; order matters)
@@ -111,10 +116,11 @@ It prints one line per row and `N rows, 0 failed` (exit 0). Any `FAIL`: do not p
 |---|---|---|
 | Source | clean checkout, packages of the lockfile, no local `.env`; the build names the checked-out commit | the same, and the commit is on main |
 | Search | every address of the build answers, with the noindex header, every page also with the tag | every address answers and none is closed, except the two private pages and error pages; every sitemap page answers 200 and is open |
-| Names | the Worker gets `ASSETS` and the three demo flags, nothing else; no file of the upload names the production Worker, token variable or profile, or holds a value for a secret | the same against the preview |
+| Names | the Worker gets `ASSETS` and the three demo flags, nothing else; no file of the upload names the production Worker, token variable or profile, or holds a value for a secret | the same against the preview; it also gets `NEXT_PUBLIC_JOURNEY_PAGES`, the new look |
 | Refused | copies broken on purpose: production Worker name, a binding to it, a production variable, a live route, noindex missing on files or on Worker answers | 3D opening off, 3D opening not stated, closed for search, a route, a timer, the preview name |
 | Publishing | no workflow, script or setting in the repository holds a command that publishes or changes a Worker (known spellings, `publishers` in the script) | the same |
 | Foreign pictures | the Worker fetches no picture of another site; a control past our wrapper shows that the row can fail | the same |
+| Small enough to start in time | the Worker's first file and the whole upload stay under `SIZE_LIMITS` (`scripts/cloudflare-late-server.mjs`) | the same |
 | Version and health | `/version.json` and `/api/health` name the commit of the build; the deep answer refuses every wrong key and opens for its own ([`health-and-version.md`](health-and-version.md)) | the same |
 
 The publishing row knows the usual spellings; it is a search in the text, not a lock. The lock is the guard and the token.

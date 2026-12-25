@@ -13,6 +13,7 @@ import {
 } from "@/lib/studio";
 import { leadsEnabled } from "@/server/lead-surface";
 import { getPool, isDatabaseConfigured } from "@/server/db";
+import { withDatabase } from "@/server/database-scope";
 import { allowRequest, clientIp, ipCounterSubject } from "@/server/rate-limit";
 import {
   consumeRequestGate,
@@ -201,7 +202,7 @@ function parse(input: unknown): Parsed {
   };
 }
 
-export async function POST(request: Request): Promise<Response> {
+export const POST = withDatabase(async (request: Request): Promise<Response> => {
   if (!leadsEnabled()) {
     // Stated plainly rather than accepting and discarding: a 201 here would
     // be the "thank you while storing nothing" this route exists to avoid.
@@ -323,7 +324,7 @@ export async function POST(request: Request): Promise<Response> {
     reportError(error, "/api/leads");
     return NextResponse.json({ error: "storage_unavailable" }, { status: 503 });
   }
-}
+});
 
 export async function GET(): Promise<Response> {
   return NextResponse.json({ error: "method_not_allowed" }, { status: 405 });

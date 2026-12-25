@@ -14,11 +14,15 @@ const INTENTS = ["product", "studio", "partnership", "press", "privacy"] as cons
 type Intent = (typeof INTENTS)[number];
 const NON_STUDIO_INTENTS = INTENTS.filter((intent) => intent !== "studio");
 
+/** The fields nobody may leave empty, in the order they stand on the page; each name is also its error key. */
+const REQUIRED = ["name", "email", "message", "consent"] as const;
+type Field = (typeof REQUIRED)[number];
+
 type State =
   | { kind: "idle" }
   | { kind: "sending" }
   | { kind: "sent"; receiptId: string }
-  | { kind: "error"; code: string; contact?: string };
+  | { kind: "error"; code: string; contact?: string; empty?: Field[] };
 
 /** Fallback when a refusal does not carry the address; same one the page prints. */
 const FALLBACK_CONTACT = "support@yulalab.com";
@@ -26,11 +30,12 @@ const FALLBACK_CONTACT = "support@yulalab.com";
 const FIELD_ERRORS = new Set(["name", "email", "message", "consent", "tooLarge"]);
 /** Keeps a date in its written order inside right-to-left text (2026-10-20 was shown as 20-10-2026). */
 const LTR = (value: string) => `\u2066${value}\u2069`;
-/** The field an error is about, by its `name`; undefined when no field cures it. */
-function fieldOf(state: State): string | undefined {
-  if (state.kind !== "error") return undefined;
+/** Each field an error is about, by its `name`, with the key of its sentence; none when no field cures it. */
+function wrongFields(state: State): Map<string, string> {
+  if (state.kind !== "error") return new Map();
+  if (state.empty) return new Map(state.empty.map((name) => [name, name]));
   const key = errorKey(state.code);
-  return key === "tooLarge" ? "message" : FIELD_ERRORS.has(key) ? key : undefined;
+  return new Map(FIELD_ERRORS.has(key) ? [[key === "tooLarge" ? "message" : key, key]] : []);
 }
 
 /**
@@ -112,7 +117,7 @@ export function LeadForm({
     // An ancestor is not another control: Safari gives a clicked button no focus, <main tabindex="-1"> gets it.
     const here = sentRef.current ?? submitRef.current;
     const nowhere = !active || (active !== here && active.contains(here));
-    const wrong = fieldOf(state);
+    const [wrong] = wrongFields(state).keys();
     if (wrong && (nowhere || active === sentFrom.current)) {
       submitRef.current?.form?.querySelector<HTMLElement>(`[name="${wrong}"]`)?.focus();
       return;
@@ -139,8 +144,11 @@ export function LeadForm({
     // browser enforces nothing — the box could be left unticked and the
     // submission posted, and only the server's 400 stopped it, a round trip
     // later.
-    if (data.get("consent") !== "on") {
-      setState({ kind: "error", code: "consent" });
+    // Every empty field is named at once: one at a time would send a person
+    // through the form as often as there are fields.
+    const empty = REQUIRED.filter((name) => (name === "consent" ? data.get(name) !== "on" : !String(data.get(name) ?? "").trim()));
+    if (empty.length) {
+      setState({ kind: "error", code: empty[0], empty });
       return;
     }
     const payload: Record<string, unknown> = {
@@ -214,14 +222,14 @@ export function LeadForm({
     );
   }
 
-  const wrong = fieldOf(state);
-  /** Marks the field the last answer was about and ties the sentence below it to it. */
-  const check = (name: string) => (wrong === name ? { "aria-invalid": true, "aria-describedby": `${id}-${name}-error` } as const : {});
-  /** The same sentence at the field: the focus goes there, and on a phone the one at the button is then off screen. */
+  const wrong = wrongFields(state);
+  /** Marks a field the last answer was about and ties the sentence below it to it. */
+  const check = (name: string) => (wrong.has(name) ? { "aria-invalid": true, "aria-describedby": `${id}-${name}-error` } as const : {});
+  /** The sentence at the field: the focus goes to the first one, and on a phone the place at the button is then off screen. */
   const sentenceAt = (name: string) =>
-    wrong === name && state.kind === "error" ? (
+    wrong.has(name) ? (
       <p id={`${id}-${name}-error`} data-field-error className="mt-2 text-[14px] leading-[1.6] text-[color:var(--yula-danger)]">
-        {t(`errors.${errorKey(state.code)}`)}
+        {t(`errors.${wrong.get(name)}`)}
       </p>
     ) : null;
   // 16px: a smaller field makes iOS zoom in on focus and the page then scrolls sideways.
@@ -325,10 +333,13 @@ export function LeadForm({
       {isProcessLocale(locale) ? null : <p data-reply-language className="text-[13px] leading-[1.6] text-ink-300">{t("replyLanguageNote")}</p>}
 
       <div id={`${id}-outcome`} role="status" aria-live="polite" className="min-h-[1.5rem] text-[14px] leading-[1.6]">
-        {state.kind === "error" ? (
+        {wrong.size ? (
+          // Seen at the fields; here only for a screen reader, all of it in one go.
+          <span key={attempt} className="sr-only">{[...wrong.values()].map((key) => t(`errors.${key}`)).join(" ")}</span>
+        ) : state.kind === "error" ? (
           <span key={attempt} className="text-[color:var(--yula-danger)]">
             {state.code === "challenge" ? ta("refused") : t(`errors.${errorKey(state.code)}`)}
-            {!FIELD_ERRORS.has(errorKey(state.code)) ? <> <a className="underline focusable" href={`mailto:${state.contact ?? FALLBACK_CONTACT}`}>{state.contact ?? FALLBACK_CONTACT}</a></> : null}
+            {" "}<a className="underline focusable" href={`mailto:${state.contact ?? FALLBACK_CONTACT}`}>{state.contact ?? FALLBACK_CONTACT}</a>
           </span>
         ) : state.kind === "sending" ? t("sending") : null}
       </div>

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/cloudflare-unknown-answer.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "1a21255121de528733fc004592ac374920301d3b888f885304d91707f1230bb6",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-091: an address that belongs to no page is answered from a ready not-found page of the build; when unsure the site answers as before"
+}

@@ -115,7 +115,9 @@ the database admin without a password: `host=<h> port=<p> dbname=<d> user=<admin
 3. In `psql "$A" --no-psqlrc`: `\password <r>`, then `ALTER ROLE <r> LOGIN;`
 
  Forms or mails answer 503 until the end; that is expected. Then the same address with only the password changed, in the place where the old one
-was: site for intake and mail, `yulalab-purge` for the purge, GitHub for count and backup. Every one of these logins except count can read names, addresses or messages of people: that
+was: site for intake and mail, `yulalab-purge` for the purge, GitHub for count and backup. If the production file names
+`YULA_INTAKE_HYPERDRIVE` and `YULA_MAIL_HYPERDRIVE`, the new password of these two goes into their Hyperdrive configuration instead: the address on the site then holds none
+([`database-connections.md`](../database-connections.md)). Every one of these logins except count can read names, addresses or messages of people: that
 can be a data breach. Tell the founder at once; the law gives 72 hours for a report.
 
 ### The age key of the backups

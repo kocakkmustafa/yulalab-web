@@ -8,6 +8,7 @@ import { ArrowUpRight, Menu, X } from "@/components/common/icons";
 import { YulaMark } from "@/components/common/YulaMark";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { ThemeControl } from "@/components/theme/ThemeControl";
+import { goToSection } from "@/components/common/SectionLink";
 import { SlotLabel } from "@/components/common/SlotLabel";
 import { HEADER_CTA, HEADER_NAV, MOBILE_EXTRA_NAV } from "./nav-config";
 import { HOME_DOORS } from "@/components/landing/home-doors";
@@ -179,7 +180,10 @@ export function Header() {
                       <Link
                         href={door.links[0].href}
                         prefetch={false}
-                        onClick={() => setDoorsOpen(false)}
+                        onClick={(event) => {
+                          goToSection(event);
+                          setDoorsOpen(false);
+                        }}
                         data-site-door={door.key}
                         className="focusable flex min-h-[44px] items-center rounded-lg px-3 text-ink-100 hover:bg-white/[0.06]"
                       >
@@ -336,7 +340,10 @@ export function Header() {
                   <Link
                     href={door.links[0].href}
                     prefetch={false}
-                    onClick={() => setMobile(false)}
+                    onClick={(event) => {
+                      goToSection(event);
+                      setMobile(false);
+                    }}
                     data-site-door={door.key}
                     style={{ "--mm-index": mobilePrimary.length + mobileSecondary.length + index } as CSSProperties}
                     className="mm-item focusable flex min-h-[44px] items-center text-base text-ink-200"

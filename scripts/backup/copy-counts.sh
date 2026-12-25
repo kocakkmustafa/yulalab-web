@@ -2,7 +2,7 @@
 # Rows per table INSIDE an encrypted copy, one line "schema.table|rows": what a restored database must hold. Needs no
 # database, so it also works when the source is lost. The decrypted copy goes through pipes only; no value is printed.
 #
-# Usage: scripts/backup/copy-counts.sh <encrypted-dump> <age-identity-file>
+# Usage: bash scripts/backup/copy-counts.sh <encrypted-dump> <age-identity-file>
 # Compare with a database: psql ... -X -q -A -t --set=schema=<s> --file scripts/backup/table-counts.sql | LC_ALL=C sort
 # Exit codes: 0 ok, 2 guard refused, 1 tool failure or no table in the copy.
 set -euo pipefail

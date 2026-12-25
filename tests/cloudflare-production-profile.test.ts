@@ -3,13 +3,17 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, 
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { previewRobots } from "@/lib/preview-robots";
 import { turkishAddresses, withLanguageLine } from "../scripts/cloudflare-turkish-address.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "../scripts/cloudflare-turkish-pages.mjs";
 import { WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
+import { writeSampleServer } from "../scripts/cloudflare-late-server.mjs";
 import { STATIC_ANSWERS } from "../scripts/cloudflare-static-answers.mjs";
 import { buildRecord, CANDIDATE_VARS, checkConfig, clearBuildOutput, guard, productionBuildEnv, PROFILES, readProfile, RECORD, SIGNED_LIST } from "../scripts/cloudflare-profile.mjs";
+import { makePrivatePages, PRIVATE_CALL, writePrivatePages } from "../scripts/cloudflare-private-pages.mjs";
 import { makeList, PURPOSE, SIGNER, SIGNERS } from "../scripts/ops/release-list.mjs";
+import { writeUnknownBuild } from "./helpers/unknown-pages";
 
 // YL-031: production and preview profiles. Every guard test starts from a synthetic checkout and build
 // that pass every rule, changes one thing, and expects exactly that rule to refuse.
@@ -44,6 +48,7 @@ const HOME = ".open-next/cache/b1/route-cache/APP_PAGE/h1/$/tr.cache";
 const ROBOTS = ".open-next/cache/b1/route-cache/APP_ROUTE/h2/$/robots.txt.cache";
 const WORKER = ".open-next/worker.js";
 const DOTENV = ".open-next/cloudflare/next-env.mjs";
+const PRIVATE = await makePrivatePages(SUPPORTED_LOCALES);
 const READY = `.open-next/assets/${READY_DIR}`;
 
 /** The files of a finished build that the guards read, for one profile. */
@@ -53,7 +58,7 @@ function writeBuild(profile: Profile) {
   const robotsHeader = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
   write(`${NEXT}/BUILD_ID`, "b1");
   write(`${NEXT}/required-server-files.json`, JSON.stringify({
-    config: { env: { NEXT_PUBLIC_W8_EXPERIENCE: noindex ? "0" : "1", YULA_BUILD_SHA: noindex ? "" : git("rev-parse", "HEAD") } },
+    config: { env: { NEXT_PUBLIC_W8_EXPERIENCE: noindex ? "0" : "1", NEXT_PUBLIC_JOURNEY_PAGES: "1", NEXT_PUBLIC_JOURNEY_SCENE: "0", YULA_BUILD_SHA: noindex ? "" : git("rev-parse", "HEAD") } },
   }));
   write(`${NEXT}/routes-manifest.json`, JSON.stringify({
     headers: [...(noindex ? [{ source: "/:path*", headers: robotsHeader }] : []), { source: "/:path*", headers: [{ key: "X-A", value: "1" }] }],
@@ -68,8 +73,11 @@ function writeBuild(profile: Profile) {
     write(`.open-next/cache/b1/route-cache/APP_PAGE/l${i}/$/tr${url}.cache`, JSON.stringify({ type: "app", html: legal }));
     write(`.open-next/assets${url}.html`, withLanguageLine(legal, url));
   }
-  write(WORKER, `${WRAPPED_WORKER}\n{ "X-A": "1"${noindex ? ', "X-Robots-Tag": "noindex, nofollow"' : ""} }\n`);
+  write(WORKER, `${WRAPPED_WORKER}\n{ "X-A": "1"${noindex ? ', "X-Robots-Tag": "noindex, nofollow"' : ""} }\n${PRIVATE_CALL}\n`);
+  writePrivatePages(path.join(dir, ".open-next"), path.join(dir, ".open-next/assets"), PRIVATE, SUPPORTED_LOCALES);
   write(".open-next/site-worker.js", "export default {};\n");
+  writeSampleServer(dir);
+  writeUnknownBuild(path.join(dir, ".open-next"), html);
   write(".open-next/answer-rules.mjs", readFileSync(path.join(root, "scripts/cloudflare-answer-rules.mjs"), "utf8"));
   write(DOTENV, "export const production = {};\nexport const development = {};\nexport const test = {};\n");
   const robots = "User-Agent: *\nAllow: /\nDisallow: /api/\n\nHost: https://yulalab.com\nSitemap: https://yulalab.com/sitemap.xml\n";
@@ -114,6 +122,19 @@ describe("production guard", () => {
     expect(run()).toEqual([expect.stringMatching(/3D opening is off/)]);
   });
 
+  it("refuses today's look while the file asks for the new one, and the new one while it does not (YL-104)", () => {
+    edit(`${NEXT}/required-server-files.json`, (s) => s.replace('JOURNEY_PAGES":"1"', 'JOURNEY_PAGES":"0"'));
+    expect(run()).toEqual([expect.stringMatching(/^build: NEXT_PUBLIC_JOURNEY_PAGES is 0, must be 1/)]);
+    // The way back: "0" in the file and a new build.
+    edit(PROFILES.production.file, (s) => s.replace('"NEXT_PUBLIC_JOURNEY_PAGES": "1"', '"NEXT_PUBLIC_JOURNEY_PAGES": "0"'));
+    git("commit", "-qam", "back");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    writeBuild("production");
+    expect(run()).toEqual([expect.stringMatching(/^build: NEXT_PUBLIC_JOURNEY_PAGES is 1, must be 0/)]);
+    edit(`${NEXT}/required-server-files.json`, (s) => s.replace('JOURNEY_PAGES":"1"', 'JOURNEY_PAGES":"0"'));
+    expect(run()).toEqual(UNSIGNED);
+  });
+
   it.each([
     ["the Worker header", `${NEXT}/routes-manifest.json`, (s: string) => s.replace('"X-A"', '"x-robots-tag"')],
     ["the static file header", ".open-next/assets/_headers", (s: string) => `${s}/*\n  X-Robots-Tag: noindex\n`],
@@ -151,9 +172,9 @@ describe("production guard", () => {
     edit(WORKER, (s) => `${s}// X-Robots-Tag\n`);
     expect(run()).toEqual(["build: marked noindex"]);
     const refused = [expect.stringMatching(/without the header, cookie and cache rules/)];
-    write(WORKER, "export default {};\n");
+    write(WORKER, `export default {};\n${PRIVATE_CALL}\n`);
     expect(run()).toEqual(refused);
-    write(WORKER, `${WRAPPED_WORKER}\n{}\n`); // rules without the header values
+    write(WORKER, `${WRAPPED_WORKER}\n{}\n${PRIVATE_CALL}\n`); // rules without the header values
     expect(run()).toEqual(refused);
     writeBuild("production");
     write(".open-next/answer-rules.mjs", "// of an older build\n");
@@ -357,11 +378,21 @@ describe("production guard: the signed list (YL-084)", { timeout: 30_000 }, () =
   it("no variable or word on the command line leaves the question out, and the preview is not asked", () => {
     const code = readFileSync(path.join(root, "scripts/cloudflare-profile.mjs"), "utf8");
     // Every variable the guards read by name. A new one is a reviewed change of this list.
-    expect([...new Set([...code.matchAll(/\benv\.([A-Z]\w+)/g)].map((m) => m[1]))].sort()).toEqual(["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ENV", "CLOUDFLARE_PRODUCTION_API_TOKEN", "NEXT_PUBLIC_W8_EXPERIENCE", "WRANGLER_CI_OVERRIDE_NAME", "YULA_BUILD_SHA"]);
+    expect([...new Set([...code.matchAll(/\benv\.([A-Z]\w+)/g)].map((m) => m[1]))].sort()).toEqual(["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ENV", "CLOUDFLARE_PRODUCTION_API_TOKEN", "NEXT_PUBLIC_JOURNEY_PAGES", "NEXT_PUBLIC_JOURNEY_SCENE", "NEXT_PUBLIC_W8_EXPERIENCE", "WRANGLER_CI_OVERRIDE_NAME", "YULA_BUILD_SHA"]);
     expect(run({ [SIGNED_LIST.list]: "", YULA_RELEASE_UNSIGNED: "1", FORCE: "1" })).toHaveLength(1);
     writeBuild("preview");
     expect(guard("preview", dir, {})).toEqual([]);
   });
+});
+
+// YL-092: the two private pages.
+it.each(["production", "preview"] as const)("%s guard requires every ready private page, with the policy of its own script", (profile) => {
+  const run = () => guard(profile, dir, profile === "production" ? goodEnv : {});
+  writeBuild(profile);
+  edit(".open-next/assets/cdn-cgi/_yula_private/consent/de.html", (s) => s.replace("location.hash", "location.hasH"));
+  expect(run()).toEqual([expect.stringMatching(/do not belong together: consent\/de /)]);
+  rmSync(path.join(dir, ".open-next/assets/cdn-cgi/_yula_private/consent/de.html"));
+  expect(run()).toEqual([expect.stringMatching(/private pages are not exactly one per page and language/)]);
 });
 
 // YL-032: the ready files and their entry are required. YL-039: at its own address only a page that is switched on, and only as the Worker has it.
@@ -369,13 +400,17 @@ it.each(["production", "preview"] as const)("%s guard requires the ready Turkish
   const run = () => guard(profile, dir, profile === "production" ? goodEnv : {});
   writeBuild(profile);
   expect(run()).toEqual(profile === "production" ? UNSIGNED : []);
-  write(".open-next/assets/projects/lifeos.html", "x");
-  expect(run()).toEqual([expect.stringMatching(/\/projects\/lifeos lies at its own address/)]);
-  rmSync(path.join(dir, ".open-next/assets/projects"), { recursive: true });
-  edit(".open-next/assets/privacy/lifeos.html", (s) => `${s}x`);
-  expect(run()).toEqual([expect.stringMatching(/\/privacy\/lifeos is not the page of the Worker/)]);
-  rmSync(path.join(dir, ".open-next/assets/privacy/lifeos.html"));
-  expect(run()).toEqual([expect.stringMatching(/\/privacy\/lifeos is switched on.*missing/)]);
+  write(".open-next/assets/index.html", "x");
+  expect(run()).toEqual([expect.stringMatching(/ \/ is a file and would answer before the language choice/)]);
+  rmSync(path.join(dir, ".open-next/assets/index.html"));
+  for (const url of ["/privacy/lifeos", "/projects", "/projects/lifeos"]) {
+    const file = `.open-next/assets${url}.html`;
+    edit(file, (s) => `${s}x`);
+    expect(run()).toEqual([expect.stringMatching(new RegExp(`${url} is not the page of the Worker`))]);
+    rmSync(path.join(dir, file));
+    expect(run()).toEqual([expect.stringMatching(new RegExp(`${url} is switched on.*missing`))]);
+    writeBuild(profile);
+  }
   writeBuild(profile);
   rmSync(path.join(dir, `${READY}/terms.html`));
   expect(run()).toEqual([expect.stringMatching(/ready files are missing: terms\.html/)]);
@@ -386,6 +421,40 @@ it.each(["production", "preview"] as const)("%s guard requires the ready Turkish
   expect(run()).toEqual([expect.stringMatching(/not on the list: contact\.html/)]);
   const config = { ...readProfile(root, profile), main: ".open-next/worker.js" };
   expect(checkConfig(profile, config)).toEqual([expect.stringMatching(/"main" must be "scripts\/cloudflare-worker\.mjs"/)]);
+});
+
+// YL-104: the founder opened the new look for the finished site on 2026-12-25; the scene behind the list has no "on" yet.
+describe("the new look", () => {
+  it.each(["production", "preview"] as const)("%s refuses a build with the scroll scene", (profile) => {
+    writeBuild(profile);
+    edit(`${NEXT}/required-server-files.json`, (s) => s.replace('JOURNEY_SCENE":"0"', 'JOURNEY_SCENE":"1"'));
+    expect(guard(profile, dir, profile === "production" ? goodEnv : {})).toEqual(["build: the scroll scene is on (NEXT_PUBLIC_JOURNEY_SCENE)"]);
+  });
+
+  it("is on in the production file, which may take it back but may not name the scene", () => {
+    const config = readProfile(root, "production");
+    const look = (name: string, value: string) => checkConfig("production", { ...config, vars: { ...config.vars, [name]: value } });
+    expect(config.vars).toEqual({ LIFEOS_DEMO_ENABLED: "1", OSTINATO_DEMO_ENABLED: "1", BRAAVOLABS_DEMO_ENABLED: "1", NEXT_PUBLIC_JOURNEY_PAGES: "1" });
+    expect(look("NEXT_PUBLIC_JOURNEY_PAGES", "0")).toEqual([]);
+    expect(look("NEXT_PUBLIC_JOURNEY_PAGES", "yes")).toHaveLength(1);
+    expect(look("NEXT_PUBLIC_JOURNEY_SCENE", "1")).toEqual([expect.stringContaining("NEXT_PUBLIC_JOURNEY_SCENE holds a value this profile does not allow")]);
+    expect(productionBuildEnv({}, "a", config.vars)).toMatchObject({ NEXT_PUBLIC_JOURNEY_PAGES: "1" });
+  });
+
+  it("is on in the closed preview, and a preview build without it is refused", () => {
+    const { scripts } = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
+    expect(scripts["cf:build"]).toMatch(/^YULA_PREVIEW_NOINDEX=1 NEXT_PUBLIC_JOURNEY_PAGES=1 opennextjs-cloudflare build && /);
+    writeBuild("preview");
+    edit(`${NEXT}/required-server-files.json`, (s) => s.replace('JOURNEY_PAGES":"1"', 'JOURNEY_PAGES":"0"'));
+    expect(guard("preview", dir, {})).toEqual([expect.stringMatching(/^build: NEXT_PUBLIC_JOURNEY_PAGES is 0, must be 1/)]);
+  });
+
+  it("does not reach the live site: its build command and settings name no switch of the look", () => {
+    const { scripts } = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
+    const netlify = readFileSync(path.join(root, "netlify.toml"), "utf8");
+    expect(netlify).toMatch(/^\[build\]\n {2}command = "pnpm build"$/m);
+    expect(netlify + scripts.build).not.toContain("JOURNEY");
+  });
 });
 
 describe("preview guard", () => {
@@ -457,6 +526,34 @@ describe.each(["production", "preview"] as const)("%s profile file", (profile) =
   });
 });
 
+// YL-092: the way through Hyperdrive is prepared, not used.
+describe("database bindings", () => {
+  const production = readProfile(root, "production");
+  const intake = { binding: "YULA_INTAKE_HYPERDRIVE", id: "a".repeat(32) };
+  const mail = { binding: "YULA_MAIL_HYPERDRIVE", id: "b".repeat(32) };
+  const problems = (hyperdrive: unknown) => checkConfig("production", { ...production, hyperdrive });
+
+  it("are in neither file, and only the production file may get them", () => {
+    expect("hyperdrive" in production || "hyperdrive" in readProfile(root, "preview")).toBe(false);
+    expect(problems([intake, mail])).toEqual([]);
+    expect(checkConfig("preview", { ...readProfile(root, "preview"), hyperdrive: [intake, mail] })).toEqual([expect.stringMatching(/"hyperdrive" is not allowed/)]);
+  });
+
+  it.each<[string, unknown]>([
+    ["one role alone", [intake]],
+    ["the access that may delete", [intake, mail, { binding: "YULA_PURGE_HYPERDRIVE", id: "c".repeat(32) }]],
+    ["the deleting access in place of the mail", [intake, { ...mail, binding: "YULA_PURGE_HYPERDRIVE" }]],
+    ["one role twice", [intake, { ...intake, id: mail.id }]],
+    ["both roles on one configuration", [intake, { ...mail, id: intake.id }]],
+    ["a made-up id", [intake, { ...mail, id: "0".repeat(32) }]],
+    ["an access written into the file", [intake, { ...mail, localConnectionString: "postgres://x" }]],
+    ["no list", {}],
+    ["an empty list", []],
+  ])("refuse %s", (_name, value) => {
+    expect(problems(value)).toEqual([expect.stringMatching(/"hyperdrive" must be exactly/)]);
+  });
+});
+
 // YL-045: the settings of the full candidate live in the reviewed production file, and only there.
 describe("settings of the candidate", () => {
   const withVar = (profile: Profile, name: string, value: string) => {
@@ -474,11 +571,12 @@ describe("settings of the candidate", () => {
     }
   });
 
-  it("the committed file holds none of them, or on the day of the move every one, and nothing else", () => {
+  it("the committed file holds only what the founder has opened so far, or on the day of the move every one, and nothing else", () => {
     const demos = ["BRAAVOLABS_DEMO_ENABLED", "LIFEOS_DEMO_ENABLED", "OSTINATO_DEMO_ENABLED"];
     const names = Object.keys(readProfile(root, "production").vars).sort();
-    if (names.length > demos.length) expect(names).toEqual([...demos, ...Object.keys(CANDIDATE_VARS)].sort());
-    else expect(names).toEqual(demos);
+    const opened = ["NEXT_PUBLIC_JOURNEY_PAGES"]; // YL-104, 2026-12-25
+    if (names.length > demos.length + opened.length) expect(names).toEqual([...demos, ...Object.keys(CANDIDATE_VARS)].sort());
+    else expect(names).toEqual([...demos, ...opened].sort());
   });
 
   it("the build gets the switches the pages are made with from the file, never from the shell, and nothing else", () => {
@@ -503,7 +601,11 @@ describe("nothing deploys production by itself", () => {
   it("a refused build-production leaves no artifact that could be deployed later", () => {
     mkdirSync(path.join(dir, "scripts"));
     mkdirSync(path.join(dir, "scripts/ops"));
-    for (const f of ["cloudflare-profile", "cloudflare-turkish-address", "cloudflare-turkish-pages", "cloudflare-answer-rules", "cloudflare-static-answers", "ops/release-list", "ops/output-files"].map((n) => `scripts/${n}.mjs`)) copyFileSync(path.join(root, f), path.join(dir, f));
+    for (const f of ["cloudflare-profile", "cloudflare-turkish-address", "cloudflare-turkish-pages", "cloudflare-answer-rules", "cloudflare-late-server", "cloudflare-static-answers", "cloudflare-private-pages", "cloudflare-private-answer", "cloudflare-unknown-address", "cloudflare-unknown-answer", "ops/release-list", "ops/output-files"].map((n) => `scripts/${n}.mjs`)) copyFileSync(path.join(root, f), path.join(dir, f));
+    for (const f of ["src/i18n/locales.ts", "src/data/motion-consent-config.ts"]) {
+      mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+      copyFileSync(path.join(root, f), path.join(dir, f));
+    }
     rmSync(path.join(dir, "node_modules"), { recursive: true });
     symlinkSync(path.join(root, "node_modules"), path.join(dir, "node_modules"));
     writeBuild("production");

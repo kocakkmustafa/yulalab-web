@@ -7,10 +7,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 import { copyBuild, get, serve } from "./cloudflare-local.mjs";
+import { askPrivate, comparePrivate, withoutReadyPages } from "./cloudflare-private-check.mjs";
+import { PRIVATE_FROM_FILE } from "./cloudflare-private-pages.mjs";
 import { LATE_MS } from "./cloudflare-ready-files.mjs";
 import { checkServerOff, DEAD_WORKER } from "./cloudflare-server-off.mjs";
 import { TURKISH_GROUPS, turkishAddresses } from "./cloudflare-turkish-address.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
+import { UNKNOWN_FROM_FILE } from "./cloudflare-unknown-address.mjs";
+import { UNKNOWN_DIR } from "./cloudflare-unknown-answer.mjs";
+import { askAll, compareUnknown, oldWay } from "./cloudflare-unknown-check.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const work = path.join(root, ".wrangler/ready-check");
@@ -24,7 +29,7 @@ const VISITORS = {
 };
 const THROW = "export const handler = async () => { throw new Error('broken on purpose'); };\n";
 const HANG = "export const handler = () => new Promise(() => {});\n";
-// The same while the server part loads (YL-039: that happens at the start of the Worker, before any request).
+// The same while the server part loads (YL-093: a file of its own, loaded inside the first request that needs it).
 const THROW_LOADING = "throw new Error('broken on purpose');\nexport const handler = 0;\n";
 const HANG_LOADING = "await new Promise(() => {});\nexport const handler = 0;\n";
 // What is broken in each copy: file of `.open-next` -> its new text.
@@ -46,10 +51,10 @@ const CASES = {
     entry: "scripts/cloudflare-worker.mjs", noCache: true, broken: { "server-functions/default/handler.mjs": THROW },
   },
   "pages do not load, language choice works": {
-    entry: "scripts/cloudflare-worker.mjs", noCache: true, broken: { "server-functions/default/handler.mjs": THROW_LOADING },
+    entry: "scripts/cloudflare-worker.mjs", noCache: true, broken: { "server-functions/default/late/server.mjs": THROW_LOADING },
   },
   "pages never finish loading, language choice works": {
-    entry: "scripts/cloudflare-worker.mjs", few: true, noCache: true, broken: { "server-functions/default/handler.mjs": HANG_LOADING },
+    entry: "scripts/cloudflare-worker.mjs", few: true, noCache: true, broken: { "server-functions/default/late/server.mjs": HANG_LOADING },
   },
 };
 
@@ -131,8 +136,8 @@ for (const [name, options] of Object.entries(CASES)) {
       console.log(`  a visitor asking for /${READY_DIR}/privacy gets ${(await get(`/${READY_DIR}/privacy`)).status} here; on Cloudflare /cdn-cgi/ is reserved`);
     }
   });
-  // YL-039: this line is the proof that the entry loads the server part at the start, and that a working one loads there.
-  check(log.includes("server part did not load at the start: Error") === (options.broken["server-functions/default/handler.mjs"] === THROW_LOADING), `${name}: the log on loading at the start is wrong`);
+  // YL-039, step back of 2026-12-24: the start took 871 ms (p99) of the 1 s Cloudflare allows, so nothing is loaded early.
+  check(!log.includes("server part did not load at the start"), `${name}: the server part is loaded at the start`);
   if (!/^(today|working)$/.test(name)) check((options.few ? /ready file for \/privacy: no answer in time/ : /ready file for \/privacy: /).test(log), `${name}: the failure is not in the log`);
   console.log(`${name}\n${Object.entries(table).map(([v, t]) => `  ${v}: ${JSON.stringify(t)}`).join("\n")}`);
 }
@@ -143,11 +148,39 @@ for (const [name, options] of Object.entries(CASES)) {
   const out = copyBuild(dir, { entry: ".open-next/worker.js" });
   writeFileSync(path.join(out, "worker.js"), DEAD_WORKER);
   const own = turkishAddresses();
-  const stillWorker = ["/", "/contact", ...turkishAddresses(Object.keys(TURKISH_GROUPS)).filter((url) => !own.includes(url))];
+  const stillWorker = ["/", "/consulting", ...turkishAddresses(Object.keys(TURKISH_GROUPS)).filter((url) => !own.includes(url))];
   await serve(dir, async () => {
     const { pages, old } = await checkServerOff(get, check, { own, stillWorker, redirects: readFileSync(path.join(out, "assets/_redirects"), "utf8"), visitors: VISITORS });
     console.log(`server off: ${pages} pages answer from their file; old addresses: ${old.join(" ")}`);
   });
+}
+
+// YL-091: every kind of address with the ready not-found pages and, in a second copy, without them.
+if (UNKNOWN_FROM_FILE.preview) {
+  const manifest = JSON.parse(readFileSync(path.join(root, ".next/prerender-manifest.json"), "utf8"));
+  const pages = Object.keys(manifest.routes).filter((url) => !url.startsWith("/_")).map((url) => url.replace(/^\/tr(?=\/|$)/, "") || "/");
+  const answers = [];
+  for (const name of ["old-way", "ready"]) {
+    const dir = path.join(work, `unknown-${name}`);
+    const out = copyBuild(dir);
+    if (name === "old-way") oldWay(path.join(out, "server-functions/default"));
+    await serve(dir, async () => { answers.push(await askAll(get, pages)); });
+  }
+  const file = (locale) => readFileSync(path.join(root, ".open-next/assets", UNKNOWN_DIR, `${locale}.html`), "utf8");
+  console.log(`unknown addresses: ${answers[0].size} answers compared, ${compareUnknown(...answers, file, check)} of them from a file`);
+}
+
+// YL-092: the two private pages from their files and, in a second copy, from Next.
+if (PRIVATE_FROM_FILE.preview) {
+  const answers = [];
+  for (const name of ["old-way", "ready"]) {
+    const dir = path.join(work, `private-${name}`);
+    const worker = path.join(copyBuild(dir), "worker.js");
+    if (name === "old-way") writeFileSync(worker, withoutReadyPages(readFileSync(worker, "utf8")));
+    const log = await serve(dir, async () => { answers.push(await askPrivate(get)); });
+    check(!log.includes("c0ffee42"), `private pages, ${name}: the token is in the log`);
+  }
+  console.log(`private pages: ${answers[0].size} answers compared, ${comparePrivate(...answers, check)} of them from a file`);
 }
 if (!process.argv.includes("--keep")) rmSync(work, { recursive: true, force: true });
 for (const p of problems) console.error(`  x ${p}`);

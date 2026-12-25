@@ -45,11 +45,12 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["var(--font-sans)", "Hanken Grotesk", "system-ui", "sans-serif"],
-        display: ["var(--font-display)", "Hanken Grotesk", "system-ui", "sans-serif"],
+        // No "Hanken Grotesk" here: the languages set in it get it from .font-hanken (globals.css), the others must not load it.
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "system-ui", "sans-serif"],
         // 03b adds the display serif via next/font; until --font-serif exists this is a pure fallback and loads no bytes.
         serif: ["var(--font-serif)", "Georgia", "serif"],
-        grotesk: ["var(--font-grotesk)", "Hanken Grotesk", "system-ui", "sans-serif"],
+        grotesk: ["var(--font-grotesk)", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "IBM Plex Mono", "ui-monospace", "monospace"],
       },
       letterSpacing: {

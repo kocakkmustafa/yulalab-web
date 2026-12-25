@@ -233,4 +233,37 @@ describe("a database connection that breaks while idle", () => {
     expect(lines).toEqual([["idle database connection lost", "error"]]);
     await resetPool("intake");
   });
+  it("YL-092: is a loss when the other side closes it, and none when we end it ourselves", async () => {
+    // A real pool and a real connection: pg-pool ends the client itself before it tells of the error.
+    const sockets: import("node:net").Socket[] = [];
+    const server = (await import("node:net")).createServer((socket) => {
+      sockets.push(socket);
+      socket.on("error", () => {});
+      socket.once("data", () => socket.write(Buffer.from([0x52, 0, 0, 0, 8, 0, 0, 0, 0, 0x5a, 0, 0, 0, 5, 0x49]))); // Come in; ready.
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      vi.stubEnv("YULA_DATABASE_SCHEMA", "yula_test");
+      vi.stubEnv("YULA_INTAKE_DATABASE_URL", `postgres://idle_role:private@127.0.0.1:${(server.address() as import("node:net").AddressInfo).port}/none`);
+      const { getPool, resetPool } = await import("@/server/db");
+      const pool = await getPool("intake");
+      (await pool.connect()).release();
+      sockets[0].destroy();
+      await vi.waitFor(() => expect(lines).toEqual([["idle database connection lost", "Error"]]));
+      const closed = new TypeError("This socket has been closed."); // What the Workers runtime says to our own goodbye: no code.
+      const thrownAway = await pool.connect();
+      thrownAway.release(true); // As after a time limit.
+      thrownAway.emit("error", closed);
+      expect(lines).toHaveLength(1);
+      const client = await pool.connect();
+      client.release();
+      const ended = resetPool("intake");
+      client.emit("error", closed);
+      expect(lines).toHaveLength(1);
+      for (const socket of sockets) socket.destroy();
+      await ended;
+    } finally {
+      server.close();
+    }
+  });
 });

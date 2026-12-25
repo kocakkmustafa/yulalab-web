@@ -23,7 +23,10 @@ afterEach(() => folders.splice(0).forEach((one) => rmSync(one, { recursive: true
 describe("load-scenarios.yml", () => {
   it("starts by hand only, one at a time, with a time limit, read-only and without a secret", () => {
     expect(Object.keys(workflow.on)).toEqual(["workflow_dispatch"]);
-    expect(Object.keys(workflow.on.workflow_dispatch.inputs)).toEqual(["commit", "scenarios", "sender"]); // No address.
+    expect(Object.keys(workflow.on.workflow_dispatch.inputs)).toEqual(["commit", "scenarios", "sender", "runtime"]); // No address.
+    expect(workflow.on.workflow_dispatch.inputs.runtime).toMatchObject({ type: "choice", default: "node", options: ["node", "worker"] });
+    expect(job.env.LOAD_RUNTIME).toBe("${{ inputs.runtime || 'node' }}");
+    expect(job.env).toMatchObject({ NEXT_PUBLIC_W8_EXPERIENCE: "1", NEXT_PUBLIC_JOURNEY_PAGES: "1" }); // As 2.0 ships.
     expect(workflow.on.workflow_dispatch.inputs.sender).toMatchObject({ type: "choice", default: "commit", options: ["commit", "google", "sendgrid"] });
     expect(job.env.MAIL_SENDER).toBe("${{ inputs.sender || 'commit' }}");
     expect(workflow.permissions).toEqual({ contents: "read" });
@@ -82,19 +85,20 @@ describe("load-scenarios.yml", () => {
   });
 
   /** The script behind the wall, with a pretended `node` that lists three scenarios and fails where told. */
-  function inside(scenarios: string, { failing = "none", silent = "none", known = "showcase\\nmixed\\ndb-away\\n", guard = 0 } = {}) {
+  function inside(scenarios: string, { failing = "none", silent = "none", known = "showcase\\nmixed\\ndb-away\\n", guard = 0, runtime = "" } = {}) {
     const home = folder();
     const tools = path.join(home, "bin");
     mkdirSync(tools);
     const put = (name: string, body: string) => { writeFileSync(path.join(tools, name), `#!/bin/bash\n${body}\n`); chmodSync(path.join(tools, name), 0o755); };
     put("node", `[ "$2" = run ] && exit ${guard}
 [ "$4" = list ] && { printf '${known}'; exit 0; }
+[ "\${7:-}" = "${runtime && "--worker"}" ] || exit 9
 [ "$4" = "${silent}" ] || touch "$6/$4-now.json"
 [ "$4" != "${failing}" ]`);
     put("timeout", `shift 2; exec "$@"`);
     put("cut", "echo 0");
     const script = /<<'INSIDE'\n([\s\S]*?)\nINSIDE\n/.exec(step("Run the scenarios").run!)![1];
-    const done = spawnSync("bash", ["-c", script], { encoding: "utf8", env: { PATH: `${tools}:${process.env.PATH}`, LOAD_SCENARIOS: scenarios, LOAD_OUT: home } as unknown as NodeJS.ProcessEnv });
+    const done = spawnSync("bash", ["-c", script], { encoding: "utf8", env: { PATH: `${tools}:${process.env.PATH}`, LOAD_SCENARIOS: scenarios, LOAD_OUT: home, ...(runtime ? { LOAD_RUNTIME: runtime } : {}) } as unknown as NodeJS.ProcessEnv });
     const runs = path.join(home, "runs.txt");
     return { code: done.status, out: done.stdout, runs: existsSync(runs) ? readFileSync(runs, "utf8").trim().split("\n").map((line) => line.replace(/^\S+ /, "")) : [] };
   }
@@ -103,6 +107,11 @@ describe("load-scenarios.yml", () => {
     expect(inside("all", { failing: "mixed" })).toMatchObject({ code: 1, runs: ["showcase exit 0", "mixed exit 1", "db-away exit 0"] });
     expect(inside("mixed")).toMatchObject({ code: 0, runs: ["mixed exit 0"] });
   }, 60_000);
+  it("asks for the Worker only when that runtime was chosen", () => {
+    expect(inside("mixed", { runtime: "worker" })).toMatchObject({ code: 0, runs: ["mixed exit 0"] });
+    expect(step("Build as 2.0 ships").run).toContain("pnpm exec opennextjs-cloudflare build");
+    expect(step("Run the scenarios").run).toContain('LOAD_RUNTIME="$LOAD_RUNTIME"');
+  });
   it("runs nothing when a name is unknown", () => {
     expect(inside("mixed nothing")).toMatchObject({ code: 1, runs: [] });
   });

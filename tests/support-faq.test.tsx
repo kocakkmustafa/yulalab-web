@@ -9,7 +9,8 @@ import SupportPage from "@/app/[locale]/support/page";
 import { company } from "@/data/company";
 import { helpAnchor, supportHref, supportProductFaq } from "@/data/support-faq";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
-import { localized } from "@/lib/localized";
+import { accountName } from "@/lib/legal-text";
+import { localized, text } from "@/lib/localized";
 import en from "../messages/en.json";
 
 vi.mock("next-intl/server", () => ({ setRequestLocale: vi.fn() }));
@@ -100,6 +101,20 @@ describe.each(SUPPORTED_LOCALES)("%s /support (WEB-038)", (locale) => {
     expect(new Set(names).size).toBe(ALL_ANCHORS.length);
     const nav = container.querySelector('[data-testid="support-product-nav"]')!;
     expect([...nav.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["#lifeos", "#braavolabs", "#ostinato"]);
+  });
+
+  it("the answer about deleting an account leads to the page of every account it names (YL-090)", async () => {
+    const { container } = await show(locale);
+    const answer = container.querySelector('[id="general-delete-account"]')!;
+    for (const [name, href, tr, en] of [
+      ["Motion", "/delete-account/motion", "Motion hesap ve veri silme", "Motion account and data deletion"],
+      ["LifeOS", "/delete-account/lifeos", "LifeOS hesap ve veri silme", "LifeOS account and data deletion"],
+      ["Braavolabs", "https://www.braavolabs.com/legal/account-deletion", "Braavolabs hesabını silme", "Delete your Braavolabs account"],
+    ]) {
+      const label = text(locale, tr, en);
+      if (locale !== "en") expect(label, `${name}: falls back to English`).not.toBe(en);
+      expect(answer.querySelector(`a[href="${href}"]`)?.textContent, href).toBe(name === "Motion" ? accountName(locale, label) : label);
+    }
   });
 
   it("uses a single support address and no other email address", async () => {
@@ -207,8 +222,12 @@ describe("linked question and copyable address (YL-028)", () => {
     const link = within(screen.getByTestId("support-product-nav")).getByText("Ostinato");
     fireEvent.click(link, { metaKey: true });
     expect(document.activeElement).toBe(document.body);
+    const target = container.querySelector('[id="ostinato"]')!;
+    const scroll = vi.fn();
+    target.scrollIntoView = scroll;
     fireEvent.click(link);
-    expect(document.activeElement).toBe(container.querySelector('[id="ostinato"]'));
+    expect(document.activeElement).toBe(target);
+    await waitFor(() => expect(scroll).toHaveBeenCalledTimes(1));
   });
 
   it("copies the address and says so in words", async () => {

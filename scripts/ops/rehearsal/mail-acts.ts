@@ -5,7 +5,7 @@
  */
 import { wait } from "../load/driver";
 import { byRecoveryPage } from "../load/stand";
-import { counted, finished, mailTimer, noteAbout, type Notes, notes, quiet, requestOf, someoneAccepted, STAND_IN, traffic } from "./acts";
+import { counted, finished, mailTimer, noteAbout, type Notes, quiet, someoneAccepted, STAND_IN, theRequest, traffic } from "./acts";
 import type { Fault, Mail, Sender } from "./mailbox";
 import { check } from "./record";
 import { type Day, linkIn, STAFF, tokenIn } from "./stage";
@@ -63,7 +63,7 @@ const receiptOf = (day: Day, key: string) => day.told.find((one) => one.key === 
 
 /** Act 6: the sender has every fault once. Expected each time: honest answers, no mail lost silently, none twice, and the queue goes on. */
 export async function actMailFaults(day: Day): Promise<Notes> {
-  const into = notes();
+  const into = day.notes;
   const { box } = day;
   day.storeCompletionKey();
   day.front.show((await day.start()).address);
@@ -138,7 +138,7 @@ export async function actMailFaults(day: Day): Promise<Notes> {
 
 /** Act 7: a version with the other sender takes over, and the first one comes back. Nothing in the queue is lost or sent twice. */
 export async function actOtherSender(day: Day, other: readonly string[] | null): Promise<Notes> {
-  const into = notes();
+  const into = day.notes;
   const say = (name: string, ok: boolean, read: unknown) => void into.checks.push(check(name, ok, read));
   if (!other) {
     say("the other sender takes over", false, "not walked: no build with the other sender was given");
@@ -206,7 +206,7 @@ export async function actOtherSender(day: Day, other: readonly string[] | null):
 
   // A link of the first sender's days, confirmed now: the note to us leaves through the new one.
   const confirmed = await day.confirm(tokenIn(linkIn(day.mailTo(before.key)[0] ?? { text: "", data: {} })));
-  const [request] = await requestOf(day, before.key);
+  const request = await theRequest(day, before.key);
   const handled = await byHand(day, "it is there", (await rowOf(day, heldLead.key)).id);
   const left = await day.emptyQueue();
   const about = day.mails.filter(noteAbout(request.id));

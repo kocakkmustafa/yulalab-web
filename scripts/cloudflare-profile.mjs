@@ -10,9 +10,13 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 import { WRAPPED_WORKER } from "./cloudflare-answer-rules.mjs";
+import { LATE_SETTINGS, lateServerProblems, NEW_MODULES_SINCE } from "./cloudflare-late-server.mjs";
+import { PRIVATE_FROM_FILE, privatePageProblems } from "./cloudflare-private-pages.mjs";
 import { STATIC_ANSWERS } from "./cloudflare-static-answers.mjs";
 import { turkishAddressProblems } from "./cloudflare-turkish-address.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
+import { UNKNOWN_FROM_FILE, unknownAddressProblems } from "./cloudflare-unknown-address.mjs";
+import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 // The two files import each other: neither may use a name of the other before both are read, only inside functions.
 import { checkSigned } from "./ops/release-list.mjs";
 
@@ -40,7 +44,7 @@ export const CANDIDATE_VARS = Object.freeze({
   NEXT_PUBLIC_ATTRIBUTION_ENABLED: { values: ["0", "1"], build: true },
   NEXT_PUBLIC_FIELD_SPEED_ENABLED: { values: ["0", "1"], build: true },
   NEXT_PUBLIC_PRESS_PAGE_ENABLED: { values: ["0"], build: true },
-  NEXT_PUBLIC_JOURNEY_PAGES: { values: ["0"], build: true },
+  NEXT_PUBLIC_JOURNEY_PAGES: { values: ["0", "1"], build: true },
   NEXT_PUBLIC_JOURNEY_SCENE: { values: ["0"], build: true },
   EVENTS_V2_ENABLED: { values: ["0", "1"] },
   ERROR_REPORTS_ENABLED: { values: ["0", "1"] },
@@ -53,6 +57,21 @@ export const CANDIDATE_VARS = Object.freeze({
   YULA_REPLY_TO: { values: ["yula@yulalab.com"] },
   YULA_LEADS_INTERNAL_ADDRESS: { values: ["yula@yulalab.com"] },
 });
+
+/** YL-104: switches that `pnpm cf:build` sets for the closed preview, so that what is looked at is what will go out. */
+export const PREVIEW_BUILD = Object.freeze({ NEXT_PUBLIC_JOURNEY_PAGES: "1" });
+
+/**
+ * YL-092: the ways to the database the production file may name, both or none: a form writes with one role and its mail
+ * leaves with the other. The access that may delete has none. docs/operations/database-connections.md.
+ */
+export const DATABASE_BINDINGS = Object.freeze(["YULA_INTAKE_HYPERDRIVE", "YULA_MAIL_HYPERDRIVE"]);
+
+function databaseBindingsRight(value) {
+  if (!Array.isArray(value) || value.length !== DATABASE_BINDINGS.length) return false;
+  const shaped = value.every((b) => sameKeys(b, ["binding", "id"]) && /^[0-9a-f]{32}$/.test(b.id) && !/^0+$/.test(b.id));
+  return shaped && DATABASE_BINDINGS.every((name) => value.some((b) => b.binding === name)) && new Set(value.map((b) => b.id)).size === value.length;
+}
 
 /** Parsed profile file. Throws on a syntax error. */
 export function readProfile(root, profile) {
@@ -78,13 +97,22 @@ export function checkConfig(profile, config) {
   if (!sameKeys(config.build, ["command"]) || config.build.command !== `node scripts/cloudflare-profile.mjs guard-${profile}`) {
     out.push(`${file}: "build" must run this guard and nothing else`);
   }
-  const allowed = [...Object.keys(expected), "$schema", "build", "compatibility_date", "compatibility_flags", "assets", "vars"];
+  // YL-093. An older date brings back the old way of loading modules: then the late server part is read at every start and fails.
+  for (const [key, value] of Object.entries(LATE_SETTINGS)) {
+    if (JSON.stringify(config[key]) !== JSON.stringify(value)) out.push(`${file}: "${key}" must be ${JSON.stringify(value)} (YL-093)`);
+  }
+  if (!(config.compatibility_date >= NEW_MODULES_SINCE) || config.compatibility_flags?.includes("legacy_module_registry")) out.push(`${file}: "compatibility_date" must be ${NEW_MODULES_SINCE} or later (YL-093)`);
+  const allowed = [...Object.keys(expected), ...Object.keys(LATE_SETTINGS), "$schema", "build", "compatibility_date", "compatibility_flags", "assets", "vars",
+    ...(profile === "production" ? ["hyperdrive"] : [])];
   for (const key of Object.keys(config)) {
     if (!allowed.includes(key)) out.push(`${file}: "${key}" is not allowed in this profile`);
   }
   if (!sameKeys(config.assets, ["directory", "binding", "html_handling", "not_found_handling"])
     || config.assets.binding !== "ASSETS" || config.assets.directory !== ".open-next/assets") {
     out.push(`${file}: "assets" must be the ASSETS binding on .open-next/assets only`);
+  }
+  if (profile === "production" && "hyperdrive" in config && !databaseBindingsRight(config.hyperdrive)) {
+    out.push(`${file}: "hyperdrive" must be exactly ${DATABASE_BINDINGS.join(" and ")}, each with its own id and nothing else`);
   }
   const extra = profile === "production" ? CANDIDATE_VARS : {};
   const names = Object.keys(config.vars ?? {});
@@ -198,6 +226,13 @@ export function checkArtifact(profile, root, head) {
     || !siteWide.every((h) => worker.includes(`${JSON.stringify(h.key)}: ${JSON.stringify(h.value)}`))) {
     out.push("build: the Worker answers without the header, cookie and cache rules (YL-033)");
   }
+  // YL-104: the look the pages were really made with, against what this profile asks for. The scene has no "on" in either.
+  const look = (profile === "preview" ? PREVIEW_BUILD : readProfile(root, profile).vars)?.NEXT_PUBLIC_JOURNEY_PAGES ?? "0";
+  const made = env.NEXT_PUBLIC_JOURNEY_PAGES ?? "0";
+  if (made !== look) out.push(`build: NEXT_PUBLIC_JOURNEY_PAGES is ${made}, must be ${look} (look of the products list and the text pages)`);
+  if ((env.NEXT_PUBLIC_JOURNEY_SCENE ?? "0") !== "0") out.push("build: the scroll scene is on (NEXT_PUBLIC_JOURNEY_SCENE)");
+  out.push(...lateServerProblems(dir));
+  out.push(...privatePageProblems(dir, { locales: SUPPORTED_LOCALES, on: PRIVATE_FROM_FILE[profile] }));
   // YL-039: these are the same for everybody and finished at build time. Without its file each would call the Worker again.
   const answers = STATIC_ANSWERS.filter((url) => !existsSync(path.join(dir, `assets${url}`)));
   if (answers.length) out.push(`build: no ready file for ${answers.join(", ")}, so the Worker would answer (YL-039)`);
@@ -205,10 +240,13 @@ export function checkArtifact(profile, root, head) {
   if (untyped.length) out.push(`build: _headers gives ${untyped.join(", ")} no type, so the file would get one from its name (YL-039)`);
   // YL-032: at its own address a Turkish file answers before the language choice. Only the switch of YL-039 allows it.
   const cache = path.join(dir, "cache", buildId.trim());
-  out.push(...turkishAddressProblems(path.join(dir, "assets"), (url) => {
-    const [file, ...more] = cacheEntries(cache, `tr${url}.cache`);
+  const all = existsSync(cache) ? readdirSync(cache, { recursive: true }) : [];
+  const cached = (url) => {
+    const [file, ...more] = all.filter((f) => f.endsWith(`/$${url}.cache`)).map((f) => path.join(cache, f));
     return file && !more.length ? JSON.parse(readFileSync(file, "utf8")).html : null;
-  }));
+  };
+  out.push(...turkishAddressProblems(path.join(dir, "assets"), (url) => cached(`/tr${url}`)));
+  out.push(...unknownAddressProblems(dir, cached, { locales: SUPPORTED_LOCALES, on: UNKNOWN_FROM_FILE[profile] }));
   // The entry scripts/cloudflare-worker.mjs (required by checkConfig) needs one file per listed page: without it a
   // failing page has nothing to fall back on. Nothing else may lie in that folder.
   const ready = path.join(dir, "assets", READY_DIR);
@@ -319,6 +357,7 @@ export function buildProduction(root, { copy = false } = {}) {
   for (const command of [
     ["pnpm", "exec", "opennextjs-cloudflare", "build", "--config", PROFILES.production.file],
     [process.execPath, "scripts/cloudflare-static-config.mjs", "--out", ".open-next/assets", "--static-pages", ".next/server/app", "--turkish-pages"],
+    [process.execPath, "scripts/cloudflare-late-server.mjs", "split", "production"],
   ]) {
     const r = spawnSync(command[0], command.slice(1), { cwd: root, env, stdio: "inherit" });
     if (r.status !== 0) return [`build: ${command.slice(0, 4).join(" ")} failed`];

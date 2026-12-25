@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/cloudflare-unknown-check.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "f351d6eb5c3eef86b2476d835e0bbf9e54f33b78a988cd6897ae482715d98420",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-091: an address that belongs to no page is answered from a ready not-found page of the build; when unsure the site answers as before YL-091 and YL-092 joined: ready not-found page and ready private pages in one Worker YL-091 and YL-092 joined: findings of the reader YL-091 and YL-092 joined: /data-request alone is checked as an unknown address"
+}

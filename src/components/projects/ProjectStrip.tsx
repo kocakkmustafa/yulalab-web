@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { STATUS_PILL_KEY } from "@/lib/status-pill-key";
 import { localized } from "@/lib/localized";
 import type { Locale, ProjectConfig } from "@/lib/types";
+import { StripRow } from "./StripRow";
 
 /** Apps whose real iOS icon ships as a lossless 512 px WebP (>= 2x the 200 px card); others fall back to icon.png. */
 const STRIP_ICON_SLUGS: ReadonlySet<string> = new Set(["ostinato", "lissom", "gravita", "jablab", "choreia", "lifeos", "braavolabs"]);
@@ -30,13 +31,7 @@ export function ProjectStrip({
   const tStatus = useTranslations("status");
   return (
     <nav aria-label={label} data-testid="project-strip">
-      <ul
-        role="list"
-        className="mx-0 mb-0 flex list-none gap-8 overflow-x-auto -mt-1.5 pt-1.5 pb-4 lg:gap-10"
-        // The list bleeds to both viewport edges while its first card stays on the content edge: negative margin and equal padding.
-        // The room above, taken back by the margin, keeps the focus ring of a card from being cut off by the scroll box.
-        style={{ scrollbarWidth: "none", marginInline: "calc(50% - 50vw)", paddingInline: "calc(50vw - 50%)" }}
-      >
+      <StripRow current={currentSlug} className="mx-0 mb-0 flex list-none gap-8 overflow-x-auto -mt-1.5 pt-1.5 pb-4 lg:gap-10">
         {projects.map((o) => {
           const current = o.slug === currentSlug;
           return (
@@ -70,7 +65,7 @@ export function ProjectStrip({
             </li>
           );
         })}
-      </ul>
+      </StripRow>
     </nav>
   );
 }

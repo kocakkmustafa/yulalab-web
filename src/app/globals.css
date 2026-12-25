@@ -153,8 +153,10 @@ body {
    Plex Mono files. src/lib/mono-later.ts sets the attribute and takes it away. Same list as `fallback` in layout.tsx. */
 html[data-mono-later] { --font-mono: "Yula Mono Fallback", "Yula Mono Glyph Fallback", ui-monospace, monospace; }
 
+/* YL-041: Hanken is named only by .font-hanken. After the list of a language with system fonts it was still asked for, late,
+   where those fonts lack a character, and the page moved. */
 body {
-  font-family: var(--font-sans), "Hanken Grotesk", system-ui, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -906,6 +908,21 @@ html[dir="rtl"] :is(a[href^="mailto:"], a[href^="tel:"], code, time) { unicode-b
 
 ::selection { background: color-mix(in srgb, rgb(var(--yula-ink-50)) 20%, transparent); }
 .glass { border-color: var(--yula-hairline); }
+/* `border-white/…` is a fixed white: right on the dark ground, not to be seen on the light one. Its light value stands here
+   once for every page: a box or chip, a thin line, the edge a control is known by (at least 3:1), darker under the pointer
+   and when it is the chosen one, and the ring of the current product. */
+:root[data-theme="light"] :where([class^="border-white/"], [class*=" border-white/"]) { border-color: var(--yula-hairline-strong); }
+:root[data-theme="light"] :where([class*="border-t border-white/"], [class*="border-b border-white/"], [class*="border-y border-white/"]), :root[data-theme="light"] [data-project-index-card] > div:first-child { border-color: var(--yula-hairline); }
+:root[data-theme="light"] :where(a:not(.header-cta), button, input, select, textarea):where([class^="border-white/"], [class*=" border-white/"]) { border-color: var(--yula-control-line); }
+:root[data-theme="light"] :where(a:not(.header-cta), button, input, select, textarea):where([class^="border-white/"], [class*=" border-white/"]):where(:hover, [class*=" border-white/40"], [class*=" border-white/50"]) { border-color: rgb(var(--yula-ink-50)); }
+:root[data-theme="light"] [data-strip-card][aria-current="page"] > span:first-child { box-shadow: 0 0 0 2px rgb(var(--yula-ink-50) / .85); }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) :where([class^="border-white/"], [class*=" border-white/"]) { border-color: var(--yula-hairline-strong); }
+  :root:not([data-theme]) :where([class*="border-t border-white/"], [class*="border-b border-white/"], [class*="border-y border-white/"]), :root:not([data-theme]) [data-project-index-card] > div:first-child { border-color: var(--yula-hairline); }
+  :root:not([data-theme]) :where(a:not(.header-cta), button, input, select, textarea):where([class^="border-white/"], [class*=" border-white/"]) { border-color: var(--yula-control-line); }
+  :root:not([data-theme]) :where(a:not(.header-cta), button, input, select, textarea):where([class^="border-white/"], [class*=" border-white/"]):where(:hover, [class*=" border-white/40"], [class*=" border-white/50"]) { border-color: rgb(var(--yula-ink-50)); }
+  :root:not([data-theme]) [data-strip-card][aria-current="page"] > span:first-child { box-shadow: 0 0 0 2px rgb(var(--yula-ink-50) / .85); }
+}
 :root select, :root form input:not([type="checkbox"]), :root form textarea { border-color: var(--yula-control-line); }
 input, textarea, select { color-scheme: inherit; }
 input[type="checkbox"] { accent-color: var(--yula-focus); }
@@ -1187,6 +1204,19 @@ body:not(:has([data-yula-experience="true"])) main h1 {
   letter-spacing: normal;
   overflow-wrap: anywhere;
   hyphens: auto;
+}
+/* YL-104: titles on a phone. The size follows the room of the line (24 px stay free on each side), so that every name of ours
+   and every word of up to 12 letters stands whole: the widest one takes 6.3 times the size, German and Polish words 7.
+   Longer words break at a hyphen, with 7 letters before it and 6 after. Smaller than before up to about 418 px, in German and Polish up to about 472. */
+@media (max-width: 479.98px) {
+  body:not(:has([data-yula-experience="true"])) main h1 {
+    font-size: min(clamp(3.5rem, 2.2rem + 5.2vw, 5rem), calc((100vw - 48px) / 6.5));
+    hyphenate-limit-chars: 13 7 6;
+    -webkit-hyphenate-limit-before: 7;
+    -webkit-hyphenate-limit-after: 6;
+  }
+  html:is([lang="de"], [lang="pl"]) body:not(:has([data-yula-experience="true"])) main h1 { font-size: min(clamp(3.5rem, 2.2rem + 5.2vw, 5rem), calc((100vw - 48px) / 7.1)); }
+  html[lang="ko"] body:not(:has([data-yula-experience="true"])) main h1 { word-break: keep-all; }
 }
 main :is(h2, h3, p, li, a, dt, dd) { overflow-wrap: break-word; }
 

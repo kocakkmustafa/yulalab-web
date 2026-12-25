@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { READ_HERE, TURKISH_GROUPS, turkishAddresses, withLanguageLine } from "../scripts/cloudflare-turkish-address.mjs";
-import { TURKISH_STATIC_PAGES, turkishPageProblems } from "../scripts/cloudflare-turkish-pages.mjs";
+import { CONTACT_PAGE, TURKISH_STATIC_PAGES, turkishPageProblems } from "../scripts/cloudflare-turkish-pages.mjs";
 
 // YL-032 slice a: the rules of the Turkish ready-page list, on the pages a real build answers (plain
 // HTTP, no script). tests/cloudflare-turkish-pages.test.ts covers the list and each rule on its own.
@@ -16,7 +16,7 @@ for (const [url, contact] of Object.entries(TURKISH_STATIC_PAGES)) {
     expect(turkishPageProblems(await res.text(), url, { contact, formsOpen })).toEqual([]);
   });
 
-  // The server's own answer. In the Cloudflare build a file lies before it at ten of these addresses (YL-039); Netlify
+  // The server's own answer. In the Cloudflare build a file lies before it at every one of these addresses (YL-039); Netlify
   // and `next start` have none, and there the language is chosen as ever.
   test(`${url} still follows the visitor's language when the server answers`, async ({ request }) => {
     const byBrowser = await request.get(url, { ...get, headers: { "accept-language": "en" } });
@@ -26,11 +26,11 @@ for (const [url, contact] of Object.entries(TURKISH_STATIC_PAGES)) {
   });
 }
 
-// YL-039: the same pages as files at their own address (legal pages on, products off). Here the browser gets the file instead of the server's page.
+// YL-039: the same pages as files at their own address (legal and product pages, both on). Here the browser gets the file instead of the server's page.
 for (const url of turkishAddresses(Object.keys(TURKISH_GROUPS))) {
   test(`${url} as a file: one line for an English browser, none for a Turkish one, and the page still comes alive`, async ({ browser, request, baseURL }) => {
     const built = await (await request.get(url, { ...get, headers: { "accept-language": "tr" } })).text();
-    expect(turkishPageProblems(built, url, { contact: TURKISH_STATIC_PAGES[url as keyof typeof TURKISH_STATIC_PAGES] ?? "page", formsOpen, demo: TURKISH_GROUPS.products.includes(url) })).toEqual([]);
+    expect(turkishPageProblems(built, url, { contact: TURKISH_STATIC_PAGES[url as keyof typeof TURKISH_STATIC_PAGES] ?? (url === CONTACT_PAGE ? "main" : "page"), formsOpen, demo: TURKISH_GROUPS.products.includes(url) })).toEqual([]);
     for (const locale of ["en-US", "tr-TR"]) {
       const context = await browser.newContext({ locale, baseURL });
       const page = await context.newPage();

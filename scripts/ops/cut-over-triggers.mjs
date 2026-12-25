@@ -62,12 +62,8 @@ export const TRIGGERS = Object.freeze([
   t(".github/workflows/backup-proof.yml · by workflow_dispatch", "keeps", "the same proof, by hand", BY_HAND),
   t(".github/workflows/purge-count.yml · by workflow_dispatch", "keeps", "says per table whether what is due can be counted, without a number; deletes nothing", BY_HAND),
   t(".github/workflows/purge-db.yml · by workflow_dispatch", "keeps", "deletion by hand, the reserve of the new deletion timer; the founder's word for each run", BY_HAND),
-  t(".github/workflows/record-dates.yml · timer 27 5 * * *", "keeps", "daily look at the last days of our own records; asks no store", {
-    off: "goes out with the change that puts the timer of the store readback on; do not disable the workflow, the watcher above would turn red", seen: "the workflow is gone from the Actions list", back: "put the file back",
-  }),
-  t(".github/workflows/record-dates.yml · by workflow_dispatch", "keeps", "the same look, by hand", BY_HAND),
-  t(".github/workflows/store-readback.yml · prepared timer 17 4 * * *", "keeps", "daily look at the store pages, written down but not active", {
-    off: "is off: the lines are a comment", seen: "the Actions list shows only runs by hand", back: "own step with its own go",
+  t(".github/workflows/store-readback.yml · timer 17 4 * * *", "keeps", "daily look at the store pages; it changes nothing", {
+    off: "make its two lines a comment again, with what `docs/operations/store-readback.md` names; do not disable the workflow, the watcher above would turn red", seen: "the Actions list shows only runs by hand", back: "the same change the other way round",
   }),
   t(".github/workflows/store-readback.yml · by workflow_dispatch", "keeps", "reads the store pages", BY_HAND),
   t(".github/workflows/renewal-watch.yml · timer 25 5 * * *", "keeps", "daily look whether security.txt is renewed in time; reads one file, calls nothing", {
@@ -79,7 +75,7 @@ export const TRIGGERS = Object.freeze([
   t(".github/workflows/clean-builds.yml · on pull_request", "keeps", "the same, when one of its own files changes", CHECKS_ONLY),
   t(".github/workflows/proof-run.yml · by workflow_dispatch", "keeps", "builds one commit on the runner and proves the output there, also a made-up candidate with the forms on; publishes nothing", BY_HAND),
   t(".github/workflows/load-scenarios.yml · by workflow_dispatch", "keeps", "load test of a site started on the runner itself, cut off from the network", BY_HAND),
-  t(".github/workflows/opening-rehearsal.yml · on pull_request", "keeps", "rehearsal of the opening on the runner itself, for a change of its own files only", CHECKS_ONLY),
+  t(".github/workflows/opening-rehearsal.yml · on pull_request", "keeps", "rehearsal of the opening on the runner itself, for a change of its own files or of the database connections", CHECKS_ONLY),
   t(".github/workflows/opening-rehearsal.yml · by workflow_dispatch", "keeps", "rehearsal of the opening with made-up people on the runner itself, cut off from the network", BY_HAND),
   t(".github/workflows/ci.yml · on pull_request", "keeps", "checks of a change", CHECKS_ONLY),
   t(".github/workflows/ci.yml · on push", "keeps", "checks of main", CHECKS_ONLY),

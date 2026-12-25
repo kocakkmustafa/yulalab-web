@@ -75,6 +75,35 @@ for (const c of cases) {
   });
 }
 
+// YL-085: a plain anchor makes a history entry of its own; Back to it must bring the page back, not only its address.
+for (const c of [
+  { path: "/en", anchor: "#main-content", next: "/en/consulting" },
+  { path: "/en/support", anchor: "#main-content", next: "/en/projects" },
+  { path: "/en/consulting", anchor: "#consulting-contact", next: "/en/projects" },
+]) {
+  test(`Back returns to ${c.path} after its link to ${c.anchor}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(c.path);
+    await expect(page.locator('[data-loader-visible="true"]')).toHaveCount(0, { timeout: 45_000 });
+    const title = page.locator("main h1").first();
+    const own = (await title.textContent())!;
+    await page.locator(`a[href="${c.anchor}"]`).first().focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`${c.path}${c.anchor}$`));
+    await page.locator(`header a[href="${c.next}"]:visible`).first().click();
+    await expect(page).toHaveURL(new RegExp(`${c.next}$`));
+    await expect(title).not.toHaveText(own);
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`${c.path}${c.anchor}$`));
+    await expect(title).toHaveText(own, { timeout: 15_000 });
+    // And once more forward: the entries stay in order.
+    await page.goForward();
+    await expect(page).toHaveURL(new RegExp(`${c.next}$`));
+    await expect(title).not.toHaveText(own);
+  });
+}
+
 // Fixed header (120px desktop, 72px mobile): a #hash jump must land the target
 // below it, not underneath (globals.css html scroll-padding-top).
 for (const vp of [{ width: 1440, height: 900, header: 120 }, { width: 390, height: 844, header: 72 }]) {

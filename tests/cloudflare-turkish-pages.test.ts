@@ -19,7 +19,7 @@ import { goodTurkishPage, writeTurkishPage, writeTurkishPages } from "./helpers/
 
 const root = path.resolve(__dirname, "..");
 const listed = Object.keys(TURKISH_STATIC_PAGES);
-const appDir = () => writeTurkishPages(mkdtempSync(path.join(tmpdir(), "cf-tr-app-")));
+const appDir = () => writeTurkishPages(mkdtempSync(path.join(tmpdir(), "cf-tr-app-")), Object.keys(TURKISH_STATIC_PAGES));
 
 let redirectsFile: string;
 beforeAll(async () => {
@@ -210,6 +210,20 @@ describe("page rules: one mutation of a good page breaks exactly one rule", () =
     const found = turkishPageProblems(html, "/privacy");
     expect(found).toHaveLength(1);
     expect(found[0]).toMatch(problem);
+  });
+
+  it.each<[string, string]>([
+    ["an embedded document", '<object data="/x"></object>'], ["an embedded file", "<embed>"], ["a frame", "<frame>"],
+    ["a control of its own kind", "<my-field></my-field>"], ["a text to write in", "<div contenteditable>x</div>"],
+    ["a text to write in, without a space", '<div class="x"contenteditable="">x</div>'], ["a button that carries a value", '<button type="button" name="token" value="x">x</button>'],
+    ["a comment", "<!-- <p>x</p> -->"], ["another base for every address", '<base href="https://other.example/"/>'],
+    ["a script from elsewhere", '<script src="https://other.example/x.js"></script>'], ["a script from elsewhere, short", '<script async="" src="//other.example/x.js"></script>'],
+    ["a proof on a tag", '<div data-altcha="x"></div>'], ["a token of one answer", '<meta name="csrf-token" content="x"/>'],
+    ["a nonce in a policy", `<meta http-equiv="Content-Security-Policy" content="script-src 'nonce-abc'"/>`],
+    ["a nonce in the page data", '<script>self.__next_f.push([1,"{\\"nonce\\":\\"abc\\"}"])</script>'],
+    ["a proof in the page data", '<script>self.__next_f.push([1,"{\\"challenge\\":\\"a\\",\\"signature\\":\\"b\\"}"])</script>'],
+  ])("refuses %s anywhere in the main text", (_name, html) => {
+    expect(turkishPageProblems(inMain(html), "/privacy")).toHaveLength(1);
   });
 
   it("accepts noindex only on a preview build, and a footer contact only where the list says so", () => {

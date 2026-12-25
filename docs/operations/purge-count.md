@@ -8,7 +8,7 @@ can change nothing. It has two parts, because the runs of a public repository ar
 | Start | Actions, "Check that expired data can be counted (manual, read-only)" (`purge-count.yml`) | `pnpm exec tsx scripts/ops/purge-count-report.ts` on an own machine |
 | Answers | can every table with a period be counted? | how many rows are due, how old, how spread |
 | Shows | one word per table, **never a number** | the numbers, no row, no address, no exact time |
-| Needs | secret `YULA_COUNT_DATABASE_URL`, variable `YULA_DATABASE_SCHEMA` | the same two in the terminal |
+| Needs | secret `YULA_COUNT_DATABASE_URL`, variable `YULA_DATABASE_SCHEMA` | the same two in the terminal. The same address for both, without `sslmode` and `sslrootcert`: each checks the server by itself |
 
 Both need all migrations up to `0026`. Both use the count role: it reads numbers from views, no table, and can
 change nothing (`empty-target-accesses.md`, section 3).
@@ -38,6 +38,9 @@ export YULA_DATABASE_SCHEMA=<schema>
 pnpm exec tsx scripts/ops/purge-count-report.ts
 unset YULA_COUNT_DATABASE_URL
 ```
+
+A provider with a certificate authority of its own: put `NODE_EXTRA_CA_CERTS=<full path of its certificate file>` before `pnpm exec` in the third line. The same goes
+for `visit-report.ts` and `field-speed-report.ts`. The check stays on; a certificate that does not fit is refused.
 
 It stops with exit 1 and "this is not a zero" when it has no complete answer. The numbers do not go into this repository, an issue or a log.
 

@@ -1,18 +1,17 @@
 name: Daily store readback
 # Founder decision K9 (2026-10-31): read the public store and web records once a day. The logic is
 # scripts/release/store-readback.py (WEB-084); YL-030: one run reads every target (App Store per country, Google Play,
-# every page address a store holds) and tells right, wrong and "could not be read" apart. Anything but right is red, and
-# so is a record that ends within a week. docs/operations/store-readback.md: how to read it, what to do, who renews.
+# every page address a store holds) and tells right, wrong and "could not be read" apart. Anything but right is red
+# (a known difference of the manifest is counted apart), and so is a record that ends within a week. docs/operations/store-readback.md: how to read it, what to do, who renews.
 # Checkout is read-only and nothing is installed or committed (a commit to main would start a paid Netlify deploy).
 # Public repo: no paid minutes, and a public log: --public counts differences and does not name them.
 #
-# OFF: started by hand only. The daily timer is the two lines marked below; before they go on: one green run by hand, and
-# the founder's word on who gets the alarm and how. Same change: take `manualUntilScheduled` from this workflow's line in
-# scripts/ops/job-heartbeat.mjs, and turn the "manual only" test in .github/ci/test-store-readback.py around.
+# ON: daily, and by hand. GitHub mails a red run to the account that last changed the cron line. Off again, and what else
+# belongs into that change: docs/operations/store-readback.md, "The daily timer".
 # 04:17 UTC is 07:17 in Istanbul, away from the full hour, when GitHub drops scheduled runs.
 'on':
-#  schedule:
-#  - cron: '17 4 * * *'
+  schedule:
+  - cron: '17 4 * * *'
   workflow_dispatch: {}
 concurrency:
   group: store-readback

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-worker.mjs",
   "publishedSha256": null,
-  "candidateSha256": "69ad2558bf0d037024cfa6f169bd487500adb7db87dce0def80a6b08f34ef332",
+  "candidateSha256": "f48d92e63ff757851ee37dbf8a1f4dfcad9fa745b871f8676f5ba78663e1e297",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-032b: ready Turkish files behind the site's own answer, switch off YL-032: ready Turkish pages switched on YL-039: the server part loads while the Worker starts"
+  "reason": "YL-032b: ready Turkish files behind the site's own answer, switch off YL-032: ready Turkish pages switched on YL-039: the server part loads while the Worker starts batch 117: joined on main 869a6519"
 }

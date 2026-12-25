@@ -1,4 +1,4 @@
-// YL-039: Turkish pages as files at their OWN address (/privacy), answered without the Worker. Legal pages ON, products OFF.
+// YL-039: Turkish pages as files at their OWN address (/privacy), answered without the Worker. Legal pages ON, products ON, contact OFF.
 //
 // What changes for a visitor when a group is on: a file is the same for everybody. Today somebody with an English
 // browser or a saved language who opens /privacy is sent to /en/privacy; then they get the Turkish page with one line
@@ -7,15 +7,17 @@
 // The build, both deploy guards and the checks on a real build read the same list. docs/cloudflare-preview.md
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { LEAVE, TURKISH_STATIC_PAGES, turkishPageProblems } from "./cloudflare-turkish-pages.mjs";
+import { CONTACT_PAGE, LEAVE, TURKISH_STATIC_PAGES, turkishPageProblems } from "./cloudflare-turkish-pages.mjs";
 
 /** THE SWITCH: names of TURKISH_GROUPS. Empty = off: every address without a language asks the Worker, as before. */
-export const TURKISH_AT_ADDRESS = Object.freeze(["legal"]);
+export const TURKISH_AT_ADDRESS = Object.freeze(["legal", "products"]);
 
 /** `/` is in no group: it needs a way of its own that keeps the language choice. `/projects` is no legal page: it goes with the products. */
 export const TURKISH_GROUPS = Object.freeze({
   legal: Object.freeze(Object.keys(TURKISH_STATIC_PAGES).filter((url) => url !== "/projects")),
   products: Object.freeze(["/projects", ...["braavolabs", "choreia", "gravita", "jablab", "lifeos", "lissom", "ostinato"].map((slug) => `/projects/${slug}`)]),
+  // YL-091: /privacy and /support send people there. Off until the founder says yes.
+  contact: Object.freeze([CONTACT_PAGE]),
 });
 
 /** The addresses that are files with these groups on. An unknown name stops the build, a typing error is not "off". */
@@ -115,7 +117,7 @@ export function listTurkishAddresses(appDir, { pages, isPlain, preview = false, 
     if (!isPlain(html.replace(/\.html$/, ".meta"))) return [`${url}: not a plain 200 page`];
     const dead = Object.keys(NAMES).filter((l) => !have.has(`/${l}${url}`));
     // A product page shows its demo, with buttons and fields that send nothing; the same page is a file in 13 languages already.
-    const found = turkishPageProblems(readFileSync(html, "utf8"), url, { contact: TURKISH_STATIC_PAGES[url] ?? "page", preview, formsOpen, demo: TURKISH_GROUPS.products.includes(url) });
+    const found = turkishPageProblems(readFileSync(html, "utf8"), url, { contact: TURKISH_STATIC_PAGES[url] ?? (url === CONTACT_PAGE ? "main" : "page"), preview, formsOpen, demo: TURKISH_GROUPS.products.includes(url) });
     return [...found, ...(dead.length ? [`${url}: no ready page in ${dead.join(", ")}`] : [])];
   });
   if (problems.length) throw new Error(`Turkish pages at their own address refused:\n  ${problems.join("\n  ")}`);

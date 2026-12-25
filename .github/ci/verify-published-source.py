@@ -93,7 +93,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     # YL-029 (2026-12-23, second reader): two arrows point the other way in Arabic (1a0a1b31… → b8d48052…, `shasum -a 256`); not a founder approval, no native speaker.
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (b8d48052… → 89f3d915…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (89f3d915… → 058d47d6…, `shasum -a 256`).
-    "messages/ar.json": "058d47d63c6b910e1c3cedb6dfd2922255c41a7c3d2bb8f7e8bd508499b64b3b",
+    # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (058d47d6… → ab159c22…, `shasum -a 256`).
+    "messages/ar.json": "ab159c22d91d86d94d5df8685573a34cc1ece7a78c1f2c0edd3df40a4720f53c",
     # YL-024 (2026-12-22, Yulalab item brief): productScreens alt texts and caption, address-followed error texts end in a colon, all 14 messages/<locale>.json; earlier in YL-024b5: form error texts (YL-072 TEXT REQUEST 3), ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-082 (2026-12-22, Yulalab item brief): records (file, alt text, date, design direction) of the five Braavolabs boards drawn by our own script,
     # the name of their design direction and the sentence that their data is made up; no other text (`shasum -a 256`); not a founder approval.
@@ -117,35 +118,40 @@ REVIEWED_A3_SOURCE_HASHES = {
     # YL-100 (2026-12-23, Yulalab item brief; form of address chosen by the founder 2026-12-22): German says "Sie" in the last seven texts that said "du", and the three sample tasks of the Braavolabs try-out are infinitives; no other text, no new claim (6cc56ac4… → a8d494f3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (a8d494f3… → 6bc5191e…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (6bc5191e… → 5bfa58e3…, `shasum -a 256`).
-    "messages/de.json": "5bfa58e3a69251ce69ea0341ee87438927beacf8e7e2936785850f3c304cca3c",
+    # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (5bfa58e3… → 5af049ac…, `shasum -a 256`).
+    "messages/de.json": "5af049acaf955b8fedb2534486de4499a9371c548a6a7a52344b369751b3978c",
     # YL-066 (2026-12-22, Yulalab item brief): new sentence replyLanguageNote in leadForm and studio.form (14 languages); limit text in ar and pl, topic label in ja and ko; no other text, no new claim (`shasum -a 256`).
     # YL-024 (2026-12-22, Yulalab item brief): productScreens alt texts and caption, address-followed error texts end in a colon, all 14 messages/<locale>.json; earlier in YL-024b5: form error texts (YL-072 TEXT REQUEST 3), ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-063b (2026-12-22, Yulalab item brief): the contact form and the Studio form say that the privacy notice was read, all 14 messages/<locale>.json (box, link and error text) (89550036… → 5d9f16a6…, `shasum -a 256`); founder approval it is NOT.
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected; leadForm.sentBodyMailed removed (nothing used it) (5d9f16a6… → 3230ccde…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (3230ccde… → 6982e6f9…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (6982e6f9… → f0b31a39…, `shasum -a 256`).
-    "messages/es-419.json": "f0b31a396a2f7aaf7f7d0b4780a9579b14c4a442c130c129114919b498d9f819",
+    # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (f0b31a39… → 3b84e376…, `shasum -a 256`).
+    "messages/es-419.json": "3b84e376002cf86e86894f161fd2c4f94117c8e302accbcedd837667189b4a7a",
     # YL-066 (2026-12-22, Yulalab item brief): new sentence replyLanguageNote in leadForm and studio.form (14 languages); limit text in ar and pl, topic label in ja and ko; no other text, no new claim (`shasum -a 256`).
     # YL-024 (2026-12-22, Yulalab item brief): productScreens alt texts and caption, address-followed error texts end in a colon, all 14 messages/<locale>.json; earlier in YL-024b5: form error texts (YL-072 TEXT REQUEST 3), ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-063b (2026-12-22, Yulalab item brief): the contact form and the Studio form say that the privacy notice was read, all 14 messages/<locale>.json (box, link and error text) (91caeb23… → 3ccf3ab8…, `shasum -a 256`); founder approval it is NOT.
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected; leadForm.sentBodyMailed removed (nothing used it) (3ccf3ab8… → 64d1eb92…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (64d1eb92… → 982e24e8…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (982e24e8… → 0568a1e7…, `shasum -a 256`).
-    "messages/fr.json": "0568a1e70e0cbfc14bbc533ec3ccb95a7b69da983ad0cfd7e6a870b818d4f299",
+    # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (0568a1e7… → 2e1a8df9…, `shasum -a 256`).
+    "messages/fr.json": "2e1a8df9e57ac855ef86486bd73aaf606c0885ec2bb8814ba13b5f0e240f3d14",
     # YL-066 (2026-12-22, Yulalab item brief): new sentence replyLanguageNote in leadForm and studio.form (14 languages); limit text in ar and pl, topic label in ja and ko; no other text, no new claim (`shasum -a 256`).
     # YL-024 (2026-12-22, Yulalab item brief): productScreens alt texts and caption, address-followed error texts end in a colon, all 14 messages/<locale>.json; earlier in YL-024b5: form error texts (YL-072 TEXT REQUEST 3), ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-063b (2026-12-22, Yulalab item brief): the contact form and the Studio form say that the privacy notice was read, all 14 messages/<locale>.json (box, link and error text) (09e3ed13… → da0f262e…, `shasum -a 256`); founder approval it is NOT.
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected; leadForm.sentBodyMailed removed (nothing used it) (da0f262e… → b331a0fa…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (b331a0fa… → 1348b001…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (1348b001… → e965c0dd…, `shasum -a 256`).
-    "messages/ja.json": "e965c0ddaeed8a5290706bad2630cafe22369a1b656d394ed9086644392c0f16",
+    # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (e965c0dd… → d26be873…, `shasum -a 256`).
+    "messages/ja.json": "d26be873802032405a069d628281b65b0dff1df2abdc5bb5568f87fb2319985f",
     # YL-066 (2026-12-22, Yulalab item brief): new sentence replyLanguageNote in leadForm and studio.form (14 languages); limit text in ar and pl, topic label in ja and ko; no other text, no new claim (`shasum -a 256`).
     # YL-024 (2026-12-22, Yulalab item brief): productScreens alt texts and caption, address-followed error texts end in a colon, all 14 messages/<locale>.json; earlier in YL-024b5: form error texts (YL-072 TEXT REQUEST 3), ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-063b (2026-12-22, Yulalab item brief): the contact form and the Studio form say that the privacy notice was read, all 14 messages/<locale>.json (box, link and error text) (f6c8f7e6… → 57047400…, `shasum -a 256`); founder approval it is NOT.
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected; leadForm.sentBodyMailed removed (nothing used it) (57047400… → 41c25785…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (41c25785… → e547a0ff…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (e547a0ff… → 62c41e13…, `shasum -a 256`).
-    "messages/pt-BR.json": "62c41e139df9c0706b049ee03ac2fe89aa46849d32c6057c05f659131df47df4",
+    # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (62c41e13… → 12b8027f…, `shasum -a 256`).
+    "messages/pt-BR.json": "12b8027f63dbb2a2eabb8708afd692b62846f89425a971642d11121cedac6c98",
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
     # YL-110 (2026-12-23, Yulalab item brief): src/data/legal-places.ts (the address of the release) needs no second translation once
@@ -170,7 +176,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     "tests/experience-locale-content.test.tsx": "20234a9225832411abaeedca67be6eeaee55da4f9c305516b79752b6e1f4b7f1",
     "tests/leads-contract.test.ts": "cedd7a69bff3ffcca423de451b6e74a22069dda5367accde67280a1b768a9bf5",
     # YL-066 (2026-12-22, Yulalab item brief): form in 14 languages with the switch on, today's pages with it off (`shasum -a 256`).
-    "tests/locale-pages.test.tsx": "10589778c058a8b7cb5acf717063e9827a1ee5b60bc57bea86d72e5476c537b3",
+    # YL-104 (2026-12-25): the first sentence and the description name the form only while the page shows it, 14 languages; nothing taken out (10589778… → 0e8098af…, `shasum -a 256`).
+    "tests/locale-pages.test.tsx": "0e8098afeda52a5f75dd9da8f6f019e6ac9b168b135d8a3806888c0373987739",
     "tests/locale-routing.test.ts": "da74729a065a1b47f79e426236458b471b25054585a8cd493a07e642f67af1cb",
     # YL-043 (2026-12-23): two new cases, the focus after a language change in the menu drawer; no old case changes (7f02382b… → 6397e2bd…, `shasum -a 256`).
     "tests/locale-switcher.test.tsx": "6397e2bd7fd361a53cbe19dfdd990b1a47f5759c8ccdd28af2c0917719040b60",
@@ -306,7 +313,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-029 (2026-12-23, second reader): two arrows point the other way in Arabic (1a0a1b31… → b8d48052…, `shasum -a 256`); not a founder approval, no native speaker.
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (b8d48052… → 89f3d915…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (89f3d915… → 058d47d6…, `shasum -a 256`).
-    "messages/ar.json": "058d47d63c6b910e1c3cedb6dfd2922255c41a7c3d2bb8f7e8bd508499b64b3b",
+    # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (058d47d6… → ab159c22…, `shasum -a 256`).
+    "messages/ar.json": "ab159c22d91d86d94d5df8685573a34cc1ece7a78c1f2c0edd3df40a4720f53c",
     # WEB-070 gozden gecirme (c): ar/hi/ko katalogunda tek ceviri ("ekran okuyucu turu henuz yapilmadi") "tam tur" cagrisimindan
     # "tur yapilmadi" anlamina cekildi (3 dosya, 1 satir her biri); baska satira dokunulmadi.
     # WEB-010 (2026-12-04, Yulalab Yonetim emri; Braavolabs hesap silme yonlendirmesi, main 7faf3003 sonrasi): next.config.mjs
@@ -374,7 +382,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (4a8952f7… → 1672eac3…, `shasum -a 256`).
     # YL-090 point 22 (2026-12-23, Yulalab item brief): two answers on the Braavolabs page not proven in the published 1.2.0 left out, three keys each; no other text changed
     # (1672eac3… → 53787713…, `shasum -a 256`); not a founder or legal approval.
-    "messages/content-ar.json": "53787713d22864199f9ed24e83753d707b5fa455c1fa688bf63f9e1d9567bb2c",
+    # YL-104 (2026-12-25, Yulalab item brief): Latin words in brackets in three texts (support, transparency, a note) stand between U+2066 and U+2069; no word changed, legal texts untouched
+    # (53787713… → ba992ab8…, `shasum -a 256`); not a founder or legal approval.
+    "messages/content-ar.json": "ba992ab8690d5e42fe514f45c72a3e6cbce9ffabe44a0ec98874fe64120fb874",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (e9ec702c… → 9706e2be…, `shasum -a 256`).
@@ -463,7 +473,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-100 (2026-12-23, Yulalab item brief; form of address chosen by the founder 2026-12-22): German says "Sie" in the last seven texts that said "du", and the three sample tasks of the Braavolabs try-out are infinitives; no other text, no new claim (6cc56ac4… → a8d494f3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (a8d494f3… → 6bc5191e…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (6bc5191e… → 5bfa58e3…, `shasum -a 256`).
-    "messages/de.json": "5bfa58e3a69251ce69ea0341ee87438927beacf8e7e2936785850f3c304cca3c",
+    # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (5bfa58e3… → 5af049ac…, `shasum -a 256`).
+    "messages/de.json": "5af049acaf955b8fedb2534486de4499a9371c548a6a7a52344b369751b3978c",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (0a544dc7… → 07dea3ce…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("lesson progress"), pitch1Body ve note "the app's own text says" duzeyine indirildi (1b67ffaa… → 1de06311…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (1de06311… → 68a78c90…, `shasum -a 256`).
@@ -477,7 +488,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected; leadForm.sentBodyMailed removed (nothing used it) (f03d2e72… → b50353e6…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (b50353e6… → a97ee3ac…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (a97ee3ac… → 4f186a3d…, `shasum -a 256`).
-    "messages/en.json": "4f186a3dbde8251159bae8936608c70e644a7aa7ec2ef0c6d331e09733c4f061",
+    # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (4f186a3d… → e4f811b8…, `shasum -a 256`).
+    "messages/en.json": "e4f811b8763f907c7810657b20e6f6d20708034b66cb68d299fc2310defe7602",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (fc1604c0… → 88a154fc…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (2446e2f5… → 098a57e6…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (098a57e6… → d786ae74…, `shasum -a 256`).
@@ -491,7 +503,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected; leadForm.sentBodyMailed removed (nothing used it) (5d9f16a6… → 3230ccde…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (3230ccde… → 6982e6f9…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (6982e6f9… → f0b31a39…, `shasum -a 256`).
-    "messages/es-419.json": "f0b31a396a2f7aaf7f7d0b4780a9579b14c4a442c130c129114919b498d9f819",
+    # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (f0b31a39… → 3b84e376…, `shasum -a 256`).
+    "messages/es-419.json": "3b84e376002cf86e86894f161fd2c4f94117c8e302accbcedd837667189b4a7a",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (81995d8b… → 71a939e9…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): urun notunda 'envoyé'; WEB-245 (2026-12-16): ana sayfa satirinda iki 'téléversé' -> 'envoyé'; bu ozet WEB-245 turuna aittir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (06b7cef8… → ef89184c…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (ef89184c… → f560a278…, `shasum -a 256`).
@@ -505,7 +518,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected; leadForm.sentBodyMailed removed (nothing used it) (3ccf3ab8… → 64d1eb92…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (64d1eb92… → 982e24e8…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (982e24e8… → 0568a1e7…, `shasum -a 256`).
-    "messages/fr.json": "0568a1e70e0cbfc14bbc533ec3ccb95a7b69da983ad0cfd7e6a870b818d4f299",
+    # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (0568a1e7… → 2e1a8df9…, `shasum -a 256`).
+    "messages/fr.json": "2e1a8df9e57ac855ef86486bd73aaf606c0885ec2bb8814ba13b5f0e240f3d14",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (b7b4c6d4… → 82086737…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (1e1d38fa… → 5f9a852f…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (5f9a852f… → 3d518bad…, `shasum -a 256`).
@@ -520,7 +534,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected; leadForm.sentBodyMailed removed (nothing used it) (9e6282b1… → 118b1c8d…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (118b1c8d… → f3ca9d12…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (f3ca9d12… → 7557b620…, `shasum -a 256`).
-    "messages/hi.json": "7557b620bcd283ef2eb35adad6b66517ea3cc8747c25e2ede74bfefaae56dcee",
+    # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (7557b620… → ec9a06c4…, `shasum -a 256`).
+    "messages/hi.json": "ec9a06c4e9f80a89cbb6aa405ed806edacec1c1b6a291588c8b125a53de8ed0b",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (2ec336c0… → 4d4f5879…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (dfc8b7af… → 5a00ad7f…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (5a00ad7f… → e8c0ef7d…, `shasum -a 256`).
@@ -535,7 +550,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected; leadForm.sentBodyMailed removed (nothing used it) (c6c3ea2b… → 6303ae26…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (6303ae26… → 0a1c5358…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (0a1c5358… → f52ce143…, `shasum -a 256`).
-    "messages/id.json": "f52ce143d6e074a81239f6ed1cdd873e86a6ed8f6db0152c5bdea39940baecfa",
+    # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (f52ce143… → f8784507…, `shasum -a 256`).
+    "messages/id.json": "f878450710b1198ad9e0a6ff3212c96f597073cdd1d6694f2554c06f38ce2f7f",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (24932db7… → 2443f0c8…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (cc2e3ba9… → d5a9e5ad…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (d5a9e5ad… → 01755814…, `shasum -a 256`).
@@ -550,7 +566,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected; leadForm.sentBodyMailed removed (nothing used it) (01129bbb… → af7ae8b0…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (af7ae8b0… → 3eae0477…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (3eae0477… → 9400d368…, `shasum -a 256`).
-    "messages/it.json": "9400d36827b356f93551a9145de859af1894a86b175c166726ae2b9aa82a1c7f",
+    # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (9400d368… → 8850be4a…, `shasum -a 256`).
+    "messages/it.json": "8850be4af62398acc9f8385664013fdfe855ad6e6555153e9ad6a8e973f8be1b",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (176e323f… → a3427feb…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (ab447e00… → 61b0b263…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (61b0b263… → 78fa4657…, `shasum -a 256`).
@@ -564,7 +581,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected; leadForm.sentBodyMailed removed (nothing used it) (da0f262e… → b331a0fa…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (b331a0fa… → 1348b001…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (1348b001… → e965c0dd…, `shasum -a 256`).
-    "messages/ja.json": "e965c0ddaeed8a5290706bad2630cafe22369a1b656d394ed9086644392c0f16",
+    # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (e965c0dd… → d26be873…, `shasum -a 256`).
+    "messages/ja.json": "d26be873802032405a069d628281b65b0dff1df2abdc5bb5568f87fb2319985f",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (15b8e957… → 9f45ce87…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (69e06a8c… → e3128039…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (e3128039… → e26d4638…, `shasum -a 256`).
@@ -581,7 +599,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-029 (2026-12-23, second reader): six sentence endings in the formal form of their pages (6cee9564… → f655ce46…, `shasum -a 256`); not a founder approval, no native speaker.
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (f655ce46… → c06ee114…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (c06ee114… → 1dfbe882…, `shasum -a 256`).
-    "messages/ko.json": "1dfbe8823ca50a073e47d1ef3b4897156d33b41a46a58caa4508e09cfea832dc",
+    # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (1dfbe882… → b32db78e…, `shasum -a 256`).
+    "messages/ko.json": "b32db78eb89126ad03846a4c2d348ee1d109a36e400f0adf03919f9fdbd08e94",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (b7ff7bef… → ff79f929…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (69b8a4f9… → 45c28a81…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (45c28a81… → 9644481e…, `shasum -a 256`).
@@ -595,7 +614,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected; leadForm.sentBodyMailed removed (nothing used it) (7bb525b8… → d9b347b9…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (d9b347b9… → b67a84ea…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (b67a84ea… → 9d8d7c17…, `shasum -a 256`).
-    "messages/pl.json": "9d8d7c1729457cb309348e36030ab0387c8562436faaab49c76709066240e046",
+    # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (9d8d7c17… → 51ba2af2…, `shasum -a 256`).
+    "messages/pl.json": "51ba2af2b539922ba16375c3c0679988dc9e6c8eb3ef68546a108e0d3bd5ef30",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (8adddb60… → e21a5a80…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): ceviri ince ayari, urun notunda 'lição' -> 'aula'; bu ozet o turun notudur. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (91fe5732… → b9b91dc0…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (b9b91dc0… → 88d25ef0…, `shasum -a 256`).
@@ -609,7 +629,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected; leadForm.sentBodyMailed removed (nothing used it) (57047400… → 41c25785…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (41c25785… → e547a0ff…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (e547a0ff… → 62c41e13…, `shasum -a 256`).
-    "messages/pt-BR.json": "62c41e139df9c0706b049ee03ac2fe89aa46849d32c6057c05f659131df47df4",
+    # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (62c41e13… → 12b8027f…, `shasum -a 256`).
+    "messages/pt-BR.json": "12b8027f63dbb2a2eabb8708afd692b62846f89425a971642d11121cedac6c98",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (232a4a82… → 10b7b43e…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("Ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi (e86b7ab4… → 1a820283…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (1a820283… → d264cc51…, `shasum -a 256`).
@@ -624,7 +645,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected; leadForm.sentBodyMailed removed (nothing used it) (72f7b376… → 45b3da7b…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (45b3da7b… → bb18afb0…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (bb18afb0… → 1212f81c…, `shasum -a 256`).
-    "messages/tr.json": "1212f81ce22caf1447861e718dfb401f366fdb5024734a99715033232be1491a",
+    # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (1212f81c… → ed81df6d…, `shasum -a 256`).
+    "messages/tr.json": "ed81df6d11a53e0f1b8a84670bd8598bddd56f8df83cd790675f7071e21f54af",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (45a8d530… → f55a37ce…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): urun notunda 课时; WEB-245 (2026-12-16): '课时时' -> '课时的时候' (cift 时 giderildi); bu ozet WEB-245 turuna aittir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (bcd945c9… → 0a1cb42b…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (0a1cb42b… → fb42af2b…, `shasum -a 256`).
@@ -638,7 +660,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected; leadForm.sentBodyMailed removed (nothing used it) (ff360dbe… → 08ca1ca7…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (08ca1ca7… → e28ec01a…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (e28ec01a… → 1fa5dd22…, `shasum -a 256`).
-    "messages/zh-Hans.json": "1fa5dd226f13cf841cdd99b296c353e316053c79a53e61cc8263d3d1c9ca0614",
+    # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (1fa5dd22… → e644429a…, `shasum -a 256`).
+    "messages/zh-Hans.json": "e644429aaa6d501313719392cdf7488cab7b47438d1a80d7ceecf9ea65f6ce18",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (29204f95… → a640bfd7…, `shasum -a 256`).
     # main eslemesi (2026-12-11, Yulalab Yonetim): WEB-150 (#220, a8bd968d…) + WEB-153 CSP yorumu birlikte → 9ae3f334… (`shasum -a 256`).
     # WEB-152 (2026-12-11, Orchestration bileti YENİ-12): W8 derleme bayragi. next.config.mjs `env` blogunda tek yeni satir
@@ -699,14 +722,18 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # Batch 96: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
     # YL-106 (2026-12-23, Yulalab item brief): one key in `env`, NEXT_PUBLIC_JOURNEY_SCENE, "1" only when set to exactly 1, else "0"; no header, redirect or other option changed
     # (e34de5e8… → ae3be1dd…, `shasum -a 256`); not a founder or legal approval.
-    "next.config.mjs": "ae3be1dd86b761f11b7e22264d3f72a5b97daa1a0a084825dd55f228ac390ed0",
+    # YL-090 (2026-12-25, night order, item brief YL-090): one name in corpFreeFiles, favicon.ico, the new icon file; no other header, redirect or option changed
+    # (ae3be1dd… → 5d743875…, `shasum -a 256`); not a founder or legal approval.
+    "next.config.mjs": "5d743875b8cc04dd29b3d7dd351c73deaff2aa90a62f6603079299e5d828b5f8",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
     # YL-110 (2026-12-23, Yulalab item brief): src/data/legal-places.ts (the address of the release) needs no second translation once
     # it is complete there in all 14 languages; one language empty still stops the build, and an open mark in it now does too. No other file changes (`shasum -a 256`).
     "scripts/verify-translations.ts": "0f11491c939038ec20fda5cd498d2bc48828835da7bc3f8667e80cf4797bed48",
-    "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
+    # YL-092 (2026-12-24): text, script and style of the page moved unchanged to src/lib/private-pages, so that the build can write the
+    # same page as a ready file; the route answers as before (fbadc6d9… → 4482f579…, `shasum -a 256`); not a founder approval.
+    "src/app/[locale]/data-request/verify/route.ts": "4482f579ff439c9db3d8cd679c6de9c425b32a29cf80d56443a00eb6f7a6dfff",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);
     # Yönetim approved this single EXPECTED update (layout.tsx only).
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (6aa7db0d… → 8d715c5d…, `shasum -a 256`).
@@ -732,7 +759,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (e546a43b… → eb509cf6…, `shasum -a 256`); not a founder or legal approval.
     # YL-041l (2026-12-23, order of 19:05): the footer is a part of its own for React (<Activity>), so a tap during loading does not wait for it; the inline script for the mono font is written by <InlineScript>: the same HTML, no second copy in the page data
     # (eb509cf6… → 3dd9212b…, `shasum -a 256`); not a founder or legal approval.
-    "src/app/[locale]/layout.tsx": "3dd9212b7b46c2a12ca8c2981fad864c9d59cf2cd08adbaabc7fc0c69213b008",
+    # YL-090 (2026-12-25, night order, item brief YL-090): the icon for the home screen of an iPhone is a PNG (metadata.icons.apple), iOS does not use an SVG there; nothing else changed
+    # (3dd9212b… → e15eeaa2…, `shasum -a 256`); not a founder or legal approval.
+    "src/app/[locale]/layout.tsx": "e15eeaa2661d5e63b45add85931c0fcfe177f8770cbb6ee9d76d107466bc1e65",
     # WEB-180-F (2026-12-13, Orchestration bileti YENİ-16 F): ISR kaldirildi; `revalidate` export'u ve {lapsed} maddesi silindi (3ddace18… → c720713e…, `shasum -a 256`).
     # YL-029b (2026-12-22, Yulalab item brief): the two count formats now call formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat(locale) (same output) (c720713e… → 49cb197e…, `shasum -a 256`); founder approval it is NOT.
     # YL-038b (2026-12-23, Yulalab item brief): generateMetadata hands its title and description to withShareCard() (src/lib/share-card.ts), so a shared link shows them; text on the page unchanged (49cb197e… → 60cbaf6f…, `shasum -a 256`); founder approval it is NOT.
@@ -782,7 +811,11 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # the window; no other rule changed (d8f08c60… → 639fe1c8…, `shasum -a 256`); not a founder or legal approval.
     # YL-043k (2026-12-24): the same below 360 px, where German was 16 px wider than the window (639fe1c8… → c64644fb…, `shasum -a 256`); not a founder or legal approval.
     # YL-043j (2026-12-24): both lines above joined in one file (e4c774a3… and c64644fb… → b4f1282e…, `shasum -a 256`).
-    "src/app/globals.css": "b4f1282edea72b3638ffa3b74636a3ad969eb8dca1c07484730a7a860a6c522e",
+    # YL-041 (2026-12-24): "Hanken Grotesk" no longer stands after the font list of the page's language; .font-hanken alone names it; no other rule changed
+    # (639fe1c8… → ca79bae5…, `shasum -a 256`); not a founder approval.
+    # Batch 112: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
+    # YL-104 (2026-12-25, Yulalab item brief): a light value for the fixed white borders, titles on phones sized by their longest word; the founder said yes to question 51 on 2026-12-25 (567aa83f… → cb2a2f55…, `shasum -a 256`).
+    "src/app/globals.css": "cb2a2f55a57b540bf58f3144485b94de99144632eef2b58c0d4b8237804b93ad",
     # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): scroll cue on the other side in Arabic, a low window gets the plain page, "Skip intro" brighter, focus ring by the ground, a way out seen only with the focus (33ef6aa3… → 2435ab30…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the emblem hint and the phone's product card take the theme's own text and ground, the Arabic copy ends before the scroll cue on a phone; the look waits for the founder (2435ab30… → c18be5e7…, `shasum -a 256`).
@@ -793,7 +826,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): the Arabic scroll cue clear of the sound question, 24 px for the fold button, links fade to 0.98, header shown when it has the focus; on phones and tablets the cue clear of the question too (722046c9… → 3514a2a4…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): the Arabic scroll cue clear of the sound question, 24 px for the fold button, links fade to 0.98, header shown when it has the focus; on phones the cue clear of the question too, up to 1399 px the question is the band on the lower edge (3514a2a4… → 61cce308…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): the Arabic scroll cue clear of the sound question, 24 px for the fold button, links fade to 0.98, header shown when it has the focus; on phones the cue clear of the question too, up to 1399 px the question is the band on the lower edge; on a tablet the round sound button (61cce308… → 85358dc2…, `shasum -a 256`).
-    "src/components/experience/Experience.module.css": "85358dc2c3bf977d0b71d545e64c3a79017269b0c74dbce04632a512d31329f5",
+    # YL-104 (2026-12-25, founder's yes of 01:34 ("Üçüne de evet", question 43), this one entry only): the big product name no longer names "Hanken Grotesk" after the font list of the page's language, so Arabic, Hindi, Japanese, Korean and Chinese ask for no Latin file (85358dc2… → dd411112…, `shasum -a 256`).
+    "src/components/experience/Experience.module.css": "dd411112bc297882ecfb860e6e1623c7a39072a51017d791be3868c5ae0183aa",
     # WEB-133 (2026-12-13, Yulalab.com Design W8 alan sahibi izni 15:43): WEB-132 guarded r3f pointer events düzeltmesi main'e tasindi (8c0374da… → 5d38244d…, `shasum -a 256`).
     "src/components/experience/ExperienceCanvas.tsx": "5d38244d07bc755dc92e00010cb28ba30002c0a78e8eef08952db1f641812879",
     # YL-016 (2026-12-21, kurucu izni 20:44, yalniz bu dosya): Next 16 hash hedefine odak vermiyor; menudeki ayni-sayfa baglantisi hedefe odak verir, Escape/kapatma menu dugmesine doner (3b07024e… → f1bc5325…, `shasum -a 256`); degistirici tuslu tiklama hedefe odak vermez.
@@ -802,7 +836,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): header and menus say what they are, the skip link leads past the header, the 2D button is named as the way to stop the movement, year in Istanbul (425603ea… → 75143ba6…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the header inside the main content is no banner any more (75143ba6… → ee2bb77c…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): the emblem stands before the scroll cue; the place behind the header has a name (ee2bb77c… → acc2c32c…, `shasum -a 256`).
-    "src/components/experience/ExperienceOverlay.tsx": "acc2c32cf2145ca3d672c831ad005bc9294032aa569786c3fce94a6d288722ce",
+    # YL-085 (2026-12-24, Yulalab item brief): the section links of the opening are SectionLink: chosen a second time they work, and the next page begins at its top; no new look; founder approval it is NOT (acc2c32c… → 6f80214d…, `shasum -a 256`).
+    "src/components/experience/ExperienceOverlay.tsx": "6f80214d79d6810f61edf2281fca37e5c54496f90007ef4ee0ef2941ce4b59df",
     # YL-098 (2026-12-23, Yulalab item brief, question 17 b): the mouse effect fades out with the opening and stops computing after it (2e5e01b2… → 970fd8dc…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes to question 33, point g): the old row of six faint product screens before the values and its loading are taken out; nothing else in the journey changes (970fd8dc… → f28e0d72…, `shasum -a 256`).
     "src/components/experience/ExperienceWorld.tsx": "f28e0d72bb435ee73de71d769f0ff7f8851146043fccfd74d6a4227db29f50ad",
@@ -821,7 +856,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, Yulalab item brief): resolveOverlaySurface: light or dark ground by stage and moment; founder approval it is NOT (b705f898… → 13b90d58…, `shasum -a 256`).
     "src/components/experience/theme.ts": "13b90d5835833067feb09e9a66c9457d484788364118b6a9b0504d3b2dacdb6a",
     # YL-043 (2026-12-22, Yulalab item brief): the doors panel stands on its button's side in Arabic, the navigation has a name, the scrolled header is 60 % instead of 50 % opaque (its text over a light picture); founder approval it is NOT (9ff6f02f… → 888afafa…, `shasum -a 256`).
-    "src/components/layout/Header.tsx": "888afafa07078e7e0a4f14d6ce8bf1c8a57d6cbe193653f2f074acb2a3d831d4",
+    # YL-085 (2026-12-24, Yulalab item brief): a door to a section of the page that is open works a second time; no new look; founder approval it is NOT (888afafa… → aa266355…, `shasum -a 256`).
+    "src/components/layout/Header.tsx": "aa266355648709eb60c3a1a9b98be1047a21d184dd092a73b2605ddad1016deb",
     # YL-029b (2026-12-22, Yulalab item brief): the stat value is formatted by formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat (same options, same output) (1f044347… → d387b216…, `shasum -a 256`); founder approval it is NOT.
     "src/components/projects/StatCards.tsx": "d387b21605396c0b86731057f29df7349d9c6c0bb4579945c2b1a9738e161a9a",
     "src/components/theme/ThemeControl.tsx": "f587b1393b2484d5b36d0a8482dd3ce4a4e02b36d9bdb5c412144f20d8bcfc73",
@@ -850,7 +886,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-027 (2026-12-22): English as last choice on linked pages (96364014… -> c359961f…, `shasum -a 256`); not a founder approval.
     # YL-041l (2026-12-23, order of 19:30): the language list in the `link` response header is gone; every page for search engines has the same list in its HTML (c359961f… -> 6b0dd629…, `shasum -a 256`); not a founder approval.
     "src/middleware.ts": "6b0dd629f1983f88c3825c364914f70fc84a208e1300403f025c4747babb4b6e",
-    "tailwind.config.ts": "786bf138ffbde52a6b3c184095716a0cb086cac7675529a6abbd15890f7d5eba",
+    # YL-041 (2026-12-24): "Hanken Grotesk" no longer stands after the font list of the page's language; .font-hanken alone names it; no other rule changed
+    # (786bf138… → d8ecf2d5…, `shasum -a 256`); not a founder approval.
+    "tailwind.config.ts": "d8ecf2d54d7d3a6d28a3ba8f06e7ebd2ff5572d7c04838ce7f007cc56aabe929",
     # YL-041 (2026-12-23): the source of a claim is expected in the page data only when it is a public address, else empty; every other check as before
     # (a69253a8… → cafdea67…, `shasum -a 256`); not a founder approval.
     "tests/content-locale-wiring.test.tsx": "cafdea67c2eb8e75dcec8de86496046d8689eb05d80a1e993a91e6f7f3ad1676",
@@ -861,7 +899,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-066 (2026-12-22, Yulalab item brief): the forms open in all 14 page languages (`shasum -a 256`).
     "tests/locale-contract.test.ts": "47a8224ab9920a4d4b7836df0e608db8e8e3562cadff07ef5b0bb081968f370c",
     # YL-066 (2026-12-22, Yulalab item brief): form in 14 languages with the switch on, today's pages with it off (`shasum -a 256`).
-    "tests/locale-pages.test.tsx": "10589778c058a8b7cb5acf717063e9827a1ee5b60bc57bea86d72e5476c537b3",
+    # YL-104 (2026-12-25): the first sentence and the description name the form only while the page shows it, 14 languages; nothing taken out (10589778… → 0e8098af…, `shasum -a 256`).
+    "tests/locale-pages.test.tsx": "0e8098afeda52a5f75dd9da8f6f019e6ac9b168b135d8a3806888c0373987739",
     "tests/locale-request.test.ts": "85ab64df6c54bab649ec5de4a135c692bff165f04cafc6cd05e32f6097e7e80c",
     # WEB-034 b2 (CI #190 fix, Yulalab Yonetim emri 2026-12-03): tests/locale-routing.test.ts:66 sitemap count 30 -> 29 pages x 14
     # locales, because /case-studies left STATIC_PATHS on purpose (the page now 307s to /lab). Only that one number changed.

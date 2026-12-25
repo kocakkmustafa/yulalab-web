@@ -125,6 +125,12 @@
       "note": "drawn by scripts/pictures/banner.mjs on 2026-12-22; wordmark set in Hanken Grotesk (OFL-1.1, NOTICE item 3b) (docs/product-visual-provenance.md)"
     },
     {
+      "path": "public/brand/apple-icon.png, public/favicon.ico",
+      "license": "own work",
+      "status": "allowed",
+      "note": "our own mark, drawn from public/apple-icon.svg and public/icon.svg by scripts/pictures/icons.mjs on 2026-12-25 (docs/product-visual-provenance.md)"
+    },
+    {
       "path": "public/experience/stella-dawn.webp, values-band-148030d7b566.webp",
       "license": "own work",
       "status": "allowed",

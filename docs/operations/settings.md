@@ -10,7 +10,7 @@ State: `there` / `missing` for a secret; `either` = known, decides nothing on th
 
 ## Wanted in `wrangler.production.jsonc` on the day of the move
 
-Not in the file yet: it holds three demo switches today ([`production-profile.md`](production-profile.md)).
+Of these the file holds only `NEXT_PUBLIC_JOURNEY_PAGES` yet, beside three demo switches ([`production-profile.md`](production-profile.md)).
 
 | Name | Place | Kind | State | What it does |
 |---|---|---|---|---|
@@ -22,7 +22,7 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `EVENTS_V2_ENABLED` | file | switch | 0 | second generation of the visit count; own step later |
 | `NEXT_PUBLIC_FIELD_SPEED_ENABLED` | file | switch | 0 | speed measurement; own step later, the last one |
 | `NEXT_PUBLIC_PRESS_PAGE_ENABLED` | file | switch | 0 | press page (YL-108); OFF until the founder says otherwise |
-| `NEXT_PUBLIC_JOURNEY_PAGES` | file | switch | 0 | new look of the list and content pages (YL-104); OFF until the founder says otherwise |
+| `NEXT_PUBLIC_JOURNEY_PAGES` | file | switch | 1 | new look of the products list and the text pages (YL-104); opened by the founder on 2026-12-25 |
 | `NEXT_PUBLIC_JOURNEY_SCENE` | file | switch | 0 | scroll scene of the projects list (YL-106); OFF until the founder says otherwise |
 | `ERROR_REPORTS_ENABLED` | file | switch | 0 | error reports; own step later |
 | `MAIL_SITE_TEXT_ENABLED` | file | switch | 0 | our own mail texts; off = the texts stored at the mail provider |
@@ -65,6 +65,8 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `MAIL_QUOTA_TIME_ZONE` | site | secret | missing | number of the mail limits, which are off |
 | `MAIL_QUOTA_MONTH_START` | site | secret | missing | number of the mail limits, which are off |
 | `CRON_SECRET` | site | secret | missing | opens the deletion route; never on this Worker |
+| `YULA_INTAKE_HYPERDRIVE` | site | secret | missing | the prepared way through Hyperdrive is a binding in the reviewed file, both roles or none; never a secret |
+| `YULA_MAIL_HYPERDRIVE` | site | secret | missing | the prepared way through Hyperdrive is a binding in the reviewed file, both roles or none; never a secret |
 | `YULA_PURGE_DATABASE_URL` | site | secret | missing | access that may delete; never on this Worker |
 | `YULA_COUNT_DATABASE_URL` | site | secret | missing | access of the count job; never on this Worker |
 | `YULA_MOTION_CONSENT_ENDPOINT` | site | secret | missing | tests only: would send parents' consents to another address |
@@ -95,6 +97,7 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `YULA_DATABASE_SCHEMA` | purge | text | right | stated = the timer Worker exists and stands ready |
 | `YULA_PURGE_DATABASE_URL` | purge | secret | either | the access that may delete lies here and nowhere else |
 | `CRON_SECRET` | purge | secret | missing | the Worker makes its own for each run |
+| `YULA_PURGE_HYPERDRIVE` | purge | text | either | a binding, only for a database whose certificate comes from the provider's own authority ([`purge-timer.md`](purge-timer.md)) |
 
 ## Secrets and variables of the repository's Actions
 
@@ -113,6 +116,7 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `YULA_BACKUP_TARGET_KEY_ID` | github | secret | either | backup job, private target |
 | `YULA_BACKUP_TARGET_SECRET` | github | secret | either | backup job, private target |
 | `YULA_BACKUP_PG_MAJOR` | github | text | either | backup job |
+| `YULA_DATABASE_CA` | github | text | either | backup and count job: the public certificate of a provider with an authority of its own |
 | `YULA_JOBS_BASE_URL` | github | text | either | alarm for late jobs |
 | `YULA_ALARM_TOKEN` | github | secret | either | alarm for late jobs |
 | `YULA_ALARM_REPOSITORY` | github | secret | either | alarm for late jobs |
@@ -142,7 +146,6 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `.github/workflows/job-heartbeat.yml` | prepared timer | `7,22,37,52 * * * *` | keeps | the same watcher every 15 minutes, for the alarm about late mail; written down but not active |
 | `.github/workflows/db-backup.yml` | prepared timer | `17 */6 * * *` | keeps | encrypted backup every 6 hours, written down but not active |
 | `.github/workflows/backup-age.yml` | prepared timer | `47 * * * *` | keeps | hourly look at the age of the newest encrypted copy, written down but not active |
-| `.github/workflows/record-dates.yml` | timer | `27 5 * * *` | keeps | daily look at the last days of our own records; asks no store |
-| `.github/workflows/store-readback.yml` | prepared timer | `17 4 * * *` | keeps | daily look at the store pages, written down but not active |
+| `.github/workflows/store-readback.yml` | timer | `17 4 * * *` | keeps | daily look at the store pages; it changes nothing |
 | `.github/workflows/renewal-watch.yml` | timer | `25 5 * * *` | keeps | daily look whether security.txt is renewed in time; reads one file, calls nothing |
 | `scripts/ops/alarm-repository/watch.yml` | timer | `10 */3 * * *` | opens | second watcher, in its own repository |

@@ -12,30 +12,39 @@
  */
 import { randomUUID } from "node:crypto";
 import { GET } from "../../../src/app/api/purge/route";
+import { resetPool } from "../../../src/server/db";
 import { purgeEnabled } from "../../../src/server/purge-switch";
+import { purgeAddress, type Binding } from "./hyperdrive";
 
 /** Everything it reads. The mail and form accesses are not among them. */
 const NAMES = ["YULA_PURGE_ENABLED", "YULA_PURGE_DATABASE_URL", "YULA_DATABASE_SCHEMA"] as const;
-export type PurgeEnv = Partial<Record<(typeof NAMES)[number], string>>;
+export type PurgeEnv = Partial<Record<(typeof NAMES)[number], string>> & { YULA_PURGE_HYPERDRIVE?: Binding };
 
 export type PurgeOutcome = "purge_disabled" | number;
 
 export async function runPurge(env: PurgeEnv, route: typeof GET = GET): Promise<PurgeOutcome> {
   if (!purgeEnabled(env)) return "purge_disabled";
   // The site's modules read process.env. Only the three names above are handed over.
+  // Off the ordinary way only when the address says so; a wrong database behind it stops the run before any step.
+  const values = { ...env, YULA_PURGE_DATABASE_URL: await purgeAddress(env.YULA_PURGE_DATABASE_URL, env.YULA_DATABASE_SCHEMA, env.YULA_PURGE_HYPERDRIVE) };
   for (const name of NAMES) {
-    if (env[name]) process.env[name] = env[name];
+    if (values[name]) process.env[name] = values[name];
     else delete process.env[name];
   }
   const secret = randomUUID();
   process.env.CRON_SECRET = secret;
   try {
     const answer = await route(new Request("https://purge.invalid/api/purge", { headers: { authorization: `Bearer ${secret}` } }));
-    // The route has already logged the class of each error; its answer holds counts and step names only.
-    await answer.body?.cancel();
-    return answer.status;
+    // The route has already logged the class of each error; its answer holds counts and step names only. A step without a
+    // number found no table: a migration is missing, and what it should delete stays. That is no good run.
+    const said = (await answer.json().catch(() => ({}))) as Record<string, unknown>;
+    const missing = answer.status === 200 ? Object.keys(said).filter((step) => /^[A-Za-z]+$/.test(step) && said[step] === null).join(", ") : "";
+    if (missing) console.error("purge found no table for:", missing);
+    return missing ? 503 : answer.status;
   } finally {
     delete process.env.CRON_SECRET;
+    // In the Workers runtime `withDatabase` closes the connection of its run; this ends a pool kept outside of it (Node, tests).
+    await resetPool("purge").catch(() => {});
   }
 }
 

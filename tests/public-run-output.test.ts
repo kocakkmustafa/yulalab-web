@@ -31,6 +31,7 @@ const REVIEWED: Record<string, string> = {
   "db-backup.yml › backup › No memory image of a crashed program (it would hold plain data)": "10f2ec8e766f",
   "db-backup.yml › backup › Send to the private target, read back whole, compare": "d353bf6ffa6a",
   "db-backup.yml › backup › Set up pinned Node": "454601cbab3c",
+  "db-backup.yml › backup › The provider's own certificate authority, when it has one (a public file, no secret)": "3b583045a5d0",
   "db-backup.yml › backup › outside the steps": "38ec15b6bc3d",
   "job-heartbeat.yml › above the jobs": "41e3f64244d8",
   "job-heartbeat.yml › heartbeat › Check out the workflow files and the script": "d4a296958e09",
@@ -43,10 +44,12 @@ const REVIEWED: Record<string, string> = {
   "purge-count.yml › above the jobs": "1f647db5c5c1",
   "purge-count.yml › count › Check the secret exists and the schema name is plain": "d9492de984e4",
   "purge-count.yml › count › Checkout": "5182a4d7fc5d",
-  "purge-count.yml › count › Look at every table with a period, without a number": "2d645f6d06e0",
+  "purge-count.yml › count › Look at every table with a period, without a number": "65aa146b07cf",
+  "purge-count.yml › count › The provider's own certificate authority, when it has one (a public file, no secret)": "febc154d503d",
   "purge-count.yml › count › outside the steps": "0c6b24e47192",
   "purge-db.yml › above the jobs": "f35e40e8214c",
-  "purge-db.yml › purge › Run purge_expired (dry-run unless confirmed)": "528f29bf8d7b",
+  "purge-db.yml › purge › Run purge_expired (dry-run unless confirmed)": "6c052db4832f",
+  "purge-db.yml › purge › The provider's own certificate authority, when it has one (a public file, no secret)": "febc154d503d",
   "purge-db.yml › purge › Validate inputs and check the secret exists": "f67428d0754f",
   "purge-db.yml › purge › outside the steps": "8e1f8cc73b9c",
 };
@@ -55,11 +58,11 @@ const REVIEWED: Record<string, string> = {
 const REVIEWED_SCRIPTS: Record<string, string> = {
   "db/operations/read-count-visibility.sql": "2211be45d794",
   "scripts/backup/lib-pgurl.sh": "214db189a185",
-  "scripts/backup/pg-backup.sh": "df5a45d1d8e6",
+  "scripts/backup/pg-backup.sh": "26a6ddd29607",
   "scripts/backup/pgurl.pl": "4b0a2b3db1a6",
   "scripts/backup/private-target.mjs": "46feae803f0b",
-  "scripts/ops/job-alarm.mjs": "a541700a18d7",
-  "scripts/ops/job-heartbeat.mjs": "1957ec3bd086",
+  "scripts/ops/job-alarm.mjs": "5436c2cd0fbf",
+  "scripts/ops/job-heartbeat.mjs": "9aebc59ebc31",
 };
 
 const print = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 12);

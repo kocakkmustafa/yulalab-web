@@ -100,6 +100,7 @@ describe("the list", () => {
     expect(["LEADS_ENABLED", "STUDIO_ENABLED", "ALTCHA_ENABLED", "REQUEST_GATE_ENABLED"].map(day)).toEqual(["1", "true", "1", "1"]);
     expect(["NEXT_PUBLIC_ATTRIBUTION_ENABLED", "EVENTS_V2_ENABLED", "NEXT_PUBLIC_FIELD_SPEED_ENABLED", "ERROR_REPORTS_ENABLED", "YULA_PURGE_ENABLED"].map(day))
       .toEqual(["0", "0", "0", "0", "0"]);
+    expect(["NEXT_PUBLIC_JOURNEY_PAGES", "NEXT_PUBLIC_JOURNEY_SCENE"].map(day)).toEqual(["1", "0"]); // YL-104: the new look, without its scene.
     expect((CANDIDATE_VARS as Record<string, { values: string[] }>).YULA_PURGE_ENABLED.values).toEqual(["0"]);
   });
 });
