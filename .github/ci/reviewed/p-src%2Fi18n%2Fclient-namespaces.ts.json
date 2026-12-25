@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/i18n/client-namespaces.ts",
   "publishedSha256": null,
-  "candidateSha256": "9bd3899bc81214118f5fd841b5760806a56fb46d6309c1e42322e096f79b1956",
+  "candidateSha256": "38faeba2b5ee6209596008a351772cae74311179109de799a571c2fbe625600c",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-180-C: root layout passes only the client message subset (pickMessages) to NextIntlClientProvider WEB-061 (b)(c): hesap silme formu metni kataloga tasindi, 14 dil YL-041: page texts per section, not all of them on every page"
+  "reason": "WEB-180-C: root layout passes only the client message subset (pickMessages) to NextIntlClientProvider WEB-061 (b)(c): hesap silme formu metni kataloga tasindi, 14 dil YL-041: page texts per section, not all of them on every page YL-LANG3: the home page sends only the texts it uses; the list's place is read without the room for the scroll bar"
 }

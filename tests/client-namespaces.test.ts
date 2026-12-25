@@ -2,6 +2,8 @@ import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
+import { HOME_DOORS } from "@/components/landing/home-doors";
+import { HEADER_CTA, HEADER_NAV, MOBILE_EXTRA_NAV } from "@/components/layout/nav-config";
 import { CLIENT_MESSAGE_PATHS, pickMessages, SEGMENT_MESSAGE_PATHS, SHELL_MESSAGE_PATHS } from "@/i18n/client-namespaces";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -116,9 +118,10 @@ describe("client messages per page", () => {
     }
     return [...found].sort();
   }
-  // Two broad handles read one part only: `home` in the Header (test above) and `experience` in the loader (test below).
-  const PART: Record<string, string> = { home: "home.doors", experience: "experience.loaderSkip" };
-  const has = (paths: readonly string[], ns: string) => paths.some((p) => ns === p || ns.startsWith(`${p}.`) || p === PART[ns]);
+  // Three broad handles read some texts only; the shell's list names these one by one (tests below compare text by text).
+  const IN_PARTS = ["experience", "header", "home"];
+  const has = (paths: readonly string[], ns: string) =>
+    paths.some((p) => ns === p || ns.startsWith(`${p}.`) || (IN_PARTS.includes(ns) && p.startsWith(`${ns}.`)));
   const segments = Object.keys(SEGMENT_MESSAGE_PATHS) as Array<keyof typeof SEGMENT_MESSAGE_PATHS>;
   const routeFiles = walk(APP).filter((f) => /[\\/](page|layout|template|loading|error|not-found)\.tsx$/.test(f));
   const segmentOf = (file: string) => segments.find((s) => path.relative(APP, file).split(path.sep)[0] === s && path.dirname(file) !== APP);
@@ -135,11 +138,38 @@ describe("client messages per page", () => {
   });
 
   it("the opening's loader is the only client file on `experience`, and reads only its skip button's text", () => {
-    const readersOf = (ns: string) => walk(SRC).filter((f) => readFileSync(f, "utf8").includes(`useTranslations("${ns}")`)).map((f) => path.relative(SRC, f));
+    const readersOf = (ns: string) => walk(SRC).filter((f) => new RegExp(`useTranslations\\(\\s*["']${ns}["']`).test(readFileSync(f, "utf8"))).map((f) => path.relative(SRC, f));
     expect(readersOf("home")).toEqual([path.join("components", "layout", "Header.tsx")]); // the other broad handle
     expect(readersOf("experience")).toEqual([path.join("components", "experience", "ExperienceLoader.tsx")]);
     const text = readFileSync(path.join(SRC, readersOf("experience")[0]), "utf8");
     expect([...text.matchAll(/\bt(?:\.\w+)?\(([^)]*)\)/g)].map((m) => m[1])).toEqual(['"loaderSkip"']);
+    expect(SHELL_MESSAGE_PATHS.filter((p) => p.startsWith("experience"))).toEqual(["experience.loaderSkip"]);
+  });
+
+  it("of `header` and `home` the shell sends exactly the texts the browser reads", () => {
+    const handles = (f: string) => [...readFileSync(f, "utf8").matchAll(/(?:(\w+) = )?useTranslations\(\s*["']header["']/g)].map((m) => m[1]);
+    const readers = [...clientReachable()].filter((f) => handles(f).length > 0);
+    expect(readers.map((f) => path.basename(f)).sort()).toEqual(["ExperienceOverlay.tsx", "Header.tsx", "LocaleSwitcher.tsx", "StaticExperience.tsx"]);
+    expect(new Set(readers.flatMap(handles)), "the search below follows the name `t` only").toEqual(new Set(["t"]));
+    const calls = readers.flatMap((f) => [...readFileSync(f, "utf8").matchAll(/\bt(?:\.\w+)?\(([^)]*)\)/g)].map((m) => m[1]));
+    const named = calls.filter((c) => /^"\w+"$/.test(c)).map((c) => JSON.parse(c) as string);
+    // Any other way to name a text has to be added here by hand, with its texts.
+    expect([...new Set(calls.filter((c) => !/^"\w+"$/.test(c)))].sort()).toEqual(["HEADER_CTA.key", "n.key"]);
+    const read = new Set([...named, HEADER_CTA.key, ...HEADER_NAV.map((n) => n.key), ...MOBILE_EXTRA_NAV.map((n) => n.key)].map((key) => `header.${key}`));
+    const sent = (top: string) => SHELL_MESSAGE_PATHS.filter((p) => p.startsWith(`${top}.`)).sort();
+    expect(sent("header")).toEqual([...read].sort());
+
+    const header = readFileSync(path.join(SRC, "components/layout/Header.tsx"), "utf8");
+    expect(new Set([...header.matchAll(/tHome\(([^)]*)\)/g)].map((m) => m[1]))).toEqual(new Set(["`doors.${door.key}.title`"]));
+    expect(sent("home")).toEqual(HOME_DOORS.map((door) => `home.doors.${door.key}.title`).sort());
+  });
+
+  it.each(SUPPORTED_LOCALES)("%s: every text the shell names exists", (locale) => {
+    const full = catalogue(locale);
+    for (const p of SHELL_MESSAGE_PATHS) {
+      const text = p.split(".").reduce<unknown>((tree, part) => (tree as Record<string, unknown> | undefined)?.[part], full);
+      expect(typeof text === "string" && text.length > 0, p).toBe(true);
+    }
   });
 
   it("no list carries a text nobody below it reads", () => {

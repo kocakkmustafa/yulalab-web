@@ -184,7 +184,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     "tests/locale-pages.test.tsx": "87c9687df991d859afe158989d30d29a02aba811d4556248a3aea9da9ae5f605",
     "tests/locale-routing.test.ts": "da74729a065a1b47f79e426236458b471b25054585a8cd493a07e642f67af1cb",
     # YL-043 (2026-12-23): two new cases, the focus after a language change in the menu drawer; no old case changes (7f02382b… → 6397e2bd…, `shasum -a 256`).
-    "tests/locale-switcher.test.tsx": "6397e2bd7fd361a53cbe19dfdd990b1a47f5759c8ccdd28af2c0917719040b60",
+    # YL-LANG2 (2026-12-25): one new case in two forms, the list takes no choice until the scripts are there; no old case changes (6397e2bd… → cf5d2d2b…, `shasum -a 256`); not a founder approval.
+    "tests/locale-switcher.test.tsx": "cf5d2d2b0e98f81c08dd63411913b8d54fa5ecebec5df238448435fd35219d4f",
     # WEB-178 (independent review 2026-12-13): authorisedForMail added to the budget test's mocked module.
     # WEB-235 (2026-12-16): template ids in the fixture are obviously fake (tests/helpers/fake-template-ids.ts); (1b79d384… → b63bbe13…, `shasum -a 256`).
     # YL-061b (2026-12-21, Orchestration brief YENİ-25 single trigger): the route drains through the consumer lease, so the three scripted route tests expect the lock/unlock step and one busy test is added (b63bbe13… → b03e3b2d…, `shasum -a 256`); not a founder approval.
@@ -901,7 +902,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/components/layout/Header.tsx": "3ca177d9bf83a895b081e5e3a2bab860ff47c476cf82977ceb29d6e59014a118",
     # YL-029b (2026-12-22, Yulalab item brief): the stat value is formatted by formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat (same options, same output) (1f044347… → d387b216…, `shasum -a 256`); founder approval it is NOT.
     "src/components/projects/StatCards.tsx": "d387b21605396c0b86731057f29df7349d9c6c0bb4579945c2b1a9738e161a9a",
-    "src/components/theme/ThemeControl.tsx": "f587b1393b2484d5b36d0a8482dd3ce4a4e02b36d9bdb5c412144f20d8bcfc73",
+    # YL-LANG2 (2026-12-25): one attribute, autocomplete="off": the list waits for the scripts again when Firefox loads the page again (f587b139… → 02cf051d…, `shasum -a 256`); not a founder approval.
+    "src/components/theme/ThemeControl.tsx": "02cf051d36b3b02ebebf399d63e8d60e2ff9c798777480850aca91b4cdde2928",
     "src/components/theme/ThemeProvider.tsx": "474ae6ca7838c87ebc1d5693e02e55978aeb5348de31d7b30002755066decb09",
     "src/components/theme/theme-copy.ts": "d614e9655f272a2b0e0fe86f3cf0bd7b001762f3db9c3b1f6e4c8ae581fa7d7c",
     # YENİ-32 dar (Yulalab Orchestration kararı, 2026-12-15): yalnız NEXT_LOCALE oturum çerezi cümlesi 14 dilde eklendi; kurucu ya da hukuk onayı DEĞİLDİR; 14 dilin anadil gözden geçirmesi yapılmadı (94c5753e… → 38cb9e0b…, `shasum -a 256`).
@@ -964,7 +966,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (849ac90e… → 2944baae…, `shasum -a 256`).
     "tests/locale-routing.test.ts": "2944baaec5692b366c9b023b30df21a0aa2cf573218cd17ab5c718d387eed3f3",
     # YL-043 (2026-12-23): two new cases, the focus after a language change in the menu drawer; no old case changes (7f02382b… → 6397e2bd…, `shasum -a 256`).
-    "tests/locale-switcher.test.tsx": "6397e2bd7fd361a53cbe19dfdd990b1a47f5759c8ccdd28af2c0917719040b60",
+    # YL-LANG2 (2026-12-25): one new case in two forms, the list takes no choice until the scripts are there; no old case changes (6397e2bd… → cf5d2d2b…, `shasum -a 256`); not a founder approval.
+    "tests/locale-switcher.test.tsx": "cf5d2d2b0e98f81c08dd63411913b8d54fa5ecebec5df238448435fd35219d4f",
     # YENİ-32 dar (Yulalab Orchestration kararı, 2026-12-15): yalnız NEXT_LOCALE oturum çerezi cümlesinin testi eklendi; kurucu ya da hukuk onayı DEĞİLDİR (0fc6bebd… → 3a95131c…, `shasum -a 256`).
     # WEB-216 (2026-12-18): Arapça oturum çerezi terimini sabitleyen bir test eklendi (3a95131c… → b6a0208e…, `shasum -a 256`).
     # YL-033 (2026-12-22, item brief "cookies: attributes are right"): the source check follows the Secure attribute of the
