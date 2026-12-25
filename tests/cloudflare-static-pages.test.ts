@@ -295,7 +295,8 @@ describe("cloudflare-static-config.mjs --static-pages", () => {
       run(["--out", mkdtempSync(path.join(tmpdir(), "cf-static-cli-")), "--static-pages", app, ...args]);
     expect(again("--preview").status).toBe(0);
     expect(again().stderr).toMatch(/\/terms: is marked noindex/);
-    expect(r.stdout).toMatch(/copied 247 prerendered pages of 13 prefixed locales/);
+    // With the group `contact` on, the build of this test holds that page in the 13 languages too.
+    expect(r.stdout).toContain(`copied ${turkishAddresses().includes("/contact") ? 260 : 247} prerendered pages of 13 prefixed locales`);
     expect(existsSync(path.join(out, "_headers"))).toBe(true);
     expect(existsSync(path.join(out, "zh-Hans/projects/lifeos.html"))).toBe(true);
     expect(existsSync(path.join(out, "tr.html"))).toBe(false);
