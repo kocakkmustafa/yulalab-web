@@ -36,6 +36,15 @@
   & > div,
   & > div > span { flex-wrap: wrap; }
 }
+/* YL-088, here and not in Footer.tsx: every byte of the class names is in the HTML of each page, and the home page is at its limit. */
+@utility break-any { overflow-wrap: anywhere; }
+/* Two columns, and one when the letters are so large that a word no longer fits into half the width. From 768 px three
+   columns that give way before the page slides sideways. */
+@utility footer-links {
+  @apply grid min-w-0 grid-cols-[repeat(auto-fit,minmax(max(7rem,50%-1.25rem),1fr))] gap-x-10 gap-y-10 text-[14px] md:grid-cols-[repeat(3,fit-content(100%))] md:gap-x-[64px] md:[overflow-wrap:anywhere];
+  & ul { gap: 0; }
+  & li { line-height: 2rem; }
+}
 
 :root {
   --ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
