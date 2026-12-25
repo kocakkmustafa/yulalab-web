@@ -256,6 +256,7 @@
     "eyebrow": "Contato",
     "title": "Vamos conversar.",
     "intro": "Tem uma ideia, um comentário ou uma consulta de imprensa? Você pode escrever para o endereço de e-mail abaixo.",
+    "introWithForm": "Tem uma ideia, um comentário ou uma consulta de imprensa? Use o formulário abaixo ou escreva para o endereço de e-mail.",
     "generalLabel": "Suporte e contato",
     "generalHint": "Fale conosco para suporte a produtos, dúvidas técnicas, parcerias e solicitações da imprensa.",
     "pressLabel": "Imprensa",
