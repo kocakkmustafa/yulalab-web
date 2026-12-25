@@ -11,7 +11,7 @@ import { writeSampleServer } from "../scripts/cloudflare-late-server.mjs";
 import { STATIC_ANSWERS } from "../scripts/cloudflare-static-answers.mjs";
 import { buildProduction, buildRecord, NOT_ON_MAIN, PROFILES, RECORD } from "../scripts/cloudflare-profile.mjs";
 import { makePrivatePages, PRIVATE_CALL, writePrivatePages } from "../scripts/cloudflare-private-pages.mjs";
-import { checkList, checkSignature, makeList, PURPOSE, readList, SIGNER, SIGNERS } from "../scripts/ops/release-list.mjs";
+import { checkList, checkSignature, checkSigners, makeList, PURPOSE, readList, SIGNER, SIGNERS } from "../scripts/ops/release-list.mjs";
 import { writeUnknownBuild } from "./helpers/unknown-pages";
 
 /* YL-084: the file list of an output, the check against it, and the signature over it. Every key here is made up and thrown away. */
@@ -205,12 +205,30 @@ describe("the signature", () => {
     }
   });
 
-  it("the committed file names no key, or exactly one in the known form; without one every signature is refused", () => {
-    const committed = readFileSync(path.join(root, SIGNERS), "utf8");
-    expect(committed).not.toMatch(/PRIVATE KEY|@(?!openssh\.com)/);
-    const keys = committed.split("\n").filter((l) => l.trim() && !l.startsWith("#"));
-    const [problem] = checkSignature("the list\n", sign("the list\n", "good"), path.join(root, SIGNERS));
-    expect(problem).toBe(keys.length ? REFUSED[0] : "signature: no key is named yet, so nobody can have signed");
+  // The private half is with the founder alone: that a list signed with it passes can only be seen on the day. Here: nobody else's does.
+  it("the committed file names exactly one key, the system's tool reads it, and whatever is not signed with it is refused", () => {
+    const committed = path.join(root, SIGNERS);
+    const text = readFileSync(committed, "utf8");
+    expect(text).not.toMatch(/PRIVATE KEY|@(?!openssh\.com)/);
+    const keys = text.split("\n").filter((l) => l.trim() && !l.startsWith("#"));
+    expect(keys).toHaveLength(1);
+    expect(checkSigners(committed)).toEqual([]);
+
+    writeFileSync(path.join(dir, "named.pub"), `${keys[0].split(" ").slice(2).join(" ")}\n`);
+    const read = spawnSync("/usr/bin/ssh-keygen", ["-l", "-f", "named.pub"], { cwd: dir, encoding: "utf8" });
+    expect([read.status, read.stderr, read.stdout]).toEqual([0, "", expect.stringMatching(/^256 SHA256:\S+ .*\(ED25519\)\n$/)]);
+    const found = spawnSync("/usr/bin/ssh-keygen", ["-Y", "match-principals", "-I", SIGNER, "-f", committed], { encoding: "utf8" });
+    expect([found.status, found.stderr, found.stdout]).toEqual([0, "", `${SIGNER}\n`]);
+
+    expect(checkSignature("the list\n", path.join(dir, "none.sig"), committed)).toEqual(["signature: the file is missing"]);
+    expect(checkSignature("the list\n", sign("the list\n", "other"), committed)).toEqual(REFUSED);
+    expect(checkSignature("the list\n", sign("the list\n", "other", "file"), committed)).toEqual(REFUSED);
+    expect(checkSignature("the list \n", sign("the list\n", "other"), committed)).toEqual(REFUSED);
+  });
+
+  it("a file that names no key refuses every signature", () => {
+    writeFileSync(signers, "# comment\n");
+    expect(checkSignature("the list\n", sign("the list\n", "good"), signers)).toEqual(["signature: no key is named yet, so nobody can have signed"]);
   });
 
   it("through the command: signed is exit 0, a wrong signature or a rehearsal is not", () => {
