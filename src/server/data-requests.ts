@@ -13,6 +13,7 @@ import {
   takenRequests,
 } from "@/server/mail-admission";
 import { MAIL_LEAVING } from "@/server/leads";
+import { refusedByDatabase } from "@/server/error-report";
 import { INTAKE_ANSWER_TIMEOUT_MS } from "@/server/db";
 import { beginWithin, together } from "@/server/together";
 import {
@@ -267,17 +268,16 @@ export async function createDataRequest(
       values,
     );
     const only = (name: string, stays: boolean) => `${stays ? "RELEASE" : "ROLLBACK TO"} SAVEPOINT ${name}`;
+    // One of the two rows is taken back anyway. In one trip its savepoint heals a refusal of it too, and the COMMIT stores all
+    // that was to be stored: the person must not hear that it failed. Every other error counts, also one of the driver itself.
+    const row = (ask: () => Promise<unknown>, stays: boolean) => () => (stays || !db.pipeline ? ask() : ask().catch(() => undefined));
     await together(db, [
       ...raise,
-      () => db.query("SAVEPOINT place_only"), takePlace,
-      () => db.query(`${only("place_only", !!open)}; SAVEPOINT new_request`), storeRequest,
+      () => db.query("SAVEPOINT place_only"), row(takePlace, !!open),
+      () => db.query(`${only("place_only", !!open)}; SAVEPOINT new_request`), row(storeRequest, !open),
       () => db.query(only("new_request", !open)),
       () => { storing = true; return db.query("COMMIT").then((answer) => { ended = answer.command; }); },
-    ]).catch((error: unknown) => {
-      // In one trip the savepoints also heal a refusal of the row they take back anyway. Then the COMMIT stores all that
-      // was to be stored, and the person must not hear that it failed.
-      if (ended !== "COMMIT") throw error;
-    });
+    ]);
     // The HTTP route never exposes a token. The open request's own one keeps the contract for internal
     // callers while the durable effect remains exactly-once (not for an open request that still has the first form of the token).
     const openKey = open?.verification_token_key_id ? keyring.byId.get(open.verification_token_key_id) : undefined;
@@ -285,8 +285,8 @@ export async function createDataRequest(
     return !open && admission === "deferred" ? { token: answer, deferred: true } : { token: answer };
   } catch (error) {
     // Only the answer to the COMMIT says how it ended. An error in its place, whatever its code (a pooler has codes of its own),
-    // leaves it unknown, and no ROLLBACK brings it back.
-    if (storing && ended !== "ROLLBACK") {
+    // leaves it unknown, and no ROLLBACK brings it back. A COMMIT that went through stored nothing of a row the database refused.
+    if (storing && ended !== "ROLLBACK" && !(ended === "COMMIT" && refusedByDatabase(error))) {
       poisoned = true;
       throw new DataRequestCommitUncertainError();
     }

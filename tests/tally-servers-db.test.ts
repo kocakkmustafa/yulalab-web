@@ -122,7 +122,7 @@ it("visits from many addresses on six servers hold every connection they can get
 
 it("forms that gave up waiting leave the database: a link still gets a connection", async () => {
   const lines = vi.spyOn(console, "error").mockImplementation(() => undefined);
-  const servers = [];
+  const servers: Awaited<ReturnType<typeof server>>[] = [];
   for (let i = 0; i < SERVERS; i += 1) servers.push(await server());
   const token = await mailedLink();
   // One form does not get on, and all the others wait for it: here the lock is simply held.
