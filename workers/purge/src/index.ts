@@ -43,7 +43,7 @@ export async function runPurge(env: PurgeEnv, route: typeof GET = GET): Promise<
     return missing.length ? 503 : answer.status;
   } finally {
     delete process.env.CRON_SECRET;
-    // A connection belongs to the run that opened it: the runtime does not lend it to the next one.
+    // In the Workers runtime `withDatabase` closes the connection of its run; this ends a pool kept outside of it (Node, tests).
     await resetPool("purge").catch(() => {});
   }
 }

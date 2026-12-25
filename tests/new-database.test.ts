@@ -175,3 +175,13 @@ describe("on an empty database, in the order of the list", () => {
     expect(tool([names(accepted), "rights-with-backup"]).status).toBe(1);
   });
 });
+
+it("a remark of this computer does not make a good password step red, an empty password does", async () => {
+  const { judge, STEPS } = await import("../scripts/db/new-database.mjs") as unknown as { judge: { password: (text: string, notes: string) => string | null }; STEPS: object };
+  expect(judge.password(" scram-sha-256\n", 'WARNING: password file "/x/.pgpass" has group or world access')).toBeNull();
+  expect(judge.password(" scram-sha-256\n", "NOTICE:  empty string is not a valid password, clearing password")).toContain("empty password");
+  expect(Object.keys(STEPS)).toContain("role-paths");
+  const usage = spawnSync(process.execPath, [path.resolve(import.meta.dirname, "../scripts/db/new-database.mjs")], { encoding: "utf8" }).stderr;
+  expect(/in this order: (.*)/.exec(usage)![1]).not.toContain("-paths"); // Only with Hyperdrive: a page names them.
+  expect(/only when a page names it: (.*)/.exec(usage)![1]).toContain("role-paths · rights-with-paths");
+});

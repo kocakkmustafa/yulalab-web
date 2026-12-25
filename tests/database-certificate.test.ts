@@ -105,3 +105,12 @@ it("the backup takes an address that names this place, and refuses the file with
   expect(good.stdout).toContain("export PGUSER='site_backup.abc'"); // a session pooler puts the project behind the login's name
   expect(parse(`sslmode=require&sslrootcert=${AT_GITHUB}`).status).toBe(2);
 });
+
+it.each(["purge-count.yml", "purge-db.yml"])("%s refuses an address that would choose the check or a second server itself", (job) => {
+  const lines = steps(job).at(-1)!.run!.split("\n");
+  const line = lines.find((one) => one.includes('case "$DATABASE_URL"'))!;
+  expect(lines.indexOf(line)).toBeLessThan(lines.findIndex((one) => one.includes("psql \"$DATABASE_URL\"")));
+  const status = (tail: string) => spawnSync("bash", ["-c", line], { env: env({ DATABASE_URL: `postgres://site_x:pw@db.example.com:5432/site${tail}` }) }).status;
+  for (const tail of ["?sslmode=require", "?sslmode=disable", "?application_name=x&sslrootcert=/x", "?ssl=true", "?host=other.example.com", "?a=b&hostaddr=192.0.2.1", "?service=x"]) expect([tail, status(tail)]).toEqual([tail, 1]);
+  for (const tail of ["", "?application_name=count"]) expect([tail, status(tail)]).toEqual([tail, 0]);
+});

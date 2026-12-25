@@ -58,7 +58,7 @@ const sets = (it, names) => names.map((name) => `--set=${name}=${it[name]}`);
 const file = (name) => ["--file", `db/operations/${name}`];
 
 /** After a step that prints a list, what the list has to say. */
-const judge = {
+export const judge = {
   tables(text) {
     // psql also repeats what it was told ("Output format is unaligned."): only the lines of state count.
     const [want, got] = [readFileSync(path.join(ROOT, "docs/operations/empty-target-state.txt"), "utf8"), text]
@@ -74,7 +74,7 @@ const judge = {
     return wrong.length ? `NOT APPLIED or not readable: ${wrong.join(", ")}` : null;
   },
   password: (text, notes) => (!/^ *scram-sha-256$/m.test(text) ? "password_encryption is not scram-sha-256: a password typed now is stored in the old, weak form; ask the provider"
-    : notes.trim() ? "the server said something (above): an empty password is taken away again, type a real one" : null),
+    : /empty|clearing password/i.test(notes) ? "an empty password is taken away again: type a real one" : null),
   second(text) {
     if (!/^staff notes that do not fit their request: 0 /m.test(text)) return "the right is taken back, but there are staff notes that do not fit their request: nobody acts on a request before each open one was looked at";
     return /Completion key: stored, ends /.test(text) ? null : "the right is taken back, but no valid completion key is stored: closing a request answers 503 until completion-key ran";
@@ -86,7 +86,7 @@ const judge = {
   },
 };
 /** Only when a page names one of them, never part of the way of a new database. */
-const APART = ["take-owner-back", "role-paths-back", "second-step-0023-new-code-is-live-and-read-back", "rights-after-0023", "rights-after-0023-with-paths", "password-purge"];
+const APART = ["role-paths", "rights-with-paths", "rights-with-paths-and-backup", "take-owner-back", "role-paths-back", "second-step-0023-new-code-is-live-and-read-back", "rights-after-0023", "rights-after-0023-with-paths", "password-purge"];
 
 const password = (role) => ({ login: "admin", judge: "password", args: (it) => ["-c", "SHOW password_encryption", "-c", `\\password ${it[role]}`], says: "type it twice; the first line must say scram-sha-256" });
 const rights = (more = []) => ({ login: "plan_role", judge: "rights", args: (it) => [...sets(it, ["schema", ...SITE, "plan_role"]), `--set=admin_role=${it.admin}`, ...(it.known ? [`--set=known=${it.known}`] : []),
