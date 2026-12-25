@@ -15,8 +15,11 @@ import { MAIL_QUOTA_ENV as E } from "@/server/mail-quota";
 /**
  * YL-092: what the lock of all forms protects. Each rule with one place left and eight real senders at the same moment, each
  * on a connection of its own to a real PostgreSQL, as the real intake role; once with several questions in one trip and once
- * with one question after the other.
+ * with one question after the other. The clock of the forms runs slower here: a busy computer must not decide who gets the
+ * place. That a form gives up in time is held in leads-contract.test.ts.
  */
+vi.setConfig({ testTimeout: 90_000 });
+const SLOWER = 30;
 const SCHEMA = "t_forms_at_once";
 const [INTAKE, MAIL, PURGE] = ["t_fao_intake", "t_fao_mail", "t_fao_purge"];
 const SENDERS = 8;
@@ -53,6 +56,9 @@ beforeEach(async () => {
   vi.stubEnv(DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, "test-key");
   vi.stubEnv(DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV, "test-only-current-secret-with-at-least-32-bytes");
   vi.spyOn(console, "error").mockImplementation(() => {});
+  const [now, timer] = [performance.now.bind(performance), globalThis.setTimeout];
+  vi.spyOn(performance, "now").mockImplementation(() => now() / SLOWER);
+  vi.spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, ms = 0) => timer(run, ms * SLOWER)) as typeof setTimeout);
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
