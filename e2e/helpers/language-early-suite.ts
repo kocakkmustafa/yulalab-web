@@ -26,15 +26,21 @@ type Place = { name: string; address: string; scope: string; still: boolean };
 export function defineLanguageEarlySuite({ name, address, scope, still }: Place) {
   /** The list with its label around it. */
   const box = (page: Page) => page.locator(`${scope} label:has(option[value=hi])`).first();
+  /**
+   * Where the list stands, read without the room for the scroll bar. The opening keeps that room free while its card is
+   * there (`scrollbar-gutter`), and the test tool draws no bar that would take the room afterwards: the page itself then
+   * grows by 15 px on Linux, and lengths in `vw` with it. Neither is a move of the list. The rule is back before anything is drawn.
+   */
   const place = (page: Page) => box(page).evaluate((label) => {
+    const root = document.documentElement.style;
+    const kept = root.getPropertyValue("scrollbar-gutter");
+    root.setProperty("scrollbar-gutter", "auto", "important");
     const { x, y, width, height } = label.getBoundingClientRect();
+    root.setProperty("scrollbar-gutter", kept);
     return { x, y, width, height };
   });
-  async function open(page: Page) {
-    const scripts = await holdScripts(page);
-    await page.goto(address, { waitUntil: "commit" });
-    const list = box(page).locator("select");
-    await expect(list).toBeVisible();
+  /** Waits until the fonts are there and the list no longer moves. */
+  async function stands(page: Page) {
     // The header slides in once by itself. Not `document.fonts.ready`: in WebKit it waits for the scripts held back.
     await expect.poll(async () => {
       const first = await place(page);
@@ -43,6 +49,13 @@ export function defineLanguageEarlySuite({ name, address, scope, still }: Place)
       if (loading) return "fonts are loading";
       return JSON.stringify(await place(page)) === JSON.stringify(first) ? "still" : "moving";
     }, { timeout: 30_000 }).toBe("still"); // the first page of a cold Firefox once took more than 5 s
+  }
+  async function open(page: Page) {
+    const scripts = await holdScripts(page);
+    await page.goto(address, { waitUntil: "commit" });
+    const list = box(page).locator("select");
+    await expect(list).toBeVisible();
+    await stands(page);
     return { scripts, list };
   }
 
@@ -96,6 +109,8 @@ export function defineLanguageEarlySuite({ name, address, scope, still }: Place)
 
       scripts.release();
       await expect(list).toBeEnabled();
+      expect(await look()).toEqual(before);
+      await stands(page); // a move with a transition has only begun at the first look
       expect(await look()).toEqual(before);
       if (pictures) await expect.poll(async () => (await picture()) === pictureBefore, "same picture").toBe(true);
       expect(await box(page).ariaSnapshot()).toContain('combobox "Dil"');
