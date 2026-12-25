@@ -64,7 +64,7 @@ Write down when it was lost (the last good answer in the log of the alarm or of 
    The names of the roles must be exactly the old ones. The copy knows them:
 
    ```
-   age -d -i <key> <copy> | pg_restore --schema-only -f - | grep -E 'leads OWNER|purge_due_schedule OWNER|yulalab_[a-z]+_access|visit_totals.* TO |data_request_completion_key TO |^GRANT USAGE ON SCHEMA'
+   age -d -i <key> <copy> | pg_restore --schema-only -f - | grep -E 'leads OWNER|purge_due_schedule OWNER|yulalab_[a-z]+_access|yulalab_desk_read|visit_totals.* TO |data_request_completion_key TO |^GRANT USAGE ON SCHEMA'
    ```
 
    | Line | The name at its end or after `TO` is |
@@ -73,6 +73,7 @@ Write down when it was lost (the last good answer in the log of the alarm or of 
    | `purge_due_schedule OWNER TO` | `view_owner_role` |
    | policy `yulalab_intake_access`, `yulalab_mail_access`, `yulalab_purge_access` | `intake_role`, `mail_role`, `purge_role` |
    | policy `yulalab_tally_insert` | `tally_role` |
+   | policy `yulalab_desk_read` (two lines) | `desk_role`; no such line: there was none |
    | `GRANT ALL ON FUNCTION ... visit_totals` | `count_role` |
    | `GRANT SELECT ON TABLE ... data_request_completion_key` | `backup_role` |
    | `GRANT USAGE ON SCHEMA` with a name that is in no line above | `plan_role`; no such name: there was none |
@@ -80,12 +81,12 @@ Write down when it was lost (the last good answer in the log of the alarm or of 
    In one bash session for steps 3 to 7 (`$V` and `$A` are needed in all of them):
 
    ```
-   V="--set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> --set=tally_role=<r>"
+   V="--set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> --set=tally_role=<r> --set=desk_role=<r>"
    psql "$A" --no-psqlrc $V --file db/operations/prepare-empty-target.sql
    psql "$A" --no-psqlrc $V --set=backup_role=<r> --set=plan_role=<r> --file scripts/backup/lost-database-before.sql
    ```
 
-   Leave `plan_role` out if there was none, here and below. One of the files stops with an error: order a new, empty database and begin step 3 again.
+   Leave `plan_role` or `desk_role` out if there was none, here and below. One of the files stops with an error: order a new, empty database and begin step 3 again.
 4. **Restore**, in bash. Nothing readable touches the disk:
 
    ```
@@ -94,7 +95,8 @@ Write down when it was lost (the last good answer in the log of the alarm or of 
    ```
 5. **Always, also after an error:** `psql "$A" --no-psqlrc $V --file scripts/backup/lost-database-after.sql`. Was step 4 not `exit 0`: throw this
    database and its roles away and begin again at step 3.
-6. **Rights:** `psql "$A" --no-psqlrc $V --set=backup_role=<r> --set=plan_role=<r> --set=admin_role=<admin> -A --file db/operations/read-effective-rights.sql | grep -E '^(RED|GREEN)'` must say `GREEN`.
+6. **The desk login**, if there was one: `psql "$A" --no-psqlrc $V --file db/operations/access-desk.sql`. The copy brings its row rules, not its login.
+   **Rights:** `psql "$A" --no-psqlrc $V --set=backup_role=<r> --set=plan_role=<r> --set=admin_role=<admin> -A --file db/operations/read-effective-rights.sql | grep -E '^(RED|GREEN)'` must say `GREEN`.
    Is there a `RED` line for `data_requests` and `intake` in which only the right to `UPDATE` is missing: the second step of `0023` had run on the lost database. Run it again with `--set=second_step_0023=done`.
    One kind of `RED` line can stay: the provider's own superuser, which was there before you began (`SELECT oid FROM pg_roles WHERE rolname = '<name>'` says 10, or the provider names it). Show it to the founder; only with the founder's yes run it again with
    `--set=known='<text of the column "actual", word for word>'`. Every other `RED` line stops the recovery.

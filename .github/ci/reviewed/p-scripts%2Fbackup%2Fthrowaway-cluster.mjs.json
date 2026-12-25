@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/backup/throwaway-cluster.mjs",
   "publishedSha256": null,
-  "candidateSha256": "a727a0926d4e149fa93581f2bd7b90180bfb0faeaf97691116434aee673162aa",
+  "candidateSha256": "d0a1a9656e9292aaaff82e03de7e2179de327cf6337232cfbfb33ed54d0b510a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-055: encrypted copies go to a private target, never to a public artifact; restore proven YL-092 (2026-12-25): counting has a login of its own and a limit for a day, fewer places and bytes for the mail reports, a subject on each claim card; read by two fresh AI readers, not a founder approval"
+  "reason": "YL-055: encrypted copies go to a private target, never to a public artifact; restore proven YL-092 (2026-12-25): counting has a login of its own and a limit for a day, fewer places and bytes for the mail reports, a subject on each claim card; read by two fresh AI readers, not a founder approval YL-READ: the reading desk (a login that only reads open messages and confirmed requests, and the tool for it), and a held note about a confirmed request in the job ages"
 }

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/desk-read.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "6046584771e0164af654bf8512fa130c655f4dd1ded6993d473e558d84f46a7e",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-READ: the reading desk (a login that only reads open messages and confirmed requests, and the tool for it), and a held note about a confirmed request in the job ages"
+}

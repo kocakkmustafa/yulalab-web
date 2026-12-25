@@ -183,6 +183,7 @@ try {
     must("bash", ["-c", 'set -o pipefail; age -d -i "$1" "$2" | pg_restore --exit-on-error --dbname="$3"', "-", at("keys", "right"), copyFile, address]);
     const seconds = (Date.now() - began) / 1000;
     psql("scripts/backup/lost-database-after.sql");
+    psql("db/operations/access-desk.sql"); // its row rules came with the copy, its login does not
     // RED lines end with an error, so a green end is the proof. The superuser of the throwaway server is the only extra power.
     psql("db/operations/read-effective-rights.sql", ["--set=admin_role=provider_admin", "--set=known=proof_admin=superuser bypassrls replication"]);
     const inside = must("bash", [path.join(HERE, "copy-counts.sh"), copyFile, at("keys", "right")]);

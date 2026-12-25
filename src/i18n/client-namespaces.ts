@@ -1,9 +1,17 @@
 /**
  * Message paths the root layout hands to the browser on every page: header and the skip button of the 3D opening,
  * whose other texts come as data from the home page (YL-041).
- * They are part of every page's HTML, so a text only one section uses belongs into SEGMENT_MESSAGE_PATHS.
+ * They are part of every page's HTML, so a text only one section uses belongs into SEGMENT_MESSAGE_PATHS, and a text only
+ * the server reads (the footer's, the words of the door cards) stands in no list. One by one, not "header" whole:
+ * tests/client-namespaces.test.ts compares this list with what the files read, in both directions.
  */
-export const SHELL_MESSAGE_PATHS = ["experience.loaderSkip", "header", "home.doors"] as const;
+export const SHELL_MESSAGE_PATHS = [
+  "experience.loaderSkip",
+  "header.home", "header.manifesto", "header.transparency", "header.projects", "header.contact", "header.consulting",
+  "header.ctaProjects", "header.menuOpen", "header.menuClose", "header.language", "header.languageHint",
+  "header.skipToContent", "header.mainNavigation", "header.doors", "header.doorsPanel",
+  "home.doors.products.title", "home.doors.work.title", "home.doors.partners.title", "home.doors.inspect.title",
+] as const;
 
 /**
  * Message paths of the client components inside one section (src/app/[locale]/<segment>/layout.tsx hands them out).

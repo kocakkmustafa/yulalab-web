@@ -7,6 +7,7 @@ import tr from "../../messages/tr.json";
 import { MEASUREMENT_TEXTS } from "../../src/data/measurement-choice-texts";
 import { VERIFICATION_COPY } from "../../src/data/verification-copy";
 import { routing } from "../../src/i18n/routing";
+import { defineLanguageEarlySuite, holdScripts } from "../../e2e/helpers/language-early-suite";
 import { settled } from "../../e2e/helpers/settled";
 
 /**
@@ -169,6 +170,33 @@ test("menu, language and theme", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
   expect(faults).toEqual([]);
 });
+
+defineLanguageEarlySuite({ name: "header", address: at("tr", "/projects"), scope: "header", still: true });
+
+// Firefox keeps the state of fields and buttons over a reload, `disabled` too.
+const WAITING = [
+  ["/projects", "header select:has(option[value=system])"],
+  ["/contact", "main form button[type=submit]"],
+  ["/delete-account/lifeos", "[data-account-deletion-request] button[type=submit]"],
+  ["/studio", "main form button[type=submit]"],
+] as const;
+for (const [path, control] of WAITING) {
+  test(`loaded again, ${path} waits again before the scripts are there`, async ({ page }) => {
+    const scripts = await holdScripts(page);
+    scripts.release();
+    await page.goto(at("tr", path));
+    await expect(page).toHaveURL(ends(at("tr", path))); // a closed form sends its visitor to another page that has one
+    const waiting = page.locator(control).first();
+    await expect(waiting).toBeEnabled();
+    scripts.again();
+    await page.reload({ waitUntil: "commit" });
+    await expect(waiting).toBeAttached();
+    await expect(page.locator("footer").last()).toBeAttached(); // the page is there, Firefox has put its fields back
+    await expect(waiting).toBeDisabled();
+    scripts.release();
+    await expect(waiting).toBeEnabled();
+  });
+}
 
 test("a link to a section, and Back", async ({ page }) => {
   await page.goto(at("tr", "/projects"));

@@ -24,7 +24,7 @@ Read by `src/server/staff-notice.ts`; the format of the provider's reports is in
 
 Plain text in Turkish, our own words, no template at the provider: the kind of request, the product, the number of the
 request, when it came in, and the language of the page. **Not** in it: the person's address or anything they wrote. The number
-and the product are what `POST /api/data-request/complete` needs (data-request-completion.md). Logs hold neither the
+and the product are what `POST /api/data-request/complete` needs (data-request-completion.md). The address is read with [`desk-read.md`](desk-read.md). Logs hold neither the
 recipient, nor the number, nor the address.
 
 ## When it leaves
@@ -38,6 +38,7 @@ recipient, nor the number, nor the address.
   day still ends at 100 mails; while the switch is on, a lead note may therefore wait a day. A quota (mail-quotas.md)
   treats it like a lead note.
 - A clear refusal is tried again, at most 5 times in total. After an unknown outcome it is **held**, not repeated.
+- `/api/health/jobs` counts it like any other mail while the switch is on: it raises the alarm after 30 minutes, and at once when it is held (`job-alarms.md`).
 - A note that has not left after 24 hours: `staffNoticeOverdue`, 503 and a log line in every run.
 - If the request is gone, its note is passed over and the purge deletes it. A request that was completed before its note
   left still gets one: this role may not read the completion, so the note says "if the record is not closed yet".

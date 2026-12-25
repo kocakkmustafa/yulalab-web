@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/job-ages.ts",
   "publishedSha256": null,
-  "candidateSha256": "7a2bf932e1a627c3ace24901d8b525e67897abc7b5c6274d596dd00e5d46d597",
+  "candidateSha256": "04604a80b3c85193ae9067ceece0e3389847959f49557eb9bfffdaa5f23e5b61",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-077/078: job ages, one alarm per event (off), control error at server start (off) a repeated data request keeps the place of a mail, nobody is mailed; staff numbers and the load tool leave it out; tests count mail and place"
+  "reason": "YL-077/078: job ages, one alarm per event (off), control error at server start (off) a repeated data request keeps the place of a mail, nobody is mailed; staff numbers and the load tool leave it out; tests count mail and place YL-READ: the reading desk (a login that only reads open messages and confirmed requests, and the tool for it), and a held note about a confirmed request in the job ages"
 }

@@ -135,7 +135,7 @@ A copy becomes the new database. Names in `<>`, `A` (admin address without a pas
 
 1. Stop the backup job and the mail run (disable both workflows, timer of the host too), so that no copy of an empty database is made and no mail leaves. Fetch the newest copy at once (step 4.1 above) and the one before it: the provider's rule goes on removing copies.
 2. A new, empty database of the same or a later major version. `psql "$A" --no-psqlrc $V --file db/operations/prepare-empty-target.sql`
-3. `psql "$A" --no-psqlrc $V --set=backup_role=<r> --set=plan_role=<r> --file scripts/backup/lost-database-before.sql` (leave out `plan_role` if there was none). It makes the two accesses and lends the admin the use of the owners until step 5.
+3. `psql "$A" --no-psqlrc $V --set=backup_role=<r> --set=plan_role=<r> --file scripts/backup/lost-database-before.sql` (leave out `plan_role` if there was none; `desk_role` in `V` likewise). It makes the two accesses and lends the admin the use of the owners until step 5.
 4. The restore, in bash; nothing readable touches the disk. The shown errors can hold data: keep them on this screen.
 
    ```
@@ -143,7 +143,7 @@ A copy becomes the new database. Names in `<>`, `A` (admin address without a pas
    age -d -i <path of the key> <copy> | pg_restore --exit-on-error --dbname="$A"; echo "exit $?"
    ```
 5. In every case, also after an error: `psql "$A" --no-psqlrc $V --file scripts/backup/lost-database-after.sql`. If step 4 did not end with `exit 0`: delete this database and its roles and begin at step 2 with an empty one.
-6. Rights: `read-effective-rights.sql` as in `empty-target-accesses.md`, section 2, with `backup_role`, `plan_role` and `admin_role`: `GREEN`. Then `\password` for the logins.
+6. The desk login (its row rules came with the copy, its login did not): `psql "$A" --no-psqlrc $V --file db/operations/access-desk.sql`. Rights: `read-effective-rights.sql` as in `empty-target-accesses.md`, section 2, with `backup_role`, `plan_role` and `admin_role`: `GREEN`. Then `\password` for the logins.
 7. Rows: `diff <(bash scripts/backup/copy-counts.sh <copy> <path of the key>) <(psql "<address of the backup login>" --no-psqlrc -q -A -t --set=schema=<s> --file scripts/backup/table-counts.sql | LC_ALL=C sort)` prints nothing.
 8. **The copy is older than the loss.** Before anything is switched on: (a) people whose data was deleted after the copy are back: delete them again, from the list of completed requests in the mailbox; (b) rows past their date are back: one run of the deletion; (c) mails that already left can stand as unsent in the queue and would leave twice: look at `event_outbox` first; (d) migrations newer than the copy: `read-live-state.sql`, then the missing ones.
 9. New addresses into the site and the jobs, one form sent as a test, then the first new copy (step 3 of the section above) and the timers on again.

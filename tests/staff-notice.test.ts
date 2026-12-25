@@ -1,6 +1,7 @@
 import "./helpers/sender-sendgrid";
 import { execFile } from "node:child_process";
 import { generateKeyPairSync, sign } from "node:crypto";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { Pool } from "pg";
@@ -307,6 +308,33 @@ describe("without waiting, and once", () => {
     expect(await drain()).toMatchObject({ body: { delivered: 1, dropped: 0, remaining: 0 } });
     expect(await drain()).toMatchObject({ status: 200, body: { delivered: 0, remaining: 0 } });
     expect(provider.mails).toHaveLength(1);
+  });
+});
+
+describe("a held note, as the two papers find and settle it", () => {
+  // The operator's own statements, run with the login the papers name.
+  const paper = (file: string, start: RegExp) => {
+    const text = readFileSync(path.resolve(import.meta.dirname, "../docs/operations", file), "utf8");
+    const found = [...text.matchAll(/```sql\n([\s\S]*?)```/g)].map((m) => m[1].trim()).filter((sql) => start.test(sql));
+    expect(found, `${file} ${start}`).toHaveLength(1);
+    return (ids: string[] = []) => found[0].replaceAll(/yulalab_private\.|<s>\./g, `${SCHEMA}.`).replaceAll(/<checked ids>|<ids of the list>/g, ids.join(","));
+  };
+  const LIST = /^SELECT[^;]*send_started_at < now\(\) - interval '2 minutes'/;
+  it.each(["mail-recovery.md", "cards/mail-stuck.md"])("%s: seen after two minutes, not after two hours", async (file) => {
+    const operator = open(url(ROLE.mail), 1);
+    const note = async (minutes: number, attempts = 0) => (await admin.query<{ id: string }>(
+      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json, attempts, created_at, send_started_at)
+       VALUES ('data_request_staff_notice', gen_random_uuid(), '{}', $2, now() - interval '1 day', now() - $1 * interval '1 minute') RETURNING id`, [minutes, attempts])).rows[0].id;
+    try {
+      const [old, refused, recent, leaving] = [await note(180), await note(20, 1), await note(10), await note(1)];
+      const list = async () => (await operator.query(paper(file, LIST)())).rows.map((row) => [row.id, row.word_may_come]);
+      expect(await list()).toEqual([[old, false], [refused, false], [recent, true]]);
+      expect((await operator.query(paper(file, /^UPDATE[^;]*SET send_started_at = NULL/)([recent, leaving]))).rowCount).toBe(1);
+      expect((await operator.query(paper(file, /^UPDATE[^;]*SET delivered_at = now/)([old, leaving]))).rowCount).toBe(1);
+      expect(await list()).toEqual([[refused, false]]);
+    } finally {
+      await operator.end();
+    }
   });
 });
 

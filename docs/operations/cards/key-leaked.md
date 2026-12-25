@@ -102,7 +102,7 @@ With the new `MAIL_CRON_SECRET` T1 sends the mails that wait; that is fine.
 
 ### Logins of the database
 
-`YULA_INTAKE_DATABASE_URL`, `YULA_MAIL_DATABASE_URL`, `YULA_PURGE_DATABASE_URL`, `YULA_COUNT_DATABASE_URL`, `YULA_BACKUP_DATABASE_URL`, `YULA_TALLY_DATABASE_URL`. `<r>` is the user in the address (`postgres://<user>:...`), `<owner>` the login that owns the tables; `A` is the address of
+`YULA_INTAKE_DATABASE_URL`, `YULA_MAIL_DATABASE_URL`, `YULA_PURGE_DATABASE_URL`, `YULA_COUNT_DATABASE_URL`, `YULA_BACKUP_DATABASE_URL`, `YULA_TALLY_DATABASE_URL`, and the reading desk, which has no address anywhere: its login is `desk_role` in the file of names, its password in the keychain of the reader's Mac. `<r>` is the user in the address (`postgres://<user>:...`), `<owner>` the login that owns the tables; `A` is the address of
 the database admin without a password: `host=<h> port=<p> dbname=<d> user=<admin> sslmode=verify-full sslrootcert=system`.
 
 1. Who is in? In `psql "$A" --no-psqlrc`; keep what it prints, it is gone after step 2. (The admin borrows the rights of the login for the look: without them the address stays empty.)
@@ -116,11 +116,11 @@ the database admin without a password: `host=<h> port=<p> dbname=<d> user=<admin
    A session of the site has no `application_name` and the address of the host. Any other one, for example `psql`: ask the founder and everybody who knows this login. Nobody says "mine": it is a sign of use.
    What stands under `query` may hold data of a person: it goes into no public place.
 2. Lock the login and throw everybody out: `psql "$A" --no-psqlrc --set=schema=<s> --set=owner_role=<owner> --set=role=<r> --file db/operations/take-back-access.sql`.
-   It must end with `closed connections:` and no error. A new password alone leaves open connections open.
+   It must end with `closed connections:` and no error. A new password alone leaves open connections open, and any open connection can keep the others waiting.
 3. In `psql "$A" --no-psqlrc`: `\password <r>`, then `ALTER ROLE <r> LOGIN;`
 
  Forms or mails answer 503 until the end; that is expected. Then the same address with only the password changed, in the place where the old one
-was: site for intake, mail and tally, `yulalab-purge` for the purge, GitHub for count and backup. If the production file names
+was: site for intake, mail and tally, `yulalab-purge` for the purge, GitHub for count and backup. For the desk: `node scripts/ops/desk.mjs <file of names> setup` on the reader's Mac. If the production file names
 `YULA_INTAKE_HYPERDRIVE` and `YULA_MAIL_HYPERDRIVE` (or `YULA_TALLY_HYPERDRIVE`), the new password of these goes into their Hyperdrive configuration instead: the address on the site then holds none
 ([`database-connections.md`](../database-connections.md)). Every one of these logins except count and tally can read names, addresses or messages of people: that
 can be a data breach. Tell the founder at once; the law gives 72 hours for a report.
