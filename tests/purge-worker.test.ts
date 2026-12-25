@@ -52,6 +52,24 @@ describe("one run", () => {
     expect(process.env.CRON_SECRET).toBeUndefined();
   });
 
+  it("keeps no value of an earlier run", async () => {
+    process.env.YULA_PURGE_DATABASE_URL = "postgres://older@invalid.invalid/x";
+    process.env.YULA_DATABASE_SCHEMA = "older";
+    const seen: unknown[] = [];
+    await runPurge({ YULA_PURGE_ENABLED: "1" }, async () => {
+      seen.push(process.env.YULA_PURGE_DATABASE_URL, process.env.YULA_DATABASE_SCHEMA);
+      return Response.json({});
+    });
+    expect(seen).toEqual([undefined, undefined]);
+  });
+
+  it("a step without its table is no good run, and is named", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await runPurge(ready, async () => Response.json({ purged: 0, mailCounts: null }))).toBe(503);
+    expect(error).toHaveBeenCalledWith("purge found no table for:", "mailCounts");
+    expect(await runPurge(ready, async () => Response.json({ purged: 0, mailCounts: 0 }))).toBe(200);
+  });
+
   it("with the switch on but no access or schema the invocation fails, so it shows as an error", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     await expect(worker.scheduled({}, { YULA_PURGE_ENABLED: "1" })).rejects.toThrow("purge answered 503");
@@ -70,6 +88,13 @@ describe("through Hyperdrive (off unless the address names it)", () => {
       expect(await purgeAddress(address, "t_none", binding, ask)).toBe(address);
     }
     expect(ask).not.toHaveBeenCalled();
+  });
+
+  it("refuses an ordinary address that turns the check of the server off, without repeating it", async () => {
+    for (const end of ["sslmode=no-verify", "sslmode=disable", "sslmode=prefer", "ssl=false", "sslmode=require&uselibpqcompat=true", "sslmode=verify-full&sslmode=disable", "host=elsewhere"]) {
+      await expect(purgeAddress(`${ready.YULA_PURGE_DATABASE_URL}?${end}`, "t_none", binding), end).rejects.toThrow(/^purge refused: the address turns the check of the server off$/);
+    }
+    expect(await purgeAddress(`${ready.YULA_PURGE_DATABASE_URL}?sslmode=verify-full`, "t_none", binding)).toContain("verify-full");
   });
 
   it("gives the binding's way once the database has proven itself; the driver then speaks no TLS to Hyperdrive", async () => {
@@ -150,6 +175,8 @@ describe("in the Workers runtime, against PostgreSQL", () => {
       ADD COLUMN verification_queue_expires_at timestamptz, ADD COLUMN purge_at timestamptz`);
     await applyMailDrainMigrations(pool);
     await pool.query("CREATE TABLE request_gate_buckets (expires_at timestamptz); CREATE TABLE request_gate_salts (day date)");
+    // Later migrations, only what the purge reads; without them a run is red and names them (the case above).
+    await pool.query("CREATE TABLE mail_quota_hours (hour timestamptz); CREATE TABLE field_speed_counts (week date); CREATE TABLE data_request_proofs (closed_on date)");
   });
   afterAll(async () => {
     for (const folder of [out, path.join(dir, ".wrangler")]) rmSync(folder, { recursive: true, force: true });

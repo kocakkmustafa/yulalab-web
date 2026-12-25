@@ -23,6 +23,7 @@ const corpFreePrefixes = ["_next", "_img", "og", "opengraph-image", "brand", "ex
 const corpFreeFiles = [
   "icon\\.svg",
   "apple-icon\\.svg",
+  "favicon\\.ico",
   "manifest\\.webmanifest",
   "portfolio-registry\\.json",
   "robots\\.txt",

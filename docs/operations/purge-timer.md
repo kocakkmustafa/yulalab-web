@@ -32,14 +32,15 @@ A step added to the route reaches this Worker with **its** next deploy, not with
 ## Through Hyperdrive
 
 Only for a provider that signs its database certificate with an authority of its own. A Worker cannot check such a certificate in a direct
-connection, and the check is never switched off: every run would end with 503. `workers/purge/src/hyperdrive.ts` holds the way. Before "Open it":
+connection, and the check is never switched off (an address that asks for it, such as `sslmode=no-verify`, is refused): every run would end with 503. `workers/purge/src/hyperdrive.ts` holds the way. Before "Open it":
 
 1. The deletion role has its schema path: step `role-paths` of `scripts/db/new-database.mjs` ([`empty-target-accesses.md`](empty-target-accesses.md)).
 2. The provider's certificate lies at Cloudflare once for the account (`pnpm exec wrangler cert upload certificate-authority --ca-cert <file> --name <name>`; it prints an id). It is a public file with exactly one certificate in it. Cloudflare's page names a second step after the upload, which switches the
    certificate on ("TLS/SSL certificates for Hyperdrive", read 2026-12-25): do it as written there on that day.
 3. The founder makes one configuration for the deletion role alone, in Cloudflare's panel, so that the password is typed there and never into a
    command: direct address, caching off, `verify-full` with that certificate, the host word for word the one of the site's own database, limit 5 connections, the lowest Cloudflare takes (read 2026-12-25). The role itself allows 2,
-   and one run needs one at a time; a run that is refused for it says `no answer` and deletes nothing.
+   and one run needs one at a time; a run that is refused for it at the start says `no answer` and deletes nothing; refused later it says `purge: 503`:
+   the steps before have deleted what was due, the next day's run takes the rest.
 4. By a reviewed change `workers/purge/wrangler.jsonc` gets `"hyperdrive": [{ "binding": "YULA_PURGE_HYPERDRIVE", "id": "<id>" }]`, and the case in
    `tests/purge-worker.test.ts` that says "no binding" names it. Then `pnpm exec wrangler deploy --config workers/purge/wrangler.jsonc`.
 5. `YULA_PURGE_DATABASE_URL` becomes `postgres://<deletion role>@hyperdrive.invalid/<database>`: no password, and a host that exists nowhere.
@@ -60,7 +61,7 @@ Way back: an ordinary address in the secret; the binding is then not used. At on
    record of the word.
 4. After the next run: `purge: 200`, the line `request gate purge: {...}`, and a second count with nothing due.
 
-`purge: 503` and a failed invocation: a step failed, or the access or the schema is missing. The log names the step and the class of the
+`purge: 503` and a failed invocation: a step failed, or the access or the schema is missing, or `purge found no table for:` names a step whose migration is not applied. The log names the step and the class of the
 error, never a row. The other steps have run. Cloudflare does not repeat a failed run; the next day's run takes what is left.
 
 ## Close it

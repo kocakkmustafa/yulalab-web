@@ -3,7 +3,7 @@
 # The decrypted dump is never written to disk. Only a local, throw-away database
 # whose name starts with yula_restore_drill_ is accepted as the target.
 #
-# Usage:   scripts/backup/restore-drill.sh <encrypted-dump> <age-identity-file> <result.json>
+# Usage:   bash scripts/backup/restore-drill.sh <encrypted-dump> <age-identity-file> <result.json>
 # Inputs (names only):
 #   YULA_BACKUP_DATABASE_URL   optional: source to compare the row counts with (read only). Without it they are compared with
 #                              the rows inside the copy itself (copy-counts.sh): no source has to be alive.

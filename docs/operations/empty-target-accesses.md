@@ -22,6 +22,7 @@ command and runs nothing. `tests/new-database.test.ts` goes this way on a throwa
 | the second step of `0023`, days after the move | `second-step-0023-new-code-is-live-and-read-back` (its conditions: head of `second-step-0023-request-rights.sql`; after an error: `take-owner-back`), then `rights-after-0023` (after `role-paths`: `rights-after-0023-with-paths`); both expect the backup access |
 | only with the founder's word for deletion | `password-purge` |
 
+`localhost` is taken only with `"this_computer": true` (a rehearsal, a restore): a tunnel to a far database says localhost too and would go unchecked.
 `certificate` is `system` when a public authority signed the database's certificate, else the full path of the provider's own file. When the direct address cannot
 be reached (IPv6 only), `host`, `port` and `login_suffix` name the provider's session pooler; the transaction pooler (6543) is refused.
 
