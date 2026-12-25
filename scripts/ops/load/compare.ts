@@ -130,12 +130,13 @@ export function toolOf(root: string): string {
 }
 
 /** Measuring only: one more round under other conditions, on the same machine. They stand beside the verdict and do not enter it. */
+const DAY = { LOAD_ONE_BY_ONE: "1", LOAD_DISTANCE_MS: "2" };
 const BESIDE: { name: string; env: Record<string, string>; states: State[] }[] = [
-  { name: "wire holds small pieces back, as before", env: { LOAD_WIRE: "held" }, states: ["new", "old"] },
-  { name: "one question after the other", env: { LOAD_ONE_BY_ONE: "1" }, states: ["new"] },
-  { name: "2 ms away, one question after the other", env: { LOAD_ONE_BY_ONE: "1", LOAD_DISTANCE_MS: "2" }, states: ["old", "new"] },
+  // The runtime gets a tenth less processor time than it needs while the second and the third group of forms arrive.
+  { name: "day, runtime squeezed", env: { ...DAY, LOAD_SQUEEZE: "114-234" }, states: ["old", "new"] },
   { name: "2 ms away, in one trip", env: { LOAD_DISTANCE_MS: "2" }, states: ["new"] },
-  { name: "in one trip, sent without a timer", env: { LOAD_TURN: "micro" }, states: ["new"] },
+  { name: "2 ms away, in one trip, second", env: { LOAD_DISTANCE_MS: "2" }, states: ["new"] },
+  { name: "2 ms away, in one trip, third", env: { LOAD_DISTANCE_MS: "2" }, states: ["new"] },
 ];
 const LAST_START_MS = 100 * 60_000; // The job ends after 150 minutes, and a job that is cut off keeps no report.
 /** The forms of one run: times, what had no answer and what the site said about it. */
@@ -176,15 +177,15 @@ async function main() {
     const reference = await measureMachine(folder);
     // The scale goes along as it is; the report then says itself that it was a rehearsal.
     const done = spawnSync(process.execPath, ["--import", "tsx", "scripts/ops/load/run.ts", scenario.id, "--out", folder, "--scale", values.scale, ...(worker ? ["--worker"] : [])],
-      { cwd: roots[state], env: { ...process.env, ...env }, encoding: "utf8", timeout: 45 * 60_000, maxBuffer: 1 << 26 });
+      { cwd: roots[state], env: { ...process.env, ...env, LOAD_PULSE: path.join(folder, "pulse.jsonl") }, encoding: "utf8", timeout: 45 * 60_000, maxBuffer: 1 << 26 });
     writeFileSync(path.join(folder, "run.txt"), `${done.stdout}${done.stderr}`);
     const report = readdirSync(folder).find((name) => name.endsWith(".json"));
     const { raw, verdict } = report ? JSON.parse(readFileSync(path.join(folder, report), "utf8")) as { raw: RawReport; verdict: Verdict } : { raw: null, verdict: null };
-    if (!Object.keys(env).length) runs.push({ round, state, reference, load, raw, verdict });
+    if (env === DAY) runs.push({ round, state, reference, load, raw, verdict });
     forms.push(formsOf(folder, name, state));
     console.log(`${new Date().toISOString()} ${name}, round ${round}, ${state}: ${verdict?.verdict ?? `no report\n${done.stderr.trim().split("\n").slice(-12).join("\n")}`}`);
   };
-  for (let round = 1; round <= rounds; round += 1) for (const state of orderOf(round)) await runOne(round, state, "as judged", {});
+  for (let round = 1; round <= rounds; round += 1) for (const state of orderOf(round)) await runOne(round, state, "as judged, the day", DAY);
   for (const { name, env, states } of BESIDE) for (const state of states) {
     if (performance.now() - from > LAST_START_MS) forms.push(`${name} | ${state} | not run, no time left`);
     else await runOne(1, state, name, env);

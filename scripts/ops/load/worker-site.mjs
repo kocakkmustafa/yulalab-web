@@ -20,6 +20,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { register } from "tsx/esm/api";
 import { copyBuild } from "../../cloudflare-local.mjs";
+import { startPulse } from "./pulse.mjs";
 import { devArguments } from "./worker-arguments.mjs";
 
 register(); // The two files that may send are TypeScript, and this process is plain Node.
@@ -181,10 +182,12 @@ async function main() {
     samples = [];
     void memory().then((now) => tell({ kind: "sample", ...now, samples: taken }));
   }, 1_000);
+  let begun = null;
+  if (process.env.LOAD_PULSE) startPulse(process.env.LOAD_PULSE, { begun: () => begun, memory, squeeze: process.env.LOAD_SQUEEZE ? process.env.LOAD_SQUEEZE.split("-").map(Number) : null });
   process.on("message", (message) => {
     if (message !== "collect") return;
     // The runtime leaves "collectGarbage" without an answer; a snapshot collects first. Its content is thrown away.
-    void inspect("HeapProfiler.enable").then(() => inspect("HeapProfiler.takeHeapSnapshot")).then(memory).then((now) => tell({ kind: "collected", ...now }));
+    void inspect("HeapProfiler.enable").then(() => inspect("HeapProfiler.takeHeapSnapshot")).then(memory).then((now) => { begun ??= performance.now(); tell({ kind: "collected", ...now }); });
   });
   now(null);
   tell({ kind: "listening", port });
