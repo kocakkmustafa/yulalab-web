@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { Locale } from "@/lib/types";
-import { OG_LOCALES, localePath } from "@/i18n/locales";
+import { DEFAULT_LOCALE, OG_LOCALES, localePath } from "@/i18n/locales";
+import { ogImagePath } from "@/app/opengraph-image/paths";
 import { text } from "@/lib/localized";
 import { siteOrigin } from "@/lib/site-origin";
 
@@ -11,13 +12,11 @@ const copy = {
     title: "Sayfa bulunamadı.",
     description: "Aradığınız sayfa bulunamadı.",
     ogLocale: "tr_TR",
-    canonical: `${ORIGIN}/`,
   },
   en: {
     title: "Page not found.",
     description: "The page you requested could not be found.",
     ogLocale: "en_US",
-    canonical: `${ORIGIN}/en`,
   },
 } as const;
 
@@ -48,7 +47,7 @@ export function notFoundMetadata(locale: Locale): Metadata {
       description: localized.description,
       images: [
         {
-          url: `${ORIGIN}/opengraph-image/tr.png`,
+          url: `${ORIGIN}${ogImagePath(DEFAULT_LOCALE)}`,
           width: 1200,
           height: 630,
           alt: "Yula Lab — product lab",
@@ -59,7 +58,7 @@ export function notFoundMetadata(locale: Locale): Metadata {
       card: "summary_large_image",
       title: localized.title,
       description: localized.description,
-      images: [`${ORIGIN}/opengraph-image/tr.png`],
+      images: [`${ORIGIN}${ogImagePath(DEFAULT_LOCALE)}`],
     },
   };
 }

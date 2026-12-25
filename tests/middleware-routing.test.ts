@@ -24,34 +24,36 @@ describe("middleware", () => {
     expect(res.status).toBe(404);
   });
 
-  it("redirects the explicit Turkish prefix to the root and sets the locale cookie", () => {
-    const res = call("/tr/privacy?x=1");
+  it("redirects the explicit English prefix to the root and saves nothing", () => {
+    const res = call("/en/privacy?x=1");
     expect(res.status).toBe(307);
     const location = new URL(res.headers.get("location")!);
     expect(location.pathname).toBe("/privacy");
     expect(location.search).toBe("?x=1");
-    expect(res.headers.get("set-cookie")).toContain("NEXT_LOCALE=tr");
+    expect(res.headers.get("set-cookie")).toBeNull();
   });
 
   it("refuses an open-redirect remainder after the locale", () => {
-    expect(call("/tr//evil.example").status).toBe(400);
-    expect(call("/tr/%5Cevil").status).toBe(400);
-    expect(call("/tr/ok%5Cevil").status).toBe(400);
+    expect(call("/en//evil.example").status).toBe(400);
+    expect(call("/en/%5Cevil").status).toBe(400);
+    expect(call("/en/ok%5Cevil").status).toBe(400);
   });
 
   it("canonicalizes the capability pages to their one address", () => {
-    const tr = call("/tr/data-request/verify");
-    expect(new URL(tr.headers.get("location")!).pathname).toBe("/data-request/verify");
+    const en = call("/en/data-request/verify");
+    expect(new URL(en.headers.get("location")!).pathname).toBe("/data-request/verify");
     const de = call("/DE/motion/consent");
     expect(de.status).toBe(307);
-    expect(de.headers.get("set-cookie")).toContain("NEXT_LOCALE=de");
+    expect(new URL(de.headers.get("location")!).pathname).toBe("/de/motion/consent");
+    expect(de.headers.get("set-cookie")).toBeNull();
     intl.mockReturnValue(handled);
     expect(call("/data-request/verify")).toBe(handled);
     expect(call("/de/data-request/verify")).toBe(handled);
+    expect(call("/tr/data-request/verify")).toBe(handled);
   });
 
   it("lets metadata routes through without locale routing", () => {
-    const res = call("/en/opengraph-image");
+    const res = call("/de/opengraph-image");
     expect(res.headers.get("x-middleware-next")).toBe("1");
     expect(intl).not.toHaveBeenCalled();
   });
@@ -64,11 +66,11 @@ describe("middleware", () => {
     expect(intl).toHaveBeenCalledTimes(3);
   });
 
-  it("removes unsupported Chinese languages from Accept-Language before routing", () => {
+  it("asks the locale middleware with the request as it came, whatever language the browser names", () => {
     intl.mockReturnValue(handled);
-    call("/privacy", { "accept-language": "zh-TW,en;q=0.5" });
-    const forwarded = intl.mock.calls[0][0] as NextRequest;
-    expect(forwarded.headers.get("accept-language")).toBe("en;q=0.5");
+    const req = new NextRequest("https://yulalab.com/privacy", { headers: { "accept-language": "zh-TW,en;q=0.5" } });
+    middleware(req);
+    expect(intl).toHaveBeenCalledExactlyOnceWith(req);
   });
 
   it("passes the request through untouched when the language header is fine", () => {

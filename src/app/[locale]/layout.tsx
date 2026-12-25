@@ -11,10 +11,12 @@ import { Footer } from "@/components/layout/Footer";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { SiteEffects } from "@/components/layout/SiteEffects";
 import { FontPreload } from "@/components/layout/FontPreload";
+import { LanguageLine, SavedLanguage } from "@/components/layout/LanguageLine";
+import { LanguagesWithoutScript } from "@/components/layout/LanguagesWithoutScript";
 import { InlineScript } from "@/components/common/InlineScript";
 import { StructuredData } from "@/components/common/StructuredData";
 import { routing } from "@/i18n/routing";
-import { localeAlternates, OG_LOCALES, localePath } from "@/i18n/locales";
+import { DEFAULT_LOCALE, localeAlternates, OG_LOCALES, localePath } from "@/i18n/locales";
 import { ogImagePath } from "@/app/opengraph-image/paths";
 import { siteOrigin } from "@/lib/site-origin";
 import { previewRobots } from "@/lib/preview-robots";
@@ -133,6 +135,7 @@ export default async function LocaleLayout({
       suppressHydrationWarning
     >
       <head>
+        {locale === DEFAULT_LOCALE ? <SavedLanguage /> : null}
         <FontPreload locale={locale} />
         <meta name="color-scheme" content="light dark" />
         <meta name="theme-color" content={THEME_COLORS.dark} />
@@ -148,6 +151,7 @@ export default async function LocaleLayout({
           <a href="#main-content" className="skip-link">
             {headerT("skipToContent")}
           </a>
+          {locale === DEFAULT_LOCALE ? <LanguageLine /> : null}
           {MeasurementChoice ? <MeasurementChoice purposes={activePurposes()} texts={MEASUREMENT_TEXTS[locale]} /> : null}
           <SiteEffects />
           <SceneHost>
@@ -159,6 +163,7 @@ export default async function LocaleLayout({
             <Activity><Footer studioEnabled={studioOpen} /></Activity>
           </SceneHost>
           </ThemeProvider>
+          {locale === DEFAULT_LOCALE ? <LanguagesWithoutScript /> : null}
         </NextIntlClientProvider>
       </body>
     </html>

@@ -1,4 +1,5 @@
 import { articleNotes } from "@/data/notes";
+import { localePath } from "@/i18n/locales";
 import { siteOrigin } from "@/lib/site-origin";
 
 /**
@@ -13,14 +14,18 @@ export function isFeedLocale(value: string): value is FeedLocale {
   return FEED_LOCALES.some((locale) => locale === value);
 }
 
-/** Turkish keeps the root address; English lives beside the other per-language files. */
+/** The feed addresses are published and stay: Turkish at the root address; English lives beside the other per-language files. */
 export function feedPath(locale: FeedLocale): string {
   return locale === "tr" ? "/rss.xml" : "/rss/en.xml";
 }
 
 function notesPath(locale: FeedLocale, slug?: string): string {
-  const prefix = locale === "tr" ? "" : `/${locale}`;
-  return `${prefix}/notes${slug ? `/${slug}` : ""}`;
+  return localePath(locale, `/notes${slug ? `/${slug}` : ""}`);
+}
+
+/** The name a feed reader knows a note by. It never changes, or every note would come up as new: these are the addresses of the first version. */
+function noteId(locale: FeedLocale, slug: string): string {
+  return `${locale === "tr" ? "" : "/en"}/notes/${slug}`;
 }
 
 /** XML 1.0 text: escape markup characters and drop code points the format forbids. */
@@ -51,7 +56,7 @@ export async function buildFeed(locale: FeedLocale): Promise<string> {
       "    <item>",
       `      <title>${xmlEscape(note.title[locale])}</title>`,
       `      <link>${xmlEscape(link)}</link>`,
-      `      <guid isPermaLink="true">${xmlEscape(link)}</guid>`,
+      `      <guid isPermaLink="false">${xmlEscape(origin + noteId(locale, note.slug))}</guid>`,
       `      <pubDate>${rfc822(note.date)}</pubDate>`,
       `      <description>${xmlEscape(note.body[locale])}</description>`,
       "    </item>",

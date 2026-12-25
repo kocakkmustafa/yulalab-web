@@ -42,10 +42,11 @@ describe("fourteen-language public interface contract", () => {
     expect(filterUnsupportedChineseLanguages(null)).toBeNull();
   });
 
-  it("preserves canonical TR/EN paths and safely bounds path-builder locale input", () => {
-    expect(localePath("tr")).toBe("/");
-    expect(localePath("en")).toBe("/en");
-    expect(localePath("en", "/contact")).toBe("/en/contact");
+  it("gives English the address without a language, Turkish its own, and safely bounds path-builder locale input", () => {
+    expect(localePath("en")).toBe("/");
+    expect(localePath("tr")).toBe("/tr");
+    expect(localePath("tr", "/contact")).toBe("/tr/contact");
+    expect(localePath("en", "/contact")).toBe("/contact");
     expect(localePath("xx", "/contact")).toBe("/contact");
   });
 });

@@ -3,7 +3,7 @@
 //      scripts/cloudflare-static-config.mjs, src/i18n, src/data, src/app)
 //   2. e2e/static-contract.spec.ts     (matrix vs a running base, BASE_URL)
 // It pins the behaviour that must not change when the host changes
-// (Netlify -> Cloudflare). Locale prefix rule: `tr` is unprefixed, every other
+// (Netlify -> Cloudflare). Locale prefix rule: `en` is unprefixed, every other
 // locale answers under `/<locale>`.
 //
 // `worker` is the TARGET on a static asset host:
@@ -83,7 +83,7 @@ export const DYNAMIC_ROUTES = [
 /** The two verification routes (per locale): own nonce policy, rendered per request. */
 export const VERIFICATION_ROUTES = ["/data-request/verify", "/motion/consent"] as const;
 
-/** Redirect rules of next.config.mjs, as the matrix sees them (per locale; `tr` unprefixed). */
+/** Redirect rules of next.config.mjs, as the matrix sees them (per locale; `en` unprefixed). */
 export const REDIRECT_CASES = [
   { from: "/projects/burunfarki", to: "/projects", code: 308 },
   { from: "/privacy/ostinato", to: "/privacy/motion", code: 308 },
@@ -100,30 +100,28 @@ export const REDIRECT_CASES = [
  */
 export const OG_PROJECT_SLUGS = ["braavolabs", "choreia", "gravita", "jablab", "lifeos", "lissom", "ostinato"] as const;
 export const OG_REDIRECT_CASES = [
-  { from: "/opengraph-image", to: "/opengraph-image/tr.png", code: 308 },
+  { from: "/opengraph-image", to: "/opengraph-image/en.png", code: 308 },
   ...OG_PROJECT_SLUGS.map((slug) => ({ from: `/projects/${slug}/opengraph-image`, to: `/og/projects/${slug}.png`, code: 308 })),
 ] as const;
 
-/** Spellings that middleware canonicalises (explicit TR prefix, case, Simplified Chinese tags). */
+/** Spellings that lead to the one address of a page (explicit English prefix, case, Simplified Chinese tags). */
 export const ALIAS_CASES = [
-  { from: "/tr", to: "/" },
-  { from: "/tr/support", to: "/support" },
-  { from: "/EN/support", to: "/en/support" },
+  { from: "/en", to: "/" },
+  { from: "/en/support", to: "/support" },
+  { from: "/EN/support", to: "/support" },
+  { from: "/TR/support", to: "/tr/support" },
   { from: "/pt-br/support", to: "/pt-BR/support" },
   { from: "/zh-CN/support", to: "/zh-Hans/support" },
 ] as const;
 
-/**
- * YL-027: an address without a language follows the browser (no saved choice). A browser that asks only for languages
- * we do not have gets English on the pages that apps, stores and mails link to (src/i18n/linked-language.ts).
- */
+/** An address without a language is the English page for every browser: nobody is moved (src/i18n/language-line.ts offers the other language). */
 export const LANGUAGE_CASES = [
-  { from: "/terms", acceptLanguage: "de-DE", to: "/de/terms" },
-  { from: "/privacy/motion", acceptLanguage: "ja", to: "/ja/privacy/motion" },
-  { from: "/projects/lifeos", acceptLanguage: "en-US,en;q=0.9", to: "/en/projects/lifeos" },
-  { from: "/terms", acceptLanguage: "nl-NL,nl;q=0.9", to: "/en/terms" },
-  { from: "/privacy/lifeos", acceptLanguage: "zh-TW", to: "/en/privacy/lifeos" },
-  { from: "/delete-account/motion", acceptLanguage: "ru-RU", to: "/en/delete-account/motion" },
+  { from: "/terms", acceptLanguage: "de-DE", to: null },
+  { from: "/privacy/motion", acceptLanguage: "ja", to: null },
+  { from: "/projects/lifeos", acceptLanguage: "en-US,en;q=0.9", to: null },
+  { from: "/terms", acceptLanguage: "nl-NL,nl;q=0.9", to: null },
+  { from: "/privacy/lifeos", acceptLanguage: "zh-TW", to: null },
+  { from: "/delete-account/motion", acceptLanguage: "ru-RU", to: null },
   { from: "/support", acceptLanguage: "nl,tr;q=0.5", to: null },
   { from: "/support", acceptLanguage: "*", to: null },
 ] as const;
