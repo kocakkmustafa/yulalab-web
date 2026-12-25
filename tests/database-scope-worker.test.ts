@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:net";
+import { connect, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Pool } from "pg";
@@ -63,9 +63,26 @@ async function startWorker(settings: Record<string, unknown>) {
 }
 type Worker = Awaited<ReturnType<typeof startWorker>>;
 
+/** In front of the wire: notes each piece as it comes, and whether it ends with "that is all" (Sync: S, its length 4). */
+async function noting(port: number) {
+  const pieces: { text: string; whole: boolean }[] = [];
+  const server = createServer((site) => {
+    const on = connect(port, "127.0.0.1");
+    site.on("data", (chunk: Buffer) => {
+      pieces.push({ text: chunk.toString("latin1"), whole: chunk.subarray(-5).equals(Buffer.from([0x53, 0, 0, 0, 4])) });
+      on.write(chunk);
+    });
+    on.on("data", (chunk) => site.write(chunk));
+    for (const [one, other] of [[site, on], [on, site]]) one.on("error", () => {}).on("close", () => other.destroy());
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return { pieces, port: (server.address() as { port: number }).port, end: () => server.close() };
+}
+
 describe("database connections in the Workers runtime", () => {
   let pool: Pool;
-  let wire: Awaited<ReturnType<typeof startWire>>;
+  let wire: Awaited<ReturnType<typeof startWire>> & { pieces: { text: string; whole: boolean }[] };
+  let front: Awaited<ReturnType<typeof noting>>;
   let worker: Worker;
   const ask = (where: string) => worker.ask(where);
 
@@ -73,14 +90,17 @@ describe("database connections in the Workers runtime", () => {
     pool = await createIsolatedSchema(SCHEMA);
     await pool.query("CREATE TABLE notes (note text NOT NULL)");
     const url = new URL(testDatabaseUrl(SCHEMA));
-    wire = await startWire(Number(url.port || 5432));
-    url.host = `127.0.0.1:${wire.port}`;
+    const behind = await startWire(Number(url.port || 5432));
+    front = await noting(behind.port);
+    wire = Object.assign(behind, { pieces: front.pieces });
+    url.host = `127.0.0.1:${front.port}`;
     url.searchParams.set("application_name", APPLICATION);
     worker = await startWorker({ vars: { YULA_DATABASE_SCHEMA: SCHEMA, YULA_INTAKE_DATABASE_URL: String(url) } });
   }, 90_000);
 
   afterAll(async () => {
     await worker?.stop();
+    front?.end();
     await wire?.stop();
     await dropSchema(pool, SCHEMA);
   }, 30_000);
@@ -122,6 +142,15 @@ describe("database connections in the Workers runtime", () => {
     expect(await ask("/behind")).toEqual({ status: 200, body: { answered: true } });
     await vi.waitFor(async () => expect(await notes("behind")).toBe(1), { timeout: 5_000, interval: 50 });
     await noneOpen();
+  }, 60_000);
+
+  it("asks each question in one piece: a piece that follows a small one waits 40 ms for its receipt on Linux, inside the lock all forms share", async () => {
+    // Between two answers of the database: how many pieces came. The kernel may join pieces, never split one this small.
+    wire.pieces.length = 0;
+    expect(await ask("/questions")).toEqual({ status: 200, body: { asked: 20 } });
+    const questions = wire.pieces.filter(({ text }) => text.includes("SELECT $1::int AS n"));
+    expect(questions).toHaveLength(20);
+    expect(questions.filter(({ whole }) => !whole)).toEqual([]);
   }, 60_000);
 
   it("refuses a caller outside a request scope", async () => {

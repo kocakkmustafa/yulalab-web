@@ -213,6 +213,27 @@ function proveFirst(role: DatabaseRole, schema: string, address: string) {
   };
 }
 
+/**
+ * YL-092: pg sends one question as five messages and holds them together with `cork`, which the socket of the Workers
+ * runtime does not have. Each then leaves alone, and on many ways the second waits for the receipt of the first (Nagle and
+ * delayed acknowledgement, 40 ms): for every question, also while the lock is held that all forms wait for. So the socket
+ * gets the two words pg asks for. A socket of Node has them and stays as it is.
+ */
+type Socket = { write(data: Uint8Array, ...rest: unknown[]): unknown; cork?: () => void; uncork?: () => void };
+function sendTogether(client: PoolClient): void {
+  const socket = (client as unknown as { connection?: { stream?: Socket } }).connection?.stream;
+  if (!socket || socket.cork) return;
+  const write = socket.write.bind(socket);
+  let held: Uint8Array[] | null = null;
+  socket.write = (data, ...rest) => (held ? held.push(data) > 0 : write(data, ...rest));
+  socket.cork = () => { held ??= []; };
+  socket.uncork = () => {
+    const all = held;
+    held = null;
+    if (all?.length) write(Buffer.concat(all));
+  };
+}
+
 function makePool(role: DatabaseRole, schema: string, url: string, PoolOfPackage: typeof Pool): Pool {
   const hyperdrive = throughHyperdrive(url);
   const pool = new PoolOfPackage({
@@ -249,6 +270,7 @@ function makePool(role: DatabaseRole, schema: string, url: string, PoolOfPackage
   // Here, not above, it can still be seen who ended it: pg-pool's own listener comes after this one and ends the client before
   // it tells the pool.
   pool.on("connect", (client) => {
+    sendTogether(client);
     client.prependListener("error", () => { if ((client as { _ending?: boolean })._ending) endedByUs.add(client); });
   });
   return pool;

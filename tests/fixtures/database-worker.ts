@@ -11,6 +11,15 @@ Object.defineProperty(globalThis, Symbol.for("__cloudflare-context__"), { get: (
 async function answer(request: Request, context: Context): Promise<Response> {
   const { pathname, searchParams } = new URL(request.url);
   const pool = await getPool(pathname === "/mail" ? "mail" : "intake");
+  if (pathname === "/questions") {
+    const client = await pool.connect();
+    try {
+      for (let i = 0; i < 20; i += 1) await client.query("SELECT $1::int AS n", [i]);
+      return Response.json({ asked: 20 });
+    } finally {
+      client.release();
+    }
+  }
   if (pathname === "/transaction") {
     const client = await pool.connect();
     try {
