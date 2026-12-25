@@ -110,7 +110,7 @@ const PRIVATE = await makePrivatePages(SUPPORTED_LOCALES);
 /** The parts of a finished build that the check reads, in the places where the real one puts them. */
 function writeBuild(root, write, head) {
   const next = path.dirname(SERVER);
-  const html = "<html><head></head><body><main></main></body></html>";
+  const html = "<html><head><title>x</title></head><body><main></main></body></html>";
   const form = "<html><body><form method=\"post\"></form></body></html>";
   const cache = ".open-next/cache/b1/route-cache";
   write(`${next}/BUILD_ID`, "b1");

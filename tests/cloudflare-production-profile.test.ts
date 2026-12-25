@@ -80,7 +80,7 @@ function writeBuild(profile: Profile) {
   writePrivatePages(path.join(dir, ".open-next"), path.join(dir, ".open-next/assets"), PRIVATE, SUPPORTED_LOCALES);
   write(".open-next/site-worker.js", "export default {};\n");
   writeSampleServer(dir);
-  writeUnknownBuild(path.join(dir, ".open-next"), html);
+  writeUnknownBuild(path.join(dir, ".open-next"), html.replace("</head>", "<title>x</title></head><body></body>"));
   write(".open-next/answer-rules.mjs", readFileSync(path.join(root, "scripts/cloudflare-answer-rules.mjs"), "utf8"));
   write(DOTENV, "export const production = {};\nexport const development = {};\nexport const test = {};\n");
   const robots = "User-Agent: *\nAllow: /\nDisallow: /api/\n\nHost: https://yulalab.com\nSitemap: https://yulalab.com/sitemap.xml\n";

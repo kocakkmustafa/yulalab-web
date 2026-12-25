@@ -815,7 +815,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (639fe1c8… → ca79bae5…, `shasum -a 256`); not a founder approval.
     # Batch 112: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
     # YL-104 (2026-12-25, Yulalab item brief): a light value for the fixed white borders, titles on phones sized by their longest word; the founder said yes to question 51 on 2026-12-25 (567aa83f… → cb2a2f55…, `shasum -a 256`).
-    "src/app/globals.css": "cb2a2f55a57b540bf58f3144485b94de99144632eef2b58c0d4b8237804b93ad",
+    # YL-088: line height 1.3 for the large titles in Arabic and Hindi; home cards hold on a phone with letters twice as large.
+    # YL-088: the footer's own rules moved in from Footer.tsx under two short names (`footer-links`, `break-any`); founder approval it is NOT.
+    "src/app/globals.css": "a2755bd484c99a3752ba82758656c3e2670625090c05f931466102b290cd0d20",
     # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): scroll cue on the other side in Arabic, a low window gets the plain page, "Skip intro" brighter, focus ring by the ground, a way out seen only with the focus (33ef6aa3… → 2435ab30…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the emblem hint and the phone's product card take the theme's own text and ground, the Arabic copy ends before the scroll cue on a phone; the look waits for the founder (2435ab30… → c18be5e7…, `shasum -a 256`).
@@ -829,7 +831,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-104 (2026-12-25, founder's yes of 01:34 ("Üçüne de evet", question 43), this one entry only): the big product name no longer names "Hanken Grotesk" after the font list of the page's language, so Arabic, Hindi, Japanese, Korean and Chinese ask for no Latin file (85358dc2… → dd411112…, `shasum -a 256`).
     "src/components/experience/Experience.module.css": "dd411112bc297882ecfb860e6e1623c7a39072a51017d791be3868c5ae0183aa",
     # WEB-133 (2026-12-13, Yulalab.com Design W8 alan sahibi izni 15:43): WEB-132 guarded r3f pointer events düzeltmesi main'e tasindi (8c0374da… → 5d38244d…, `shasum -a 256`).
-    "src/components/experience/ExperienceCanvas.tsx": "5d38244d07bc755dc92e00010cb28ba30002c0a78e8eef08952db1f641812879",
+    # YL-085 (2026-12-25, Yulalab item brief; the founder said yes to question 48 on 2026-12-25; taken back if a quiet Mac shows no gain): behind the opening card the scene is put up in four steps, one drawn frame each, instead of in one long piece; an opened scene stands whole at once; no new look; the look itself was not put to the founder (5d38244d… → 6bce3bd3…, `shasum -a 256`).
+    "src/components/experience/ExperienceCanvas.tsx": "6bce3bd36d41a3ec9931e985a403c96e9ef6339b56f7284f8f8736212c938565",
     # YL-016 (2026-12-21, kurucu izni 20:44, yalniz bu dosya): Next 16 hash hedefine odak vermiyor; menudeki ayni-sayfa baglantisi hedefe odak verir, Escape/kapatma menu dugmesine doner (3b07024e… → f1bc5325…, `shasum -a 256`); degistirici tuslu tiklama hedefe odak vermez.
     # YL-043 (2026-12-22, founder decision of 21:25, question 17 a): the menu line and the main link of the opening take the keyboard focus to their section; no visible change (f1bc5325… → e73e7d87…, `shasum -a 256`).
     # YL-043 (2026-12-23, Yulalab item brief): the overlay asks what ground its text stands on; founder approval it is NOT (e73e7d87… → 425603ea…, `shasum -a 256`).
@@ -840,7 +843,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/components/experience/ExperienceOverlay.tsx": "6f80214d79d6810f61edf2281fca37e5c54496f90007ef4ee0ef2941ce4b59df",
     # YL-098 (2026-12-23, Yulalab item brief, question 17 b): the mouse effect fades out with the opening and stops computing after it (2e5e01b2… → 970fd8dc…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes to question 33, point g): the old row of six faint product screens before the values and its loading are taken out; nothing else in the journey changes (970fd8dc… → f28e0d72…, `shasum -a 256`).
-    "src/components/experience/ExperienceWorld.tsx": "f28e0d72bb435ee73de71d769f0ff7f8851146043fccfd74d6a4227db29f50ad",
+    # YL-085 (2026-12-25, Yulalab item brief; the founder said yes to question 48 on 2026-12-25; taken back if a quiet Mac shows no gain): its parts come in the four steps of scene-steps.ts; without a step it is whole, as before; no new look; the look itself was not put to the founder (f28e0d72… → 8a92287f…, `shasum -a 256`).
+    "src/components/experience/ExperienceWorld.tsx": "8a92287fae80cb3a130b82896f62c512a98f5076e02dc9af55e178aa48d860da",
     # YL-018d (2026-12-22, founder decision 1 of 10:31, only the menu focus of the 3D journey): the three section anchors of the menu take focus (tabIndex -1) and carry the section's existing menu name; no visible change (0ce24edf… → 4df085d2…, `shasum -a 256`).
     # YL-041d (2026-12-22, founder decision of 12:34, questions 14 and 15, only this file of the experience): title and main link stand on
     # the opening card from the first paint, focus and the followed link survive the hand-over, the linear document is never hidden once chosen
@@ -857,7 +861,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/components/experience/theme.ts": "13b90d5835833067feb09e9a66c9457d484788364118b6a9b0504d3b2dacdb6a",
     # YL-043 (2026-12-22, Yulalab item brief): the doors panel stands on its button's side in Arabic, the navigation has a name, the scrolled header is 60 % instead of 50 % opaque (its text over a light picture); founder approval it is NOT (9ff6f02f… → 888afafa…, `shasum -a 256`).
     # YL-085 (2026-12-24, Yulalab item brief): a door to a section of the page that is open works a second time; no new look; founder approval it is NOT (888afafa… → aa266355…, `shasum -a 256`).
-    "src/components/layout/Header.tsx": "aa266355648709eb60c3a1a9b98be1047a21d184dd092a73b2605ddad1016deb",
+    # YL-088: the menu button takes the focus when it is pressed, so that the closed menu gives it back in WebKit too.
+    "src/components/layout/Header.tsx": "3ca177d9bf83a895b081e5e3a2bab860ff47c476cf82977ceb29d6e59014a118",
     # YL-029b (2026-12-22, Yulalab item brief): the stat value is formatted by formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat (same options, same output) (1f044347… → d387b216…, `shasum -a 256`); founder approval it is NOT.
     "src/components/projects/StatCards.tsx": "d387b21605396c0b86731057f29df7349d9c6c0bb4579945c2b1a9738e161a9a",
     "src/components/theme/ThemeControl.tsx": "f587b1393b2484d5b36d0a8482dd3ce4a4e02b36d9bdb5c412144f20d8bcfc73",
