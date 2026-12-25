@@ -409,7 +409,7 @@ describe("the whole transaction runs on ONE dedicated connection", () => {
         const realQuery = client.query.bind(client);
         const realRelease = client.release.bind(client);
         client.query = (async (sql: unknown, params?: unknown[]) => {
-          if (typeof sql === "string") seen.push(sql.trim().split(/\s+/).slice(0, 3).join(" "));
+          if (typeof sql === "string") seen.push(sql.trim().replace(/\s+/g, " "));
           return realQuery(sql as string, params as never);
         }) as typeof client.query;
         client.release = ((err?: Error | boolean) => {
@@ -426,9 +426,8 @@ describe("the whole transaction runs on ONE dedicated connection", () => {
     expect(seen[0]).toBe("BEGIN");
     expect(seen[seen.length - 1]).toBe("COMMIT");
     // Every write in between arrived on the same acquired client.
-    expect(seen.some((q) => q.startsWith("INSERT INTO leads"))).toBe(true);
-    expect(seen.some((q) => q.startsWith("INSERT INTO lead_consents"))).toBe(true);
-    expect(seen.filter((q) => q.startsWith("INSERT INTO event_outbox"))).toHaveLength(1);
+    expect(seen.join(" ").match(/INSERT INTO \w+/g)).toEqual(
+      ["INSERT INTO leads", "INSERT INTO lead_consents", "INSERT INTO event_outbox"]);
   });
 
   it("acquires exactly one connection per call", async () => {

@@ -1,0 +1,25 @@
+import type { PoolClient } from "pg";
+
+/**
+ * One connection of a transaction. `pipeline`: the driver sends the next question without waiting for the answer to the
+ * last one (db.ts switches it on). PostgreSQL answers them in their order, each with a view of its own of what is stored.
+ */
+export type Asking = Pick<PoolClient, "query"> & { readonly pipeline?: boolean };
+
+/**
+ * YL-092: asks these questions in their order, in one trip to the database where the connection can do that, otherwise one
+ * after the other. What is asked while the lock of all forms is held costs one way there and back and not one per question.
+ *
+ * In one trip a question cannot use the answer to an earlier one of the same list, and all of them are asked: if one
+ * fails inside a transaction, PostgreSQL refuses the later ones and turns a COMMIT among them into a ROLLBACK. The error is
+ * the one of the first that failed.
+ */
+export async function together<T extends readonly (() => unknown)[]>(
+  db: { readonly pipeline?: boolean }, questions: readonly [...T],
+): Promise<{ [K in keyof T]: Awaited<ReturnType<T[K]>> }> {
+  type Answers = { [K in keyof T]: Awaited<ReturnType<T[K]>> };
+  if (db.pipeline) return await Promise.all(questions.map(async (ask) => ask())) as Answers;
+  const answers: unknown[] = [];
+  for (const ask of questions) answers.push(await ask());
+  return answers as Answers;
+}

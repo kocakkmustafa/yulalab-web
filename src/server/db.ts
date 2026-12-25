@@ -219,18 +219,31 @@ function proveFirst(role: DatabaseRole, schema: string, address: string) {
  * delayed acknowledgement, 40 ms): for every question, also while the lock is held that all forms wait for. So the socket
  * gets the two words pg asks for. A socket of Node has them and stays as it is.
  */
-type Socket = { write(data: Uint8Array, ...rest: unknown[]): unknown; cork?: () => void; uncork?: () => void };
+type Socket = { destroyed?: boolean; write(data: Uint8Array, ...rest: unknown[]): unknown; cork?: () => void; uncork?: () => void };
 function sendTogether(client: PoolClient): void {
   const socket = (client as unknown as { connection?: { stream?: Socket } }).connection?.stream;
   if (!socket || socket.cork) return;
   const write = socket.write.bind(socket);
-  let held: Uint8Array[] | null = null;
-  socket.write = (data, ...rest) => (held ? held.push(data) > 0 : write(data, ...rest));
-  socket.cork = () => { held ??= []; };
-  socket.uncork = () => {
+  let held: Uint8Array[] = [];
+  let corked = false;
+  let leaving = false;
+  const leave = () => {
     const all = held;
-    held = null;
-    if (all?.length) write(Buffer.concat(all));
+    held = [];
+    if (all.length && !socket.destroyed) write(Buffer.concat(all));
+  };
+  socket.write = (data, ...rest) => {
+    if (corked) return held.push(data) > 0;
+    leave(); // The order stays.
+    return write(data, ...rest);
+  };
+  socket.cork = () => { corked = true; };
+  // Questions asked in the same turn (together.ts) leave as one piece too: what was said waits for the end of the turn.
+  socket.uncork = () => {
+    corked = false;
+    if (leaving) return;
+    leaving = true;
+    setTimeout(() => { leaving = false; if (!corked) leave(); }, 0);
   };
 }
 
@@ -241,7 +254,12 @@ function makePool(role: DatabaseRole, schema: string, url: string, PoolOfPackage
     max: 1,
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 5_000,
-    ...(role === "intake" ? { query_timeout: INTAKE_ANSWER_TIMEOUT_MS } : {}),
+    ...(role === "intake" ? {
+      query_timeout: INTAKE_ANSWER_TIMEOUT_MS,
+      // YL-092: several questions in one trip (together.ts). Cloudflare's documents do not say whether Hyperdrive passes them
+      // on so; until that is tried, each question waits for the last one there.
+      pipeline: !hyperdrive,
+    } : {}),
     // Managed Postgres (Neon/Supabase/RDS) terminates plaintext; local
     // development does not speak TLS at all. Decided by the URL rather
     // than by NODE_ENV so a production-pointing local run still uses TLS.
