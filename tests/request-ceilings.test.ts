@@ -154,6 +154,20 @@ describe("the mails of the day", () => {
       AND NOT EXISTS (SELECT 1 FROM data_requests WHERE id = aggregate_id)`)).toEqual([{ payload_json: { repeated: true }, done: true, attempts: 1, marked: true }]);
     expect(await gap("made-up@example.test")).toBeGreaterThan(1.8 * DELAY);
   });
+
+  it("a slow first mail of the run does not make the repeated form behind it slow", async () => {
+    const server = await instance();
+    await request("sent", { email: WANTED });
+    const SLOW = 2_000;
+    listen(0);
+    const quick = provider.answer;
+    let mails = 0;
+    provider.answer = async () => { if ((mails += 1) === 1) await new Promise((resolve) => { setTimeout(resolve, SLOW); }); return quick(); };
+    for (const email of ["first@example.test", WANTED, "last@example.test"]) expect(await send(server, email)).toMatchObject({ status: 202 });
+    await server.mail();
+    expect(arrivals.map(({ to }) => to)).toEqual(["first@example.test", "last@example.test"]);
+    expect(arrivals[1].at - arrivals[0].at).toBeLessThan(0.9 * SLOW);
+  });
 });
 
 describe("messages of a day", () => {

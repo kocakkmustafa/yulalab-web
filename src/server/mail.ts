@@ -443,7 +443,8 @@ async function recordUnsent(
 
 /**
  * How long the last mail took, from its claim to its record. A repeated form takes as long: otherwise two mails to one
- * reader, sent around it, would arrive closer together than around a real mail. Before the first mail: a usual value.
+ * reader, sent around it, would arrive closer together than around a real mail. The first mail of a run does not count:
+ * it also opens the way to the provider, which no later one does. Until there is one: a usual value.
  */
 let usualMailMs = 300;
 
@@ -826,8 +827,8 @@ export async function drainOutbox(
       await queries.query("COMMIT");
       if (resolution.repeated) result.dropped += 1;
       else if (sendStarted) {
+        if (result.delivered) usualMailMs = performance.now() - started;
         result.delivered += 1;
-        usualMailMs = performance.now() - started;
       } else result.reconciled += 1;
     } catch (error) {
       if (providerAccepted) result.uncertain += 1;
