@@ -58,6 +58,17 @@ export function isOwnDataRedirect(url, status, target) {
   return (status === 307 || status === 308) && page !== undefined && target === page + (query ?? "");
 }
 
+const told = ({ status, headers, body }) => {
+  const own = "cf-cache-status" in headers && headers.etag ? { ...headers, etag: headers.etag.replace(/[0-9a-f]{32}/, "of this copy") } : headers;
+  return JSON.stringify([status, own, body]).replace(/nonce(-|=\\+")[\w+/=-]+/g, "nonce");
+};
+/**
+ * Whether two copies of one build give the same answer: status, every header, every character of the page. Left out are the
+ * nonce, new in every answer, and the value of an ETag of the asset layer, which it makes locally from path and time of the
+ * file; that there is one and its form are compared. The ETag of any other answer is compared whole.
+ */
+export const sameAnswer = (a, b) => told(a) === told(b);
+
 export async function serve(dir, run) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLOUDFLARE|CF|WRANGLER)_/.test(k)));
   const child = spawn(path.join(root, "node_modules/.bin/wrangler"), ["dev", "--local", "--port", String(PORT), "--config", "wrangler.json"], {

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { presentationImageUrl } from "@/components/experience/useShowcaseTextures";
 import { LADDER } from "../scripts/build/image-variants.mjs";
 import { applyAnswerRules, LANGUAGE_MATCHER, READY_WIDTHS, withAnswerRules, WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
-import { isOwnDataRedirect } from "../scripts/cloudflare-local.mjs";
+import { isOwnDataRedirect, sameAnswer } from "../scripts/cloudflare-local.mjs";
 import { loadConfig, siteWideHeaders, wrapWorker } from "../scripts/cloudflare-static-config.mjs";
 
 // YL-033: the rules around everything the Worker answers. The same on a real build in wrangler dev:
@@ -38,6 +38,32 @@ describe("the redirect of /_next/data/ (scripts/cloudflare-headers-check.mjs)", 
     ["a language that has its own pages", url.replace("/en/", "/tr/"), 307, own],
   ])("is refused: %s", (_name, asked, status, target) => {
     expect(isOwnDataRedirect(asked, status, target)).toBe(false);
+  });
+});
+
+describe("the same answer from two copies of one build (scripts/cloudflare-ready-check.mjs)", () => {
+  const etag = (c: string) => `"${c.repeat(32)}"`;
+  const headers: Record<string, string> = { "cf-cache-status": "HIT", etag: etag("a"), "x-frame-options": "DENY", "content-security-policy": "script-src 'nonce-abc+/='" };
+  const page = { status: 200, headers, body: '<html lang="tr"><p>One text</p></html>' };
+  it("is the same with another nonce and another ETag of the asset layer", () => {
+    expect(sameAnswer(page, page)).toBe(true);
+    expect(sameAnswer(page, { ...page, headers: { ...headers, etag: etag("b"), "content-security-policy": "script-src 'nonce-xyz='" } })).toBe(true);
+  });
+  const without = (name: string) => Object.fromEntries(Object.entries(headers).filter(([key]) => key !== name));
+  it.each([
+    ["one character of the text", { ...page, body: page.body.replace("text", "test") }],
+    ["the status", { ...page, status: 404 }],
+    ["another header", { ...page, headers: { ...headers, "x-frame-options": "SAMEORIGIN" } }],
+    ["a header that is gone", { ...page, headers: without("x-frame-options") }],
+    ["a header more", { ...page, headers: { ...headers, "set-cookie": "a=b" } }],
+    ["no ETag", { ...page, headers: without("etag") }],
+    ["a weak ETag", { ...page, headers: { ...headers, etag: `W/${etag("a")}` } }],
+  ])("is another one: %s", (_name, other) => {
+    expect(sameAnswer(page, other)).toBe(false);
+  });
+  it("compares the ETag whole when the answer is not of the asset layer", () => {
+    const worker = without("cf-cache-status");
+    expect(sameAnswer({ ...page, headers: worker }, { ...page, headers: { ...worker, etag: etag("b") } })).toBe(false);
   });
 });
 

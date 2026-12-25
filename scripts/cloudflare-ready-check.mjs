@@ -6,7 +6,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
-import { copyBuild, get, serve } from "./cloudflare-local.mjs";
+import { copyBuild, get, sameAnswer, serve } from "./cloudflare-local.mjs";
 import { askPrivate, comparePrivate, withoutReadyPages } from "./cloudflare-private-check.mjs";
 import { PRIVATE_FROM_FILE } from "./cloudflare-private-pages.mjs";
 import { LATE_MS } from "./cloudflare-ready-files.mjs";
@@ -73,10 +73,6 @@ function prepare(name, { entry, broken, noCache }) {
   return dir;
 }
 
-// Locally the asset layer makes the ETag of a file from its path and time, so two copies of one build differ in it and in
-// nothing else. Only the value, only of its own answers: that there is one and its form are compared like everything else.
-const compared = (r) => ("cf-cache-status" in r.headers && r.headers.etag ? { ...r.headers, etag: r.headers.etag.replace(/[0-9a-f]{32}/, "of this copy") } : r.headers);
-const nonce = (r) => JSON.stringify([r.status, compared(r), r.body]).replace(/nonce(-|=\\+")[\w+/=-]+/g, "nonce");
 /** Where two answers part, so that a red row names its cause. */
 const difference = (a, b) => {
   const names = [...new Set([...Object.keys(a.headers), ...Object.keys(b.headers)])].filter((h) => String(a.headers[h]) !== String(b.headers[h]));
@@ -108,7 +104,7 @@ for (const [name, options] of Object.entries(CASES)) {
           // The address alone names the language: the same page for every browser and every saved choice.
           if (PAGES.includes(page)) check(r.status === 200 && /<html[^>]* lang="en"/.test(r.body) && !r.headers["set-cookie"], `today: ${key} answers ${said}`);
         }
-        else if (name === "working") check(nonce(r) === nonce(today[key]), `${name}: ${key} differs from today (${said})`);
+        else if (name === "working") check(sameAnswer(r, today[key]), `${name}: ${key} differs from today (${said})`);
         else if (WORKER_ONLY.includes(page)) check(!r.headers["x-yula-ready-file"] && !r.body.includes("data-ready-languages"), `${name}: ${key} came from a file`);
         else check(isReady(r), `${name}: ${key} is not the ready file (${said})`);
       }
@@ -128,7 +124,7 @@ for (const [name, options] of Object.entries(CASES)) {
         const key = `${method} ${url} ${JSON.stringify(headers)}`;
         const r = await get(url, headers, method);
         if (name === "today") today[key] = r;
-        else check(nonce(r) === nonce(today[key]), `${name}: ${key} differs from today (${r.status}): ${difference(today[key], r)}`);
+        else check(sameAnswer(r, today[key]), `${name}: ${key} differs from today (${r.status}): ${difference(today[key], r)}`);
       }
     }
     if (name === "server throws") {
