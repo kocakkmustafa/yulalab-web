@@ -10,7 +10,7 @@ State: `there` / `missing` for a secret; `either` = known, decides nothing on th
 
 ## Wanted in `wrangler.production.jsonc` on the day of the move
 
-Not in the file yet: it holds three demo switches today ([`production-profile.md`](production-profile.md)).
+Of these the file holds only `NEXT_PUBLIC_JOURNEY_PAGES` yet, beside three demo switches ([`production-profile.md`](production-profile.md)).
 
 | Name | Place | Kind | State | What it does |
 |---|---|---|---|---|
@@ -22,7 +22,7 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `EVENTS_V2_ENABLED` | file | switch | 0 | second generation of the visit count; own step later |
 | `NEXT_PUBLIC_FIELD_SPEED_ENABLED` | file | switch | 0 | speed measurement; own step later, the last one |
 | `NEXT_PUBLIC_PRESS_PAGE_ENABLED` | file | switch | 0 | press page (YL-108); OFF until the founder says otherwise |
-| `NEXT_PUBLIC_JOURNEY_PAGES` | file | switch | 0 | new look of the list and content pages (YL-104); OFF until the founder says otherwise |
+| `NEXT_PUBLIC_JOURNEY_PAGES` | file | switch | 1 | new look of the products list and the text pages (YL-104); opened by the founder on 2026-12-25 |
 | `NEXT_PUBLIC_JOURNEY_SCENE` | file | switch | 0 | scroll scene of the projects list (YL-106); OFF until the founder says otherwise |
 | `ERROR_REPORTS_ENABLED` | file | switch | 0 | error reports; own step later |
 | `MAIL_SITE_TEXT_ENABLED` | file | switch | 0 | our own mail texts; off = the texts stored at the mail provider |

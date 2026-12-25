@@ -185,11 +185,24 @@ describe("the size of the upload", () => {
     expect(job).toContain("needs: [worker-boundary]");
     expect(job).not.toContain("continue-on-error");
     expect(ci).toContain("      size: ${{ steps.size.outcome }}\n");
-    const script = /run: \|\n([^]*)$/.exec(job)![1].replace(/^ {8}/gm, "");
+    const script = /run: \|\n([^]*?)(?=\n {4}- name:|$)/.exec(job)![1].replace(/^ {8}/gm, "");
     const run = (SIZE: string) => spawnSync("bash", ["-e", "-c", script], { encoding: "utf8", env: { PATH: process.env.PATH, SIZE } as unknown as NodeJS.ProcessEnv });
     expect(run("success").status).toBe(0);
     expect(run("failure")).toMatchObject({ status: 1, stdout: expect.stringContaining("too large") });
     for (const none of ["skipped", "cancelled", ""]) expect(run(none)).toMatchObject({ status: 1, stdout: expect.stringContaining("not measured") });
+  });
+
+  it("the same job is red unless the look that goes out keeps its byte budget (YL-104)", () => {
+    const job = ci.slice(ci.indexOf("\n  worker-size:\n"), ci.indexOf("\n  measurement-e2e:\n"));
+    expect(ci).toContain("      budget: ${{ steps.budget.outcome }}\n");
+    expect(ci).toMatch(/\n {6}id: budget\n(?: {6}.*\n)* {6}run: pnpm budget:js\n/);
+    const step = job.slice(job.indexOf("byte budget (YL-104)"));
+    expect(step).toContain("if: ${{ !cancelled() }}");
+    expect(step).toContain("BUDGET: ${{ needs.worker-boundary.outputs.budget }}");
+    const script = /run: \|\n([^]*)$/.exec(step)![1].replace(/^ {8}/gm, "");
+    const run = (BUDGET: string) => spawnSync("bash", ["-e", "-c", script], { encoding: "utf8", env: { PATH: process.env.PATH, BUDGET } as unknown as NodeJS.ProcessEnv });
+    expect(run("success").status).toBe(0);
+    for (const bad of ["failure", "skipped", "cancelled", ""]) expect(run(bad)).toMatchObject({ status: 1, stdout: expect.stringContaining("::error::") });
   });
 
   it("CI asks for it on the real build, after the build and before the checks", () => {

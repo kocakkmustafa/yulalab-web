@@ -50,6 +50,7 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       NEXT_PUBLIC_W8_EXPERIENCE: '1'
+      NEXT_PUBLIC_JOURNEY_PAGES: '1'
       LOAD_COMMIT: ${{ inputs.commit }}
       LOAD_SCENARIOS: ${{ inputs.scenarios }}
       MAIL_SENDER: ${{ inputs.sender || 'commit' }}
