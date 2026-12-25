@@ -135,7 +135,9 @@ jobs:
             pnpm build
           else
             pnpm exec opennextjs-cloudflare build
-            node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --turkish-pages
+            # A commit from before YL-LANG knows the pages at the root under their former name.
+            pages=--root-pages; grep -q -- "$pages" scripts/cloudflare-static-config.mjs || pages=--turkish-pages
+            node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app "$pages"
             node scripts/cloudflare-late-server.mjs split production
           fi
         }

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { presentationImageUrl } from "@/components/experience/useShowcaseTextures";
 import { LADDER } from "../scripts/build/image-variants.mjs";
 import { applyAnswerRules, LANGUAGE_MATCHER, READY_WIDTHS, withAnswerRules, WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
+import { isOwnDataRedirect, sameAnswer } from "../scripts/cloudflare-local.mjs";
 import { loadConfig, siteWideHeaders, wrapWorker } from "../scripts/cloudflare-static-config.mjs";
 
 // YL-033: the rules around everything the Worker answers. The same on a real build in wrangler dev:
@@ -17,6 +18,54 @@ type Init = { status?: number; method?: string; headers?: Record<string, string>
 const answer = (url: string, { status = 200, method = "GET", headers = {} }: Init = {}) =>
   applyAnswerRules(new Request(`https://yulalab.com${url}`, { method }), new Response(null, { status, headers }), SITE);
 const cache = (url: string, init?: Init) => answer(url, init).headers.get("cache-control");
+
+describe("the redirect of /_next/data/ (scripts/cloudflare-headers-check.mjs)", () => {
+  const url = "/_next/data/build1/en/data-request/verify.json?token=ab";
+  const own = "/data-request/verify?token=ab";
+  it("is right only as a redirect to exactly this page's own address", () => {
+    expect([307, 308].map((status) => isOwnDataRedirect(url, status, own))).toEqual([true, true]);
+  });
+  it.each([
+    ["another site", url, 307, `https://evil.example${own}`],
+    ["another site without a scheme", url, 307, `//evil.example${own}`],
+    ["another page", url, 307, "/motion/consent?token=ab"],
+    ["another query", url, 307, "/data-request/verify?token=cd"],
+    ["an answer that is no redirect", url, 200, own],
+    ["another redirect status", url, 302, own],
+    ["an address outside /_next/data/", "/en/data-request/verify?token=ab", 307, own],
+    ["another site, named in the address asked for", "/_next/data/build/en//evil.example/x.json", 307, "//evil.example/x"],
+    ["the same with a backslash", "/_next/data/build/en/\\evil.example/x.json", 307, "/\\evil.example/x"],
+    ["a language that has its own pages", url.replace("/en/", "/tr/"), 307, own],
+  ])("is refused: %s", (_name, asked, status, target) => {
+    expect(isOwnDataRedirect(asked, status, target)).toBe(false);
+  });
+});
+
+describe("the same answer from two copies of one build (scripts/cloudflare-ready-check.mjs)", () => {
+  const etag = (c: string) => `"${c.repeat(32)}"`;
+  const headers: Record<string, string> = { "cf-cache-status": "HIT", etag: etag("a"), "x-frame-options": "DENY", "content-security-policy": "script-src 'nonce-abc+/='" };
+  const page = { status: 200, headers, body: '<html lang="tr"><p>One text</p></html>' };
+  it("is the same with another nonce and another ETag of the asset layer", () => {
+    expect(sameAnswer(page, page)).toBe(true);
+    expect(sameAnswer(page, { ...page, headers: { ...headers, etag: etag("b"), "content-security-policy": "script-src 'nonce-xyz='" } })).toBe(true);
+  });
+  const without = (name: string) => Object.fromEntries(Object.entries(headers).filter(([key]) => key !== name));
+  it.each([
+    ["one character of the text", { ...page, body: page.body.replace("text", "test") }],
+    ["the status", { ...page, status: 404 }],
+    ["another header", { ...page, headers: { ...headers, "x-frame-options": "SAMEORIGIN" } }],
+    ["a header that is gone", { ...page, headers: without("x-frame-options") }],
+    ["a header more", { ...page, headers: { ...headers, "set-cookie": "a=b" } }],
+    ["no ETag", { ...page, headers: without("etag") }],
+    ["a weak ETag", { ...page, headers: { ...headers, etag: `W/${etag("a")}` } }],
+  ])("is another one: %s", (_name, other) => {
+    expect(sameAnswer(page, other)).toBe(false);
+  });
+  it("compares the ETag whole when the answer is not of the asset layer", () => {
+    const worker = without("cf-cache-status");
+    expect(sameAnswer({ ...page, headers: worker }, { ...page, headers: { ...worker, etag: etag("b") } })).toBe(false);
+  });
+});
 
 describe("cache", () => {
   it("never lets a shared cache keep a page that was chosen by language", () => {

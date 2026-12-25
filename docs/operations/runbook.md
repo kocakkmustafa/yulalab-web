@@ -103,7 +103,7 @@ Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'�
 5. **Uyarı:** başlık kapısı (`Deploy kapısı`) yalnız `main`'e giden PR'larda koşar; başka bir dala giden (yığılı) PR'da başlığı denetleyen kapı yoktur. `release:` başlığı yalnız bilinçli yayın PR'ına yazılır (her `release:` birleşmesi ~15 kredilik yayındır); diğer her PR `[skip netlify]` taşır.
 6. **Kuru prova (2026-12-02; canlıya yayınsız):** gerçek `.github/netlify/ignore-build.sh` geçici git deposunda `CONTEXT=production` ile iki yönde koşuldu: `release:` merge/düz commit/`release-*` etiketi (squash yolu denendi ama depoda KULLANILMAZ, md.3 `--body` uyarısı) → çıkış 1 (DERLE); sıradan commit, `[skip netlify]` birleşmesi, satır başında olmayan `release:`, ilgisiz etiket, okunamayan commit → çıkış 0 (İPTAL); `deploy-preview` ve `branch-deploy` betikle değişmez. Başlık kapısı: `release:` ve `[skip netlify]` geçer, işaretsiz başlık kırmızı. Çıktı yönetim kayıt sisteminde (depo dışı); aynı senaryolar depoda `.github/ci/test-netlify-ignore.py` içinde kalıcıdır. **Netlify'ın gerçek derleme ortamında `git log`/etiket okunabilirliği ilk üretim derleme logundan doğrulanacak** (§9 md.12).
 
-**Mağaza zorunlu adresler (canlı doğrulamada ve geri alma ölçütünde):** tr öneksiz, diğer 13 dil `/<dil>` önekiyle (örn. `/en/privacy/lifeos`); tam 14 dil taraması `live-readback.py`'dedir.
+**Mağaza zorunlu adresler (canlı doğrulamada ve geri alma ölçütünde):** YL-LANG'dan beri İngilizce öneksiz, diğer 13 dil `/<dil>` önekiyle (örn. `/tr/privacy/lifeos`); eski `/en/...` adresleri 307 ile öneksiz adrese gider; tam 14 dil taraması `live-readback.py`'dedir.
 
 | Ürün | Zorunlu adresler (kaynak: `scripts/release/live-readback.py` rota listesi) |
 |---|---|
@@ -275,14 +275,16 @@ Mağaza panellerinde (App Store Connect / Google Play) girili adres listesi **ok
 The order of the day, the list of settings, all old triggers and the stop rules: [`cut-over.md`](cut-over.md). This section
 holds the details of two of its steps. Rollback rehearsal and DNS return: [`cloudflare-rollback.md`](cloudflare-rollback.md).
 
-**URL matrix check.** `node scripts/verify-switch.mjs <origin> [--expect-sha <40-hex> [--settle [--old-host-minutes <n>]]]` sends one GET per path
+**URL matrix check.** `node scripts/verify-switch.mjs <origin> [--expect-sha <40-hex> [--settle [--old-host-minutes <n>]]] [--turkish-root]` sends one GET per path
 (no redirect followed, no credentials) and prints one row per path; exit 0 only when every row matches. Rows:
-`/`, the 13 prefixed locale homes, the 7 product pages in `tr` and `en`, `/accessibility`, the redirects
+`/`, the 13 prefixed locale homes, the 7 product pages in `tr` and `en`, `/en` and `/en/support` (307 to the English address), `/accessibility`, the redirects
 `/delete-account/braavolabs` (308 to Braavolabs), `/case-studies` (307 to `/lab`) and `/projects/burunfarki`
 (308 to `/projects`; the Burun Farki showcase is gone), `/.well-known/security.txt` (contact line),
 `/robots.txt`, `/sitemap.xml` (no `burunfarki`), `/api/health`, `/version.json` (SHA); on pages and
 `/api/health` also HSTS, CSP, nosniff, Referrer-Policy, Permissions-Policy and CORP where `next.config.mjs`
 sends it. Each expectation is copied from an existing test; `tests/verify-switch.test.ts` fails if one drifts.
+**A version from before YL-LANG (2026-12-25)**, after a rollback or a DNS return to the old host: add `--turkish-root`. There `/` is Turkish and English lies under `/en`;
+without the option a healthy old version looks broken. The commit in `/version.json` tells which one answers.
 
 **Checklist (operator; the manual rows are ticked by hand):**
 1. Before the switch, against the preview: `node scripts/verify-switch.mjs https://yulalab-web-preview.kocakmkaan.workers.dev --expect-sha <commit of the preview build>` (the commit is on the Workers Builds row in the dashboard). Without `--expect-sha` the script only checks that `/version.json` and `/api/health` name the same commit (or null). Known differences are written down before the "go".

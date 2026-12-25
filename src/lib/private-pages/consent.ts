@@ -2,6 +2,7 @@ import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { MOTION_CONSENT_COPY } from "@/data/motion-consent-copy";
 import { motionConsentEndpoint } from "@/data/motion-consent-config";
 import { formatDate } from "@/lib/locale-format";
+import { privateLanguageLine } from "@/i18n/language-line";
 import { THEME_BOOTSTRAP, THEME_COLORS } from "@/lib/theme";
 
 // Capability page for Motion parent/guardian approval. Like the data-request
@@ -79,7 +80,7 @@ function script(locale: string, endpoint: string | null): string {
   }
   function fill(template, key, value) { return template.split("{" + key + "}").join(value); }
   function formatDate(value) {
-    try { return new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" }).format(new Date(value)); }
+    try { return new Intl.DateTimeFormat(locale, { numberingSystem: "latn", dateStyle: "long", timeStyle: "short" }).format(new Date(value)); }
     catch { return String(value).slice(0, 10); }
   }
   // "" when the day is missing or unreadable: then no day is shown at all.
@@ -267,6 +268,7 @@ function script(locale: string, endpoint: string | null): string {
  */
 export function consentPage(locale: Locale, key = "", endpoint = motionConsentEndpoint()): { html: string; connect: string } {
   const copy = MOTION_CONSENT_COPY[locale];
+  const line = privateLanguageLine(locale, key);
   const html = `<!doctype html>
 <html lang="${locale}" dir="${locale === "ar" ? "rtl" : "ltr"}">
 <head>
@@ -276,10 +278,11 @@ export function consentPage(locale: Locale, key = "", endpoint = motionConsentEn
   <meta name="robots" content="noindex,nofollow,noarchive">
   <title>${htmlText(copy.title)}</title>
   <meta name="theme-color" content="${THEME_COLORS.dark}">
-  <script${key}>${THEME_BOOTSTRAP}</script>
-  <style${key}>${STYLES}</style>
+  ${line.head}<script${key}>${THEME_BOOTSTRAP}</script>
+  <style${key}>${STYLES}${line.styles}</style>
 </head>
 <body>
+  ${line.body}
   <main data-motion-consent>
     <p class="brand" dir="ltr">Yula Lab · MOTION</p>
     <h1 id="heading">${htmlText(copy.heading)}</h1>

@@ -1,9 +1,0 @@
-{
-  "schemaVersion": 1,
-  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
-  "path": "scripts/cloudflare-turkish-address.mjs",
-  "publishedSha256": null,
-  "candidateSha256": "61cb8c0a0d9ac7969f8440d2c035783ea4d9ed2d32809876709876317cbf83fa",
-  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-039: Turkish pages as files at their own address, behind a switch that is off batch 97: joined on main 70dc1768 YL-039: the two deletion pages stay files when the forms open; proof with the server off YL-032: product pages and the project list as files at their own address YL-091: a new group for the Turkish contact page as a ready file, switched OFF; while the forms are open the page may hold exactly the untouched form of LeadForm.tsx, tried on really built pages"
-}

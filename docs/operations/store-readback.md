@@ -17,6 +17,10 @@ The list comes from two files that must agree: `scripts/release/store-manifest.j
 `public/portfolio-registry.json` (the one record: stores, countries, addresses). A target that only one of them names is
 red, so none can drop out quietly. Research products have no store row until they go live; then a missing row is red.
 
+`rootLang` of `yulalab.com` in the manifest names the language of our addresses without a language: `tr` while the published site is
+from before YL-LANG, `en` from the day a version with it is live. Change it that day, or every one of these addresses is red the next morning; back
+to `tr` after a way back to an older version.
+
 ## Three answers
 
 - **right**: read, and as recorded.

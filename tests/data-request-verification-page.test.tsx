@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // @ts-expect-error The existing jsdom runtime has no installed declarations; keep this Node-only harness without adding a dependency.
 import { JSDOM } from "jsdom";
 import { SUPPORTED_LOCALES, localePath, type Locale } from "@/i18n/locales";
+import { LINE_SCRIPT, SAVED_LANGUAGE_SCRIPT } from "@/i18n/language-line";
 import { THEME_BOOTSTRAP, THEME_COLORS, THEME_STORAGE_KEY } from "@/lib/theme";
 import { themeCopy } from "@/components/theme/theme-copy";
 
@@ -43,7 +44,14 @@ type ThemeOptions = {
   bootOnly?: boolean;
 };
 
-// Evaluate both shipped scripts in document order. No resource loader or real
+/** The scripts around the page's own two: the page without a language in its address, English, also holds the two of the language line. */
+const ownScripts = (scripts: Element[], locale: string) => {
+  if (locale !== "en") return scripts;
+  expect([scripts[0]?.textContent, scripts[2]?.textContent]).toEqual([SAVED_LANGUAGE_SCRIPT, LINE_SCRIPT]);
+  return [scripts[1], ...scripts.slice(3)];
+};
+
+// Evaluate all shipped scripts in document order. No resource loader or real
 // fetch is installed. This is a correctness simulation, not a real browser,
 // token replay, provider, SQL, or security-boundary acceptance.
 async function mountPage(locale: PageLocale, fetchImpl: PageFetch, fragmentToken = token, options: ThemeOptions = {}) {
@@ -79,10 +87,11 @@ async function mountPage(locale: PageLocale, fetchImpl: PageFetch, fragmentToken
     configurable: true,
     value: options.noMedia ? undefined : vi.fn(() => media),
   });
-  const inline = [...dom.window.document.querySelectorAll("script")];
+  const all = [...dom.window.document.querySelectorAll("script")];
+  const inline = ownScripts(all, locale);
   expect(inline).toHaveLength(2);
   expect(inline[0].textContent).toBe(THEME_BOOTSTRAP);
-  dom.window.eval(inline[0].textContent!);
+  for (const one of all.slice(0, -1)) dom.window.eval(one.textContent!);
   if (!options.bootOnly) dom.window.eval(inline[1].textContent!);
   return {
     dom,
@@ -143,12 +152,13 @@ describe("plain data-request verification capability route", () => {
       expect(document.querySelector(`a[href="${localePath(locale, "/contact")}"]`)?.textContent).toBe(copy.contact);
       expect(document.querySelector('a[href="mailto:support@yulalab.com"]')?.textContent).toBe(copy.email);
       if (locale !== "en") expect(copy.heading).not.toBe((await copyFor("en")).heading);
-      const scripts = [...document.querySelectorAll("script")];
+      const all = [...document.querySelectorAll("script")];
+      const scripts = ownScripts(all, locale);
       expect(scripts).toHaveLength(2);
       const nonce = scripts[0].getAttribute("nonce");
       expect(nonce).toBeTruthy();
-      expect(scripts.map((script) => script.getAttribute("nonce"))).toEqual([nonce, nonce]);
-      expect(scripts.every((script) => !script.hasAttribute("src"))).toBe(true);
+      expect(all.map((script) => script.getAttribute("nonce"))).toEqual(all.map(() => nonce));
+      expect(all.every((script) => !script.hasAttribute("src"))).toBe(true);
       expect(document.head.contains(scripts[0])).toBe(true);
       expect(document.body.contains(scripts[1])).toBe(true);
       expect(scripts[0].textContent).toBe(THEME_BOOTSTRAP);
@@ -614,10 +624,10 @@ describe("translation text delimiter correctness", () => {
     expect(page.appearance.closest("label")?.textContent).toContain(fakeTheme.label);
     expect([...page.appearance.options].map((option) => option.textContent)).toEqual([fakeTheme.light, fakeTheme.dark, fakeTheme.system]);
     expect(page.sessionNotice.textContent).toBe(fakeTheme.sessionOnly);
-    expect(document.querySelector('a[href="/en/contact"]')?.textContent).toBe(fakeCopy.contact);
+    expect(document.querySelector('a[href="/contact"]')?.textContent).toBe(fakeCopy.contact);
     expect(document.querySelector('a[href="mailto:support@yulalab.com"]')?.textContent).toBe(fakeCopy.email);
     expect(document.querySelector("sample")).toBeNull();
-    expect(document.querySelectorAll("script")).toHaveLength(2);
+    expect(ownScripts([...document.querySelectorAll("script")], "en")).toHaveLength(2);
     expect(fetchMock).not.toHaveBeenCalled();
     page.button.click();
     await settleMicrotasks();

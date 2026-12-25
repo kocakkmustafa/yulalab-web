@@ -44,7 +44,7 @@ for (const theme of THEMES) {
 test("the measurement itself finds weak text and passes strong, covered and spoken-only text", async ({ page }) => {
   await page.setViewportSize(DESKTOP);
   await prepare(page, "light");
-  await page.goto("/en/privacy");
+  await page.goto("/privacy");
   await settle(page);
   await page.evaluate(() => {
     const box = document.createElement("div");

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { SUPPORTED_LOCALES } from "../src/i18n/locales";
+import { SUPPORTED_LOCALES, localePath } from "../src/i18n/locales";
 
 /**
  * Roadmap Y-P1-001 expects zero horizontal overflow from 320 to 1920.
@@ -11,13 +11,13 @@ import { SUPPORTED_LOCALES } from "../src/i18n/locales";
  * caught it at any point.
  */
 const ROUTES = [
+  "/tr",
   "/",
-  "/en",
-  "/projects",
-  "/projects/lifeos",
-  "/privacy",
-  "/transparency",
-  "/contact",
+  "/tr/projects",
+  "/tr/projects/lifeos",
+  "/tr/privacy",
+  "/tr/transparency",
+  "/tr/contact",
 ];
 const WIDTHS = [320, 375, 768, 1440];
 
@@ -41,7 +41,7 @@ for (const width of WIDTHS) {
 for (const locale of SUPPORTED_LOCALES) {
   test(`no horizontal overflow of the home page on the smallest phone and a tablet: ${locale}`, async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
-    await page.goto(locale === "tr" ? "/" : `/${locale}`);
+    await page.goto(localePath(locale));
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     for (const width of [320, 359, 768, 800, 820, 1023]) {
       await page.setViewportSize({ width, height: 1024 });

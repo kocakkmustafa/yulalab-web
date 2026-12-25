@@ -6,7 +6,7 @@ import { pressText } from "@/data/press-texts";
 import { company } from "@/data/company";
 import { text } from "@/lib/localized";
 import { PressView } from "@/components/press/PressView";
-import { localeAlternates } from "@/i18n/locales";
+import { localeAlternates, localePath } from "@/i18n/locales";
 import { notFoundMetadata } from "@/lib/not-found-metadata";
 import type { Locale } from "@/lib/types";
 import { withShareCard } from "@/lib/share-card";
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: t.title,
     description: text(locale, company.shortDescription.tr, company.shortDescription.en),
     alternates: {
-      canonical: locale === "tr" ? "/press" : `/${locale}/press`,
+      canonical: localePath(locale, "/press"),
       languages: localeAlternates("/press"),
     },
   });

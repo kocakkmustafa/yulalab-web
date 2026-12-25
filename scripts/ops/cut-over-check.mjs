@@ -275,6 +275,8 @@ export function checkBuild(root, commit) {
   try { out.push(...checkBuildRecord(root, source.head)); } catch { out.push("build: the record of its settings could not be read"); }
   const pages = builtPages(root);
   const forms = languages(root).flatMap((l) => FORM_PAGES.map((p) => `${l}/${p}`));
+  // What a visitor gets at the address without a language: the file, where there is one.
+  if (forms.length) forms.push(...FORM_PAGES.filter((p) => pages.has(p)));
   if (!forms.length) out.push("build: the languages of the site could not be read");
   for (const page of forms) {
     if (!pages.has(page)) out.push(`build: page ${page} not found`);

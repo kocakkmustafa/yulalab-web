@@ -120,8 +120,8 @@ describe("/api/events/opt-out", () => {
       expect([answer.status, answer.headers.get("set-cookie")], body).toEqual([400, null]);
     }
     // Only a language of ours reaches the address and the page.
-    expect((await POST(request({ body: "visits=no&lang=//evil.example" }))).headers.get("location")).toBe("/api/events/opt-out?lang=tr");
-    expect(await text({ query: "?lang=%22%3E%3Cscript%3E" })).toContain('<html lang="tr"');
+    expect((await POST(request({ body: "visits=no&lang=//evil.example" }))).headers.get("location")).toBe("/api/events/opt-out?lang=en");
+    expect(await text({ query: "?lang=%22%3E%3Cscript%3E" })).toContain('<html lang="en"');
   });
 
   it("is never stored on the way and never in a search engine", async () => {

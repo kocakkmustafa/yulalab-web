@@ -34,7 +34,7 @@ async function purposeOf(proof: unknown): Promise<unknown> {
 }
 
 test("one build holds the opening and every form, in three languages", async ({ request }) => {
-  for (const prefix of ["", "/en", "/ar"]) {
+  for (const prefix of ["", "/tr", "/ar"]) {
     expect(await (await request.get(prefix || "/")).text(), `home ${prefix}`).toContain('data-yula-experience="true"');
     for (const page of FORMS) {
       const answer = await request.get(`${prefix}/${page}`);

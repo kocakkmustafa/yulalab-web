@@ -105,8 +105,8 @@ function open(url: string, language: string): URL {
 
 const split = (path: string): { locale: Locale; page: string } => {
   const first = path.split("/")[1];
-  const locale = SUPPORTED_LOCALES.find((l) => l !== "tr" && l === first);
-  return locale ? { locale, page: path.slice(first.length + 1) || "/" } : { locale: "tr", page: path };
+  const locale = SUPPORTED_LOCALES.find((l) => l !== "en" && l === first);
+  return locale ? { locale, page: path.slice(first.length + 1) || "/" } : { locale: "en", page: path };
 };
 
 function problems(link: LegalLink): string[] {
@@ -142,15 +142,16 @@ describe("legal, support, deletion and product links", () => {
     expect(wrong).toEqual([]);
   });
 
-  it("a link without a language opens in English for a browser that asks for none of ours", () => {
-    // The home page is not a legal, support or product page of one app: it keeps the site's default.
-    const unnamed = LEGAL_LINKS.filter((l) => l.url.startsWith(`${ORIGIN}/`) && split(new URL(l.url).pathname).locale === "tr")
-      .map((l) => new URL(l.url).pathname).filter((p) => p !== "/" && !p.startsWith("/tr/"));
+  it("a link without a language opens in English for every browser, in one step", () => {
+    const unnamed = LEGAL_LINKS.filter((l) => l.url.startsWith(`${ORIGIN}/`) && split(new URL(l.url).pathname).locale === "en")
+      .map((l) => new URL(l.url).pathname).filter((p) => !p.startsWith("/en/"));
     const paths = [...new Set(unnamed)];
     expect(paths.length).toBeGreaterThan(6);
     for (const path of paths) {
-      const end = open(`${ORIGIN}${path}`, "nl-NL");
-      if (end.origin === ORIGIN) expect(split(end.pathname).locale, path).toBe("en");
+      for (const language of ["nl-NL", "tr-TR", "de"]) {
+        const end = open(`${ORIGIN}${path}`, language);
+        if (end.origin === ORIGIN) expect(split(end.pathname).locale, `${path} ${language}`).toBe("en");
+      }
     }
   });
 

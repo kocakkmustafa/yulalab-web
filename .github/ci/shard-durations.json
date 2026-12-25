@@ -325,7 +325,7 @@
      "tests": 16,
      "seconds": 20.6
     },
-    "turkish-ready-pages.spec.ts": {
+    "root-ready-pages.spec.ts": {
      "tests": 23,
      "seconds": 0.2
     },
@@ -440,7 +440,7 @@
      "seconds": 71.8,
      "heavy": {
       "/ loads and works without a violation": 15.8,
-      "/en loads and works without a violation": 15.8,
+      "/tr loads and works without a violation": 15.8,
       "/ar loads and works without a violation": 15.5
      }
     },

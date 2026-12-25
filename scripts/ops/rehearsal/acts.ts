@@ -207,7 +207,7 @@ export async function actForms(day: Day, browser: Browser, scene: boolean, files
     const { page } = person;
     try {
       const journey = page.locator('[data-yula-experience="true"]');
-      await person.open("/en", count, async () => {
+      await person.open("/", count, async () => {
         await journey.and(page.locator('[data-experience-mounted="true"]')).waitFor({ timeout: 90_000 });
         await journey.and(page.locator('[data-loader-visible="false"]')).waitFor({ timeout: 90_000 });
       });
@@ -215,10 +215,10 @@ export async function actForms(day: Day, browser: Browser, scene: boolean, files
       const drawn = await page.locator('[data-scene-host="true"][data-scene-ready="true"] canvas').count() > 0;
       const flat = await journey.getAttribute("data-experience-fallback") === "true";
       into.checks.push(check(`"${count}": the opening is ${scene ? "the 3D scene" : "the page for a computer without a graphics card"}`, scene ? drawn && !flat : flat && !drawn, `scene ${drawn ? "drawn" : "not drawn"}, page without a scene ${flat ? "shown" : "not shown"}`));
-      const link = page.locator('[data-site-footer="true"] a[href="/en/contact"]:visible').first();
+      const link = page.locator('[data-site-footer="true"] a[href="/contact"]:visible').first();
       await link.scrollIntoViewIfNeeded();
       await day.steps.step("a mark on the opening page", 30_000, () => page.evaluate(() => { document.documentElement.dataset.leaves = "1"; }));
-      await Promise.all([page.waitForURL(/\/en\/contact$/, { waitUntil: "commit", timeout: 90_000 }), link.click({ noWaitAfter: true })]);
+      await Promise.all([page.waitForURL(/:\/\/[^/]+\/contact$/, { waitUntil: "commit", timeout: 90_000 }), link.click({ noWaitAfter: true })]);
       // The page that leaves already shows the new form while it fades out, and takes it away again.
       const inPlace = page.locator('main [data-route-entry="nav"] form');
       const loaded = page.locator('html:not([data-leaves]) main [data-route-entry="initial"] form'); // A new document: the mark is gone.
@@ -240,7 +240,7 @@ export async function actForms(day: Day, browser: Browser, scene: boolean, files
       // The speed belongs to a page opened after the yes, and is sent when that page is put away. The site keeps one of
       // three values, drawn by lot, and nothing if this visit does not have that one: so a few visits.
       for (let visit = 0; count === "yes" && visit < 8 && await speeds() === 0; visit += 1) {
-        await person.go("/en/projects");
+        await person.go("/projects");
         await page.locator("#main-content h1").first().waitFor();
         await wait(1_000);
         await putAway();

@@ -47,12 +47,12 @@ beforeEach(() => {
 });
 
 describe("projects index metadata", () => {
-  it("uses the projectsIndex namespace and the Turkish-root canonical rule", async () => {
+  it("uses the projectsIndex namespace and the English-root canonical rule", async () => {
     const trMeta = await generateMetadata({ params: Promise.resolve({ locale: "tr" }) });
     const es = await generateMetadata({ params: Promise.resolve({ locale: "es-419" }) });
     expect(trMeta.title).toBe("projectsIndex.title");
     expect(trMeta.description).toBe("projectsIndex.intro");
-    expect(trMeta.alternates?.canonical).toBe("/projects");
+    expect(trMeta.alternates?.canonical).toBe("/tr/projects");
     expect(es.alternates?.canonical).toBe("/es-419/projects");
     expect((es.alternates?.languages as Record<string, string>)["x-default"]).toBe("/projects");
   });

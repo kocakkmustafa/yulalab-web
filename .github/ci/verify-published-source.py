@@ -158,7 +158,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     # it is complete there in all 14 languages; one language empty still stops the build, and an open mark in it now does too. No other file changes (`shasum -a 256`).
     "scripts/verify-translations.ts": "0f11491c939038ec20fda5cd498d2bc48828835da7bc3f8667e80cf4797bed48",
     "src/data/privacy-copy.ts": "94c5753e6ae551d939a01b8e57f13ce1cb0abf6b0ea174fa98e1a886a3e409dd",
-    "src/i18n/locales.ts": "ac11fe3fee9f465aa77262f542df6e1d36279c12ebd280fd86f3dc6078ec6b30",
+    # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): DEFAULT_LOCALE is English, localePath and localeAlternates follow it; the filter for Chinese browser languages went with its only caller (ac11fe3f… → df9ff99c…, `shasum -a 256`).
+    "src/i18n/locales.ts": "df9ff99c6967b4e8bd4ea15c5eef6dd05b0446a8bcc6b280ab81d8b18aa1bc11",
     # YL-072 (two independent reviews 2026-12-22): `challenge_unavailable` joins the 503 answers that mean "nothing was stored".
     # YL-065a: supportsLeadIntake asks the language contract (src/i18n/process-locale.ts); same answer for every value.
     # YL-066 (2026-12-22, Yulalab item brief): the forms open in every page language; the process language and the page language are sent side by side; the success rule is unchanged (`shasum -a 256`).
@@ -179,7 +180,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     "tests/leads-contract.test.ts": "337ffd5a4f83ae8e2f5b58ad094cad068aa87df52c294401091b1c5938f6814c",
     # YL-066 (2026-12-22, Yulalab item brief): form in 14 languages with the switch on, today's pages with it off (`shasum -a 256`).
     # YL-104 (2026-12-25): the first sentence and the description name the form only while the page shows it, 14 languages; nothing taken out (10589778… → 0e8098af…, `shasum -a 256`).
-    "tests/locale-pages.test.tsx": "0e8098afeda52a5f75dd9da8f6f019e6ac9b168b135d8a3806888c0373987739",
+    # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (0e8098af… → 87c9687d…, `shasum -a 256`).
+    "tests/locale-pages.test.tsx": "87c9687df991d859afe158989d30d29a02aba811d4556248a3aea9da9ae5f605",
     "tests/locale-routing.test.ts": "da74729a065a1b47f79e426236458b471b25054585a8cd493a07e642f67af1cb",
     # YL-043 (2026-12-23): two new cases, the focus after a language change in the menu drawer; no old case changes (7f02382b… → 6397e2bd…, `shasum -a 256`).
     "tests/locale-switcher.test.tsx": "6397e2bd7fd361a53cbe19dfdd990b1a47f5759c8ccdd28af2c0917719040b60",
@@ -270,7 +272,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # answers of the forms, timers, list of addresses (90715d7b... -> 2f6f33b2..., `shasum -a 256`). Only document text.
     # YL-084b (2026-12-23): README.md says Next.js 16 in the badge, forms in 14 languages, what the build without the 3D scene is,
     # and that CI also runs on main (2f6f33b2... -> 752af913..., `shasum -a 256`). Only document text.
-    "README.md": "752af913a68771620790788345ce02cf7aef01c7b13d0695679b8a30546e94c7",
+    # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the line about languages and addresses (752af913… → a690c81f…, `shasum -a 256`).
+    "README.md": "a690c81ffe8dfcf9e774c778efa2009893e193086ec02c64b041713fcc124beb",
     # WEB-070 birlesim (main a118b577 sonrasi alindi, 2026-12-03): messages/content-*.json (12) ozetleri bu dalin (WEB-070 katalog
     # eklemeleri + ar/hi/ko nuans duzeltmesi) baytlaridir; main bu dosyalara dokunmamisti. messages/<dil>.json (14) = main
     # (WEB-127 `altcha` ad alani + WEB-102 de.json Sie hitabi) + WEB-070 footer.navAccessibility (+1 satir/dil); ozetler
@@ -750,7 +753,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (e34de5e8… → ae3be1dd…, `shasum -a 256`); not a founder or legal approval.
     # YL-090 (2026-12-25, night order, item brief YL-090): one name in corpFreeFiles, favicon.ico, the new icon file; no other header, redirect or option changed
     # (ae3be1dd… → 5d743875…, `shasum -a 256`); not a founder or legal approval.
-    "next.config.mjs": "5d743875b8cc04dd29b3d7dd351c73deaff2aa90a62f6603079299e5d828b5f8",
+    # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the former English addresses lead to the plain ones; the languages come from the one list (5d743875… → bc6b33c8…, `shasum -a 256`).
+    "next.config.mjs": "bc6b33c86f133b33f33292850a8374dbc4c721d34552bfc9e6dbffa8b7c9665c",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
@@ -787,12 +791,14 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (eb509cf6… → 3dd9212b…, `shasum -a 256`); not a founder or legal approval.
     # YL-090 (2026-12-25, night order, item brief YL-090): the icon for the home screen of an iPhone is a PNG (metadata.icons.apple), iOS does not use an SVG there; nothing else changed
     # (3dd9212b… → e15eeaa2…, `shasum -a 256`); not a founder or legal approval.
-    "src/app/[locale]/layout.tsx": "e15eeaa2661d5e63b45add85931c0fcfe177f8770cbb6ee9d76d107466bc1e65",
+    # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the saved choice, the line in the visitor's language and the links for a browser without script (e15eeaa2… → ddfbaeee…, `shasum -a 256`).
+    "src/app/[locale]/layout.tsx": "ddfbaeee56b51b450c31a49cb8fd7fbf0a449278f2820d563b3b17558bdef6b3",
     # WEB-180-F (2026-12-13, Orchestration bileti YENİ-16 F): ISR kaldirildi; `revalidate` export'u ve {lapsed} maddesi silindi (3ddace18… → c720713e…, `shasum -a 256`).
     # YL-029b (2026-12-22, Yulalab item brief): the two count formats now call formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat(locale) (same output) (c720713e… → 49cb197e…, `shasum -a 256`); founder approval it is NOT.
     # YL-038b (2026-12-23, Yulalab item brief): generateMetadata hands its title and description to withShareCard() (src/lib/share-card.ts), so a shared link shows them; text on the page unchanged (49cb197e… → 60cbaf6f…, `shasum -a 256`); founder approval it is NOT.
     # YL-029 (2026-12-23, Yulalab item brief): Turkish and English wording only (one form of address, one spelling) (60cbaf6f… → 167331b4…, `shasum -a 256`).
-    "src/app/[locale]/operating-system/page.tsx": "167331b43d124787df5d242aa6eeb0d3fe81b8bb78783852a33efb2bcc11f4ac",
+    # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): its addresses come from localeAlternates (167331b4… → d9f7af53…, `shasum -a 256`).
+    "src/app/[locale]/operating-system/page.tsx": "d9f7af53c7332a807f8ca862e9025129345c5e21840662f07717e82694afb054",
     # YL-073 (2026-12-22, Yulalab item brief): the page can show an approved next notice; the switch (src/data/privacy-notice-switch.ts) is off and the
     # rendered page is unchanged in all 14 languages, form open and closed (356476b4… → 8f5a3b3d…, `shasum -a 256`); founder approval it is NOT.
     # YL-038b (2026-12-23, Yulalab item brief): generateMetadata hands its title and description to withShareCard() (src/lib/share-card.ts), so a shared link shows them; text on the page unchanged (8f5a3b3d… → 85cb4972…, `shasum -a 256`); founder approval it is NOT.
@@ -804,10 +810,12 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # Batch 80: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
     # YL-105 (2026-12-23, Yulalab item brief): four label lines go through LinkedHeading and the page through contentPage; with NEXT_PUBLIC_JOURNEY_PAGES off the markup is the same, with it on not one word differs
     # (ed213d7b… → a148f16b…, `shasum -a 256`); not a founder or legal approval.
-    "src/app/[locale]/privacy/page.tsx": "a148f16be1fc3d95f097a4dd896e84179d48b35bdd92c3a9959413452ab4c5f1",
+    # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): its addresses come from localeAlternates; no text changed (a148f16b… → d436d7d0…, `shasum -a 256`).
+    "src/app/[locale]/privacy/page.tsx": "d436d7d090b453de2357c8652e31b26fc259236ef71173e22f7970d3c7808f10",
     # WEB-200 (2026-12-15): 404 OG/twitter adresi 308 yerine dogrudan statik PNG (a9d32171… → 0f75bf2a…, `shasum -a 256`). Yulalab Orchestration karari (WEB-200); bagimsiz inceleme bekliyor; kurucu ya da hukuk onayi DEGILDIR.
     # WEB-226 (2026-12-16): 404 OG karti bilerek Turkce kalir; yalniz gerekce yorum satiri eklendi (0f75bf2a… → c5c91bd2…, `shasum -a 256`). Yulalab Orchestration karari (WEB-226).
-    "src/app/global-not-found.tsx": "c5c91bd2add418ff1d96b3bf0e6d5ead8ea93f98aa4d25c50784bb7e4ac1a682",
+    # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): falls back to the default language and has the line (c5c91bd2… → ea76eb40…, `shasum -a 256`).
+    "src/app/global-not-found.tsx": "ea76eb40a03cd19e4d74357652ce56fbee077c40ec05c5e6342043c6425f7f38",
     # WEB-008 (variant A, 2026-12-03): globals.css gains the first-paint `.word:not(.is-ready)` entrance (+ `wordIn` keyframes),
     # the `[data-route-entry="initial"] .page-enter` first-load skip and the matching reduced-motion rule; Yönetim approved the EXPECTED update.
     # WEB-008 (2026-12-16, Yulalab Orchestration emri lcp-v2): "Yula Mono Fallback" @font-face (size-adjust 100%) eklendi (413c6f2f… → 67add465…, `shasum -a 256`); kurucu onayi DEGILDIR.
@@ -843,7 +851,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-104 (2026-12-25, Yulalab item brief): a light value for the fixed white borders, titles on phones sized by their longest word; the founder said yes to question 51 on 2026-12-25 (567aa83f… → cb2a2f55…, `shasum -a 256`).
     # YL-088: line height 1.3 for the large titles in Arabic and Hindi; home cards hold on a phone with letters twice as large.
     # YL-088: the footer's own rules moved in from Footer.tsx under two short names (`footer-links`, `break-any`); founder approval it is NOT.
-    "src/app/globals.css": "a2755bd484c99a3752ba82758656c3e2670625090c05f931466102b290cd0d20",
+    # YL-088: no blur on the panels and the phone menu, which only Safari drew; the ground behind the menu is blurred alike in every browser
+    # (a2755bd4… → 841d0ca7…, `shasum -a 256`); founder approval it is NOT.
+    "src/app/globals.css": "841d0ca75262ba0d5724022fe12c5ede34eb29b62274268ddbb68bd7f53832bb",
     # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): scroll cue on the other side in Arabic, a low window gets the plain page, "Skip intro" brighter, focus ring by the ground, a way out seen only with the focus (33ef6aa3… → 2435ab30…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the emblem hint and the phone's product card take the theme's own text and ground, the Arabic copy ends before the scroll cue on a phone; the look waits for the founder (2435ab30… → c18be5e7…, `shasum -a 256`).
@@ -899,7 +909,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/data/privacy-copy.ts": "93e6518b57dd3126236dbedad5338a71fe89bca0dbcae2ad73738f5b6f06f945",
     # YL-029 (2026-12-23, Yulalab item brief): the words of the page that checks an address follow the mail (docs/operations/process-mails.md) (c99d8956… → 13e9097f…, `shasum -a 256`).
     "src/data/verification-copy.ts": "13e9097f3424e19765b3da76c193ee76f0bb994616069a0b114289ca1d385a6c",
-    "src/i18n/locales.ts": "ac11fe3fee9f465aa77262f542df6e1d36279c12ebd280fd86f3dc6078ec6b30",
+    # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): DEFAULT_LOCALE is English, localePath and localeAlternates follow it; the filter for Chinese browser languages went with its only caller (ac11fe3f… → df9ff99c…, `shasum -a 256`).
+    "src/i18n/locales.ts": "df9ff99c6967b4e8bd4ea15c5eef6dd05b0446a8bcc6b280ab81d8b18aa1bc11",
     "src/i18n/request.ts": "98f4c0fd5758e1b6dd3f0d1516ddebaeaf41f72cfb25b0d868033dcf1c3c8db8",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     "src/lib/localized.ts": "6470ab7b30604cfe7903dfb78692aff8fc76e83255f1dad0b80aa3e5f889c610",
@@ -918,39 +929,48 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # Secure in a production build (LOCALE_COOKIE_SECURE from src/i18n/routing.ts; 2 lines changed; on top of YL-SEC-01: d27c1020…df33 -> 96364014…0a94).
     # YL-027 (2026-12-22): English as last choice on linked pages (96364014… -> c359961f…, `shasum -a 256`); not a founder approval.
     # YL-041l (2026-12-23, order of 19:30): the language list in the `link` response header is gone; every page for search engines has the same list in its HTML (c359961f… -> 6b0dd629…, `shasum -a 256`); not a founder approval.
-    "src/middleware.ts": "6b0dd629f1983f88c3825c364914f70fc84a208e1300403f025c4747babb4b6e",
+    # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the language comes from the address alone (6b0dd629… → 05ec3bd2…, `shasum -a 256`).
+    "src/middleware.ts": "05ec3bd2b2a3b301e66586cf9270b726a158c6bee53f910ed76bfcf08ad6996d",
     # YL-041 (2026-12-24): "Hanken Grotesk" no longer stands after the font list of the page's language; .font-hanken alone names it; no other rule changed
     # (786bf138… → d8ecf2d5…, `shasum -a 256`); not a founder approval.
     "tailwind.config.ts": "d8ecf2d54d7d3a6d28a3ba8f06e7ebd2ff5572d7c04838ce7f007cc56aabe929",
     # YL-041 (2026-12-23): the source of a claim is expected in the page data only when it is a public address, else empty; every other check as before
     # (a69253a8… → cafdea67…, `shasum -a 256`); not a founder approval.
-    "tests/content-locale-wiring.test.tsx": "cafdea67c2eb8e75dcec8de86496046d8689eb05d80a1e993a91e6f7f3ad1676",
+    # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (cafdea67… → 140ccb50…, `shasum -a 256`).
+    "tests/content-locale-wiring.test.tsx": "140ccb507bf9b5bb75f990d74b36085a2ef9acc221b0e58f181d8b202682bc45",
+    # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (5bd26431… → 7b35c241…, `shasum -a 256`).
     # YL-092 (2026-12-25, Yulalab item brief): the link in the test has the length of today's links, 104 characters; every check as before
     # (5bd26431… → ecae71c7…, `shasum -a 256`); not a founder approval.
-    "tests/data-request-verification-page.test.tsx": "ecae71c7722c97ba2cf2fb5636c792435fdfd02ffe0151102a844d8568e93902",
+    # Both together, nothing else changed (7b35c241… and ecae71c7… → e429e9f5…).
+    "tests/data-request-verification-page.test.tsx": "e429e9f5f0d03df8ecb519a9d26b2e9d4995eb524df79621c0f347b50cabac44",
     # YL-041 (2026-12-23, night order): the hidden path is read from the register, because the page data no longer carries it; same checks
     # (b36dc467… → 20234a92…, `shasum -a 256`); not a founder approval.
     "tests/experience-locale-content.test.tsx": "20234a9225832411abaeedca67be6eeaee55da4f9c305516b79752b6e1f4b7f1",
     # YL-066 (2026-12-22, Yulalab item brief): the forms open in all 14 page languages (`shasum -a 256`).
-    "tests/locale-contract.test.ts": "47a8224ab9920a4d4b7836df0e608db8e8e3562cadff07ef5b0bb081968f370c",
+    # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (47a8224a… → 6869aaf5…, `shasum -a 256`).
+    "tests/locale-contract.test.ts": "6869aaf59bc84e53f7a73d79a9aa126a0c33b5745889f2d79382abd838ae7020",
     # YL-066 (2026-12-22, Yulalab item brief): form in 14 languages with the switch on, today's pages with it off (`shasum -a 256`).
     # YL-104 (2026-12-25): the first sentence and the description name the form only while the page shows it, 14 languages; nothing taken out (10589778… → 0e8098af…, `shasum -a 256`).
-    "tests/locale-pages.test.tsx": "0e8098afeda52a5f75dd9da8f6f019e6ac9b168b135d8a3806888c0373987739",
-    "tests/locale-request.test.ts": "85ab64df6c54bab649ec5de4a135c692bff165f04cafc6cd05e32f6097e7e80c",
+    # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (0e8098af… → 87c9687d…, `shasum -a 256`).
+    "tests/locale-pages.test.tsx": "87c9687df991d859afe158989d30d29a02aba811d4556248a3aea9da9ae5f605",
+    # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (85ab64df… → 77fcfb1a…, `shasum -a 256`).
+    "tests/locale-request.test.ts": "77fcfb1ad6aed63cb8b16dafd1a34658bb6e431fea085daa6ea9918ca3115cfe",
     # WEB-034 b2 (CI #190 fix, Yulalab Yonetim emri 2026-12-03): tests/locale-routing.test.ts:66 sitemap count 30 -> 29 pages x 14
     # locales, because /case-studies left STATIC_PATHS on purpose (the page now 307s to /lab). Only that one number changed.
     # WEB-070 (2026-12-03): sayim 29 -> 30 yol x 14 dil (/accessibility eklendi); bayt olarak A3 haritasindaki surumle ayni.
     # WEB-135 (Yönetim onayı 2026-12-04): öneksiz tek parça intl'e düşer (209), altında yol olan desteklenmeyen önek gövdesiz 404 kalır
     # testleri (+14 satır, yalnız ekleme: 2 it.each; mevcut satırlar aynı; da74729a…f1cb → 849ac90e…7b13, `shasum -a 256` ile hesaplandı).
     # Bu giriş A3 haritasındakini (satır 97) geçersiz kılar; A3 satırı bilerek değiştirilmedi (WEB-070 emsali).
-    "tests/locale-routing.test.ts": "849ac90e9f455c21b27817928803aa606d7a4e803a3762b346d3b8734a107b13",
+    # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (849ac90e… → 2944baae…, `shasum -a 256`).
+    "tests/locale-routing.test.ts": "2944baaec5692b366c9b023b30df21a0aa2cf573218cd17ab5c718d387eed3f3",
     # YL-043 (2026-12-23): two new cases, the focus after a language change in the menu drawer; no old case changes (7f02382b… → 6397e2bd…, `shasum -a 256`).
     "tests/locale-switcher.test.tsx": "6397e2bd7fd361a53cbe19dfdd990b1a47f5759c8ccdd28af2c0917719040b60",
     # YENİ-32 dar (Yulalab Orchestration kararı, 2026-12-15): yalnız NEXT_LOCALE oturum çerezi cümlesinin testi eklendi; kurucu ya da hukuk onayı DEĞİLDİR (0fc6bebd… → 3a95131c…, `shasum -a 256`).
     # WEB-216 (2026-12-18): Arapça oturum çerezi terimini sabitleyen bir test eklendi (3a95131c… → b6a0208e…, `shasum -a 256`).
     # YL-033 (2026-12-22, item brief "cookies: attributes are right"): the source check follows the Secure attribute of the
     # NEXT_LOCALE cookie; "no maxAge or expires" stays (b6a0208e… -> 82bfe4ff…, `shasum -a 256`); not a founder approval.
-    "tests/privacy-rights-copy.test.tsx": "82bfe4ff93911972cf1d77f613f1bab7bfe5e01ad78aa025b35517cd2cc46574",
+    # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (82bfe4ff… → f79d7a0d…, `shasum -a 256`).
+    "tests/privacy-rights-copy.test.tsx": "f79d7a0de04bef365e249d6ba2108358a2b934ff3fd70114d418c89fa7afd743",
     "tests/stat-cards.test.tsx": "21bb058cb60440a6f27fd452a522242c37ad3ad8d26acc15842f7f5ccbc3f228",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): burunfarki.ts silindi; test slug'i sabit dizeden alir, config.stats beklentisi projects aramasina cevrildi (792c437e… → dbc78a5a…, `shasum -a 256`).
     "tests/stat-number-locales.test.tsx": "dbc78a5a96ed26e02ad850c59f132e0b05457be2757c0cbe7a29a3d702de855a",

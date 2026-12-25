@@ -1,5 +1,6 @@
 import { localePath, type Locale } from "@/i18n/locales";
 import { VERIFICATION_COPY, type VerificationCopy } from "@/data/verification-copy";
+import { privateLanguageLine } from "@/i18n/language-line";
 import { THEME_BOOTSTRAP, THEME_COLORS, THEME_STORAGE_KEY } from "@/lib/theme";
 import { themeCopy } from "@/components/theme/theme-copy";
 
@@ -142,6 +143,7 @@ function script(copy: VerificationCopy): string {
 /** `key`: the attribute of its two scripts and its style, or nothing in a file, where their fingerprints stand in the policy. */
 export function verificationPage(locale: Locale, key = ""): { html: string; connect: string } {
   const copy = VERIFICATION_COPY[locale];
+  const line = privateLanguageLine(locale, key);
   const appearance = themeCopy(locale);
   const contactPath = localePath(locale, "/contact");
   const html = `<!doctype html>
@@ -153,10 +155,11 @@ export function verificationPage(locale: Locale, key = ""): { html: string; conn
   <meta name="robots" content="noindex,nofollow,noarchive">
   <title>${htmlText(copy.title)}</title>
   <meta name="theme-color" content="${THEME_COLORS.dark}">
-  <script${key}>${THEME_BOOTSTRAP}</script>
-  <style${key}>${STYLES}</style>
+  ${line.head}<script${key}>${THEME_BOOTSTRAP}</script>
+  <style${key}>${STYLES}${line.styles}</style>
 </head>
 <body>
+  ${line.body}
   <main>
     <p class="brand" dir="ltr">Yula Lab</p>
     <label class="appearance">${htmlText(appearance.label)}

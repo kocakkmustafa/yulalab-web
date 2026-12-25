@@ -50,7 +50,7 @@ async function answer(request: Request): Promise<Response> {
   if (pathname === "/api/health") return Response.json({ ok: true });
   if (pathname.endsWith(".js")) return new Response("");
   if (pages.hang) return new Promise(() => {});
-  const locale = /^\/(en|es-419|pt-BR|de|fr|ja|ar|it|ko|id|pl|hi|zh-Hans)(?=\/|$)/.exec(pathname)?.[1] ?? "tr";
+  const locale = /^\/(tr|es-419|pt-BR|de|fr|ja|ar|it|ko|id|pl|hi|zh-Hans)(?=\/|$)/.exec(pathname)?.[1] ?? "en";
   const head = `<link rel="canonical" href="https://yulalab.com${pages.other ?? pathname}"/><script src="/_next/static/a.js"></script>`;
   return new Response(`<!doctype html><html lang="${locale}">${head}${pages.extra}</html>`, { status: pages.status, headers: nextSays(pages.cache) });
 }
@@ -312,7 +312,7 @@ describe("dry run", () => {
 
   it.each(["MISS", "STALE", "REVALIDATED", "none"])("a page that is not ready is counted and named: %s", async (cache) => {
     const driver = newDriver("dry13", 5_000, () => 0.85);
-    const page = { path: "/en/support", locale: "en", legal: true } as const;
+    const page = { path: "/support", locale: "en", legal: true } as const;
     await driver.warmUp([page]);
     expect(driver.pages).toMatchObject({ firstVisit: 0, which: {} });
     const visit = () => driver.visit({ stages: [{ sessions: 3, rampSeconds: 0.1, holdSeconds: 0.2 }], quietSeconds: 0, shares: { page: 3, read: 0, write: 0 } }, { thinkMs: () => 50 });
@@ -331,7 +331,7 @@ describe("dry run", () => {
     await first.warmUp([page]);
     pages.cache = "HIT";
     await first.warmUp([page]);
-    expect(first.pages).toEqual({ answers: 0, rendered: 0, firstVisit: 1, which: { [`/en/support ${cache}`]: 1 } });
+    expect(first.pages).toEqual({ answers: 0, rendered: 0, firstVisit: 1, which: { [`/support ${cache}`]: 1 } });
   }, 60_000);
 
   it("reads Next's word on the cache, also when it is sent twice", () => {
@@ -344,7 +344,7 @@ describe("dry run", () => {
     pages.status = 404;
     await expect(newDriver("dry9").warmUp()).rejects.toThrow("not ready");
     Object.assign(pages, made, { other: "/privacy" });
-    await expect(newDriver("dry9").warmUp([{ path: "/privacy/motion", locale: "tr", legal: true }])).rejects.toThrow("another page");
+    await expect(newDriver("dry9").warmUp([{ path: "/tr/privacy/motion", locale: "tr", legal: true }])).rejects.toThrow("another page");
   });
 
   it("uses only addresses set aside for load tests, a different one per person", () => {

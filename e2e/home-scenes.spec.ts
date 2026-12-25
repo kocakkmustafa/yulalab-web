@@ -18,8 +18,8 @@ const IDS = [
 ];
 
 const VIEWS = [
-  { name: "desktop 1440", viewport: { width: 1440, height: 900 }, path: "/", locale: "tr-TR" },
-  { name: "mobile 390", viewport: { width: 390, height: 844 }, path: "/", locale: "tr-TR" },
+  { name: "desktop 1440", viewport: { width: 1440, height: 900 }, path: "/tr", locale: "tr-TR" },
+  { name: "mobile 390", viewport: { width: 390, height: 844 }, path: "/tr", locale: "tr-TR" },
   { name: "ar 390", viewport: { width: 390, height: 844 }, path: "/ar", locale: "ar" },
 ] as const;
 
@@ -62,7 +62,7 @@ for (const view of VIEWS) {
     });
 
     test("direct link /#scene-n lands on its scene", async ({ page }, testInfo) => {
-      await page.goto(`${view.path === "/" ? "" : view.path}/#scene-5-lab`);
+      await page.goto(`${view.path}#scene-5-lab`);
       // Which path ran depends on the browser: with usable WebGL this is the
       // 3D journey (opening card pins the top, then the hash is honoured);
       // software rendering falls back to the static journey (native anchor).
@@ -122,7 +122,7 @@ test.describe("tr scene block", () => {
   test.use({ viewport: { width: 390, height: 844 }, locale: "tr-TR" });
 
   test("carries no lang override", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/tr");
     await expect(page.locator("[data-home-scenes]")).not.toHaveAttribute("lang", /.+/);
   });
 });
@@ -133,7 +133,7 @@ test.describe("malformed hash", () => {
   test("a broken percent-escape neither throws nor leaves the page unscrollable", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto("/#%E0%A4%A");
+    await page.goto("/tr#%E0%A4%A");
     await expect(page.locator('[data-yula-experience][data-experience-ready="true"]')).toHaveCount(1, {
       timeout: 45_000,
     });
@@ -178,7 +178,7 @@ test.describe("first load never starts audio", () => {
         };
       }
     });
-    await page.goto("/");
+    await page.goto("/tr");
     await expect(page.locator('[data-yula-experience][data-experience-ready="true"]')).toHaveCount(1, {
       timeout: 45_000,
     });

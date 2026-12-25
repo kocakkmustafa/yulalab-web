@@ -28,7 +28,7 @@ describe("Scene5Lab", () => {
     const html = render("en");
     expect(html).toContain('data-scene5-entry="adr-003"');
     expect(html).toContain('data-scene5-status="accepted"');
-    expect(html).toContain('href="/en/transparency#adr-003"');
+    expect(html).toContain('href="/transparency#adr-003"');
     const decision = html.split('data-scene5-kind="decision"')[1].split('data-scene5-kind="note"')[0];
     for (const f of ["question", "did", "learned", "next"]) {
       expect(decision).toContain(escaped(en.home.scene5.decision[f as "question"]));
@@ -51,17 +51,17 @@ describe("Scene5Lab", () => {
     for (const note of changelog) {
       expect(html).toContain(`data-scene5-entry="${note.slug}"`);
       expect(html).toContain(`data-scene5-note-link="${note.slug}"`);
-      expect(html).toContain(`href="/en/notes#${note.slug}"`);
+      expect(html).toContain(`href="/notes#${note.slug}"`);
       expect(html).toContain(`dateTime="${note.date}"`);
     }
   });
 
-  it("uses the Turkish prefix-free addresses and Turkish note text on the Turkish page", () => {
+  it("uses the addresses under /tr and Turkish note text on the Turkish page", () => {
     const html = render("tr");
     const note = changelog[0];
-    expect(html).toContain('href="/notes"');
-    expect(html).toContain(`href="/notes#${note.slug}"`);
-    expect(html).toContain('href="/transparency#adr-003"');
+    expect(html).toContain('href="/tr/notes"');
+    expect(html).toContain(`href="/tr/notes#${note.slug}"`);
+    expect(html).toContain('href="/tr/transparency#adr-003"');
     expect(html).toContain(escaped(note.title.tr));
   });
 

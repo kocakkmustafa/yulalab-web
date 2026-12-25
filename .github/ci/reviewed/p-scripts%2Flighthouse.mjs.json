@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/lighthouse.mjs",
   "publishedSha256": null,
-  "candidateSha256": "6eb17227fb90e55aa26970f7b6c47d2ec36f16a15e69992eeacb366f76c6b5fa",
+  "candidateSha256": "2a9ca8ce81cc615c66c838a1cb2e68ab81b33489027ca6d6846aa27daaf44fee",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-232 lighthouse araç hatası yeniden denemesi WEB-232 v2 izin listeli yeniden deneme WEB-244 lighthouse classifyRun kalanları (null rapor, sayı olmayan status, özet/günlük nedeni) batch 67: joined on main 24612341"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-232 lighthouse araç hatası yeniden denemesi WEB-232 v2 izin listeli yeniden deneme WEB-244 lighthouse classifyRun kalanları (null rapor, sayı olmayan status, özet/günlük nedeni) batch 67: joined on main 24612341 YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered"
 }

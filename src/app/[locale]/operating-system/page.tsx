@@ -1,4 +1,4 @@
-import { localeAlternates } from "@/i18n/locales";
+import { localeAlternates, localePath } from "@/i18n/locales";
 import { text } from "@/lib/localized";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
@@ -36,12 +36,11 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const tr = locale === "tr";
   return withShareCard(locale, {
     title: text(locale, "Nasıl çalışıyoruz", "How we work"),
     description: text(locale, "Kanıt seviyeleri, ürün durum makinesi, iddia politikası, AI ile insan arasındaki karar sınırı ve bugünkü kısıtlar.", "Evidence levels, the product state machine, our claim policy, the AI/human decision boundary, and today's limitations."),
     alternates: {
-      canonical: tr ? "/operating-system" : `/${locale}/operating-system`,
+      canonical: localePath(locale, "/operating-system"),
       languages: localeAlternates("/operating-system"),
     },
   });

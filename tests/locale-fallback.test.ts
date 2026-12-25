@@ -11,10 +11,10 @@ import requestConfig from "@/i18n/request";
 const root = path.resolve(import.meta.dirname, "..");
 
 describe("locale fallback", () => {
-  it("(i) unknown locale falls back to tr (normalizeLocale undefined, request config tr)", async () => {
+  it("(i) unknown locale falls back to en (normalizeLocale undefined, request config en)", async () => {
     expect(normalizeLocale("xx")).toBeUndefined();
     const config = await requestConfig({ requestLocale: Promise.resolve("xx") });
-    expect(config.locale).toBe("tr");
+    expect(config.locale).toBe("en");
   });
 
   // (ii) UNKNOWN/boşluk: there is no real cross-locale fallback. src/i18n/request.ts

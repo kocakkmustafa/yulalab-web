@@ -30,7 +30,7 @@ for (const view of VIEWS) {
     test.use({ viewport: view.viewport, locale: "tr-TR" });
 
     test("four rows in order, protection names each product", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const scene = page.locator("#scene-6-trust");
       await scene.scrollIntoViewIfNeeded();
       const rows = scene.locator("[data-scene6-row]");
@@ -51,7 +51,7 @@ for (const view of VIEWS) {
     });
 
     test("lines point at their record and privacy page", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const scene = page.locator("#scene-6-trust");
       await expect(scene.locator('[data-scene6-line="protection.lifeos"] [data-scene6-source]')).toHaveAttribute(
         "data-scene6-source",
@@ -65,11 +65,11 @@ for (const view of VIEWS) {
         "projects/braavolabs",
       );
       await expect(scene.locator('[data-scene6-line="control.lifeos"] [data-scene6-source]')).toHaveCount(0);
-      await expect(scene.locator('[data-scene6-line="control.lifeos"] a')).toHaveAttribute("href", "/privacy/lifeos");
-      await expect(scene.locator('[data-scene6-line="protection.lifeos"] a')).toHaveAttribute("href", "/privacy/lifeos");
+      await expect(scene.locator('[data-scene6-line="control.lifeos"] a')).toHaveAttribute("href", "/tr/privacy/lifeos");
+      await expect(scene.locator('[data-scene6-line="protection.lifeos"] a')).toHaveAttribute("href", "/tr/privacy/lifeos");
       await expect(scene.locator('[data-scene6-line="protection.braavolabs"] a')).toHaveAttribute(
         "href",
-        "/privacy/braavolabs",
+        "/tr/privacy/braavolabs",
       );
       await expect(scene.locator('[data-scene6-line="control.braavolabs"]')).toContainText(
         "Para harcayan adımlar açık bir insan onayını bekler",
@@ -77,7 +77,7 @@ for (const view of VIEWS) {
     });
 
     test("scoped wording: Braavolabs mobile, Ostinato live first release, LifeOS online AI precondition, others", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const scene = page.locator("#scene-6-trust");
       const line = (id: string) => scene.locator(`[data-scene6-line="${id}"]`);
       await expect(line("protection.lifeos")).toContainText("sunucuya gönderilmez");
@@ -92,7 +92,7 @@ for (const view of VIEWS) {
     });
 
     test("every privacy link has a product-specific name, resolves with 200 and the right page", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const scene = page.locator("#scene-6-trust");
       const links = scene.locator("a[data-scene6-privacy]");
       const n = await links.count();
@@ -100,9 +100,9 @@ for (const view of VIEWS) {
       const names = await links.evaluateAll((els) => els.map((e) => e.textContent ?? ""));
       for (const name of names) expect(name.trim()).toMatch(/^(LifeOS|Braavolabs|Motion) gizlilik politikası$/);
       const heading: Record<string, string> = {
-        "/privacy/lifeos": "LifeOS gizlilik politikası",
-        "/privacy/braavolabs": "Braavolabs gizlilik politikası",
-        "/privacy/motion": "Motion gizlilik bilgileri",
+        "/tr/privacy/lifeos": "LifeOS gizlilik politikası",
+        "/tr/privacy/braavolabs": "Braavolabs gizlilik politikası",
+        "/tr/privacy/motion": "Motion gizlilik bilgileri",
       };
       const hrefs = new Set<string>();
       for (let i = 0; i < n; i++) hrefs.add((await links.nth(i).getAttribute("href")) ?? "");
@@ -115,7 +115,7 @@ for (const view of VIEWS) {
     });
 
     test("result row publishes no figure; stage row reads record statuses", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const scene = page.locator("#scene-6-trust");
       await expect(scene.locator('[data-scene6-result="none"]')).toContainText("Henüz yayımlanmış bir sonuç ölçümü yok");
       const stage = (slug: string) => scene.locator(`[data-scene6-stage="${slug}"]`);
@@ -131,7 +131,7 @@ for (const view of VIEWS) {
     });
 
     test("no number and no whole-product or absolute wording", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const text = await bodyText(page);
       expect(text).not.toMatch(/\d/);
       expect(text.toLocaleLowerCase("tr-TR")).not.toMatch(FORBIDDEN);
@@ -143,7 +143,7 @@ test.describe("scene 6 at 320 px", () => {
   test.use({ viewport: { width: 320, height: 640 }, locale: "tr-TR" });
 
   test("no horizontal overflow", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/tr");
     await page.locator("#scene-6-trust").scrollIntoViewIfNeeded();
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
@@ -153,7 +153,7 @@ test.describe("scene 6 in English", () => {
   test.use({ viewport: { width: 390, height: 844 }, locale: "en-US" });
 
   test("English copy, four rows, honest wording", async ({ page }) => {
-    await page.goto("/en");
+    await page.goto("/");
     const scene = page.locator("#scene-6-trust");
     await scene.scrollIntoViewIfNeeded();
     await expect(scene.locator("[data-scene6-row]")).toHaveCount(4);
@@ -178,8 +178,8 @@ test.describe("scene 6 in English", () => {
     );
     await expect(scene.locator("a[data-scene6-privacy]").first()).toHaveText("LifeOS privacy policy");
     await expect(scene.locator("[data-scene6-stage-note]")).toContainText("Android is in closed testing");
-    await expect(scene.locator('[data-scene6-line="protection.lifeos"] a')).toHaveAttribute("href", "/en/privacy/lifeos");
-    for (const href of ["/en/privacy/lifeos", "/en/privacy/braavolabs", "/en/privacy/motion"]) {
+    await expect(scene.locator('[data-scene6-line="protection.lifeos"] a')).toHaveAttribute("href", "/privacy/lifeos");
+    for (const href of ["/privacy/lifeos", "/privacy/braavolabs", "/privacy/motion"]) {
       expect((await page.request.get(href)).status(), href).toBe(200);
     }
   });
@@ -213,7 +213,7 @@ test.describe("scene 6 accessibility", () => {
   for (const scheme of ["dark", "light"] as const) {
     test(`axe finds no serious or critical issue in scene 6 (${scheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
-      await page.goto("/");
+      await page.goto("/tr");
       await page.locator("#scene-6-trust").scrollIntoViewIfNeeded();
       const results = await new AxeBuilder({ page })
         .include("#scene-6-trust")

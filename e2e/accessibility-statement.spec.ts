@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { localePath } from "../src/i18n/locales";
 
 /**
  * WEB-070: the accessibility statement page loads in all 14 languages, has one
@@ -30,7 +31,7 @@ async function expectNoBlockingViolations(page: Page, label: string) {
 }
 
 for (const locale of LOCALES) {
-  const path = locale === "tr" ? "/accessibility" : `/${locale}/accessibility`;
+  const path = localePath(locale, "/accessibility");
 
   test(`accessibility statement loads with one h1 and the contact address (${locale})`, async ({ page }) => {
     const response = await page.goto(path);
@@ -54,6 +55,6 @@ for (const locale of LOCALES) {
 test("/accessibility is in the sitemap for the default, an LTR and the RTL locale", async ({ request }) => {
   const xml = await (await request.get("/sitemap.xml")).text();
   expect(xml).toContain("https://yulalab.com/accessibility");
-  expect(xml).toContain("https://yulalab.com/en/accessibility");
+  expect(xml).toContain("https://yulalab.com/tr/accessibility");
   expect(xml).toContain("https://yulalab.com/ar/accessibility");
 });

@@ -121,12 +121,10 @@ export default defineConfig({
     launchOptions: { args: LOCAL_ONLY_BROWSER_ARGS },
     baseURL: `http://127.0.0.1:${port}`,
     trace: "on-first-retry",
-    // Pin the browser's Accept-Language to the site's default locale (TR).
-    // Without this, Chromium's host-OS locale leaks in and next-intl's
-    // "as-needed" prefix strategy can content-negotiate "/" to English,
-    // making unprefixed-route tests flaky depending on the machine/CI
-    // runner's locale.
-    locale: "tr-TR",
+    // Pin the browser's language to the site's default one. Without this, Chromium's host-OS locale leaks in, and a page
+    // without a language in its address shows its line for another language (src/i18n/language-line.ts) on one machine
+    // and not on the next. e2e/language-line.spec.ts sets other languages itself.
+    locale: "en-US",
   },
   projects: [
     {
@@ -137,7 +135,7 @@ export default defineConfig({
     },
     {
       // Phone run of the production build (CI job `mobile-e2e`): same build and flag as `production`, Pixel 7 profile
-      // (touch, mobile viewport, mobile user agent); `use.locale` above still pins tr-TR.
+      // (touch, mobile viewport, mobile user agent); `use.locale` above still pins en-US.
       name: "mobile",
       use: { ...devices["Pixel 7"] },
       testMatch: MOBILE_SPEC_FILES.map((file) => new RegExp(`[\\\\/]${file}\\.spec\\.ts$`)),
@@ -185,7 +183,7 @@ export default defineConfig({
     env: { YULA_MOTION_CONSENT_ENDPOINT: E2E_MOTION_CONSENT_ENDPOINT },
     // Keep the readiness probe on the public default-locale entry point.
     // Do not bind `next start` to 127.0.0.1: Next 15 normalizes loopback
-    // rewrites to localhost, which can turn next-intl's internal /tr rewrite
+    // rewrites to localhost, which can turn next-intl's internal /en rewrite
     // into a local-only redirect loop (vercel/next.js#94745).
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: !process.env.CI,

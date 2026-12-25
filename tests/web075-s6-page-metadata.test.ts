@@ -39,7 +39,8 @@ describe("page metadata", () => {
     const de = await meta({ params: Promise.resolve({ locale: "de" }) });
     expect(String(tr.title).length).toBeGreaterThan(0);
     expect(String(tr.description).length).toBeGreaterThan(0);
-    expect(tr.alternates?.canonical).toBe(route);
+    expect(tr.alternates?.canonical).toBe(`/tr${route}`);
+    expect((await meta({ params: Promise.resolve({ locale: "en" }) })).alternates?.canonical).toBe(route);
     expect(de.alternates?.canonical).toBe(`/de${route}`);
     expect(Object.keys(de.alternates?.languages ?? {})).toContain("en");
   });

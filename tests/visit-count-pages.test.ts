@@ -27,7 +27,7 @@ function message(event: EventName, page: string) {
 }
 
 /** Kinds that may be counted. Anything new in the matrix or in src/app stays outside until it is added here and there. */
-// "/tr" is another spelling of the Turkish home page; middleware leads it to "/".
+// "/en" is the former address of the English home page; it leads to "/".
 /** Written by hand, so that a wrong line in pages.ts is seen here. */
 const EVENTS_OF: Record<string, EventName[]> = {
   "": ["home_view", "home_primary_cta", "product_primary_cta"],
@@ -37,7 +37,7 @@ const EVENTS_OF: Record<string, EventName[]> = {
   "/consulting": ["lead_form_started", "lead_form_submitted"],
   "/studio": ["studio_view", "studio_application_started", "studio_application_submitted"],
 };
-const counted = new Set(["/tr", ...SUPPORTED_LOCALES.flatMap((l) => Object.keys(EVENTS_OF).map((p) => localePath(l, p || "/")))]);
+const counted = new Set(["/en", ...SUPPORTED_LOCALES.flatMap((l) => Object.keys(EVENTS_OF).map((p) => localePath(l, p || "/")))]);
 
 /** Every page and page-like route below src/app/[locale], with a real product or a sample name in the open places. */
 const appPages = (readdirSync(path.join(ROOT, "src/app/[locale]"), { recursive: true }) as string[])

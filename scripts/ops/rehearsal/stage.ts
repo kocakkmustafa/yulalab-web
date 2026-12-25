@@ -12,7 +12,7 @@ import { solveChallenge } from "altcha-lib";
 import { deriveKey } from "altcha-lib/algorithms/pbkdf2";
 import { LOCAL_ONLY_BROWSER_ARGS } from "../../../.github/ci/browser-options";
 import { MEASUREMENT_TEXTS } from "../../../src/data/measurement-choice-texts";
-import type { Locale } from "../../../src/i18n/locales";
+import { type Locale, localePath } from "../../../src/i18n/locales";
 import { openRoleDatabase, type RoleDatabase } from "../../../tests/helpers/role-database";
 import { createDriver, madeUpAddress, wait } from "../load/driver";
 import { keysOfQueue, siteSettings, startSite } from "../load/stand";
@@ -23,7 +23,7 @@ import { startSteps, type Steps, within } from "./steps";
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 /** The address people see. It is answered from this computer; no name is ever looked up. */
 export const SITE = "https://yulalab.com";
-export const pagePath = (locale: string, page: string) => `${locale === "tr" ? "" : `/${locale}`}${page}` || "/";
+export const pagePath = (locale: string, page: string) => localePath(locale, page || "/");
 
 /** Where our side reads its mail in the rehearsal. The inbox of the lead notes is fixed in the code. */
 export const STAFF = { any: "staff@example.com", lifeos: "staff-lifeos@example.com", motion: "staff-ostinato@example.com", leads: "yula@yulalab.com" } as const;

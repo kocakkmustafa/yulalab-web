@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/[locale]/press/page.tsx",
   "publishedSha256": null,
-  "candidateSha256": "a2759ac0d3f98bb8e8268c1095eb9771034c292f75edc364669f8b17d8f729ce",
+  "candidateSha256": "680c6cbb9aaa65da8ab5c9fabe40ba1693765cadf534d46028f84ceca495f968",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-108: new press page behind an OFF switch (page, data and texts, byte copies of recorded site files under public/press) YL-108: press page repairs (Arabic, phone), captures removed, approved sentence of use YL-038b (2026-12-23): every page hands its own title and description to the card of a shared link (withShareCard); footer year and prototype day by siteDate; the boundary command expects it"
+  "reason": "YL-108: new press page behind an OFF switch (page, data and texts, byte copies of recorded site files under public/press) YL-108: press page repairs (Arabic, phone), captures removed, approved sentence of use YL-038b (2026-12-23): every page hands its own title and description to the card of a shared link (withShareCard); footer year and prototype day by siteDate; the boundary command expects it YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered"
 }

@@ -1,4 +1,4 @@
-import { isLocale } from "@/i18n/locales";
+import { DEFAULT_LOCALE, isLocale } from "@/i18n/locales";
 import { browserAllows } from "@/lib/measurement-choice";
 import { storedTag } from "./campaign-tags";
 import { categoryForHost } from "./host-category";
@@ -176,7 +176,7 @@ export function track(input: TrackInput): boolean {
     const page = input.page ?? window.location.pathname;
     if (!isCounted(input.event, page)) return false;
     const segment = window.location.pathname.split("/")[1];
-    const pageLocale = isLocale(segment) ? segment : "tr";
+    const pageLocale = isLocale(segment) ? segment : DEFAULT_LOCALE;
     const locale: EventLocale = input.locale ?? pageLocale;
     const body = buildEventBody({
       ...input,

@@ -72,7 +72,7 @@ describe("the page", () => {
       const row = doc.getElementById(project.slug)!;
       const link = row.querySelector("h3 a")!;
       expect(link.textContent).toBe(project.name);
-      expect(link.getAttribute("href")).toBe(`${locale === "tr" ? "" : `/${locale}`}/projects/${project.slug}`);
+      expect(link.getAttribute("href")).toBe(`${locale === "en" ? "" : `/${locale}`}/projects/${project.slug}`);
       expect(row.textContent).toContain(localized(project.tagline, locale));
       expect(row.textContent).toContain(localized(project.category, locale));
     }

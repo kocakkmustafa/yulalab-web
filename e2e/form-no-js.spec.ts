@@ -75,7 +75,7 @@ if (!leadsOpen) {
   test.describe("form without JavaScript (lead intake closed, default)", () => {
     test.use({ javaScriptEnabled: false });
     test("no form is rendered, the mail path remains", async ({ page }) => {
-      await page.goto("/contact");
+      await page.goto("/tr/contact");
       await expect(page.locator("form")).toHaveCount(0);
       await expect(page.locator(`a[href="mailto:${MAIL}"]`).first()).toBeVisible();
     });
@@ -86,7 +86,7 @@ if (leadsOpen) {
   test.describe("lead form without JavaScript", () => {
     test.use({ javaScriptEnabled: false });
     test("cannot submit: no GET to the URL, not by Enter and not by the disabled button; the mail path is shown", async ({ page }) => {
-      await page.goto("/contact");
+      await page.goto("/tr/contact");
       await expectInert(page, "message");
       await expect(page.locator(`a[href="mailto:${MAIL}"]`).first()).toBeVisible();
     });
@@ -96,7 +96,7 @@ if (leadsOpen) {
     test("Enter and the button do nothing until React has taken over", async ({ page }) => {
       // The page's own bundles never arrive, so the form stays exactly as the server sent it.
       await page.route("**/_next/static/**/*.js", (route) => route.abort());
-      await page.goto("/contact");
+      await page.goto("/tr/contact");
       await expectInert(page, "message");
     });
   });
@@ -106,7 +106,7 @@ if (studioOpen) {
   test.describe("studio application form without JavaScript", () => {
     test.use({ javaScriptEnabled: false });
     test("cannot submit: no GET to the URL, not by Enter and not by the disabled button", async ({ page }) => {
-      await page.goto("/studio");
+      await page.goto("/tr/studio");
       await expectInert(page, "problem");
     });
   });
@@ -114,7 +114,7 @@ if (studioOpen) {
   test.describe("studio application form before hydration (JavaScript on, scripts held back)", () => {
     test("Enter and the button do nothing until React has taken over", async ({ page }) => {
       await page.route("**/_next/static/**/*.js", (route) => route.abort());
-      await page.goto("/studio");
+      await page.goto("/tr/studio");
       await expectInert(page, "problem");
     });
   });

@@ -146,9 +146,9 @@ jobs:
           sha256sum old/scripts/lighthouse.mjs new/scripts/lighthouse.mjs || true
           google-chrome --version || true
         } | tee "$out/tool.txt"
-        # lighthouse.mjs has a list of its own; for the product list it gets these pages, the Turkish one comes from speed-compare.mjs.
+        # lighthouse.mjs has a list of its own; for the product list it gets these pages, the one without a language comes from speed-compare.mjs.
         listed=()
-        if [ "$LOOK" = 1 ]; then listed=(--routes /en/projects,/hi/projects --presets mobile); fi
+        if [ "$LOOK" = 1 ]; then listed=(--routes /tr/projects,/hi/projects --presets mobile); fi
         if [ "$PAGE_SET" = products ]; then
           routes="$(node "$tools/speed-compare.mjs" routes)"
           listed=(--routes "$routes" --presets mobile)

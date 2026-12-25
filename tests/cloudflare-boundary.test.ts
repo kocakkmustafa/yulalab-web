@@ -24,7 +24,7 @@ const WORDS: Record<string, string> = { ja: "これは試験の文章です", ko
 const text = (locale: string, key: string) => Array.from({ length: 8 }, (_, i) => "<p>" + (WORDS[locale] ?? "sentence").concat(" ").repeat(20).slice(0, 110) + [locale, key, i].join(" ") + "</p>").join("");
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const cacheFor = (row: Row) =>
-  row.cache === null ? undefined : ["public, max-age=0, must-revalidate", "private, max-age=0, must-revalidate", "private, no-store, max-age=0", "public, max-age=300, must-revalidate", "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400"].find((v) => !row.cache || row.cache.test(v));
+  row.cache === null ? undefined : ["public, max-age=0, must-revalidate", "private, no-store, max-age=0", "public, max-age=300, must-revalidate", "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400"].find((v) => !row.cache || row.cache.test(v));
 let turn = 0;
 let matrix: Row[];
 
@@ -37,14 +37,14 @@ function html(row: Row): string {
   const head = [
     `<title>${esc(row.secretPage?.title ?? `${name} · Yula Lab`)}</title>`, '<meta name="robots" content="noindex, nofollow">', `<meta name="description" content="${esc(about)}">`,
     ...(s ? [`<link rel="canonical" href="${row.canonical}">`,
-      ...[...SUPPORTED_LOCALES, "x-default"].map((l) => `<link rel="alternate" hreflang="${l}" href="${SITE}${((l === "tr" || l === "x-default" ? "" : `/${l}`) + (row.page === "/" ? "" : row.page))}">`),
+      ...[...SUPPORTED_LOCALES, "x-default"].map((l) => `<link rel="alternate" hreflang="${l}" href="${SITE}${((l === "en" || l === "x-default" ? "" : `/${l}`) + (row.page === "/" ? "" : row.page))}">`),
       ...["title", "description"].flatMap((f) => [`<meta property="og:${f}" content="${esc(s[f])}">`, `<meta name="twitter:${f}" content="${esc(s[f])}">`]),
       `<meta property="og:image" content="${SITE}${s.image}"><meta name="twitter:image" content="${SITE}${s.image}"><meta name="twitter:card" content="summary_large_image">`,
       `<meta property="og:type" content="${s.type}"><meta property="og:locale" content="${s.language}"><meta property="og:site_name" content="${s.site}">`] : []),
     '<script src="/_next/static/a.js"></script><link rel="stylesheet" href="/_next/static/a.css"><link rel="icon" href="/icon.svg">'.repeat(nonce ? 0 : 1),
     ...(nonce ? [`<script nonce="${nonce}">location.hash</script><style nonce="${nonce}"></style>`] : []),
   ].join("");
-  const prefix = row.lang === "tr" ? "" : `/${row.lang}`;
+  const prefix = row.lang === "en" ? "" : `/${row.lang}`;
   const demos = (row.demos ?? []).map((d: string) => `<section data-testid="${d}">a demo that can be read</section>`).join("")
     + ((row.demos ?? []).length > 1 ? ["lifeos", "ostinato", "braavolabs"].map((p) => `<div data-testid="lab-demo-card-x"><a href="${prefix}/projects/${p}#dene">x</a></div>`).join("") : '<div id="dene"></div>');
   return `<html lang="${row.lang}" dir="${row.dir}"><head>${head}</head><body><main><h1>${esc(row.secretPage?.heading ?? row.product ?? `Heading ${row.lang}`)}</h1>${text(row.lang, key)}${demos}${(row.secretPage?.buttons ?? []).map((b: string) => `<button id="${b}"></button>`).join("")}</main><noscript>${esc(row.secretPage?.noScript ?? "")}</noscript></body></html>`;
@@ -75,7 +75,7 @@ function good(row: Row): Raw {
     headers: {
       "content-type": type, "x-robots-tag": "noindex, nofollow", "referrer-policy": row.secretPage ? "no-referrer" : "strict-origin-when-cross-origin",
       ...(cacheFor(row) ? { "cache-control": cacheFor(row) } : {}), ...(row.location ? { location: row.location } : {}), ...(row.cors ? { "access-control-allow-origin": row.cors } : {}),
-      ...(row.cookie ? { "set-cookie": [`NEXT_LOCALE=${row.cookie}; Path=/`] } : {}), ...(nonce ? { "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src ${row.secretPage.connect}` } : {}),
+      ...(nonce ? { "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src ${row.secretPage.connect}` } : {}),
     },
   };
 }
@@ -121,7 +121,7 @@ describe("the matrix", () => {
     expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
     const count = (g: string) => rows.filter((r) => r.group === g).length;
     expect(count("page")).toBe(PAGES.length * 14);
-    expect(count("verification")).toBe(2 * (14 + 3 * 3 + 1));
+    expect(count("verification")).toBe(2 * (14 + 3 * 3 + 2));
     expect(count("demo")).toBe(3 * 4 * 3);
     for (const g of ["picture", "links", "device", "language", "redirect", "canonical-alias", "not-found", "not-found-bare", "static-file", "api", "part"]) expect(count(g), g).toBeGreaterThan(0);
     for (const l of SUPPORTED_LOCALES) expect(rows.some((r) => r.url === `/${l}/links` && r.location.endsWith(`?lang=${l}`)), l).toBe(true);
@@ -150,20 +150,20 @@ describe("the matrix", () => {
 
 describe("each fault is red", () => {
   const PAGE = "page /de/privacy/lifeos";
-  const SECRET = "verification /en/motion/consent";
+  const SECRET = "verification /motion/consent";
   const FAULTS: Record<string, () => string[]> = {
     answer: () => rules({ ...find(PAGE), answer: undefined }),
     status: () => broken(PAGE, (r) => ({ ...r, status: 500 })),
     location: () => broken("links /ar/links", header("location", "https://links.example/?lang=ar")),
-    final: () => { const row = find("canonical-alias /tr/support"); return rules({ ...row, answer: { ...row.answer, final: 404 } }); },
+    final: () => { const row = find("canonical-alias /TR/support"); return rules({ ...row, answer: { ...row.answer, final: 404 } }); },
     cache: () => broken("page /support", header("cache-control", "public, s-maxage=31536000")),
     stored: () => broken(SECRET, header("cf-cache-status", "HIT")),
     type: () => broken("static-file /robots.txt", header("content-type", "text/html")),
     cors: () => broken("static-file /portfolio-registry.json", header("access-control-allow-origin", "*")),
-    cookie: () => broken("links link that names Turkish, German browser: Turkish, and remembered", header("set-cookie", undefined)),
+    cookie: () => broken("links link that names Turkish, German browser: Turkish", header("set-cookie", ["NEXT_LOCALE=tr; Path=/"])),
     search: () => broken(PAGE, header("x-robots-tag", undefined)),
     picture: () => broken("picture /opengraph-image/ar.png", (r) => { r.body.writeUInt32BE(600, 16); }),
-    token: () => broken("demo /en/lab, token in the query", edit("</main>", `${TOKEN}</main>`)),
+    token: () => broken("demo /lab, token in the query", edit("</main>", `${TOKEN}</main>`)),
     html: () => broken(PAGE, edit("<html ", '<html id="__next_error__" ')),
     lang: () => broken(PAGE, edit('lang="de"', 'lang="en"')),
     dir: () => broken("page /ar/privacy", edit('dir="rtl"', 'dir="ltr"')),
@@ -180,7 +180,7 @@ describe("each fault is red", () => {
     heading: () => broken(PAGE, edit(/<h1>[^<]*/, "<h1>")),
     text: () => broken(PAGE, edit(/<p>.*<\/p>/, "<div hidden><p>it only comes by script</p></div>")),
     writing: () => broken("page /ja/privacy", edit(/これは試験の文章です/g, "an English sentence")),
-    "wrong-language": () => broken(PAGE, (r) => ({ ...r, body: Buffer.from(r.body.toString().replace(/<p>.*<\/p>/, text("en", "/en/privacy/lifeos"))) })),
+    "wrong-language": () => broken(PAGE, (r) => ({ ...r, body: Buffer.from(r.body.toString().replace(/<p>.*<\/p>/, text("en", "/privacy/lifeos"))) })),
     empty: () => broken("part /_next/static/a.js", (r) => ({ ...r, body: Buffer.alloc(0) })),
     robots: () => { const row = find("static-file /robots.txt"); return judge({ ...row, answer: { ...row.answer, robots: "User-agent: *\nDisallow: /\n" } }, { rows, now: NOW, profile: "production", commit: COMMIT }).map(([rule]: string[]) => rule); },
     registry: () => broken("static-file /portfolio-registry.json", edit(`"slug":"${publicRegistry[0].slug}"`, '"slug":"other"')),
@@ -189,7 +189,7 @@ describe("each fault is red", () => {
     "no-script": () => broken(SECRET, edit(/<noscript>.*<\/noscript>/, "")),
     nonce: () => broken(SECRET, header("content-security-policy", "default-src 'none'; script-src 'nonce-old'")),
     foreign: () => broken(SECRET, edit("</main>", '<img src="https://example.org/x.png"></main>')),
-    same: () => broken("demo /en/lab, reload", edit("</main>", "<p>other</p></main>")),
+    same: () => broken("demo /lab, reload", edit("</main>", "<p>other</p></main>")),
     "day-registry": () => broken("static-file /portfolio-registry.json", edit("2027-01-04", "2027-01-05")),
     "day-expired": () => broken("static-file /portfolio-registry.json", edit('"expiresAt":"2027-01-04"', '"expiresAt":"2027-01-03"')),
     "day-build": () => broken("static-file /version.json", edit("2027-01-04", "2027-01-05")),
@@ -217,19 +217,19 @@ describe("each fault is red", () => {
     ["a script that may ask nobody", SECRET, "action", (r) => header("content-security-policy", r.headers["content-security-policy"].replace(/connect-src .*/, "connect-src 'none'"))(r)],
     ["an empty script on a verification page", SECRET, "action", edit("location.hash", "")],
     ["text that only shows with script", PAGE, "text", edit("<main>", '<main style="display: none">')],
-    ["two of eight sentences still in English", PAGE, "wrong-language", (r) => { const english = text("en", "/en/privacy/lifeos").split("</p>"); return { ...r, body: Buffer.from(r.body.toString().replace(/<p>[^<]* 0<\/p><p>[^<]* 1<\/p>/, `${english[0]}</p>${english[1]}</p>`)) }; }],
+    ["two of eight sentences still in English", PAGE, "wrong-language", (r) => { const english = text("en", "/privacy/lifeos").split("</p>"); return { ...r, body: Buffer.from(r.body.toString().replace(/<p>[^<]* 0<\/p><p>[^<]* 1<\/p>/, `${english[0]}</p>${english[1]}</p>`)) }; }],
     ["a feed without a note", "static-file /rss.xml", "day-feed", edit("<item>", "")],
-    ["a lost page as plain text", "not-found /en/yula-404-contract", "type", header("content-type", "text/plain")],
+    ["a lost page as plain text", "not-found /yula-404-contract", "type", header("content-type", "text/plain")],
     ["another title on a verification page", SECRET, "title", edit(/<title>[^<]*/, "<title>Yula Lab")],
     ["another heading on a verification page", SECRET, "heading", edit(/<h1>[^<]*/, "<h1>Yula Lab")],
     ["an old answer of a shared cache", SECRET, "stored", header("age", "12")],
-    ["a demo that waits for script", "page /en/lab", "demo", edit(/<section.*<\/section>/, (all) => `<div hidden>${all}</div>`)],
-    ["a demo without a link", "page /en/lab", "demo", edit("/en/projects/ostinato#dene", "/en")],
-    ["an empty demo", "page /en/projects/lifeos", "demo", edit("a demo that can be read", "")],
-    ["the whole address goes to other sites", "demo /en/lab, token in the query", "referrer", header("referrer-policy", "unsafe-url")],
+    ["a demo that waits for script", "page /lab", "demo", edit(/<section.*<\/section>/, (all) => `<div hidden>${all}</div>`)],
+    ["a demo without a link", "page /lab", "demo", edit("/projects/ostinato#dene", "/")],
+    ["an empty demo", "page /projects/lifeos", "demo", edit("a demo that can be read", "")],
+    ["the whole address goes to other sites", "demo /lab, token in the query", "referrer", header("referrer-policy", "unsafe-url")],
     ["a script of another host on a public page", PAGE, "foreign", edit("</main>", '<script src="https://example.org/x.js"></script></main>')],
     ["an English heading left over", PAGE, "wrong-language", edit(/<h1>[^<]*/, "<h1>Heading en")],
-    ["an English title left over", PAGE, "wrong-language", edit(/<title>[^<]*/, "<title>Title /en/privacy/lifeos · Yula Lab")],
+    ["an English title left over", PAGE, "wrong-language", edit(/<title>[^<]*/, "<title>Title /privacy/lifeos · Yula Lab")],
     ["the title of the home page when shared", PAGE, "share-title", (r) => home(r, "title")],
     ["the text of the home page when shared", PAGE, "share-description", (r) => home(r, "description")],
     ["no title of its own at all", PAGE, "share-title", (r) => home({ ...r, body: Buffer.from(r.body.toString().replace(/<title>[^<]*/, () => `<title>${esc(find(PAGE).share.general.title)}`)) }, "title")],
@@ -258,7 +258,7 @@ describe("each fault is red", () => {
 
   it("a second visit with the same page key is a stored answer", () => {
     const first = find(SECRET);
-    const again = find("verification /en/motion/consent, reload");
+    const again = find("verification /motion/consent, reload");
     expect(rules({ ...again, answer: first.answer })).toEqual(["nonce"]);
   });
 
@@ -269,13 +269,13 @@ describe("each fault is red", () => {
       headers: { ...r.headers, "content-security-policy": `default-src 'none'; script-src ${script}; style-src ${print("")}; connect-src ${find(SECRET).secretPage.connect}` },
     });
     expect(broken(SECRET, ready())).toEqual([]);
-    expect(broken("verification /en/motion/consent, reload", ready())).not.toContain("nonce");
+    expect(broken("verification /motion/consent, reload", ready())).not.toContain("nonce");
     for (const change of [ready((b) => b.replace("location.hash", "location.hash ")), ready((b) => b.replace("</main>", "<script>1</script></main>")), ready((b) => b.replace("<style>", "<style>a{}")),
       ready(undefined, `${print("location.hash")} 'unsafe-inline'`), ready(undefined, `${print("location.hash")} ${print("1")}`), ready(undefined, "'none'")]) expect(broken(SECRET, change)).toEqual(["nonce"]);
   });
 
   it("the token in a redirect to anywhere is red too", () => {
-    expect(broken("canonical-alias /tr/support", header("location", `/support?token=${TOKEN}`))).toContain("token");
+    expect(broken("canonical-alias /TR/support", header("location", `/tr/support?token=${TOKEN}`))).toContain("token");
   });
 });
 

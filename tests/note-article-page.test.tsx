@@ -40,9 +40,9 @@ describe("note article route", () => {
     const trMeta = await generateMetadata({ params: params("tr", note.slug) });
     const enMeta = await generateMetadata({ params: params("en", note.slug) });
     expect(trMeta.title).toBe(localized(note.title, "tr"));
-    expect(trMeta.alternates?.canonical).toBe(`/notes/${note.slug}`);
+    expect(trMeta.alternates?.canonical).toBe(`/tr/notes/${note.slug}`);
     expect(enMeta.description).toBe(localized(note.body, "en"));
-    expect(enMeta.alternates?.canonical).toBe(`/en/notes/${note.slug}`);
+    expect(enMeta.alternates?.canonical).toBe(`/notes/${note.slug}`);
     expect(enMeta.alternates?.languages).toEqual(localeAlternates(`/notes/${note.slug}`));
     expect(enMeta.alternates?.languages).toHaveProperty("x-default");
   });

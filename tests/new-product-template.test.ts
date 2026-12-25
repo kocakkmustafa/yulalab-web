@@ -15,7 +15,7 @@ import { developmentPreviews, type DevelopmentPreview } from "@/data/product-pre
 import { productShowcase } from "@/data/product-showcase";
 import { projects } from "@/data/projects";
 import { publicRegistry } from "@/data/public-registry";
-import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { DEV_PREVIEW_WIDTHS, previewWebpPath } from "@/lib/preview-webp";
 import { PRODUCT_ORDER, SCENE_PRODUCT_ORDER } from "@/lib/product-index";
 import { validateRegistry } from "@/lib/public-registry";
@@ -371,7 +371,7 @@ async function addressMatrix(w: World): Promise<string[]> {
   const record = w.registry.find((r) => r.slug === w.slug);
   const out: string[] = [];
   for (const locale of SUPPORTED_LOCALES) {
-    const tail = locale === "tr" ? "" : `/${locale}`;
+    const tail = locale === DEFAULT_LOCALE ? "" : `/${locale}`;
     const url = `https://yulalab.com${tail}/projects/${w.slug}`;
     const entry = entries.find((e) => e.url === url);
     if (!entry) {

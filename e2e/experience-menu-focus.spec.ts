@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 
 for (const locale of ["tr", "en"] as const) {
   test(`Escape closes the journey menu and returns focus to its button (${locale})`, async ({ page }) => {
-    await page.goto(locale === "en" ? "/en" : "/");
+    await page.goto(locale === "en" ? "/" : "/tr");
     await expect(page.locator(ROOT)).toHaveAttribute("data-loader-visible", "false");
     const menu = page.locator(`${HEADER} details`);
     const summary = menu.locator("summary");
@@ -36,7 +36,7 @@ for (const locale of ["tr", "en"] as const) {
   });
 
   test(`a keyboard-chosen fragment keeps focus on its target (${locale})`, async ({ page }) => {
-    await page.goto(locale === "en" ? "/en" : "/");
+    await page.goto(locale === "en" ? "/" : "/tr");
     await expect(page.locator(ROOT)).toHaveAttribute("data-loader-visible", "false");
     const menu = page.locator(`${HEADER} details`);
     await menu.locator("summary").focus();

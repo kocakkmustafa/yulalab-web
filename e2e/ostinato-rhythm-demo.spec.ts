@@ -9,14 +9,14 @@ import AxeBuilder from "@axe-core/playwright";
  */
 const ON = process.env.OSTINATO_DEMO_ENABLED === "1";
 const PAGES = [
-  ["tr", "/projects/ostinato", "Vuruşu başlat", /Tur sonucu/, /Zamanlama doğruluğu: %\d+/] as const,
-  ["en", "/en/projects/ostinato", "Start the beat", /Round result/, /Timing accuracy: \d+%/] as const,
+  ["tr", "/tr/projects/ostinato", "Vuruşu başlat", /Tur sonucu/, /Zamanlama doğruluğu: %\d+/] as const,
+  ["en", "/projects/ostinato", "Start the beat", /Round result/, /Timing accuracy: \d+%/] as const,
 ];
 const demo = (page: import("@playwright/test").Page) => page.getByTestId("ostinato-rhythm-demo");
 
 if (!ON) {
   test("flag off: the Ostinato page has no rhythm demo ", async ({ page }) => {
-    await page.goto("/projects/ostinato");
+    await page.goto("/tr/projects/ostinato");
     await page.waitForLoadState("networkidle");
     await expect(page.getByTestId("pd-ekran")).toBeVisible();
     await expect(demo(page)).toHaveCount(0);
@@ -111,7 +111,7 @@ if (!ON) {
   test("reduced motion: the beat indicator does not scale", async ({ browser }) => {
     const context = await browser.newContext({ reducedMotion: "reduce", locale: "tr-TR" });
     const page = await context.newPage();
-    await page.goto("/projects/ostinato#dene");
+    await page.goto("/tr/projects/ostinato#dene");
     await demo(page).getByRole("button").first().click();
     const pulse = page.getByTestId("rhythm-pulse");
     await expect(pulse).toHaveAttribute("data-on", "1", { timeout: 4000 });

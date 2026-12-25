@@ -7,8 +7,8 @@ import { test, expect } from "@playwright/test";
  * client work belongs on /contact or /consulting (ADR-004 §8 #2).
  */
 for (const [locale, prefix, sentence] of [
-  ["tr", "", "İş ortaklığı ve yatırım görüşmeleri için bize yazın."],
-  ["en", "/en", "Write to us for partnership and investment conversations."],
+  ["tr", "/tr", "İş ortaklığı ve yatırım görüşmeleri için bize yazın."],
+  ["en", "", "Write to us for partnership and investment conversations."],
 ] as const) {
   test(`${locale} /contact audience paths`, async ({ page }) => {
     await page.goto(`${prefix}/contact`);

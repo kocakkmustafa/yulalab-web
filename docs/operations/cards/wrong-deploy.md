@@ -61,7 +61,7 @@ is open or closed against the plan, a missing header.
 
 ## Done when
 
-- `node scripts/verify-switch.mjs $H --expect-sha <good commit> --settle` ends with exit 0.
+- `node scripts/verify-switch.mjs $H --expect-sha <good commit> --settle` ends with exit 0 (a good commit from before 2026-12-25: with `--turkish-root`).
 - `/version.json` and `/api/health` name the same, good commit.
 - The settings of the running version are those of the file.
 - The bad change is taken back in `main`. In the note of the incident stand: the pull request, the bad version id and the id that runs now.

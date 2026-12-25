@@ -11,7 +11,7 @@ const TOKEN = "a".repeat(104);
 test("verification HTTP responses retain their own nonce and referrer policy", async ({ request }) => {
   const cases = [
     ...SUPPORTED_LOCALES.map((locale) => ({ path: localePath(locale, "/data-request/verify"), locale })),
-    { path: "/tr/data-request/verify", locale: "tr" },
+    { path: "/en/data-request/verify", locale: "en" },
     { path: "/en/data-request/%76erify", locale: "en" },
     { path: "/en/%64ata-request/verify", locale: "en" },
     { path: "/%65n/data-request/verify", locale: "en" },
@@ -25,9 +25,10 @@ test("verification HTTP responses retain their own nonce and referrer policy", a
     expect(response.status(), path).toBe(200);
     const html = await response.text();
     const scriptNonces = [...html.matchAll(/<script nonce="([^"]+)"/g)].map((match) => match[1]);
-    expect(scriptNonces, path).toHaveLength(2);
+    // The page without a language in its address also holds the saved choice and the line for another language.
+    expect(scriptNonces, path).toHaveLength(locale === "en" ? 4 : 2);
     const nonce = scriptNonces[0];
-    expect(scriptNonces, path).toEqual([nonce, nonce]);
+    expect(new Set(scriptNonces), path).toEqual(new Set([nonce]));
     expect(nonce, path).toBeTruthy();
     expect(html).toContain(`<style nonce="${nonce}"`);
     const csp = response.headers()["content-security-policy"];
@@ -47,7 +48,7 @@ test("verification HTTP responses retain their own nonce and referrer policy", a
 
 test("ordinary not-found neighbors retain the general response policy", async ({ request }) => {
   for (const path of [
-    "/en/data-request/verify-child", "/en/data-request/verify.extra",
+    "/data-request/verify-child", "/tr/data-request/verify.extra",
     "/fr.test/data-request/verify", "/fr%2etest/data-request/verify",
   ]) {
     const response = await request.get(path);
@@ -68,7 +69,7 @@ test("unsupported Chinese paths do not fall back to a Simplified capability docu
 
 for (const locale of ["tr", "en"] as const) {
   test(`${locale} verification keeps the fragment local until explicit action`, async ({ page }) => {
-    const route = locale === "tr" ? "/data-request/verify" : "/en/data-request/verify";
+    const route = localePath(locale, "/data-request/verify");
     const copy = VERIFICATION_COPY[locale];
     const appearance = themeCopy(locale);
     const button = copy.button;
@@ -110,7 +111,7 @@ for (const locale of ["tr", "en"] as const) {
   test(`${locale} verification explains the no-script state without an inert action`, async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, locale: "tr-TR" });
     const page = await context.newPage();
-    const route = locale === "tr" ? "/data-request/verify" : "/en/data-request/verify";
+    const route = localePath(locale, "/data-request/verify");
     try {
       await page.goto(`http://127.0.0.1:${e2ePort}${route}#token=${TOKEN}`);
       await expect(page.getByRole("button")).toHaveCount(0);
@@ -125,7 +126,7 @@ for (const locale of ["tr", "en"] as const) {
   });
 }
 
-// YL-067 a: the address in a mail names its language, Turkish too; the plain one follows the browser.
+// YL-067 a: the address in a mail names its language, Turkish too; the plain one is English for every browser.
 test("the mailed Turkish link opens the Turkish page in a German browser and keeps its token", async ({ browser }) => {
   const german = async (address: string) => {
     const context = await browser.newContext({ locale: "de-DE" });
@@ -135,8 +136,10 @@ test("the mailed Turkish link opens the Turkish page in a German browser and kee
     await context.close();
     return seen;
   };
-  expect(await german("/tr/data-request/verify")).toEqual({ lang: "tr", path: "/data-request/verify", buttons: 1 });
-  expect(await german("/data-request/verify")).toMatchObject({ lang: "de" });
+  expect(await german("/tr/data-request/verify")).toEqual({ lang: "tr", path: "/tr/data-request/verify", buttons: 1 });
+  expect(await german("/de/data-request/verify")).toMatchObject({ lang: "de", path: "/de/data-request/verify", buttons: 1 });
+  // Its own button and the one that closes the line in German.
+  expect(await german("/data-request/verify")).toEqual({ lang: "en", path: "/data-request/verify", buttons: 2 });
 });
 
 test("malformed fragment is inert, keyboard-safe, and does not overflow at 320px", async ({ page }) => {
@@ -146,7 +149,7 @@ test("malformed fragment is inert, keyboard-safe, and does not overflow at 320px
     posts += 1;
     await requestRoute.abort();
   });
-  await page.goto("/data-request/verify#token=not-a-capability");
+  await page.goto("/tr/data-request/verify#token=not-a-capability");
   await expect(page).toHaveURL(/\/data-request\/verify$/);
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(page.getByRole("button", { name: /doğrula/i })).toHaveCount(0);
@@ -169,7 +172,7 @@ for (const failure of ["unconfirmed", "http-rejected", "network"] as const) {
         body: JSON.stringify({ verified: false }),
       });
     });
-    await page.goto(`/en/data-request/verify#token=${TOKEN}`);
+    await page.goto(`/data-request/verify#token=${TOKEN}`);
     expect(posts).toBe(0);
     await page.getByRole("button", { name: copy.button }).click();
     await expect(page.locator("#status")).toHaveAttribute("role", "alert");
@@ -179,6 +182,6 @@ for (const failure of ["unconfirmed", "http-rejected", "network"] as const) {
     await expect(page.getByRole("link", { name: copy.email })).toHaveAttribute("href", "mailto:support@yulalab.com");
     expect(posts).toBe(1);
     await page.getByRole("link", { name: copy.contact }).click();
-    await expect(page).toHaveURL(/\/en\/contact$/);
+    await expect(page).toHaveURL(/:\d+\/contact$/);
   });
 }

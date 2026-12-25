@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 for (const viewport of [{ width: 1280, height: 900 }, { width: 320, height: 800 }]) {
   test(`legal layout retains sibling spacing and resets at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await page.goto("/en/privacy/motion");
+    await page.goto("/privacy/motion");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const styles = await page.evaluate(() => {
       const host = document.createElement("div");
@@ -46,7 +46,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 320, height: 800 
 test("status colors, font variables, gradients and focus transitions retain their behavior", async ({ page }) => {
   // Dark palette values; the light theme deliberately remaps status colours for contrast.
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/en/support");
+  await page.goto("/support");
   const styles = await page.evaluate(() => {
     const host = document.createElement("div");
     // Status pills no longer use the green/amber pair (founder decision

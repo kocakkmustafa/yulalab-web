@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // @ts-expect-error The existing jsdom runtime has no installed declarations; keep this Node-only harness without adding a dependency.
 import { JSDOM } from "jsdom";
 import { SUPPORTED_LOCALES, localePath } from "@/i18n/locales";
+import { LINE_SCRIPT, SAVED_LANGUAGE_SCRIPT } from "@/i18n/language-line";
 import { THEME_BOOTSTRAP } from "@/lib/theme";
 import { formatDate } from "@/lib/locale-format";
 import { MOTION_CONSENT_COPY } from "@/data/motion-consent-copy";
@@ -31,7 +32,10 @@ async function settle() {
   for (let index = 0; index < 20; index += 1) await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-// Evaluates both shipped scripts against a scripted Motion Core function. This is
+/** The page without a language in its address, English, holds the two scripts of the language line around its own two. */
+const lineScripts = (locale: string) => locale === "en" ? [SAVED_LANGUAGE_SCRIPT, LINE_SCRIPT] : [];
+
+// Evaluates all shipped scripts against a scripted Motion Core function. This is
 // a correctness simulation, not browser CORS, provider, or live-function acceptance.
 async function mount(locale: string, replies: Reply[], fragment = `#token=${TOKEN}`) {
   const html = await (await consentPage(locale)).text();
@@ -52,11 +56,12 @@ async function mount(locale: string, replies: Reply[], fragment = `#token=${TOKE
   });
   Object.defineProperty(dom.window, "fetch", { value: fetchImpl, configurable: true });
   Object.defineProperty(dom.window, "matchMedia", { configurable: true, value: () => ({ matches: true, addEventListener() {} }) });
-  const inline = [...dom.window.document.querySelectorAll("script")];
+  const all = [...dom.window.document.querySelectorAll("script")];
+  expect(all.filter((_, index) => index % 2 === 0).map((one) => one.textContent).slice(0, locale === "en" ? 2 : 0)).toEqual(lineScripts(locale));
+  const inline = locale === "en" ? [all[1], ...all.slice(3)] : all;
   expect(inline).toHaveLength(2);
   expect(inline[0].textContent).toBe(THEME_BOOTSTRAP);
-  dom.window.eval(inline[0].textContent!);
-  dom.window.eval(inline[1].textContent!);
+  for (const one of all) dom.window.eval(one.textContent!);
   await settle();
   const doc = dom.window.document;
   const $ = (id: string) => doc.getElementById(id)!;
@@ -106,8 +111,9 @@ describe("Motion parental-consent capability route", () => {
     expect(response.headers.get("x-robots-tag")).toMatch(/noindex.*noarchive/);
     const csp = response.headers.get("content-security-policy")!;
     const nonces = [...html.matchAll(/<script nonce="([^"]+)"/g)].map((match) => match[1]);
-    expect(nonces).toHaveLength(2);
-    expect(nonces[0]).toBe(nonces[1]);
+    expect(nonces).toHaveLength(2 + lineScripts(locale).length);
+    expect(html.match(/<script/g)).toHaveLength(nonces.length);
+    expect(new Set(nonces).size).toBe(1);
     expect(csp).toContain(`script-src 'nonce-${nonces[0]}'`);
     expect(csp).toContain(`style-src 'nonce-${nonces[0]}'`);
     expect(csp).toContain("default-src 'none'");

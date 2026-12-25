@@ -1,10 +1,9 @@
 import { test, expect } from "@playwright/test";
-import { SUPPORTED_LOCALES } from "../src/i18n/locales";
+import { SUPPORTED_LOCALES, localePath as pathFor } from "../src/i18n/locales";
 import { SUPPORT_PRODUCT_FAQ } from "../src/data/support-faq";
 
 // WEB-038: /support first-reply target line, per-product FAQ and a single support address,
-// in all 14 locales. Turkish is the unprefixed root locale; the others sit under /<locale>.
-const pathFor = (locale: string, route: string) => (locale === "tr" ? route : `/${locale}${route}`);
+// in all 14 locales. English is the unprefixed root locale; the others sit under /<locale>.
 
 for (const locale of SUPPORTED_LOCALES) {
   test(`${pathFor(locale, "/support")} shows the reply target, product FAQ and one support address`, async ({ page }) => {
@@ -65,7 +64,7 @@ test("the address is copied with the keyboard and the page says so", async ({ pa
       value: { writeText: async (value: string) => void written.push(value) },
     });
   });
-  await page.goto("/en/support");
+  await page.goto("/support");
   const block = page.getByTestId("support-copy");
   await block.getByRole("button").focus();
   await page.keyboard.press("Enter");
@@ -74,31 +73,31 @@ test("the address is copied with the keyboard and the page says so", async ({ pa
 });
 
 test("a product page leads to that product's questions", async ({ page }) => {
-  await page.goto("/en/projects/ostinato");
-  await expect(page.getByTestId("access-support")).toHaveAttribute("href", "/en/support#ostinato");
+  await page.goto("/projects/ostinato");
+  await expect(page.getByTestId("access-support")).toHaveAttribute("href", "/support#ostinato");
   await page.getByTestId("access-support").click();
-  await expect(page).toHaveURL(/\/en\/support#ostinato$/);
+  await expect(page).toHaveURL(/:\d+\/support#ostinato$/);
   const section = page.locator('[id="ostinato"]');
   await expect(section.getByRole("heading", { level: 2 })).toBeInViewport();
   await expect(section).toBeFocused();
 });
 
 test("Back works after a link on the page itself", async ({ page }) => {
-  await page.goto("/en/support");
+  await page.goto("/support");
   await page.getByTestId("support-product-nav").getByRole("link", { name: "Ostinato" }).click();
   await expect(page).toHaveURL(/#ostinato$/);
   await expect(page.locator('[id="ostinato"]')).toBeFocused();
   await page.getByTestId("support-response-privacy").click();
-  await expect(page).toHaveURL(/\/en\/privacy$/);
+  await expect(page).toHaveURL(/:\d+\/privacy$/);
   await page.goBack();
-  await expect(page).toHaveURL(/\/en\/support#ostinato$/);
+  await expect(page).toHaveURL(/:\d+\/support#ostinato$/);
   await expect(page.getByTestId("support-product-nav")).toBeAttached();
 });
 
 // YL-085: a section is chosen again, the last time after a plain anchor (the skip link) has changed the address.
 test("a product chosen again is shown again, and the next page begins at its top", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/en/support");
+  await page.goto("/support");
   const link = page.getByTestId("support-product-nav").getByRole("link", { name: "Ostinato" });
   const distance = () => page.locator('[id="ostinato"]').evaluate((element) => Math.abs(element.getBoundingClientRect().top));
   for (const time of ["first", "second", "after the skip link"]) {
@@ -107,10 +106,10 @@ test("a product chosen again is shown again, and the next page begins at its top
     await expect.poll(distance).toBeGreaterThan(400);
     await link.click();
     await expect.poll(distance, { message: `choice: ${time}` }).toBeLessThan(200);
-    await expect(page).toHaveURL(/\/en\/support#ostinato$/);
+    await expect(page).toHaveURL(/:\d+\/support#ostinato$/);
   }
   await page.getByTestId("support-response-privacy").click();
-  await expect(page).toHaveURL(/\/en\/privacy$/);
+  await expect(page).toHaveURL(/:\d+\/privacy$/);
   await expect(page.locator("main h1")).toBeInViewport();
   await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(0);
 });

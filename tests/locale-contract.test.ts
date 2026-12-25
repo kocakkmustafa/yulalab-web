@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterUnsupportedChineseLanguages, isLocale, LOCALE_LABELS, localeAlternates, localePath, normalizeLocale, OG_LOCALES, SUPPORTED_LOCALES } from "@/i18n/locales";
+import { isLocale, LOCALE_LABELS, localeAlternates, localePath, normalizeLocale, OG_LOCALES, SUPPORTED_LOCALES } from "@/i18n/locales";
 import { supportsLeadIntake } from "@/lib/forms/lead-submission";
 
 // No server, browser, network or provider work. Routing/CSP acceptance is separate.
@@ -34,18 +34,11 @@ describe("fourteen-language public interface contract", () => {
     expect(supportsLeadIntake(unsupported)).toBe(false);
   });
 
-  it("keeps explicit Simplified language headers and excludes implicit Traditional best-fit matching", () => {
-    expect(filterUnsupportedChineseLanguages("zh-TW,zh-Hant;q=0.9,en-GB;q=0.8,tr;q=0.7")).toBe("en-GB;q=0.8,tr;q=0.7");
-    expect(filterUnsupportedChineseLanguages("zh-HK,zh-MO;q=0.9,zh;q=0.8")).toBe("");
-    expect(filterUnsupportedChineseLanguages("zh-CN,zh-Hans;q=0.9,zh-SG;q=0.8,en;q=0.7")).toBe("zh-CN,zh-Hans;q=0.9,zh-SG;q=0.8,en;q=0.7");
-    expect(filterUnsupportedChineseLanguages("tr-TR,en-US;q=0.9,fr-FR;q=0.8")).toBe("tr-TR,en-US;q=0.9,fr-FR;q=0.8");
-    expect(filterUnsupportedChineseLanguages(null)).toBeNull();
-  });
-
-  it("preserves canonical TR/EN paths and safely bounds path-builder locale input", () => {
-    expect(localePath("tr")).toBe("/");
-    expect(localePath("en")).toBe("/en");
-    expect(localePath("en", "/contact")).toBe("/en/contact");
+  it("gives English the address without a language, Turkish its own, and safely bounds path-builder locale input", () => {
+    expect(localePath("en")).toBe("/");
+    expect(localePath("tr")).toBe("/tr");
+    expect(localePath("tr", "/contact")).toBe("/tr/contact");
+    expect(localePath("en", "/contact")).toBe("/contact");
     expect(localePath("xx", "/contact")).toBe("/contact");
   });
 });

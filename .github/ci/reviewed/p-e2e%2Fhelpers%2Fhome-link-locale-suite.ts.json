@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "e2e/helpers/home-link-locale-suite.ts",
   "publishedSha256": null,
-  "candidateSha256": "4a3e914a2a2460fe28040f3b82a6e40adbca53ad403412a8c8b70c3cbd9b02b4",
+  "candidateSha256": "8220e688f0435d2181506aeb943fac64a406831d1a19f4335acd1943ebf61474",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-018e: LifeOS card link of the 3D home page no longer adds the language a second time (next/link for an address that is already localized); new tests for it; vitest inlines next-intl so a test can render the real i18n Link"
+  "reason": "YL-018e: LifeOS card link of the 3D home page no longer adds the language a second time (next/link for an address that is already localized); new tests for it; vitest inlines next-intl so a test can render the real i18n Link YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered"
 }

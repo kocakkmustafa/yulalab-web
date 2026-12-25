@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-// WEB-216. The privacy notice (YENİ-32) says NEXT_LOCALE lasts for the browser
-// session. That holds only while the cookie settings next-intl actually applies
-// carry no maxAge/expires. This resolves the repo's routing object through
+// WEB-216. The next privacy notice says NEXT_LOCALE stays for at most 12 months after the
+// choice (founder, 2026-12-25). That holds only while the cookie settings next-intl
+// actually applies carry exactly this maxAge and no expires. This resolves the repo's routing object through
 // next-intl's own receiveRoutingConfig (the function its middleware runs to
 // merge defaults), so a library default change is seen, unlike a source grep.
 //
@@ -16,7 +16,7 @@ import { receiveRoutingConfig } from "../node_modules/next-intl/dist/esm/product
 
 const resolved = receiveRoutingConfig(routing) as { localeCookie: false | Record<string, unknown> };
 
-describe("NEXT_LOCALE cookie is a session cookie (resolved config, WEB-216)", () => {
+describe("NEXT_LOCALE cookie lasts a year (resolved config, WEB-216)", () => {
   it("the resolved localeCookie is enabled, named NEXT_LOCALE, SameSite=lax", () => {
     expect(resolved.localeCookie).toMatchObject({ name: "NEXT_LOCALE", sameSite: "lax" });
   });
@@ -27,13 +27,13 @@ describe("NEXT_LOCALE cookie is a session cookie (resolved config, WEB-216)", ()
     vi.resetModules();
     const { routing: production } = await import("@/i18n/routing");
     vi.unstubAllEnvs();
-    expect(receiveRoutingConfig(production).localeCookie).toEqual({ name: "NEXT_LOCALE", sameSite: "lax", secure: true });
+    expect(receiveRoutingConfig(production).localeCookie).toEqual({ name: "NEXT_LOCALE", sameSite: "lax", secure: true, maxAge: 365 * 24 * 60 * 60 });
   });
 
-  it("the resolved localeCookie has no maxAge or expires", () => {
+  it("the resolved localeCookie has a maxAge of 365 days and no expires", () => {
     const cookie = resolved.localeCookie as Record<string, unknown>;
     expect(cookie).toBeTruthy();
-    expect(cookie).not.toHaveProperty("maxAge");
+    expect(cookie.maxAge).toBe(365 * 24 * 60 * 60);
     expect(cookie).not.toHaveProperty("expires");
   });
 });

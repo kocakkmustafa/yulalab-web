@@ -6,8 +6,8 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { previewRobots } from "@/lib/preview-robots";
-import { turkishAddresses, withLanguageLine } from "../scripts/cloudflare-turkish-address.mjs";
-import { READY_DIR, TURKISH_STATIC_PAGES } from "../scripts/cloudflare-turkish-pages.mjs";
+import { rootAddresses } from "../scripts/cloudflare-root-address.mjs";
+import { READY_DIR, ROOT_STATIC_PAGES } from "../scripts/cloudflare-root-pages.mjs";
 import { WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
 import { writeSampleServer } from "../scripts/cloudflare-late-server.mjs";
 import { STATIC_ANSWERS } from "../scripts/cloudflare-static-answers.mjs";
@@ -46,6 +46,8 @@ const edit = (file: string, change: (text: string) => string) => {
 const NEXT = ".open-next/server-functions/default/.next";
 // Paths as OpenNext 1.21.1 writes them for this site (read from a real build, 2026-12-22).
 const HOME = ".open-next/cache/b1/route-cache/APP_PAGE/h1/$/tr.cache";
+const ENGLISH = ".open-next/cache/b1/route-cache/APP_PAGE/h0/$/en.cache";
+const INDEX = ".open-next/assets/index.html";
 const ROBOTS = ".open-next/cache/b1/route-cache/APP_ROUTE/h2/$/robots.txt.cache";
 const WORKER = ".open-next/worker.js";
 const DOTENV = ".open-next/cloudflare/next-env.mjs";
@@ -65,14 +67,15 @@ function writeBuild(profile: Profile) {
     headers: [...(noindex ? [{ source: "/:path*", headers: robotsHeader }] : []), { source: "/:path*", headers: [{ key: "X-A", value: "1" }] }],
   }));
   write(".open-next/assets/_headers", `/*\n  X-A: 1\n${STATIC_ANSWERS.map((url) => `${url}\n  Content-Type: x\n`).join("")}${noindex ? "/*\n  X-Robots-Tag: noindex, nofollow\n" : ""}`);
-  write(".open-next/assets/en.html", html);
-  for (const url of Object.keys(TURKISH_STATIC_PAGES)) write(`${READY}${url}.html`, html);
+  write(INDEX, html);
+  write(ENGLISH, JSON.stringify({ type: "app", html }));
+  for (const url of Object.keys(ROOT_STATIC_PAGES)) write(`${READY}${url}.html`, html);
   write(HOME, JSON.stringify({ type: "app", html }));
-  // YL-039: the pages that are files at their own address, made from the page the Worker holds.
+  // YL-039: the pages that are files at their own address, the page the Worker holds.
   const legal = `${html.replace("</html>", "<body></body></html>")}`;
-  for (const [i, url] of turkishAddresses().entries()) {
-    write(`.open-next/cache/b1/route-cache/APP_PAGE/l${i}/$/tr${url}.cache`, JSON.stringify({ type: "app", html: legal }));
-    write(`.open-next/assets${url}.html`, withLanguageLine(legal, url));
+  for (const [i, url] of rootAddresses().entries()) {
+    write(`.open-next/cache/b1/route-cache/APP_PAGE/l${i}/$/en${url}.cache`, JSON.stringify({ type: "app", html: legal }));
+    write(`.open-next/assets${url}.html`, legal);
   }
   write(WORKER, `${WRAPPED_WORKER}\n{ "X-A": "1"${noindex ? ', "X-Robots-Tag": "noindex, nofollow"' : ""} }\n${PRIVATE_CALL}\n`);
   writePrivatePages(path.join(dir, ".open-next"), path.join(dir, ".open-next/assets"), PRIVATE, SUPPORTED_LOCALES);
@@ -139,11 +142,12 @@ describe("production guard", () => {
   it.each([
     ["the Worker header", `${NEXT}/routes-manifest.json`, (s: string) => s.replace('"X-A"', '"x-robots-tag"')],
     ["the static file header", ".open-next/assets/_headers", (s: string) => `${s}/*\n  X-Robots-Tag: noindex\n`],
-    ["the robots tag of a static page", ".open-next/assets/en.html", () => NOINDEX],
+    ["the robots tag of a static page", INDEX, () => NOINDEX],
     ["the robots tag of the Turkish home", HOME, () => JSON.stringify({ html: NOINDEX })],
     ["a googlebot tag", HOME, () => JSON.stringify({ html: '<meta name="googlebot" content="none"/>' })],
   ])("refuses a build marked noindex by %s", (_name, file, change) => {
     edit(file, change);
+    if (file === INDEX) edit(ENGLISH, () => JSON.stringify({ html: readFileSync(path.join(dir, INDEX), "utf8") })); // The file is the page of the Worker.
     expect(run()).toEqual(["build: marked noindex"]);
   });
 
@@ -397,13 +401,15 @@ it.each(["production", "preview"] as const)("%s guard requires every ready priva
 });
 
 // YL-032: the ready files and their entry are required. YL-039: at its own address only a page that is switched on, and only as the Worker has it.
-it.each(["production", "preview"] as const)("%s guard requires the ready Turkish files and the entry that serves them", (profile) => {
+it.each(["production", "preview"] as const)("%s guard requires the ready files and the entry that serves them", (profile) => {
   const run = () => guard(profile, dir, profile === "production" ? goodEnv : {});
   writeBuild(profile);
   expect(run()).toEqual(profile === "production" ? UNSIGNED : []);
-  write(".open-next/assets/index.html", "x");
-  expect(run()).toEqual([expect.stringMatching(/ \/ is a file and would answer before the language choice/)]);
-  rmSync(path.join(dir, ".open-next/assets/index.html"));
+  edit(INDEX, (s) => `${s}x`); // YL-LANG: the home page is a file too, and only as the Worker has it.
+  expect(run()).toEqual([expect.stringMatching(/file \/ is not the page of the Worker/)]);
+  rmSync(path.join(dir, INDEX));
+  expect(run()).toEqual([expect.stringMatching(/^build: missing .*assets\/index\.html/)]);
+  writeBuild(profile);
   for (const url of ["/privacy/lifeos", "/projects", "/projects/lifeos"]) {
     const file = `.open-next/assets${url}.html`;
     edit(file, (s) => `${s}x`);
@@ -422,7 +428,7 @@ it.each(["production", "preview"] as const)("%s guard requires the ready Turkish
   expect(run()).toEqual([expect.stringMatching(/not on the list: contact\.html/)]);
   const config = { ...readProfile(root, profile), main: ".open-next/worker.js" };
   expect(checkConfig(profile, config)).toEqual([expect.stringMatching(/"main" must be "scripts\/cloudflare-worker\.mjs"/)]);
-});
+}, 30_000);
 
 // YL-104: the founder opened the new look for the finished site on 2026-12-25; the scene behind the list has no "on" yet.
 describe("the new look", () => {
@@ -470,10 +476,11 @@ describe("preview guard", () => {
     ["the Worker header", `${NEXT}/routes-manifest.json`, (s: string) => s.replace("noindex", "all"), /Worker pages/],
     ["the Worker header on every path", `${NEXT}/routes-manifest.json`, (s: string) => s.replace("/:path*", "/en"), /Worker pages/],
     ["the static file header", ".open-next/assets/_headers", (s: string) => s.replace("noindex", "all"), /static files/],
-    ["the robots tag of a static page", ".open-next/assets/en.html", () => "<html></html>", /robots tag/],
+    ["the robots tag of a static page", INDEX, () => "<html></html>", /robots tag/],
     ["the robots tag of the Turkish home", HOME, () => '{"html":""}', /robots tag/],
   ])("refuses a build without %s", (_name, file, change, message) => {
     edit(file, change);
+    if (file === INDEX) edit(ENGLISH, () => JSON.stringify({ html: readFileSync(path.join(dir, INDEX), "utf8") }));
     expect(run()).toEqual([expect.stringMatching(message)]);
   });
 
@@ -661,7 +668,7 @@ describe("nothing deploys production by itself", () => {
   it("a refused build-production leaves no artifact that could be deployed later", () => {
     mkdirSync(path.join(dir, "scripts"));
     mkdirSync(path.join(dir, "scripts/ops"));
-    for (const f of ["cloudflare-profile", "cloudflare-turkish-address", "cloudflare-turkish-pages", "cloudflare-answer-rules", "cloudflare-late-server", "cloudflare-static-answers", "cloudflare-private-pages", "cloudflare-private-answer", "cloudflare-unknown-address", "cloudflare-unknown-answer", "ops/release-list", "ops/output-files"].map((n) => `scripts/${n}.mjs`)) copyFileSync(path.join(root, f), path.join(dir, f));
+    for (const f of ["cloudflare-profile", "cloudflare-root-address", "cloudflare-root-pages", "cloudflare-answer-rules", "cloudflare-late-server", "cloudflare-static-answers", "cloudflare-private-pages", "cloudflare-private-answer", "cloudflare-unknown-address", "cloudflare-unknown-answer", "ops/release-list", "ops/output-files"].map((n) => `scripts/${n}.mjs`)) copyFileSync(path.join(root, f), path.join(dir, f));
     for (const f of ["src/i18n/locales.ts", "src/data/motion-consent-config.ts"]) {
       mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
       copyFileSync(path.join(root, f), path.join(dir, f));

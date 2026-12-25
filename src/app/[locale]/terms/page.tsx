@@ -1,6 +1,6 @@
 import { contentPage } from "@/components/journey/content";
 import { LinkedHeading } from "@/components/journey/LinkedHeading";
-import { localeAlternates } from "@/i18n/locales";
+import { localeAlternates, localePath } from "@/i18n/locales";
 import { motionPublishedSentence } from "@/data/motion-store-names";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
@@ -23,12 +23,11 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const isTR = locale === "tr";
   return withShareCard(locale, {
     title: text(locale, "Kullanım Şartları", "Terms of Service"),
     description: text(locale, "Yula Lab ürünleri (LifeOS, Burun Farkı, Braavolabs ve Motion uygulamaları) için ortak kullanım şartları ve son kullanıcı lisans sözleşmesi (EULA).", "Shared terms of service and end-user license agreement (EULA) for Yula Lab products (LifeOS, Burun Farkı, Braavolabs and the Motion apps)."),
     alternates: {
-      canonical: isTR ? "/terms" : `/${locale}/terms`,
+      canonical: localePath(locale, "/terms"),
       languages: localeAlternates("/terms"),
     },
   });

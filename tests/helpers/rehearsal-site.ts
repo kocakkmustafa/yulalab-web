@@ -34,7 +34,7 @@ const server = http.createServer((incoming, outgoing) => {
     void (async () => {
       if (url.pathname === "/api/health") return Response.json({ ok: true });
       if (withPages && !(url.pathname in ROUTES)) {
-        const locale = /^\/(en|es-419|pt-BR|de|fr|ja|ar|it|ko|id|pl|hi|zh-Hans)(?=\/|$)/.exec(url.pathname)?.[1] ?? "tr";
+        const locale = /^\/(tr|es-419|pt-BR|de|fr|ja|ar|it|ko|id|pl|hi|zh-Hans)(?=\/|$)/.exec(url.pathname)?.[1] ?? "en";
         return new Response(`<!doctype html><html lang="${locale}"><link rel="canonical" href="https://yulalab.com${url.pathname}"/></html>`, { headers: { "x-nextjs-cache": "HIT" } });
       }
       const route = await ROUTES[url.pathname]?.();

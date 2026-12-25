@@ -20,10 +20,8 @@ async function openCapture(
   progress: number,
   tier: "high" | "medium" | "low" = "low",
 ) {
-  // Exercise the public default-locale entry point. Playwright starts Next
-  // without an explicit 127.0.0.1 host binding, so next-intl's internal /tr
-  // rewrite remains internal instead of hitting the Next 15 loopback bug.
-  await page.goto(`/?capture=1&progress=${progress}&tier=${tier}`, {
+  // The Turkish home page: these tests read its Turkish text.
+  await page.goto(`/tr?capture=1&progress=${progress}&tier=${tier}`, {
     waitUntil: "domcontentloaded",
   });
   const root = page.locator(ROOT);
@@ -108,7 +106,7 @@ test("high-tier glass shader produces real canvas pixels", async () => {
       viewport: { width: 960, height: 640 },
     });
     const page = await context.newPage();
-    await page.goto("/?capture=1&progress=0&tier=high");
+    await page.goto("/tr?capture=1&progress=0&tier=high");
     const root = page.locator(ROOT);
     await expect(root).toHaveAttribute("data-experience-ready", "true", {
       timeout: 180_000,
@@ -251,7 +249,7 @@ test("hero defers portfolio screenshot requests until a card approaches focus", 
 });
 
 test("server response contains the opening loader before hydration", async ({ request }) => {
-  const response = await request.get("/en");
+  const response = await request.get("/");
   expect(response.ok()).toBe(true);
   const html = await response.text();
   expect(html).toContain('data-yula-loader="true"');
@@ -259,7 +257,7 @@ test("server response contains the opening loader before hydration", async ({ re
 });
 
 test("English hero keeps the product-lab identity", async ({ page }) => {
-  await page.goto("/en?capture=1&progress=0&tier=low");
+  await page.goto("/?capture=1&progress=0&tier=low");
   const root = page.locator(ROOT);
   await expect(root).toHaveAttribute("data-experience-mounted", "true", { timeout: 15_000 });
   await expect(page.locator("h1")).toHaveCount(1);
@@ -287,7 +285,7 @@ for (const viewport of LOADER_VIEWPORTS) {
         });
         const page = await context.newPage();
         await page.goto(
-          `/en?capture=1&progress=0&tier=low&loader=1&loaderProgress=${loaderProgress}`,
+          `/?capture=1&progress=0&tier=low&loader=1&loaderProgress=${loaderProgress}`,
           { waitUntil: "domcontentloaded" },
         );
 
@@ -492,7 +490,7 @@ test("white crossing is a continuous timeline value", async ({ page }) => {
 test("HUD contains only derived renderer and journey data", async ({ page }) => {
   await openCapture(page, 0.24, "medium");
   const body = page.locator("body");
-  // The HUD speaks the visitor's language (founder fix, 14 locales); "/" is Turkish.
+  // The HUD speaks the visitor's language (founder fix, 14 locales); "/tr" is Turkish.
   await expect(body).toContainText(/Kalite\s*\/\s*Orta/);
   await expect(body).toContainText(/Kaydırma\s*\/\s*015%/);
   await expect(body).not.toContainText(/(?:HIGH|Yüksek)\s*\/\s*60/i);
@@ -503,7 +501,7 @@ test("HUD contains only derived renderer and journey data", async ({ page }) => 
 test("reduced motion renders the complete static journey without Canvas", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce", locale: "tr-TR" });
   const page = await context.newPage();
-  await page.goto("/");
+  await page.goto("/tr");
   await expect(page.locator('[data-experience-static="true"]')).toBeAttached();
   await expect(page.locator("canvas")).toHaveCount(0);
   for (const slug of PRODUCT_ORDER) {
@@ -529,7 +527,7 @@ test("WebGL failure falls back to the complete static journey", async ({ page })
       return original.call(this, contextId as never, ...(args as []));
     } as typeof original;
   });
-  await page.goto("/?capture=1&progress=0.3&tier=high");
+  await page.goto("/tr?capture=1&progress=0.3&tier=high");
   await expect(page.locator('[data-experience-fallback="true"]')).toBeAttached();
   await expect(page.locator("canvas")).toHaveCount(0);
   for (const slug of PRODUCT_ORDER) {
@@ -546,8 +544,8 @@ test("closing provides trust and legal navigation", async ({ page }) => {
   await openCapture(page, 0.98);
   await expect(closing).toHaveAttribute("data-interactive", "true");
   expect(await closing.evaluate((element) => element.hasAttribute("inert"))).toBe(false);
-  await expect(page.locator('a[href="/transparency"], a[href$="/transparency"]').first()).toBeAttached();
-  await expect(page.locator('a[href="/privacy"], a[href$="/privacy"]').first()).toBeAttached();
+  await expect(page.locator('a[href="/tr/transparency"], a[href$="/transparency"]').first()).toBeAttached();
+  await expect(page.locator('a[href="/tr/privacy"], a[href$="/privacy"]').first()).toBeAttached();
   await expect(page.locator('a[href^="mailto:"]').first()).toBeAttached();
 });
 
@@ -599,7 +597,7 @@ test("linear-view control exposes the complete document on demand", async ({ pag
 test("no-JS response is the complete linear document and labels publication history honestly", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, locale: "en-US" });
   const page = await context.newPage();
-  await page.goto("/en");
+  await page.goto("/");
   await expect(page.locator('[data-experience-static="true"]')).toBeAttached();
   for (const slug of PRODUCT_ORDER) {
     await expect(page.locator(`a[href$="/projects/${slug}"]`).first()).toBeVisible();
@@ -755,7 +753,7 @@ test("native journey anchors retain their target after resizing", { tag: "@hardw
     };
   });
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/?tier=low");
+  await page.goto("/tr?tier=low");
   const root = page.locator(ROOT);
   await expect(root).toHaveAttribute("data-experience-ready", "true", { timeout: 75_000 });
   await expect(root).toHaveAttribute("data-loader-visible", "false");
@@ -814,12 +812,12 @@ for (const [locale, live, beta, comingSoon] of [
   ["en", "Live", "Beta", "In research"],
 ] as const) {
   test(`homepage labels each product with its registry status (${locale})`, async ({ page }) => {
-    const prefix = locale === "en" ? "/en" : "";
+    const prefix = locale === "tr" ? "/tr" : "";
     for (const [progress, slug, lifecycle, label] of [
       [0.175, "lifeos", "live", live],
       [0.115, "braavolabs", "beta", beta],
     ] as const) {
-      await page.goto(`${prefix}/?capture=1&progress=${progress}&tier=low`);
+      await page.goto(`${prefix || "/"}?capture=1&progress=${progress}&tier=low`);
       const panel = page.locator(`[data-product="${slug}"][data-active="true"]`);
       await expect(panel).toBeVisible();
       await expect(panel.locator(`[data-lifecycle="${lifecycle}"]`)).toHaveText(label);
@@ -834,7 +832,7 @@ for (const [locale, live, beta, comingSoon] of [
 }
 
 // Normal URLs exercise native history and GPU interaction; no capture override.
-async function openNativeJourney(page: Page, pathname = "/") {
+async function openNativeJourney(page: Page, pathname = "/tr") {
   await page.goto(pathname);
   const root = page.locator(ROOT);
   await expect(root).toHaveAttribute("data-experience-mounted", "true");
@@ -964,7 +962,7 @@ test("native emblem responds to drag and keyboard while wheel keeps document own
 test("native immediate Back then Forward keeps the last scroll before persistence", { tag: "@hardware-webgl" }, async ({ page }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/projects/lifeos");
+  await page.goto("/tr/projects/lifeos");
   await page.locator("header").getByRole("link", { name: /YULA/i }).first().click();
   const root = page.locator(ROOT);
   await expect(root).toHaveAttribute("data-loader-visible", "false", { timeout: 30_000 });
@@ -989,7 +987,7 @@ test("native immediate Back then Forward keeps the last scroll before persistenc
 test("English native gallery CTA keeps one locale prefix and returns in the same document", { tag: "@hardware-webgl" }, async ({ page }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/en");
+  await page.goto("/");
   const root = page.locator(ROOT);
   await expect(root).toHaveAttribute("data-loader-visible", "false", { timeout: 30_000 });
   test.skip(await root.getAttribute("data-experience-fallback") === "true", "Hardware WebGL required for native journey history.");
@@ -1000,10 +998,10 @@ test("English native gallery CTA keeps one locale prefix and returns in the same
   await page.waitForFunction((documentProgress) => Math.abs(scrollY -
     (document.querySelector<HTMLElement>('[data-yula-experience="true"]')!.getBoundingClientRect().bottom + scrollY - innerHeight) * documentProgress) < 3, scrollProgressForTimeline(0.115));
   const link = page.locator('[data-experience-stage="portfolio"] article[data-active="true"] a');
-  await expect(link).toHaveAttribute("href", "/en/projects/braavolabs");
+  await expect(link).toHaveAttribute("href", "/projects/braavolabs");
   const before = await page.evaluate(() => scrollY);
   await link.click();
-  await page.waitForURL("**/en/projects/braavolabs");
+  await page.waitForURL(/:\d+\/projects\/braavolabs$/);
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentStartedAt);
   await page.goBack();
   await expect(root).toHaveAttribute("data-loader-visible", "false", { timeout: 1_000 });
@@ -1020,7 +1018,7 @@ for (const height of [667, 844]) {
       test("owns center taps and excludes emblem focus until dismissed", { tag: "@hardware-webgl" }, async ({ page }, testInfo) => {
         test.setTimeout(60_000);
         await page.setViewportSize({ width: 390, height });
-        const root = await openNativeJourney(page, locale === "en" ? "/en" : "/");
+        const root = await openNativeJourney(page, locale === "en" ? "/" : "/tr");
         const control = page.locator('[data-yula-glyph-control="true"]');
         const menu = page.locator("header details");
         const summary = menu.locator("summary");
@@ -1056,7 +1054,7 @@ for (const height of [667, 844]) {
             await testInfo.attach("open-menu", { body: await page.screenshot(), contentType: "image/png" });
           }
           await page.touchscreen.tap(point.x, point.y);
-          await expect(page).toHaveURL(new RegExp(`${locale === "en" ? "/en" : "/"}#${target}$`));
+          await expect(page).toHaveURL(new RegExp(`${locale === "en" ? "/" : "/tr"}#${target}$`));
           await expect(menu).not.toHaveAttribute("open", "");
           await expect(root).toHaveAttribute("data-stage", stage);
           await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));

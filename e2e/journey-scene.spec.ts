@@ -23,7 +23,7 @@ const fetched = async (seen: Promise<boolean>[]) => (await Promise.all(seen)).fi
 test("on a strong device it comes after the page, draws, and changes with scroll", async ({ page }) => {
   await tell(page, strong);
   const files = sceneFiles(page);
-  await page.goto("/en/projects");
+  await page.goto("/projects");
   await expect(scene(page)).toBeAttached();
   expect(await fetched(files)).toBeGreaterThan(0); // So the zero below means something.
   const canvas = scene(page).locator("canvas");
@@ -52,7 +52,7 @@ for (const [name, device, reducedMotion] of refused) {
     await page.emulateMedia({ reducedMotion });
     await tell(page, device);
     const files = sceneFiles(page);
-    await page.goto("/en/projects");
+    await page.goto("/projects");
     await page.mouse.wheel(0, 700);
     await page.waitForTimeout(3_000); // Longer than the longest wait for a quiet moment (IDLE_TIMEOUT_MS).
     await expect(scene(page)).toHaveCount(0);
@@ -83,13 +83,13 @@ async function way(page: Page, slug: string) {
 for (const slug of ["lifeos", "choreia"]) {
   test(`${slug}: finding it and opening its page takes the same steps with the scene and without`, async ({ page, context }) => {
     await tell(page, strong);
-    await page.goto("/en/projects");
+    await page.goto("/projects");
     await expect(scene(page)).toBeAttached();
     const withScene = await way(page, slug);
     await page.close(); // The other page is then the only one, as this one was.
     const plain = await context.newPage();
     await tell(plain, { ...strong, saveData: true });
-    await plain.goto("/en/projects");
+    await plain.goto("/projects");
     await plain.waitForTimeout(3_000);
     await expect(scene(plain)).toHaveCount(0);
     const without = await way(plain, slug);
@@ -98,7 +98,7 @@ for (const slug of ["lifeos", "choreia"]) {
   });
 }
 
-for (const [address, width] of [["/en/projects", 1280], ["/ar/projects", 1280], ["/en/projects", 390]] as const) {
+for (const [address, width] of [["/projects", 1280], ["/ar/projects", 1280], ["/projects", 390]] as const) {
   test(`${address} ${width}: not one box of the page moves when the scene is taken away`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await tell(page, strong);
@@ -129,13 +129,13 @@ for (const [address, width] of [["/en/projects", 1280], ["/ar/projects", 1280], 
 
 test("a click on a row goes through the scene to the product", async ({ page }) => {
   await tell(page, strong);
-  await page.goto("/en/projects");
+  await page.goto("/projects");
   await expect(scene(page)).toBeAttached();
   await page.locator("#ostinato").click({ position: { x: 5, y: 5 } });
-  await expect(page).toHaveURL(/\/en\/projects\/ostinato$/);
+  await expect(page).toHaveURL(/:\d+\/projects\/ostinato$/);
 });
 
-for (const address of ["/en/projects", "/ar/projects"]) {
+for (const address of ["/projects", "/ar/projects"]) {
   test(`${address}: no sideways scroll at 320 px with the scene, and it is not printed`, async ({ page }) => {
     await tell(page, strong);
     await page.setViewportSize({ width: 320, height: 800 });
@@ -149,7 +149,7 @@ for (const address of ["/en/projects", "/ar/projects"]) {
 
 test("it goes when the visitor asks for less movement", async ({ page }) => {
   await tell(page, strong);
-  await page.goto("/en/projects");
+  await page.goto("/projects");
   await expect(scene(page)).toBeAttached();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(scene(page)).toHaveCount(0);

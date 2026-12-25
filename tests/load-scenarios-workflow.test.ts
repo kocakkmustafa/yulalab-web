@@ -68,6 +68,27 @@ describe("load-scenarios.yml", () => {
     expect(spawnSync("bash", ["-c", step("The inputs").run!], { env }).status).toBe(code);
   });
 
+  it("YL-LANG: asks each commit for the pages at the root under the name that commit knows", () => {
+    const dir = folder();
+    const [bin, temp] = [path.join(dir, "bin"), path.join(dir, "temp")];
+    for (const [at, flag] of [[dir, "--root-pages"], [path.join(temp, "old"), "--turkish-pages"]]) {
+      mkdirSync(path.join(at, "scripts"), { recursive: true });
+      writeFileSync(path.join(at, "scripts/cloudflare-static-config.mjs"), `const known = argv.includes("${flag}");\n`);
+    }
+    mkdirSync(bin);
+    // Stand in for the two commands of the build; they only write down where and how they were called.
+    for (const name of ["node", "pnpm"]) {
+      writeFileSync(path.join(bin, name), `#!/bin/bash\necho "$(basename "$PWD") ${name} $*" >> "$CALLS"\n`);
+      chmodSync(path.join(bin, name), 0o755);
+    }
+    const calls = path.join(dir, "calls");
+    const env = { PATH: `${bin}:${process.env.PATH}`, CALLS: calls, RUNNER_TEMP: temp, OLD_COMMIT: "b".repeat(40), MAIL_SENDER: "commit", LOAD_RUNTIME: "worker" } as unknown as NodeJS.ProcessEnv;
+    const run = spawnSync("bash", ["-c", step("Build as 2.0 ships").run!], { cwd: dir, env, encoding: "utf8" });
+    expect([run.status, run.stderr]).toEqual([0, ""]);
+    const asked = readFileSync(calls, "utf8").split("\n").filter((line) => line.includes("cloudflare-static-config.mjs"));
+    expect(asked.map((line) => [line.split(" ")[0] === "old", line.split(" ").at(-1)])).toEqual([[false, "--root-pages"], [true, "--turkish-pages"]]);
+  });
+
   it("keeps the old commit out of the new one, builds both the same way, and gives the old one the new tool only after its build", () => {
     const beside = step("Put the old commit beside");
     expect([beside.if, step("Checkout the old commit").if]).toEqual(["${{ inputs.old_commit != '' }}", "${{ inputs.old_commit != '' }}"]);

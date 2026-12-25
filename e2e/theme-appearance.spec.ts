@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 // WEB-P0-02a: light / dark / system switching and persistence across reloads.
 // Storage key and colours are the public contract of src/lib/theme.ts.
 const KEY = "yula.appearance.v1";
-const ROUTE = "/consulting";
+const ROUTE = "/tr/consulting";
 // W1D Z1: in the dark theme the inner-page ground is painted on <html> (colour + grid image) and the body is
 // transparent over it; the light theme keeps its solid body colour.
 // W7 A2/Y1: the dark ground base is pure black now (was #010206; the reference's inner-page edge measured 0,0,0).

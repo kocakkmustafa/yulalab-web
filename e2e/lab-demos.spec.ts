@@ -12,8 +12,8 @@ const ON =
   process.env.OSTINATO_DEMO_ENABLED === "1" &&
   process.env.BRAAVOLABS_DEMO_ENABLED === "1";
 const PAGES = [
-  ["tr", "/lab", "Aç: LifeOS", "Aç: Ostinato", "Kapat: LifeOS", "Kapat: Ostinato"],
-  ["en", "/en/lab", "Open: LifeOS", "Open: Ostinato", "Close: LifeOS", "Close: Ostinato"],
+  ["tr", "/tr/lab", "Aç: LifeOS", "Aç: Ostinato", "Kapat: LifeOS", "Kapat: Ostinato"],
+  ["en", "/lab", "Open: LifeOS", "Open: Ostinato", "Close: LifeOS", "Close: Ostinato"],
   ["ar", "/ar/lab", "افتح: LifeOS", "افتح: Ostinato", "أغلق: LifeOS", "أغلق: Ostinato"],
 ] as const;
 
@@ -32,7 +32,7 @@ if (!ON) {
     // the product route chunk (which carries the product demos) on any page. That
     // is site-wide and not the Lab's doing; the Lab's own scripts are checked.
     const scripts = trackScripts(page, /%5Bslug%5D|\[slug\]/);
-    await page.goto("/lab");
+    await page.goto("/tr/lab");
     await page.waitForLoadState("networkidle");
     const js = await scripts();
     for (const needle of ["lifeos-set", "rhythm-start", "lifeos-decision-demo", "LIFEOS_DEMO_ENABLED", "OSTINATO_DEMO_ENABLED", "BRAAVOLABS_DEMO_ENABLED", "demo-run-0001"]) {
@@ -120,7 +120,7 @@ if (!ON) {
   test("reduced motion: opening a demo still works", async ({ browser }) => {
     const context = await browser.newContext({ reducedMotion: "reduce", locale: "tr-TR" });
     const page = await context.newPage();
-    await page.goto("/lab");
+    await page.goto("/tr/lab");
     await page.getByRole("button", { name: "Aç: Ostinato" }).click();
     await expect(page.getByTestId("rhythm-start")).toBeVisible();
     await context.close();
@@ -129,7 +129,7 @@ if (!ON) {
   test("mobile 390x844: cards stack, no horizontal scroll, demo opens", async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "tr-TR", isMobile: true, hasTouch: true });
     const page = await context.newPage();
-    await page.goto("/lab");
+    await page.goto("/tr/lab");
     await page.waitForLoadState("networkidle");
     await expect(page.getByTestId("lab-demo-card-lifeos-decision")).toBeVisible();
     await page.getByRole("button", { name: "Aç: LifeOS" }).tap();
@@ -142,7 +142,7 @@ if (!ON) {
   test("a failed demo chunk shows an error and Try again recovers", async ({ page }) => {
     let blocked = false;
     await page.route(/\/_next\/static\/chunks\/.*\.js/, (route) => (blocked ? route.abort() : route.continue()));
-    await page.goto("/en/lab");
+    await page.goto("/lab");
     await page.waitForLoadState("networkidle");
     blocked = true; // from now on, only the demo chunk can be requested
     await page.getByRole("button", { name: "Open: LifeOS" }).click();
@@ -157,10 +157,10 @@ if (!ON) {
   test("no-JS: no Open button, honest links to the product pages", async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, locale: "tr-TR" });
     const page = await context.newPage();
-    await page.goto("/lab");
+    await page.goto("/tr/lab");
     await expect(page.getByTestId("lab-demo-card-lifeos-decision")).toBeVisible();
     await expect(page.getByTestId("lab-demo-open-lifeos-decision")).toHaveCount(0);
-    await expect(page.getByTestId("lab-demo-card-lifeos-decision").getByRole("link")).toHaveAttribute("href", "/projects/lifeos#dene");
+    await expect(page.getByTestId("lab-demo-card-lifeos-decision").getByRole("link")).toHaveAttribute("href", "/tr/projects/lifeos#dene");
     await context.close();
   });
 }

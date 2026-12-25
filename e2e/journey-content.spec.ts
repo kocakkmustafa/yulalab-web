@@ -47,7 +47,7 @@ test("Arabic: the points of a list stand inside the text, and the lines of a lon
 for (const width of [1280, 390]) {
   test(`${width}: a direct link shows its heading below the site header`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    for (const [path, id] of [["/en/terms", "governing-law"], ["/ar/privacy/motion", "motion-account-deletion"], ["/notes", articleNotes[0].slug]]) {
+    for (const [path, id] of [["/terms", "governing-law"], ["/ar/privacy/motion", "motion-account-deletion"], ["/tr/notes", articleNotes[0].slug]]) {
       await page.goto(`${path}#${id}`);
       const heading = page.locator(`[id="${id}"]`).first();
       await settled(page);
@@ -59,17 +59,17 @@ for (const width of [1280, 390]) {
 }
 
 test("the link beside a heading: by keyboard, with the heading as its name, into the address", async ({ page }) => {
-  await page.goto("/en/terms");
+  await page.goto("/terms");
   const link = page.getByRole("link", { name: "3. Subscriptions and payments", exact: true });
   await link.focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/en\/terms#subscriptions-and-payments$/);
+  await expect(page).toHaveURL(/:\d+\/terms#subscriptions-and-payments$/);
   const box = (await link.boundingBox())!;
   expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
 });
 
 test("text can be selected, and what is copied is the text alone", async ({ page }) => {
-  await page.goto("/en/terms");
+  await page.goto("/terms");
   const copied = await page.locator("#acceptance").evaluate((heading) => {
     const range = document.createRange();
     range.selectNodeContents(heading.closest("section")!);
@@ -84,7 +84,7 @@ test("text can be selected, and what is copied is the text alone", async ({ page
 test("on paper: dark words, no link signs, nothing runs over", async ({ page }) => {
   await page.emulateMedia({ media: "print" });
   await page.setViewportSize({ width: 720, height: 1000 });
-  for (const path of ["/en/terms", "/ar/privacy/motion", "/notes"]) {
+  for (const path of ["/terms", "/ar/privacy/motion", "/tr/notes"]) {
     await page.goto(path);
     await expect(page.locator("[data-linked-heading] > a").first()).toBeHidden();
     const light = await page.locator("[data-journey] :is(h1, h2, p)").evaluateAll((els) => els.filter((el) => el.getClientRects().length > 0)
@@ -97,14 +97,14 @@ test("on paper: dark words, no link signs, nothing runs over", async ({ page }) 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
   test("the text is whole and a heading's link works", async ({ page }) => {
-    await page.goto("/en/terms");
+    await page.goto("/terms");
     expect(await page.locator("[data-linked-heading]").count()).toBeGreaterThanOrEqual(15); // 14 parts and what changed.
     await page.getByRole("link", { name: "14. Contact", exact: true }).click();
     await expect(page.locator("#contact")).toBeInViewport();
   });
 });
 
-for (const theme of ["dark", "light"] as const) for (const path of ["/en/terms", "/ar/privacy/motion", "/en/privacy", "/notes"]) {
+for (const theme of ["dark", "light"] as const) for (const path of ["/terms", "/ar/privacy/motion", "/privacy", "/tr/notes"]) {
   test(`${path} ${theme}: no accessibility fault`, async ({ page }) => {
     await page.addInitScript((value) => localStorage.setItem("yula.appearance.v1", value), theme);
     await page.emulateMedia({ reducedMotion: "reduce" });

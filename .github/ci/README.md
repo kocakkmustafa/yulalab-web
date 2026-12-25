@@ -440,6 +440,7 @@ Numbers: minutes, from five finished green main runs read job by job (`projects/
 | `worker-size` | 0.5 | 5 | new | estimate (YL-093): reads one result of `worker-boundary`, no checkout; red when the Worker grew, not part of the required check |
 | `mobile-e2e` (2 shards, slowest) | 5.6 | 20 | 20 | estimate (YL-081d): 202 s of tests per shard plus setup 2.2 (shard 1/2 took 7.3 with count-balanced shards) |
 | `measurement-e2e` | 5.0 | 10 | 10 | estimate: setup and build 2.3; tests measured in run 51317536311: 28 s for `measurement-on`, 15 s for `journey-on` (YL-104); room for about two minutes of YL-105 and YL-106 in `journey-on` |
+| `engines-e2e` (WebKit, Firefox, slowest) | 5.0 | 10 | new | estimate (YL-088), never run before 2026-12-25; its first runs decide; reports, does not block |
 | `w8-unit` | 0.5 | 5 | 5 | five runs |
 | `osv-scanner`, `gitleaks` | 0.5 | 5 | 5 | five runs (gates, scans and W8 unit at most 0.5) |
 | `production-e2e-gate`, `w8-regression-gate`, `build-and-test`, `deploy-gate` | 0.5 | 5 | 5 | five runs |
@@ -470,4 +471,16 @@ On 2026-12-23 the Ubuntu package server delivered 65 kB/s and `playwright instal
 2. If that is too slow or fails, it removes the azure mirror from `/etc/apt/apt-mirrors.txt`, so another server of the list serves.
 3. It always ends with the unchanged `playwright install --with-deps chromium`, which alone decides the installed set and the result of the step.
 
-The packages come from Ubuntu with apt's signature check; nothing is cached. The log line says `normal server` or `other server` and the seconds. The second try has no bound of its own.
+The packages come from Ubuntu with apt's signature check; nothing is cached. The log line says `normal server` or `other server` and the seconds. The second try has no bound of its own. With `webkit` or `firefox` after its name the script does the same for that engine (YL-088).
+
+## The other two engines (YL-088)
+
+`engines-e2e` runs `.github/ci/engines.e2e.ts` once in WebKit (telephone and desktop) and once in Firefox, with `.github/ci/engines.playwright.config.ts`. The set is small on purpose: every kind of page in four languages, menu, language, theme, "Back", both forms, the confirmation page and the choice about counting. Everything else stays with Chromium.
+
+- WebKit follows `upgrade-insecure-requests` on 127.0.0.1 too, Chromium and Firefox do not. Over plain http its pages would come without scripts and styles, so `https-front.mjs` puts the build behind HTTPS with a certificate made for that run.
+- WebKit of Playwright is not Safari on an iPhone. The bars of the browser, the keyboard on the screen, VoiceOver and the feel of scrolling need a real device.
+
+On a Mac all projects share one folder of browsers (`~/Library/Caches/ms-playwright`). Two rules:
+
+1. Always `pnpm exec playwright`, never `npx playwright`: outside this repository `npx` fetches another version, with other browsers.
+2. Always `PLAYWRIGHT_SKIP_BROWSER_GC=1 pnpm exec playwright install webkit firefox`: without it an installation deletes the browsers it believes nobody needs, also those of the other projects.

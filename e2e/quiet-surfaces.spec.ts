@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 // WEB-UX-05g, design E9 (legal / account deletion): one h1, plain text, no glass.
 // /support is checked too: the design lists it in E9; its quiet scene tone is a
 // separate open decision (see e9-envanter), so only the flat-surface rule is asserted here.
-const SURFACES = ["/privacy", "/privacy/lifeos", "/terms", "/support", "/delete-account/lifeos"];
+const SURFACES = ["/tr/privacy", "/tr/privacy/lifeos", "/tr/terms", "/tr/support", "/tr/delete-account/lifeos"];
 
 for (const width of [1280, 320]) {
   test.describe(`quiet surfaces at ${width}px`, () => {
@@ -51,7 +51,7 @@ for (const width of [1280, 320]) {
 
 test.describe("quiet surfaces: focus is visible", () => {
   test.use({ viewport: { width: 1280, height: 900 }, locale: "tr-TR" });
-  for (const route of ["/privacy", "/support"]) {
+  for (const route of ["/tr/privacy", "/tr/support"]) {
     test(`${route}: a focused card link shows an outline`, async ({ page }) => {
       await page.goto(route);
       const link = page.locator("main a.focusable").first();
