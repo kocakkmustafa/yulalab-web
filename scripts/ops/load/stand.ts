@@ -94,18 +94,29 @@ export async function startProvider(onMail?: (mail: HandedMail) => void) {
   return { url: `http://127.0.0.1:${port}`, accepted, state, stop: () => new Promise<void>((resolve) => { server.closeAllConnections(); server.close(() => resolve()); }) };
 }
 
-/** Between site and database. `slow` delays every packet to the database, `away` cuts, `lost-commit` keeps the answer to the last COMMIT. */
-export async function startWire(databasePort: number) {
+/**
+ * Between site and database. `slow` delays every packet to the database, `away` cuts, `lost-commit` keeps the answer to the last COMMIT.
+ * `took` hears the times of the database: from a question to PostgreSQL's "ready for the next one". The first of a connection
+ * is what a request waits for its connection.
+ */
+export async function startWire(databasePort: number, took?: (kind: "wait" | "query", ms: number) => void) {
   const state: { mode: "clear" | "slow" | "away" | "lost-commit"; delayMs: number; begun: number } = { mode: "clear", delayMs: 60, begun: 0 };
+  const connections = { now: 0, most: 0, all: 0 };
   const open = new Set<Socket>();
   const stuck = new Set<Socket>();
   const server = net.createServer((site) => {
     if (state.mode === "away") return void site.destroy();
     const database = net.connect(databasePort, "127.0.0.1");
+    connections.all += 1;
+    connections.most = Math.max(connections.most, connections.now += 1);
+    site.once("close", () => { connections.now -= 1; });
+    let kind: "wait" | "query" = "wait";
+    let asked: number | null = performance.now();
     let stored = false;
     let silent = false;
     let ready = Promise.resolve(); // Keeps the packets in order while some of them wait.
     site.on("data", (chunk) => {
+      asked ??= performance.now();
       const text = chunk.toString("latin1");
       if (text.includes("BEGIN")) state.begun += 1;
       if (text.includes("INSERT INTO event_outbox")) stored = true;
@@ -121,7 +132,15 @@ export async function startWire(databasePort: number) {
         else pass();
       }));
     });
-    database.on("data", (chunk) => { if (!silent && !site.destroyed) site.write(chunk); });
+    database.on("data", (chunk) => {
+      // ReadyForQuery is the last message of every answer: Z, its length 5, one state.
+      if (took && asked !== null && chunk.length >= 6 && chunk.readUInt32BE(chunk.length - 5) === 5 && chunk[chunk.length - 6] === 0x5a) {
+        took(kind, performance.now() - asked);
+        kind = "query";
+        asked = null;
+      }
+      if (!silent && !site.destroyed) site.write(chunk);
+    });
     for (const [one, other] of [[site, database], [database, site]] as const) {
       open.add(one);
       one.on("error", () => {});
@@ -130,7 +149,7 @@ export async function startWire(databasePort: number) {
   });
   const port = await listen(server);
   return {
-    port, state,
+    port, state, connections,
     set(mode: typeof state.mode) {
       state.mode = mode;
       for (const socket of mode === "away" ? [...open] : mode === "clear" ? [...stuck] : []) socket.destroy();

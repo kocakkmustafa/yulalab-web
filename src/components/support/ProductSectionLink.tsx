@@ -1,15 +1,15 @@
 "use client";
 
-import NextLink from "next/link";
+import { SectionLink } from "@/components/common/SectionLink";
 
 /**
- * YL-028: a link to a product's questions on the same page. next/link, not a plain anchor: the router ignores Back to a
- * history entry it did not write. The router scrolls but leaves the focus on the link, so the focus is moved here and
- * the next Tab goes on inside the product.
+ * YL-028: a link to a product's questions on the same page. SectionLink, not a plain anchor: the router ignores Back to
+ * a history entry it does not know. It scrolls but leaves the focus on the link, so the focus is moved here and the
+ * next Tab goes on inside the product.
  */
 export function ProductSectionLink({ slug, children }: { slug: string; children: React.ReactNode }) {
   return (
-    <NextLink
+    <SectionLink
       href={`#${slug}`}
       prefetch={false}
       onClick={(event) => {
@@ -19,6 +19,6 @@ export function ProductSectionLink({ slug, children }: { slug: string; children:
       className="inline-flex min-h-11 items-center underline underline-offset-4 focusable"
     >
       {children}
-    </NextLink>
+    </SectionLink>
   );
 }

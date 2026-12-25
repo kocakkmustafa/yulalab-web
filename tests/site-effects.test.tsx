@@ -53,4 +53,17 @@ describe("SiteEffects", () => {
     expect(hooks.stopReveal).toHaveBeenCalledTimes(1);
     expect(hooks.stopScroll).toHaveBeenCalledTimes(1);
   });
+
+  it("hands the entry of a plain anchor to the router while it is mounted, and not after", () => {
+    arm();
+    const replace = vi.spyOn(window.history, "replaceState");
+    const arrive = () => window.dispatchEvent(new HashChangeEvent("hashchange", { oldURL: window.location.href, newURL: window.location.href }));
+    const view = render(<SiteEffects />);
+    arrive();
+    expect(replace).toHaveBeenCalledTimes(1);
+    view.unmount();
+    arrive();
+    expect(replace).toHaveBeenCalledTimes(1);
+    replace.mockRestore();
+  });
 });

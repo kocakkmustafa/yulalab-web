@@ -706,7 +706,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-110 (2026-12-23, Yulalab item brief): src/data/legal-places.ts (the address of the release) needs no second translation once
     # it is complete there in all 14 languages; one language empty still stops the build, and an open mark in it now does too. No other file changes (`shasum -a 256`).
     "scripts/verify-translations.ts": "0f11491c939038ec20fda5cd498d2bc48828835da7bc3f8667e80cf4797bed48",
-    "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
+    # YL-092 (2026-12-24): text, script and style of the page moved unchanged to src/lib/private-pages, so that the build can write the
+    # same page as a ready file; the route answers as before (fbadc6d9… → 4482f579…, `shasum -a 256`); not a founder approval.
+    "src/app/[locale]/data-request/verify/route.ts": "4482f579ff439c9db3d8cd679c6de9c425b32a29cf80d56443a00eb6f7a6dfff",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);
     # Yönetim approved this single EXPECTED update (layout.tsx only).
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (6aa7db0d… → 8d715c5d…, `shasum -a 256`).
@@ -805,7 +807,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): header and menus say what they are, the skip link leads past the header, the 2D button is named as the way to stop the movement, year in Istanbul (425603ea… → 75143ba6…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the header inside the main content is no banner any more (75143ba6… → ee2bb77c…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): the emblem stands before the scroll cue; the place behind the header has a name (ee2bb77c… → acc2c32c…, `shasum -a 256`).
-    "src/components/experience/ExperienceOverlay.tsx": "acc2c32cf2145ca3d672c831ad005bc9294032aa569786c3fce94a6d288722ce",
+    # YL-085 (2026-12-24, Yulalab item brief): the section links of the opening are SectionLink: chosen a second time they work, and the next page begins at its top; no new look; founder approval it is NOT (acc2c32c… → 6f80214d…, `shasum -a 256`).
+    "src/components/experience/ExperienceOverlay.tsx": "6f80214d79d6810f61edf2281fca37e5c54496f90007ef4ee0ef2941ce4b59df",
     # YL-098 (2026-12-23, Yulalab item brief, question 17 b): the mouse effect fades out with the opening and stops computing after it (2e5e01b2… → 970fd8dc…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes to question 33, point g): the old row of six faint product screens before the values and its loading are taken out; nothing else in the journey changes (970fd8dc… → f28e0d72…, `shasum -a 256`).
     "src/components/experience/ExperienceWorld.tsx": "f28e0d72bb435ee73de71d769f0ff7f8851146043fccfd74d6a4227db29f50ad",
@@ -824,7 +827,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, Yulalab item brief): resolveOverlaySurface: light or dark ground by stage and moment; founder approval it is NOT (b705f898… → 13b90d58…, `shasum -a 256`).
     "src/components/experience/theme.ts": "13b90d5835833067feb09e9a66c9457d484788364118b6a9b0504d3b2dacdb6a",
     # YL-043 (2026-12-22, Yulalab item brief): the doors panel stands on its button's side in Arabic, the navigation has a name, the scrolled header is 60 % instead of 50 % opaque (its text over a light picture); founder approval it is NOT (9ff6f02f… → 888afafa…, `shasum -a 256`).
-    "src/components/layout/Header.tsx": "888afafa07078e7e0a4f14d6ce8bf1c8a57d6cbe193653f2f074acb2a3d831d4",
+    # YL-085 (2026-12-24, Yulalab item brief): a door to a section of the page that is open works a second time; no new look; founder approval it is NOT (888afafa… → aa266355…, `shasum -a 256`).
+    "src/components/layout/Header.tsx": "aa266355648709eb60c3a1a9b98be1047a21d184dd092a73b2605ddad1016deb",
     # YL-029b (2026-12-22, Yulalab item brief): the stat value is formatted by formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat (same options, same output) (1f044347… → d387b216…, `shasum -a 256`); founder approval it is NOT.
     "src/components/projects/StatCards.tsx": "d387b21605396c0b86731057f29df7349d9c6c0bb4579945c2b1a9738e161a9a",
     "src/components/theme/ThemeControl.tsx": "f587b1393b2484d5b36d0a8482dd3ce4a4e02b36d9bdb5c412144f20d8bcfc73",

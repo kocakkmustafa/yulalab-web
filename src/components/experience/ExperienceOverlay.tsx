@@ -6,6 +6,7 @@ import NextLink from "next/link";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { track } from "@/lib/analytics/client";
+import { SectionLink } from "@/components/common/SectionLink";
 import { Link } from "@/i18n/navigation";
 import { LocaleSwitcher } from "@/components/layout/LocaleSwitcher";
 import { siteDate } from "@/lib/public-registry";
@@ -182,19 +183,19 @@ export function ExperienceHeader({
 
   return (
     <header className={styles.experienceHeader}>
-      <NextLink
+      <SectionLink
         className={styles.experienceBrand}
         href="#experience-hero"
         aria-label={`Yula Lab — ${copy.navigation.home}`}
       >
         <span>Yula Lab</span>
-      </NextLink>
+      </SectionLink>
 
       <nav className={styles.experienceNavigation} aria-label={t("mainNavigation")} onClick={focusChosenSection}>
         <Link href="/consulting">{copy.navigation.consulting}</Link>
-        <NextLink href="#experience-portfolio">{copy.navigation.projects}</NextLink>
-        <NextLink href="#experience-manifesto">{copy.navigation.manifesto}</NextLink>
-        <NextLink href="#experience-proof">{copy.navigation.transparency}</NextLink>
+        <SectionLink href="#experience-portfolio">{copy.navigation.projects}</SectionLink>
+        <SectionLink href="#experience-manifesto">{copy.navigation.manifesto}</SectionLink>
+        <SectionLink href="#experience-proof">{copy.navigation.transparency}</SectionLink>
       </nav>
 
       <div className={styles.experienceControls}>
@@ -251,9 +252,9 @@ export function ExperienceHeader({
           )}
         >
           <Link href="/consulting">{copy.navigation.consulting}</Link>
-        <NextLink href="#experience-portfolio">{copy.navigation.projects}</NextLink>
-          <NextLink href="#experience-manifesto">{copy.navigation.manifesto}</NextLink>
-          <NextLink href="#experience-proof">{copy.navigation.transparency}</NextLink>
+        <SectionLink href="#experience-portfolio">{copy.navigation.projects}</SectionLink>
+          <SectionLink href="#experience-manifesto">{copy.navigation.manifesto}</SectionLink>
+          <SectionLink href="#experience-proof">{copy.navigation.transparency}</SectionLink>
         </nav>
       </details>
     </header>
@@ -611,7 +612,7 @@ export function ExperienceOverlay({
           <Link href="/consulting" data-pill="" className={styles.productLink}>{copy.navigation.consulting} <span aria-hidden="true">↗</span></Link>
           <p className={styles.heroNotice}>{copy.hero.notice}</p>
         </div>
-        <NextLink
+        <SectionLink
           href="#experience-portfolio"
           onClickCapture={focusChosenSection}
           onClick={() => track({ event: "home_primary_cta" })}
@@ -622,7 +623,7 @@ export function ExperienceOverlay({
         >
           <span>{copy.hero.scroll}</span>
           <i />
-        </NextLink>
+        </SectionLink>
       </section>
 
       <section

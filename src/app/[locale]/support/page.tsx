@@ -7,7 +7,7 @@ import { CopyAddress } from "@/components/support/CopyAddress";
 import { OpenLinkedQuestion } from "@/components/support/OpenLinkedQuestion";
 import { ProductSectionLink } from "@/components/support/ProductSectionLink";
 import type { Metadata } from "next";
-import NextLink from "next/link";
+import { SectionLink } from "@/components/common/SectionLink";
 import { setRequestLocale } from "next-intl/server";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -275,10 +275,10 @@ function FAQ({ id, q, a, links = [], linkLabel, product }: { id: string; q: stri
           ))}
         </ul>
       )}
-      {/* next/link, not a plain anchor: the router ignores Back to a history entry it did not write. */}
-      <NextLink href={`#${id}`} prefetch={false} aria-label={linkName} className="mt-2 inline-flex min-h-11 items-center text-[13px] text-ink-400 underline underline-offset-4 hover:text-ink-100 focusable">
+      {/* SectionLink, not a plain anchor: the router ignores Back to a history entry it does not know. */}
+      <SectionLink href={`#${id}`} prefetch={false} aria-label={linkName} className="mt-2 inline-flex min-h-11 items-center text-[13px] text-ink-400 underline underline-offset-4 hover:text-ink-100 focusable">
         {linkLabel}
-      </NextLink>
+      </SectionLink>
     </details>
   );
 }

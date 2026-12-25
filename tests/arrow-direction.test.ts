@@ -12,7 +12,7 @@ const files = readdirSync(path.join(root, "src"), { recursive: true, encoding: "
 
 /** An arrow at the start of a line of page text, or right after a tag that does not mirror it. */
 const bare = (source: string) =>
-  source.split("\n").filter((line) => /^\s*[←→]\s/.test(line) || (/<(?:span|Link|a)\b[^>]*>\s*[←→]/.test(line) && !line.includes("rtl:-scale-x-100")));
+  source.split("\n").filter((line) => /^\s*[←→]\s/.test(line) || (/<(?:span|\w*Link|a)\b[^>]*>\s*[←→]/.test(line) && !line.includes("rtl:-scale-x-100")));
 
 const texts = (value: unknown): string[] =>
   typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(texts) : [];

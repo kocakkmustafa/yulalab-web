@@ -11,9 +11,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 import { WRAPPED_WORKER } from "./cloudflare-answer-rules.mjs";
 import { LATE_SETTINGS, lateServerProblems, NEW_MODULES_SINCE } from "./cloudflare-late-server.mjs";
+import { PRIVATE_FROM_FILE, privatePageProblems } from "./cloudflare-private-pages.mjs";
 import { STATIC_ANSWERS } from "./cloudflare-static-answers.mjs";
 import { turkishAddressProblems } from "./cloudflare-turkish-address.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
+import { UNKNOWN_FROM_FILE, unknownAddressProblems } from "./cloudflare-unknown-address.mjs";
+import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 // The two files import each other: neither may use a name of the other before both are read, only inside functions.
 import { checkSigned } from "./ops/release-list.mjs";
 
@@ -221,6 +224,7 @@ export function checkArtifact(profile, root, head) {
     out.push("build: the Worker answers without the header, cookie and cache rules (YL-033)");
   }
   out.push(...lateServerProblems(dir));
+  out.push(...privatePageProblems(dir, { locales: SUPPORTED_LOCALES, on: PRIVATE_FROM_FILE[profile] }));
   // YL-039: these are the same for everybody and finished at build time. Without its file each would call the Worker again.
   const answers = STATIC_ANSWERS.filter((url) => !existsSync(path.join(dir, `assets${url}`)));
   if (answers.length) out.push(`build: no ready file for ${answers.join(", ")}, so the Worker would answer (YL-039)`);
@@ -228,10 +232,13 @@ export function checkArtifact(profile, root, head) {
   if (untyped.length) out.push(`build: _headers gives ${untyped.join(", ")} no type, so the file would get one from its name (YL-039)`);
   // YL-032: at its own address a Turkish file answers before the language choice. Only the switch of YL-039 allows it.
   const cache = path.join(dir, "cache", buildId.trim());
-  out.push(...turkishAddressProblems(path.join(dir, "assets"), (url) => {
-    const [file, ...more] = cacheEntries(cache, `tr${url}.cache`);
+  const all = existsSync(cache) ? readdirSync(cache, { recursive: true }) : [];
+  const cached = (url) => {
+    const [file, ...more] = all.filter((f) => f.endsWith(`/$${url}.cache`)).map((f) => path.join(cache, f));
     return file && !more.length ? JSON.parse(readFileSync(file, "utf8")).html : null;
-  }));
+  };
+  out.push(...turkishAddressProblems(path.join(dir, "assets"), (url) => cached(`/tr${url}`)));
+  out.push(...unknownAddressProblems(dir, cached, { locales: SUPPORTED_LOCALES, on: UNKNOWN_FROM_FILE[profile] }));
   // The entry scripts/cloudflare-worker.mjs (required by checkConfig) needs one file per listed page: without it a
   // failing page has nothing to fall back on. Nothing else may lie in that folder.
   const ready = path.join(dir, "assets", READY_DIR);
