@@ -13,6 +13,14 @@ const NEVER = [
   "cloudflare.com", "github.com", "githubusercontent.com", "apple.com", "google.com", "googleapis.com",
 ] as const;
 
+/**
+ * The one Worker made for a trial on the host, and taken away after it (docs/operations/load-scenarios.md, "On the host").
+ * Under workers.dev the first part of a name says whose Worker it is: the preview, its single versions and the Links page stand
+ * there too. So this very name or none, whatever TEST_TARGETS says.
+ */
+export const TRIAL_WORKER = "yulalab-web-load";
+const TRIAL_HOST = new RegExp(`^${TRIAL_WORKER}\\.[a-z0-9-]+\\.workers\\.dev$`);
+
 export class ForbiddenTargetError extends Error {
   constructor(reason: string) {
     super(`load tool: target refused (${reason})`);
@@ -36,6 +44,7 @@ export function allowedTarget(address: string, named: readonly string[] = TEST_T
   }
   const host = url.hostname.toLowerCase().replace(/\.+$/, "");
   if (NEVER.some((name) => host === name || host.endsWith(`.${name}`))) throw new ForbiddenTargetError("public site or provider");
+  if (/(^|\.)workers\.dev$/.test(host) && !TRIAL_HOST.test(url.hostname)) throw new ForbiddenTargetError("a Worker that is not the trial's own");
   if (url.username || url.password) throw new ForbiddenTargetError("sign-in data in the address");
   if (url.pathname !== "/" || url.search || url.hash) throw new ForbiddenTargetError("only the origin");
   if (LOCAL.has(url.hostname)) {
@@ -47,4 +56,11 @@ export function allowedTarget(address: string, named: readonly string[] = TEST_T
   if (!named.includes(url.hostname)) throw new ForbiddenTargetError("not this computer and not a named test target");
   if (url.protocol !== "https:") throw new ForbiddenTargetError("a test target uses https");
   return url;
+}
+
+/** The address of a trial on the host: the one name in TEST_TARGETS, and only the trial's own Worker. No option and no variable for it. */
+export function trialAddress(named: readonly string[] = TEST_TARGETS): string {
+  if (named.length !== 1) throw new ForbiddenTargetError(`TEST_TARGETS holds ${named.length} names, a trial needs exactly one`);
+  if (!TRIAL_HOST.test(named[0])) throw new ForbiddenTargetError("not the trial's own Worker");
+  return allowedTarget(`https://${named[0]}`, named).origin;
 }

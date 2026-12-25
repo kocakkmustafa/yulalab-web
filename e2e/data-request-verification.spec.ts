@@ -6,7 +6,7 @@ import { themeCopy } from "../src/components/theme/theme-copy";
 
 const e2ePort = Number(process.env.YULA_E2E_PORT ?? "4173");
 
-const TOKEN = "a".repeat(64);
+const TOKEN = "a".repeat(104);
 
 test("verification HTTP responses retain their own nonce and referrer policy", async ({ request }) => {
   const cases = [

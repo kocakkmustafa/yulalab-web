@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { type ClientSource, DRAIN_DB_TIMEOUT_MS, acquireClient, boundedQueries, type Queryable } from "@/server/mail-budget";
+import { type ClientSource, DRAIN_DB_TIMEOUT_MS, MailDrainTimeoutError, acquireClient, boundedQueries, type Queryable } from "@/server/mail-budget";
 
 /**
  * YL-061c1: the mail drain's consumer lease, one row in `mail_drain_lease` (migration 0014). It replaces a session
@@ -41,47 +41,65 @@ export type LeaseTake = { owner: string; takenOver: boolean } | "busy";
 /**
  * Take the lease if it is free or expired. `busy`: a live drain holds it. Throws when the answer is unknown, and when
  * something that is not a live drain keeps the row or the table locked: that must never look like a healthy `busy`.
+ *
+ * YL-092: a step that got no answer in its second is asked again until the deadline, on a new connection. A COMMIT waits for
+ * the disk of the database, and on a busy one that took longer: the run gave up and left a lease behind that nobody held.
+ * The name of the owner is this run's own for all its tries, so it knows the lease it has taken without hearing of it.
  */
 export async function takeDrainLease(pool: ClientSource): Promise<LeaseTake> {
   const deadline = performance.now() + 4 * DRAIN_DB_TIMEOUT_MS;
+  const run = { owner: randomUUID(), takenOver: false };
+  const unanswered = (error: unknown) => error instanceof MailDrainTimeoutError && performance.now() < deadline;
   for (;;) {
     try {
-      return await tryTake(pool, deadline);
+      return await tryTake(pool, run, deadline);
     } catch (error) {
-      if ((error as { code?: unknown } | null)?.code !== "55P03") throw error; // 55P03: locked by someone else
-      const live = await onConnection(pool, async (db) => {
-        await db.query(BEGIN_BOUNDED);
-        const { rows } = await db.query<{ live: boolean }>(
-          "SELECT coalesce(expires_at > clock_timestamp(), false) AS live FROM mail_drain_lease WHERE name = 'mail-drain'",
-        );
-        await db.query("COMMIT");
-        return rows[0]?.live;
-      }, deadline);
-      if (live) return "busy";
-      // Free or expired, yet locked: most likely another drain is taking it right now. Look again until the deadline.
+      if (unanswered(error)) continue;
+      if ((error as { code?: unknown } | null)?.code !== "55P03") throw error; // 55P03: locked, by someone else or by our own last try
+      try {
+        if (await heldByAnother(pool, run.owner, deadline)) return "busy";
+      } catch (unknown) {
+        if (unanswered(unknown)) continue;
+        throw unknown;
+      }
+      // Free, expired or ours, yet locked: most likely it is being taken right now. Look again until the deadline.
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
   }
 }
 
-async function tryTake(pool: ClientSource, deadline: number): Promise<LeaseTake> {
-  const owner = randomUUID();
+async function heldByAnother(pool: ClientSource, owner: string, deadline: number): Promise<boolean> {
   return onConnection(pool, async (db) => {
     await db.query(BEGIN_BOUNDED);
-    const { rows } = await db.query<{ held: boolean; live: boolean }>(
-      `SELECT owner IS NOT NULL AS held, coalesce(expires_at > clock_timestamp(), false) AS live
-         FROM mail_drain_lease WHERE name = 'mail-drain' FOR UPDATE NOWAIT`,
+    const { rows } = await db.query<{ live: boolean }>(
+      "SELECT coalesce(expires_at > clock_timestamp() AND owner <> $1, false) AS live FROM mail_drain_lease WHERE name = 'mail-drain'", [owner],
+    );
+    await db.query("COMMIT");
+    return rows[0]?.live;
+  }, deadline);
+}
+
+/** `run.takenOver` outlives a try whose answer never came: the next one finds only its own name in the row. */
+async function tryTake(pool: ClientSource, run: { owner: string; takenOver: boolean }, deadline: number): Promise<LeaseTake> {
+  return onConnection(pool, async (db) => {
+    await db.query(BEGIN_BOUNDED);
+    const { rows } = await db.query<{ held: boolean; live: boolean; mine: boolean }>(
+      `SELECT owner IS NOT NULL AS held, coalesce(expires_at > clock_timestamp(), false) AS live, coalesce(owner = $1, false) AS mine
+         FROM mail_drain_lease WHERE name = 'mail-drain' FOR UPDATE NOWAIT`, [run.owner],
     );
     if (!rows[0]) throw new Error("mail drain lease row is missing");
-    if (!rows[0].live) {
+    const { held, live, mine } = rows[0];
+    const busy = live && !mine;
+    if (!busy) {
+      if (!mine) run.takenOver = held;
       await db.query(
         `UPDATE mail_drain_lease SET owner = $1, acquired_at = clock_timestamp(),
                 expires_at = clock_timestamp() + interval '1 millisecond' * $2 WHERE name = 'mail-drain'`,
-        [owner, DRAIN_LEASE_MS],
+        [run.owner, DRAIN_LEASE_MS],
       );
     }
     await db.query("COMMIT");
-    return rows[0].live ? "busy" : { owner, takenOver: rows[0].held };
+    return busy ? "busy" : run;
   }, deadline);
 }
 
@@ -98,14 +116,29 @@ export async function renewDrainLease(db: Queryable, owner: string): Promise<voi
   if (rowCount !== 1) throw new MailLeaseLostError("mail drain lease lost");
 }
 
-/** Only the owner's own lease is released; anything else throws. */
+/**
+ * Only the owner's own lease is released; anything else throws. Asked again when no answer came: a lease that is free by
+ * then is the one this run gave back.
+ */
 export async function releaseDrainLease(pool: ClientSource, owner: string): Promise<void> {
-  await onConnection(pool, async (db) => {
-    const { rowCount } = await db.query(
-      `UPDATE mail_drain_lease SET owner = NULL, acquired_at = NULL, expires_at = NULL
-        WHERE name = 'mail-drain' AND owner = $1`,
-      [owner],
-    );
-    if (rowCount !== 1) throw new MailLeaseLostError("mail drain lease lost");
-  }, performance.now() + 2 * DRAIN_DB_TIMEOUT_MS);
+  const deadline = performance.now() + 2 * DRAIN_DB_TIMEOUT_MS;
+  for (let unanswered = false; ; unanswered = true) {
+    try {
+      return await onConnection(pool, async (db) => {
+        const { rowCount } = await db.query(
+          `UPDATE mail_drain_lease SET owner = NULL, acquired_at = NULL, expires_at = NULL
+            WHERE name = 'mail-drain' AND owner = $1`,
+          [owner],
+        );
+        if (rowCount === 1) return;
+        if (unanswered) {
+          const { rows } = await db.query<{ free: boolean }>("SELECT owner IS NULL AS free FROM mail_drain_lease WHERE name = 'mail-drain'");
+          if (rows[0]?.free) return;
+        }
+        throw new MailLeaseLostError("mail drain lease lost");
+      }, deadline);
+    } catch (error) {
+      if (!(error instanceof MailDrainTimeoutError) || performance.now() >= deadline) throw error;
+    }
+  }
 }

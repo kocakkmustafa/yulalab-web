@@ -24,8 +24,8 @@ import { tolerateServerTermination } from "./helpers/pool-termination";
  */
 const DB = "t_pr_db";
 const SCHEMA = "t_pr";
-const [OWNER, VIEW_OWNER, INTAKE, MAIL, PURGE, COUNT] = ["owner", "viewowner", "intake", "mail", "purge", "count"].map((r) => `t_pr_${r}`);
-const ROLES = [OWNER, VIEW_OWNER, INTAKE, MAIL, PURGE, COUNT];
+const [OWNER, VIEW_OWNER, INTAKE, MAIL, PURGE, COUNT, TALLY] = ["owner", "viewowner", "intake", "mail", "purge", "count", "tally"].map((r) => `t_pr_${r}`);
+const ROLES = [OWNER, VIEW_OWNER, INTAKE, MAIL, PURGE, COUNT, TALLY];
 const DAY = 24 * 60 * 60 * 1000;
 /** They add a target each to the purge function and its views, so a test that goes back to an older text applies them again. */
 const COUNT_TABLES = ["0021_mail_quota_hours.sql", "0022_field_speed_counts.sql", "0025_data_request_proofs.sql"];
@@ -59,6 +59,7 @@ beforeAll(async () => {
     await root.query(`CREATE ROLE ${role} ${role === VIEW_OWNER ? "NOLOGIN" : "LOGIN"} NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
   }
   await root.query(`ALTER ROLE ${COUNT} CONNECTION LIMIT 2`);
+  await root.query(`ALTER ROLE ${TALLY} CONNECTION LIMIT 8`);
   await root.query(`ALTER ROLE ${COUNT} SET statement_timeout = '10s'`);
   admin = open(url(), 4);
   await admin.query(`CREATE SCHEMA ${SCHEMA} AUTHORIZATION ${OWNER}`);
@@ -68,7 +69,7 @@ beforeAll(async () => {
     NODE_ENV: "test",
     YULA_MIGRATE_TARGET: "test", MIGRATION_DATABASE_URL: url(OWNER), YULA_MIGRATE_SCHEMA: SCHEMA,
     YULA_MIGRATE_INTAKE_ROLE: INTAKE, YULA_MIGRATE_MAIL_ROLE: MAIL, YULA_MIGRATE_PURGE_ROLE: PURGE,
-    YULA_MIGRATE_COUNT_ROLE: COUNT, YULA_MIGRATE_VIEW_OWNER_ROLE: VIEW_OWNER,
+    YULA_MIGRATE_COUNT_ROLE: COUNT, YULA_MIGRATE_TALLY_ROLE: TALLY, YULA_MIGRATE_VIEW_OWNER_ROLE: VIEW_OWNER,
   };
   await promisify(execFile)(process.execPath,
     [path.resolve(import.meta.dirname, "../scripts/db/migrate.mjs"), "apply", "--throwaway-db", DB], { env });

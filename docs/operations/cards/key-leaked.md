@@ -31,7 +31,7 @@ New values: `openssl rand -hex 32`, by the founder, first into the password stor
 | `MAIL_CRON_SECRET` | site `yulalab-web`, timer `yulalab-mail-trigger`, GitHub Actions | the timer gets 401 for a few minutes; mails wait | `$H/api/mail` answers 401 to it (T1) |
 | `YULA_HEALTH_SECRET` | site, GitHub environment `job-alarm` | the alarm says "no usable answer" once | `$H/api/health/deep` answers 401 to it (T1) |
 | `ALTCHA_HMAC_KEY` | site; at least 32 bytes | whoever has a form open for the moment sends it once more | a form works; `ALTCHA_HMAC_KEY_PREVIOUS` is empty |
-| `DATA_REQUEST_TOKEN_CURRENT_SECRET` | site, together with a new `DATA_REQUEST_TOKEN_CURRENT_KEY_ID` | links already mailed go on working; mails that still wait do not leave: see below | the row of a new request carries the new key id |
+| `DATA_REQUEST_TOKEN_CURRENT_SECRET` | site, together with a new `DATA_REQUEST_TOKEN_CURRENT_KEY_ID` | links already mailed stop working, and mails that still wait do not leave: see below | the row of a new request carries the new key id |
 | `DATA_REQUEST_COMPLETION_SECRET` | **the database first**, then the site | closing a request answers 401 to us as well | `$H/api/data-request/complete` answers 401 to it (T2) |
 | `ATTRIBUTION_SECRET` | site | a visit that began before is not joined to its form | the new value is in |
 | `CRON_SECRET` | it has no place on Cloudflare: delete it wherever it is | nothing | `$H/api/purge` answers 401 to it (T1) |
@@ -49,13 +49,18 @@ With the new `MAIL_CRON_SECRET` T1 sends the mails that wait; that is fine.
 
 - **The leaked value never goes into `ALTCHA_HMAC_KEY_PREVIOUS`, `DATA_REQUEST_TOKEN_PREVIOUS_KEY_ID` or `DATA_REQUEST_TOKEN_PREVIOUS_SECRET`.** Those are for a
   quiet change; here they would keep the leaked key alive. Is one of them set? Then delete it.
-- **`DATA_REQUEST_TOKEN_CURRENT_SECRET`:** a link that was mailed stays good until it ends, 24 hours at most. In this time whoever has the old key, the number of a
-  request and its address could confirm it in place of the person: look twice at a request that was confirmed in these hours before you act on it.
-  A mail that still waits with the old key never leaves; the mail run answers 503 with `blocked`, and ten of them stop the new mails too. Count them with the login of the mail run
+- **`DATA_REQUEST_TOKEN_CURRENT_SECRET`:** with the new key in place no link of the old one is taken any more, neither a mailed one nor one that somebody made with the
+  leaked key. Until then whoever had the key, the number of a request and its address could confirm it in place of the person: look twice at a request that was confirmed in
+  these hours before you act on it.
+  A mail that still waits with the old key never leaves; the mail run answers 503 with `blocked`, and ten of them stop the new mails too. Whoever has a mailed link that is not opened yet
+  is in the same place: "we could not verify". Count both with the login of the mail run
   (every other login may see 0 rows without an error), in `psql "host=<h> port=<p> dbname=<d> user=<mail> sslmode=verify-full sslrootcert=system" --no-psqlrc`:
 
   ```sql
   SELECT id, aggregate_id FROM <s>.event_outbox WHERE event_type = 'data_request_verification' AND delivered_at IS NULL AND payload_json->>'tokenKeyId' = '<old key id>';
+  SELECT o.id, o.aggregate_id FROM <s>.event_outbox o JOIN <s>.data_requests r ON r.id = o.aggregate_id
+   WHERE o.event_type = 'data_request_verification' AND o.delivered_at IS NOT NULL AND o.payload_json->>'tokenKeyId' = '<old key id>'
+     AND r.verification_state = 'pending' AND r.verification_expires_at > now();   -- mailed, not opened yet
   ```
 
   Only these people have to file again, and a request has a legal deadline: tell the founder the number. With the founder's word end these requests and take their mails out; as long as
@@ -70,7 +75,7 @@ With the new `MAIL_CRON_SECRET` T1 sends the mails that wait; that is fine.
   COMMIT;
   ```
 
-  Both must report as many rows as the list has; otherwise `ROLLBACK;` in place of `COMMIT;`.
+  The `UPDATE` must report as many rows as both lists have, the `DELETE` as many as the first; otherwise `ROLLBACK;` in place of `COMMIT;`.
 - **`DATA_REQUEST_COMPLETION_SECRET`:** with the login of the owner of the tables, `psql "host=<h> port=<p> dbname=<d> user=<owner> sslmode=verify-full sslrootcert=system" --no-psqlrc`:
 
   ```sql
@@ -97,7 +102,7 @@ With the new `MAIL_CRON_SECRET` T1 sends the mails that wait; that is fine.
 
 ### Logins of the database
 
-`YULA_INTAKE_DATABASE_URL`, `YULA_MAIL_DATABASE_URL`, `YULA_PURGE_DATABASE_URL`, `YULA_COUNT_DATABASE_URL`, `YULA_BACKUP_DATABASE_URL`. `<r>` is the user in the address (`postgres://<user>:...`), `<owner>` the login that owns the tables; `A` is the address of
+`YULA_INTAKE_DATABASE_URL`, `YULA_MAIL_DATABASE_URL`, `YULA_PURGE_DATABASE_URL`, `YULA_COUNT_DATABASE_URL`, `YULA_BACKUP_DATABASE_URL`, `YULA_TALLY_DATABASE_URL`. `<r>` is the user in the address (`postgres://<user>:...`), `<owner>` the login that owns the tables; `A` is the address of
 the database admin without a password: `host=<h> port=<p> dbname=<d> user=<admin> sslmode=verify-full sslrootcert=system`.
 
 1. Who is in? In `psql "$A" --no-psqlrc`; keep what it prints, it is gone after step 2. (The admin borrows the rights of the login for the look: without them the address stays empty.)
@@ -115,9 +120,9 @@ the database admin without a password: `host=<h> port=<p> dbname=<d> user=<admin
 3. In `psql "$A" --no-psqlrc`: `\password <r>`, then `ALTER ROLE <r> LOGIN;`
 
  Forms or mails answer 503 until the end; that is expected. Then the same address with only the password changed, in the place where the old one
-was: site for intake and mail, `yulalab-purge` for the purge, GitHub for count and backup. If the production file names
-`YULA_INTAKE_HYPERDRIVE` and `YULA_MAIL_HYPERDRIVE`, the new password of these two goes into their Hyperdrive configuration instead: the address on the site then holds none
-([`database-connections.md`](../database-connections.md)). Every one of these logins except count can read names, addresses or messages of people: that
+was: site for intake, mail and tally, `yulalab-purge` for the purge, GitHub for count and backup. If the production file names
+`YULA_INTAKE_HYPERDRIVE` and `YULA_MAIL_HYPERDRIVE` (or `YULA_TALLY_HYPERDRIVE`), the new password of these goes into their Hyperdrive configuration instead: the address on the site then holds none
+([`database-connections.md`](../database-connections.md)). Every one of these logins except count and tally can read names, addresses or messages of people: that
 can be a data breach. Tell the founder at once; the law gives 72 hours for a report.
 
 ### The age key of the backups

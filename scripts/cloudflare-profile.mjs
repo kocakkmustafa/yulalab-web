@@ -64,13 +64,17 @@ export const PREVIEW_BUILD = Object.freeze({ NEXT_PUBLIC_JOURNEY_PAGES: "1" });
 /**
  * YL-092: the ways to the database the production file may name, both or none: a form writes with one role and its mail
  * leaves with the other. The access that may delete has none. docs/operations/database-connections.md.
+ * Counting has a way of its own, only next to these two, and the site works without it.
  */
 export const DATABASE_BINDINGS = Object.freeze(["YULA_INTAKE_HYPERDRIVE", "YULA_MAIL_HYPERDRIVE"]);
+export const COUNTING_BINDING = "YULA_TALLY_HYPERDRIVE";
 
 function databaseBindingsRight(value) {
-  if (!Array.isArray(value) || value.length !== DATABASE_BINDINGS.length) return false;
+  if (!Array.isArray(value)) return false;
+  const names = [...DATABASE_BINDINGS, ...(value.some((b) => b?.binding === COUNTING_BINDING) ? [COUNTING_BINDING] : [])];
+  if (value.length !== names.length) return false;
   const shaped = value.every((b) => sameKeys(b, ["binding", "id"]) && /^[0-9a-f]{32}$/.test(b.id) && !/^0+$/.test(b.id));
-  return shaped && DATABASE_BINDINGS.every((name) => value.some((b) => b.binding === name)) && new Set(value.map((b) => b.id)).size === value.length;
+  return shaped && names.every((name) => value.some((b) => b.binding === name)) && new Set(value.map((b) => b.id)).size === value.length;
 }
 
 /** YL-092: the Worker runs next to the database: one named region, no host and not Cloudflare's own choice. */
@@ -115,7 +119,7 @@ export function checkConfig(profile, config) {
     out.push(`${file}: "assets" must be the ASSETS binding on .open-next/assets only`);
   }
   if (profile === "production" && "hyperdrive" in config && !databaseBindingsRight(config.hyperdrive)) {
-    out.push(`${file}: "hyperdrive" must be exactly ${DATABASE_BINDINGS.join(" and ")}, each with its own id and nothing else`);
+    out.push(`${file}: "hyperdrive" must be exactly ${DATABASE_BINDINGS.join(" and ")}, with or without ${COUNTING_BINDING}, each with its own id and nothing else`);
   }
   if (profile === "production" && "placement" in config && !placementRight(config.placement)) {
     out.push(`${file}: "placement" must be exactly { "region": "<aws, gcp or azure>:<region of the database>" }`);

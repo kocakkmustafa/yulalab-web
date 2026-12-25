@@ -10,7 +10,7 @@ import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 export const ADMIN = "proof_admin";
-export const ROLES = { owner_role: "proof_owner", view_owner_role: "proof_viewowner", intake_role: "proof_intake", mail_role: "proof_mail", purge_role: "proof_purge", count_role: "proof_count" };
+export const ROLES = { owner_role: "proof_owner", view_owner_role: "proof_viewowner", intake_role: "proof_intake", mail_role: "proof_mail", purge_role: "proof_purge", count_role: "proof_count", tally_role: "proof_tally" };
 export const BACKUP_ROLE = "proof_backup";
 
 /** The environment of every program started here: nothing that could lead libpq to another server. */

@@ -27,7 +27,8 @@ afterAll(async () => {
 beforeEach(async () => {
   await pool.query("TRUNCATE attributions");
   process.env.YULA_DATABASE_SCHEMA = SCHEMA;
-  process.env.YULA_INTAKE_DATABASE_URL = localLoginUrl(SCHEMA);
+  process.env.YULA_TALLY_DATABASE_URL = localLoginUrl(SCHEMA);
+  process.env.YULA_INTAKE_DATABASE_URL = "postgres://intake-test@invalid.invalid/yula";
   process.env.YULA_MAIL_DATABASE_URL = "postgres://mail-test@invalid.invalid/yula";
   process.env.YULA_PURGE_DATABASE_URL = "postgres://purge-test@invalid.invalid/yula";
   process.env.ATTRIBUTION_SECRET = "test-secret-not-a-real-one";
@@ -39,7 +40,8 @@ beforeEach(async () => {
 
 afterEach(async () => {
   const { resetPool } = await import("@/server/db");
-  await resetPool("intake");
+  await resetPool("tally");
+  delete process.env.YULA_TALLY_DATABASE_URL;
   delete process.env.YULA_INTAKE_DATABASE_URL;
   delete process.env.YULA_MAIL_DATABASE_URL;
   delete process.env.YULA_PURGE_DATABASE_URL;
@@ -171,7 +173,7 @@ describe("honest failure when storage is unavailable", () => {
     // events that were never written — the site's own funnel would then
     // report a number it cannot back. Fail open for the visitor (their
     // navigation is never blocked), fail closed for the claim.
-    delete process.env.YULA_INTAKE_DATABASE_URL;
+    delete process.env.YULA_TALLY_DATABASE_URL;
     const res = await post(body());
     expect(res.status).toBe(503);
     await expect(res.json()).resolves.toMatchObject({ stored: false });

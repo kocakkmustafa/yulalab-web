@@ -26,3 +26,4 @@ before                             tables 0 columns 0 forced 0 views 0 functions
 0024_visit_totals                  tables 12 columns 85 forced 11 views 3 functions 10 row-rules 59 constraints 79
 0025_data_request_proofs           tables 13 columns 88 forced 12 views 3 functions 11 row-rules 62 constraints 82
 0026_purge_due_ages                tables 13 columns 88 forced 12 views 4 functions 11 row-rules 62 constraints 82
+0027_tally_login                   tables 14 columns 92 forced 13 views 5 functions 12 row-rules 67 constraints 84

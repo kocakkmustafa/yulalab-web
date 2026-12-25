@@ -3,14 +3,19 @@
  * cannot give every visitor an own page, language, address and body, nor compare what came back.
  */
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { solveChallenge } from "altcha-lib";
 import { deriveKey } from "altcha-lib/algorithms/pbkdf2";
+import { localePath } from "../../../src/i18n/locales";
 import type { Attempt, RequestClass, Sample } from "./evaluate";
 import { ALL_PAGES, type Page, pageOf, pickDevice, pickLocale, pickPage, type Scenario, type WritePlan } from "./scenarios";
-import { allowedTarget } from "./target";
+import { LINK_SECRET } from "./stand";
+import { allowedTarget, ForbiddenTargetError } from "./target";
 
 /** As long as the site's own forms wait before they call an answer lost. */
 export const TIMEOUT_MS = 15_000;
@@ -39,11 +44,29 @@ export const wait = (ms: number) => new Promise<void>((resolve) => { setTimeout(
 /** 198.18.0.0/15 is set aside for load tests (RFC 2544): no real person has such an address. */
 export const madeUpAddress = (n: number) => `198.${18 + (Math.floor(n / 62_500) % 2)}.${Math.floor(n / 250) % 250}.${(n % 250) + 1}`;
 
-type Options = { run: string; timeoutMs?: number; random?: () => number; /** Every page in turn instead of by chance, for a walk too short to meet them all. */ way?: readonly string[] };
-export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, random = Math.random, way }: Options) {
+const SEAL = path.resolve(import.meta.dirname, "../../../src/server/data-request-seal.ts");
+/**
+ * The link as a mail of this checkout would carry it: sealed, or the site answers without the database. A comparison puts this
+ * tool into an older checkout too; one from before the seal has no such file and mails the plain token.
+ */
+export async function linkFor(token: string, file = SEAL): Promise<string> {
+  if (!existsSync(file)) return token;
+  const { sealDataRequestLink } = await import(/* @vite-ignore */ pathToFileURL(file).href) as typeof import("../../../src/server/data-request-seal");
+  return sealDataRequestLink(token, new Date(Date.now() + 3_600_000), LINK_SECRET);
+}
+
+type Options = { run: string; timeoutMs?: number; random?: () => number; /** Every page in turn instead of by chance, for a walk too short to meet them all. */ way?: readonly string[]; /** A trial on the host, see below. */ oneNetwork?: boolean };
+/**
+ * A trial on the host comes from one computer, and the host itself says which one: a visitor's address of our own making is not
+ * sent, it would refuse the request. So the site's limit of 30 a minute for one address holds for all of them together:
+ * confirmation links are asked about this often a minute and no more, and nobody asks for a proof of work, which is off there.
+ */
+const LINKS_A_MINUTE = 6;
+export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, random = Math.random, way, oneNetwork = false }: Options) {
   if (!/^[a-z0-9]{4,16}$/.test(run)) throw new TypeError("run name");
   const target = allowedTarget(address);
   const local = target.protocol === "http:";
+  if (!local && !oneNetwork) throw new ForbiddenTargetError("another computer only in a trial");
   const agent = local ? new http.Agent({ keepAlive: true }) : new https.Agent({ keepAlive: true });
   const started = performance.now();
   const samples: Sample[] = [];
@@ -72,7 +95,7 @@ export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, ran
         method: options.method ?? "GET",
         headers: {
           "user-agent": AGENTS[options.device ?? "desktop"], "accept-encoding": "gzip", "sec-fetch-site": "same-origin",
-          "cf-connecting-ip": options.from ?? madeUpAddress(0),
+          ...(oneNetwork ? {} : { "cf-connecting-ip": options.from ?? madeUpAddress(0) }),
           ...(options.body === undefined ? {} : { "content-type": "application/json", "content-length": String(Buffer.byteLength(options.body)) }),
           ...options.headers,
         },
@@ -136,16 +159,24 @@ export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, ran
   }
 
   /** Dynamic reads in turn: an unknown confirmation link (database), a new proof of work, the confirmation page, the health answer. */
+  let linksFrom = -Infinity;
+  let links = 0;
+  const linkIsFree = () => {
+    if (!oneNetwork) return true;
+    if (performance.now() - linksFrom >= 60_000) [linksFrom, links] = [performance.now(), 0];
+    return (links += 1) <= LINKS_A_MINUTE;
+  };
   async function read(turn: number, visitor: Visitor): Promise<void> {
-    if (turn % 4 === 0) {
-      const token = digest(`${run}:${turn}:${visitor.from}`);
+    if (turn % 4 === 0 && linkIsFree()) {
+      const token = await linkFor(digest(`${run}:${turn}:${visitor.from}`));
       await send("read", "/api/data-request", { ...visitor, method: "POST", body: JSON.stringify({ token }), good: (a) => a.status === 200 && a.body.includes('"verified":false') });
-    } else if (turn % 4 === 1) await send("read", "/api/challenge?purpose=lead", visitor);
-    else if (turn % 4 === 2) await send("read", `/${pickLocale(random()).replace(/^tr$/, "en")}/data-request/verify`, visitor);
+    } else if (turn % 4 === 1 && !oneNetwork) await send("read", "/api/challenge?purpose=lead", visitor);
+    else if (turn % 2 === 0) await send("read", localePath(pickLocale(random()), "/data-request/verify"), visitor);
     else await send("read", "/api/health", visitor);
   }
 
   async function proof(purpose: "lead" | "data_request", from: string): Promise<string | undefined> {
+    if (oneNetwork) return undefined;
     const answer = await send("read", `/api/challenge?purpose=${purpose}`, { from });
     if (answer.status !== 200) return undefined;
     const challenge = JSON.parse(answer.body) as Parameters<typeof solveChallenge>[0]["challenge"];

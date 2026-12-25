@@ -1,6 +1,6 @@
 import "./helpers/sender-sendgrid";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { Pool } from "pg";
+import { Client, Pool } from "pg";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { solveChallenge } from "altcha-lib";
@@ -15,6 +15,7 @@ import {
 } from "@/server/data-request-token";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
+import { linkOf } from "./helpers/request-link";
 
 installFakeTemplateIds();
 
@@ -395,6 +396,27 @@ describe("submitting", () => {
     expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(0);
   });
 
+  it("does not call a request refused when the line broke after the rows were sent: it may be stored", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const altcha = await proofFor();
+    const query = Client.prototype.query as (...args: unknown[]) => unknown;
+    let sent = false;
+    vi.spyOn(Client.prototype, "query").mockImplementation(function (this: Client, ...args: unknown[]) {
+      const answer = query.apply(this, args);
+      if (String(args[0]).includes("INSERT INTO data_requests")) sent = true;
+      if (sent && args[0] === "COMMIT") {
+        sent = false;
+        const { stream } = (this as unknown as { connection: { stream: { end(): void; destroy(): void } } }).connection;
+        setImmediate(() => stream.destroy());
+      }
+      return answer;
+    } as never);
+    const res = await post({ email: "broken-line@example.com", requestType: "delete", altcha });
+    expect(res.status).toBe(503);
+    // src/lib/forms/deletion-request.ts: not among the definite refusals, so the form says that it cannot confirm it.
+    await expect(res.json()).resolves.toEqual({ error: "storage_unavailable", contact: "support@yulalab.com" });
+  });
+
   it("answers 503, not 403, and keeps the proof unspent when the ledger is unreachable", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const altcha = await proofFor();
@@ -449,16 +471,18 @@ describe("verifying", () => {
               verification_expires_at = now() + interval '24 hours'
         WHERE verification_state = 'pending'`,
     );
-    const res = await post({ token });
+    const res = await post({ token: linkOf(token) });
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({ verified: true });
   });
 
-  it("answers 200 with verified:false for an unknown token, not 404", async () => {
+  it("answers 200 with verified:false for an unknown token, not 404, sealed or not", async () => {
     // A 404 would tell a caller which links are live.
-    const res = await post({ token: "f".repeat(64) });
-    expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({ verified: false });
+    for (const token of ["f".repeat(64), "f".repeat(104), linkOf("f".repeat(64))]) {
+      const res = await post({ token });
+      expect(res.status).toBe(200);
+      await expect(res.json()).resolves.toEqual({ verified: false });
+    }
   });
 
   it("gives the same answer for a malformed token", async () => {
@@ -482,7 +506,7 @@ describe("verifying", () => {
     );
     delete process.env.LEADS_ENABLED;
 
-    const res = await post({ token });
+    const res = await post({ token: linkOf(token) });
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({ verified: true });
   });
@@ -520,7 +544,9 @@ describe("abuse controls", () => {
     await expect(first.json()).resolves.toEqual({ status: "submitted" });
     await expect(second.json()).resolves.toEqual({ status: "submitted" });
     expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(1);
-    expect((await pool.query("SELECT 1 FROM event_outbox")).rowCount).toBe(1);
+    // One mail; the second form left its place and nothing about the person (YL-092).
+    expect((await pool.query("SELECT payload_json->>'locale' AS locale, payload_json->'repeated' AS repeated FROM event_outbox ORDER BY created_at")).rows)
+      .toEqual([{ locale: "tr", repeated: null }, { locale: null, repeated: true }]);
   });
 
   it("does not let access suppress a later delete for the same normalized recipient", async () => {
@@ -545,7 +571,7 @@ describe("abuse controls", () => {
     await expect(duplicate.json()).resolves.toEqual(await fresh.json());
   });
 
-  it("YL-064b: filing again gets the same answer after an open, a closed and no earlier request; only the open one stores nothing", async () => {
+  it("YL-064b: filing again gets the same answer after an open, a closed and no earlier request; only the open one stores no request", async () => {
     const answers: unknown[] = [];
     const file = async (email: string) => {
       const response = await post({ email, requestType: "delete", locale: "tr" });
@@ -610,16 +636,17 @@ describe("abuse controls", () => {
     expect(fresh.status).toBe(recent.status);
     await expect(fresh.json()).resolves.toEqual(await recent.json());
     // WEB-059 P4b: the answer is the same 202, but the fresh request is NOT
-    // lost: it is stored and its mail deferred (the duplicate stored nothing).
+    // lost: it is stored and its mail deferred. The duplicate stored no request
+    // and gets no mail, but waits for a place like one (YL-092).
     expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(DATA_REQUEST_MAIL_LIMIT + 1);
     expect(
-      (await pool.query("SELECT 1 FROM event_outbox WHERE event_type = 'data_request_verification'"))
+      (await pool.query("SELECT 1 FROM event_outbox JOIN data_requests AS r ON r.id = aggregate_id WHERE event_type = 'data_request_verification'"))
         .rowCount,
     ).toBe(DATA_REQUEST_MAIL_LIMIT + 1);
     expect(
-      (await pool.query("SELECT 1 FROM event_outbox WHERE payload_json->>'requestDeferred' = 'true'"))
-        .rowCount,
-    ).toBe(1);
+      (await pool.query("SELECT payload_json->'repeated' AS repeated FROM event_outbox WHERE payload_json->>'requestDeferred' = 'true' ORDER BY created_at"))
+        .rows,
+    ).toEqual([{ repeated: true }, { repeated: null }]);
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain("deferred");
     expect(warnings.join(" ")).not.toContain("recent-at-capacity@example.com");

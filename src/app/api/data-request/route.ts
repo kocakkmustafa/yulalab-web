@@ -20,6 +20,7 @@ import { leadsEnabled } from "@/server/lead-surface";
 import {
   createDataRequest,
   DataRequestCapacityError,
+  DataRequestCommitUncertainError,
   isDataRequestProduct,
   verifyDataRequest,
   type DataRequestType,
@@ -35,11 +36,15 @@ import {
 import { errorName, reportError } from "@/server/error-report";
 import { canReceiveMail } from "@/server/intake-text";
 import { OnceClaimUnavailableError } from "@/server/once-claim";
+import { openDataRequestLink } from "@/server/data-request-token";
+import { inPlace, NoPlaceError } from "@/server/places";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 2_048;
+/** The page behind the link waits 15 s for the answer; a slow database may need 12 of them. */
+const LINK_WAIT_MS = 3_000;
 const TYPES: readonly DataRequestType[] = ["access", "delete", "correct"];
 const ALLOWED_FIELDS = new Set(["email", "requestType", "locale", "displayLocale", "token", "altcha", "product"]);
 
@@ -120,6 +125,8 @@ const SUBMITTED = { status: "submitted" } as const;
  */
 const CONTACT = REFUSAL_CONTACT;
 const TEMPORARILY_UNAVAILABLE = { error: "temporarily_unavailable", contact: CONTACT } as const;
+/** The word of `/api/leads`: it may be stored or not. No form takes it for a refusal (src/lib/forms/deletion-request.ts). */
+const OUTCOME_UNKNOWN = { error: "storage_unavailable", contact: CONTACT } as const;
 const NOT_ACCEPTING = { error: "not_accepting_submissions", contact: CONTACT } as const;
 
 export const POST = withDatabase(async (request: Request): Promise<Response> => {
@@ -165,12 +172,19 @@ export const POST = withDatabase(async (request: Request): Promise<Response> => 
       return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
     }
     try {
-      const { verified } = await verifyDataRequest(await getPool("intake"), body.token, { now: new Date() });
+      const now = new Date();
+      // YL-092: the seal first. What is not a link of ours gets the usual "no" and costs no connection.
+      const token = openDataRequestLink(body.token, now);
+      if (!token) return NextResponse.json({ verified: false }, { status: 200 });
+      // One link is asked about 30 times a minute at most, wherever the calls come from.
+      if (!allowRequest(`dsr-link:${token}`)) return rateLimitedResponse();
+      const { verified } = await inPlace("links", LINK_WAIT_MS, withDatabase(async () => verifyDataRequest(await getPool("intake"), token, { now })));
       if (verified) sendStaffNoticeNow();
       // 200 either way, with the outcome in the body: a 404 for an unknown
       // token would leak which links are live.
       return NextResponse.json({ verified }, { status: 200 });
     } catch (error) {
+      if (error instanceof NoPlaceError) return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
       console.error("data request verify failed", errorName(error));
       reportError(error, "/api/data-request");
       return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
@@ -285,10 +299,11 @@ export const POST = withDatabase(async (request: Request): Promise<Response> => 
       // (a full mail bucket stores the request and defers its mail). Orchestration
       // decision (2026-12-01): a request that is NOT stored must never be
       // answered 202 (that would drop a legal request silently); it gets a 429
-      // with the contact address, so it is never a dead end. Accepted cost: a
-      // caller over the ceiling can tell it from an exact duplicate (202), but
-      // the ceiling is a flood state, not a per-address signal. Keep the log
-      // free of request fields; the lead summary mail carries the UYARI line.
+      // with the contact address, so it is never a dead end. The ceiling does not
+      // look at the address, and a repeated form takes a place like a new one
+      // (YL-092): neither this answer nor the next one says whether an address is
+      // known. Keep the log free of request fields; the lead summary mail carries
+      // the UYARI line.
       if (error.reason === "mail_quota") {
         // The provider's quota can stay full for days: the same 429 with the contact address, but no "in an hour".
         console.error("data request refused (429): the mail quota has no room for its verification mail");
@@ -301,6 +316,8 @@ export const POST = withDatabase(async (request: Request): Promise<Response> => 
     // signal about that address. Logged as a shape only.
     console.error("data request write failed", errorName(error));
     reportError(error, "/api/data-request");
+    // The same for every address: known or not, the same rows are written. The form then says that it does not know.
+    if (error instanceof DataRequestCommitUncertainError) return NextResponse.json(OUTCOME_UNKNOWN, { status: 503 });
     return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
   }
   return NextResponse.json(SUBMITTED, { status: 202 });

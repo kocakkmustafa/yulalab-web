@@ -25,7 +25,7 @@ import { syntheticMailProvider } from "./helpers/synthetic-mail-provider";
 vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 });
 const ROOT = path.resolve(import.meta.dirname, "..");
 const [S, DB, ADMIN, PLAN, BACKUP] = ["t_mv", "t_mv_db", "t_mv_admin", "t_mv_plan", "t_mv_backup"];
-const SITE = { owner_role: "t_mv_owner", view_owner_role: "t_mv_viewowner", intake_role: "t_mv_intake", mail_role: "t_mv_mail", purge_role: "t_mv_purge", count_role: "t_mv_count" };
+const SITE = { owner_role: "t_mv_owner", view_owner_role: "t_mv_viewowner", intake_role: "t_mv_intake", mail_role: "t_mv_mail", purge_role: "t_mv_purge", count_role: "t_mv_count", tally_role: "t_mv_tally" };
 const FILES = (JSON.parse(readFileSync(path.join(ROOT, "db/operations/migration-order.json"), "utf8")) as { order: { file: string }[] }).order.map((e) => e.file.slice(0, -4));
 const RECORD = readFileSync(path.join(ROOT, "docs/operations/empty-target-state.txt"), "utf8").trim().split("\n").map((line) => line.replace(/^\S+\s+/, ""));
 const UNSURE = "0004_studio_qualified_event"; // leaves no trace of its own
@@ -70,7 +70,8 @@ function state(): Record<string, string[]> {
 }
 /** Everything that makes the schema, with rights and memberships; tables without their order of columns. */
 const catalog = async () => (await eye.query<{ line: string }>(`
-  SELECT concat_ws('|', 'column', c.relname, a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull, pg_get_expr(d.adbin, d.adrelid), a.attacl) AS line
+  SELECT concat_ws('|', 'column', c.relname, a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull, pg_get_expr(d.adbin, d.adrelid),
+      (SELECT string_agg(x::text, ',' ORDER BY x::text) FROM unnest(a.attacl) x)) AS line
     FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid LEFT JOIN pg_attrdef d ON d.adrelid = c.oid AND d.adnum = a.attnum
    WHERE c.relnamespace = '${S}'::regnamespace AND a.attnum > 0 AND NOT a.attisdropped
   UNION ALL SELECT concat_ws('|', 'relation', relname, relkind, relowner::regrole, relrowsecurity, relforcerowsecurity, reloptions,
@@ -79,7 +80,7 @@ const catalog = async () => (await eye.query<{ line: string }>(`
   UNION ALL SELECT concat_ws('|', 'rule', tablename, policyname, permissive, roles, cmd, qual, with_check) FROM pg_policies WHERE schemaname = '${S}'
   UNION ALL SELECT concat_ws('|', 'trigger', pg_get_triggerdef(t.oid), t.tgenabled) FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid WHERE c.relnamespace = '${S}'::regnamespace AND NOT t.tgisinternal
   UNION ALL SELECT concat_ws('|', 'function', pg_get_functiondef(oid), proowner::regrole, proacl, obj_description(oid, 'pg_proc')) FROM pg_proc WHERE pronamespace = '${S}'::regnamespace
-  UNION ALL SELECT concat_ws('|', 'schema', nspacl) FROM pg_namespace WHERE nspname = '${S}'
+  UNION ALL SELECT concat_ws('|', 'schema', (SELECT string_agg(x::text, ',' ORDER BY x::text) FROM unnest(nspacl) x)) FROM pg_namespace WHERE nspname = '${S}'
   UNION ALL SELECT concat_ws('|', 'member', roleid::regrole, member::regrole, admin_option, inherit_option, set_option, grantor::regrole) FROM pg_auth_members WHERE roleid::regrole::text LIKE 't_mv_%'
   ORDER BY 1`)).rows.map((row) => row.line);
 const sum = async (sql: string) => (await eye.query(sql)).rows[0];
@@ -108,7 +109,7 @@ afterAll(async () => {
   rmSync(temp, { recursive: true, force: true });
 });
 
-/** The way back of each file before 0016, as its header says it (0005 has none there). After it, the file applies again. */
+/** The way back of each file before 0016 and of 0027, as its header says it (0005 has none there). After it, the file applies again. */
 const again = (...files: string[]) => files.map((file) => `\\ir '${path.join(ROOT, "db/migrations", `${file}.sql`)}'\n`).join("");
 const WAY_BACK: Record<string, string> = {
   "0005_studio_acceptance_metric": `DROP TRIGGER event_outbox_bind_studio_qualified ON event_outbox; DROP FUNCTION enforce_studio_qualified_route();
@@ -132,6 +133,14 @@ const WAY_BACK: Record<string, string> = {
   "0013_open_request_ceiling": again("0012_data_request_lifecycle"),
   "0014_mail_drain_lease": "DROP TABLE mail_drain_lease;",
   "0015_mail_send_marker": "ALTER TABLE event_outbox DROP COLUMN send_started_at;",
+  "0027_tally_login": `DROP TRIGGER attributions_take_place ON attributions; DROP FUNCTION take_visit_place();
+    DROP VIEW visit_full_days; DROP TABLE visit_day_places;
+    DROP POLICY yulalab_tally_insert ON attributions; DROP POLICY yulalab_tally_select ON field_speed_counts;
+    DROP POLICY yulalab_tally_insert ON field_speed_counts; DROP POLICY yulalab_tally_update ON field_speed_counts;
+    REVOKE ALL ON attributions, field_speed_counts FROM ${SITE.tally_role}; REVOKE USAGE ON SCHEMA ${S} FROM ${SITE.tally_role};
+    GRANT INSERT (event_version, session_id_hash, event_name, product_slug, locale, source, medium, campaign, content, page_path, target_url,
+                  target_category, created_at, purge_at) ON attributions TO ${SITE.intake_role};
+    GRANT SELECT, INSERT, UPDATE (hits) ON field_speed_counts TO ${SITE.intake_role};`,
 };
 
 /** The two rows 0005 rewrites. Only the earlier text of 0004 took the word of the first one: its list is imitated here. */
@@ -152,7 +161,7 @@ describe("the move on one database, step by step", () => {
     expect([refused.status, refused.stderr]).toEqual([3, expect.stringContaining("not empty")]);
     const block = readFileSync(path.join(ROOT, "docs/operations/empty-target-accesses.md"), "utf8").split("```sql").at(-1)!.split("```")[0];
     const names: Record<string, string> = { "<s>": S, "<owner>": SITE.owner_role, "<view owner>": SITE.view_owner_role, "<intake>": SITE.intake_role, "<mail>": SITE.mail_role,
-      "<purge>": SITE.purge_role, "<count>": SITE.count_role, "<backup>": BACKUP, "<plan>": PLAN };
+      "<purge>": SITE.purge_role, "<count>": SITE.count_role, "<tally>": SITE.tally_role, "<backup>": BACKUP, "<plan>": PLAN };
     const client = new Client({ connectionString: url(ADMIN) });
     await client.connect();
     await client.query(block.replace(/<[a-z ]+>/g, (name) => names[name])).finally(() => client.end());
@@ -229,7 +238,7 @@ describe("the move on one database, step by step", () => {
 
 describe("the accesses, the mails, the count and the deletion on that database", () => {
   const DELETE = [["attributions"], ["leads"], ["lead_consents"], ["event_outbox"], ["data_requests"]].map(([t]) => `DELETE FROM ${t}`);
-  const COUNT = ["SELECT * FROM purge_pending_counts", "SELECT * FROM purge_due_ages", "SELECT * FROM purge_due_schedule", "SELECT * FROM purge_expired(true)", "SELECT * FROM purge_expired(false)", "SELECT * FROM visit_totals(30)"];
+  const COUNT = ["SELECT * FROM purge_pending_counts", "SELECT * FROM purge_due_ages", "SELECT * FROM purge_due_schedule", "SELECT * FROM visit_full_days", "SELECT * FROM purge_expired(true)", "SELECT * FROM purge_expired(false)", "SELECT * FROM visit_totals(30)"];
   const purge = async () => {
     const response = await purgeRoute(new Request("http://localhost/api/purge", { headers: { authorization: `Bearer ${SECRET}` } }));
     return { status: response.status, body: await response.json() };

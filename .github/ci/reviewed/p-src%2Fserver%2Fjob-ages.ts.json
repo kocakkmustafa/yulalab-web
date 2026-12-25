@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/job-ages.ts",
   "publishedSha256": null,
-  "candidateSha256": "c5d7ce1061eadc93ade1b1f022aaa68940a893abbbca71280e06565289991ca8",
+  "candidateSha256": "7a2bf932e1a627c3ace24901d8b525e67897abc7b5c6274d596dd00e5d46d597",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-077/078: job ages, one alarm per event (off), control error at server start (off)"
+  "reason": "YL-077/078: job ages, one alarm per event (off), control error at server start (off) a repeated data request keeps the place of a mail, nobody is mailed; staff numbers and the load tool leave it out; tests count mail and place"
 }

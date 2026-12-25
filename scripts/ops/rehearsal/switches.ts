@@ -24,9 +24,9 @@ export const orderOf = (sender: MailProvider): readonly Step[] => [
   { name: "STUDIO_ENABLED", needs: ["LEADS_ENABLED"], read: "both", why: "studio form" },
   { name: "MAIL_CRON_SECRET", needs: ["YULA_MAIL_DATABASE_URL", ...SENDER_SETTINGS[sender]], read: "run", why: "the mail timer may call; it opens last of the mail steps" },
   { name: "STAFF_NOTICE_ENABLED", needs: ["STAFF_NOTICE_TO"], read: "run", why: "note to the person on our side" },
-  { name: "NEXT_PUBLIC_ATTRIBUTION_ENABLED", needs: ["ATTRIBUTION_SECRET"], read: "build", why: "the choice, and the visit count after a yes" },
+  { name: "NEXT_PUBLIC_ATTRIBUTION_ENABLED", needs: ["ATTRIBUTION_SECRET", "YULA_TALLY_DATABASE_URL"], read: "build", why: "the choice, and the visit count after a yes" },
   { name: "EVENTS_V2_ENABLED", needs: [], read: "run", why: "the home page and the forms in the visit count" },
-  { name: "NEXT_PUBLIC_FIELD_SPEED_ENABLED", needs: ["YULA_BUILD_SHA"], read: "build", why: "speed measurement after a yes" },
+  { name: "NEXT_PUBLIC_FIELD_SPEED_ENABLED", needs: ["YULA_BUILD_SHA", "YULA_TALLY_DATABASE_URL"], read: "build", why: "speed measurement after a yes" },
   { name: "ERROR_REPORTS_ENABLED", needs: [], read: "run", why: "error reports in the log; here they would show a fault nobody saw" },
 ];
 /** Known switches that stay off, also in the rehearsal. */

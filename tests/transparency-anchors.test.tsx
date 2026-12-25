@@ -55,6 +55,11 @@ describe("/transparency per-product anchors (WEB-UX-05e)", () => {
     }
   });
 
+  it("names the subject of every claim", async () => {
+    await renderTransparency("en");
+    for (const claim of publicRegistry.flatMap((r) => r.claims)) expect(screen.getByText(claim.subjectEn!).closest("li")!.textContent).toContain(claim.verifiedAt);
+  });
+
   it("states 'no sourced claim yet' in words for a block without claims", async () => {
     await renderTransparency("en");
     const now = FIXED_NOW;

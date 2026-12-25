@@ -38,7 +38,7 @@ const define = <const V extends MailVariables>(definition: MailDefinition<V, Per
 export const PROCESS_MAILS = Object.freeze({
   data_request_verification: define({
     variables: {
-      verificationUrl: { kind: "link", page: "/data-request/verify", fragment: /^token=[0-9a-f]{64}$/ },
+      verificationUrl: { kind: "link", page: "/data-request/verify", fragment: /^token=[0-9a-f]{104}$/ },
     },
     action: "verificationUrl",
     texts: {

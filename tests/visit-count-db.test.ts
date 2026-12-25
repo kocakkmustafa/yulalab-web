@@ -57,13 +57,13 @@ beforeEach(async () => {
   resetRateLimit();
   await pool.query("TRUNCATE attributions");
   vi.stubEnv("YULA_DATABASE_SCHEMA", SCHEMA);
-  vi.stubEnv("YULA_INTAKE_DATABASE_URL", login());
+  vi.stubEnv("YULA_TALLY_DATABASE_URL", login());
   vi.stubEnv("ATTRIBUTION_SECRET", SECRET);
   vi.stubEnv("NEXT_PUBLIC_ATTRIBUTION_ENABLED", "1");
   vi.stubEnv("EVENTS_V2_ENABLED", "1");
 });
 afterEach(async () => {
-  await resetPool("intake");
+  await resetPool("tally");
   vi.unstubAllEnvs();
 });
 

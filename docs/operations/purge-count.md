@@ -10,7 +10,7 @@ can change nothing. It has two parts, because the runs of a public repository ar
 | Shows | one word per table, **never a number** | the numbers, no row, no address, no exact time |
 | Needs | secret `YULA_COUNT_DATABASE_URL`, variable `YULA_DATABASE_SCHEMA` | the same two in the terminal. The same address for both, without `sslmode` and `sslrootcert`: each checks the server by itself |
 
-Both need all migrations up to `0026`. Both use the count role: it reads numbers from views, no table, and can
+Both need all migrations up to `0026`; `0027` changes nothing here. Both use the count role: it reads numbers from views, no table, and can
 change nothing (`empty-target-accesses.md`, section 3).
 
 ## Three answers that are not the same

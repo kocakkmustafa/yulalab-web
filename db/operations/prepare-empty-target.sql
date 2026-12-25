@@ -2,7 +2,7 @@
 -- Order, founder steps and tests: docs/operations/empty-target-accesses.md. One transaction: all of it or nothing.
 --
 --   psql "<admin address>" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> \
---     --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> \
+--     --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> --set=tally_role=<r> \
 --     --file db/operations/prepare-empty-target.sql
 --
 -- Admin = the owner of the database; a superuser, or a role with CREATEROLE (PostgreSQL 17 or later).
@@ -13,7 +13,7 @@
 BEGIN;
 SET LOCAL search_path = pg_catalog, pg_temp;
 SET LOCAL createrole_self_grant = ''; -- some providers let an admin keep the use of every role it creates
-SELECT set_config('yulalab.prepare_roles', concat_ws(',', :'owner_role', :'view_owner_role', :'intake_role', :'mail_role', :'purge_role', :'count_role'), true),
+SELECT set_config('yulalab.prepare_roles', concat_ws(',', :'owner_role', :'view_owner_role', :'intake_role', :'mail_role', :'purge_role', :'count_role', :'tally_role'), true),
        set_config('yulalab.prepare_schema', :'schema', true) \g /dev/null
 DO $$
 DECLARE
@@ -23,8 +23,8 @@ BEGIN
     IF current_setting('server_version_num')::int < 170000 THEN
         RAISE EXCEPTION 'PostgreSQL 17 or later is needed (the rights table reads the MAINTAIN right)';
     END IF;
-    IF (SELECT count(DISTINCT n) FROM unnest(names) n WHERE n ~ '^[a-z_][a-z0-9_]{0,62}$' AND n !~ '^pg_' AND n NOT IN ('public', 'information_schema')) <> 7 THEN
-        RAISE EXCEPTION 'schema and six roles need seven different, plain lowercase names';
+    IF (SELECT count(DISTINCT n) FROM unnest(names) n WHERE n ~ '^[a-z_][a-z0-9_]{0,62}$' AND n !~ '^pg_' AND n NOT IN ('public', 'information_schema')) <> 8 THEN
+        RAISE EXCEPTION 'schema and seven roles need eight different, plain lowercase names';
     END IF;
     SELECT string_agg(c.oid::regclass::text, ', ') INTO found FROM pg_class c
      WHERE c.relkind IN ('r', 'p', 'v', 'm') AND c.relname IN ('attributions', 'leads', 'lead_consents', 'event_outbox', 'data_requests', 'yulalab_migration_ledger');
@@ -43,6 +43,8 @@ CREATE ROLE :"purge_role" LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE 
 -- count is the THIRD narrow access of YL-054a: SELECT on views of numbers (0008: rows due; 0022: page speed; 0026: ages of the rows due), and no table.
 CREATE ROLE :"count_role" LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION NOINHERIT CONNECTION LIMIT 2;
 ALTER ROLE :"count_role" SET statement_timeout = '10s';
+-- tally counts visits and page speeds (0027). Few connections, so that made-up visits never take one of a form, however many servers run.
+CREATE ROLE :"tally_role" LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION NOINHERIT CONNECTION LIMIT 8;
 
 SELECT format('REVOKE TEMPORARY, CREATE ON DATABASE %I FROM PUBLIC', current_database()) \gexec
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;

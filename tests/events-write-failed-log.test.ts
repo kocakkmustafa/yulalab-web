@@ -10,7 +10,7 @@ vi.mock("@/server/attribution", () => ({
 }));
 vi.mock("@/server/db", () => ({
   getPool: () => ({}),
-  isDatabaseConfigured: () => true,
+  validateDatabaseRoleConfiguration: () => ({ ready: true }),
 }));
 
 const ORIGIN = "https://yulalab.com";
@@ -21,6 +21,8 @@ const legacy = { v: 1, event: "product_view", locale: "tr", page: "/projects/lif
 async function post(payload: unknown) {
   const { resetRateLimit } = await import("@/server/rate-limit");
   resetRateLimit();
+  const { resetTally } = await import("@/server/tally");
+  resetTally();
   const { POST } = await import("@/app/api/events/route");
   return POST(
     new Request(`${ORIGIN}/api/events`, {
