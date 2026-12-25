@@ -119,5 +119,6 @@ describe("trial-candidate.mjs", () => {
     writeFileSync(path.join(linked, ".git"), "gitdir: elsewhere\n");
     expect(refusals(linked, {})).toEqual([expect.stringContaining("not a clone of its own")]);
     expect(refusals(linked, { GITHUB_ACTIONS: "true" })).toHaveLength(1);
+    for (const nowhere of [path.join(root, "no-such-folder"), path.join(ROOT, "package.json")]) expect(refusals(nowhere, {})).toEqual(["there is no such folder"]);
   });
 });
