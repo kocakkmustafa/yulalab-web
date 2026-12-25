@@ -6,7 +6,7 @@ import hi from "../../messages/hi.json";
 import tr from "../../messages/tr.json";
 import { MEASUREMENT_TEXTS } from "../../src/data/measurement-choice-texts";
 import { VERIFICATION_COPY } from "../../src/data/verification-copy";
-import { localePath } from "../../src/i18n/locales";
+import { routing } from "../../src/i18n/routing";
 import { settled } from "../../e2e/helpers/settled";
 
 /**
@@ -17,6 +17,9 @@ const TEXTS = { tr, en, ar, hi };
 type Lang = keyof typeof TEXTS;
 const LANGS = Object.keys(TEXTS) as Lang[];
 const PAGES = ["/", "/projects", "/projects/lifeos", "/notes", "/privacy", "/support", "/contact", "/delete-account/lifeos", "/data-request/verify", "/no-such-page"];
+/** An address in a language: which one stands without a prefix is decided in src/i18n/routing.ts alone. */
+const at = (lang: Lang, path: string) => (lang === routing.defaultLocale ? path : `/${lang}${path === "/" ? "" : path}`);
+const ends = (address: string) => new RegExp(`${address}$`);
 const isPhone = (page: Page) => page.viewportSize()!.width < 1280;
 
 let faults: string[];
@@ -87,7 +90,7 @@ const tightTitles = (page: Page) => page.evaluate(() => [...document.querySelect
 for (const lang of LANGS) {
   test(`${lang}: every kind of page is whole, in its direction, without a fault`, async ({ page }) => {
     for (const path of PAGES) {
-      const answer = await page.goto(localePath(lang, path));
+      const answer = await page.goto(at(lang, path));
       expect(answer!.status(), path).toBe(path === "/no-such-page" ? 404 : 200);
       await expect(page.locator("html"), path).toHaveAttribute("lang", lang);
       expect(await page.evaluate(() => getComputedStyle(document.documentElement).direction), path).toBe(lang === "ar" ? "rtl" : "ltr");
@@ -107,7 +110,7 @@ test("letters twice as large: no page slides sideways", async ({ page }) => {
   for (const width of widths) {
     await page.setViewportSize({ width, height: page.viewportSize()!.height });
     for (const path of ["/", "/projects/lifeos", "/contact"]) {
-      await page.goto(path);
+      await page.goto(at("tr", path));
       await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
       await expect.poll(() => sideways(page), `${path} at ${width}`).toBe(0);
       expect(await cutOff(page), `${path} at ${width}`).toEqual([]);
@@ -116,7 +119,7 @@ test("letters twice as large: no page slides sideways", async ({ page }) => {
 });
 
 test("menu, language and theme", async ({ page }) => {
-  await page.goto("/projects");
+  await page.goto(at("tr", "/projects"));
   const phone = isPhone(page);
   const place = page.locator(phone ? "#site-mobile-navigation" : "header");
   const menu = page.locator("[aria-controls=site-mobile-navigation]");
@@ -135,7 +138,7 @@ test("menu, language and theme", async ({ page }) => {
   await theme.selectOption("light");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await language.selectOption("ar");
-  await expect(page).toHaveURL(/\/ar\/projects$/);
+  await expect(page).toHaveURL(ends(at("ar", "/projects")));
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.reload();
@@ -143,27 +146,27 @@ test("menu, language and theme", async ({ page }) => {
 
   await expect(theme).toBeEnabled();
   if (phone) await menu.tap();
-  const link = place.locator('a[href="/ar/transparency"]').first();
+  const link = place.locator(`a[href="${at("ar", "/transparency")}"]`).first();
   await (phone ? link.tap() : link.click());
-  await expect(page).toHaveURL(/\/ar\/transparency$/);
+  await expect(page).toHaveURL(ends(at("ar", "/transparency")));
   await expect(page.locator("h1").first()).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
   expect(faults).toEqual([]);
 });
 
 test("a link to a section, and Back", async ({ page }) => {
-  await page.goto("/projects");
-  await page.goto("/support");
+  await page.goto(at("tr", "/projects"));
+  await page.goto(at("tr", "/support"));
   const link = page.locator('main a[href^="#"]').first();
   const target = page.locator((await link.getAttribute("href"))!);
   await link.click();
   await settled(page);
-  await expect(page).toHaveURL(/\/support#/);
+  await expect(page).toHaveURL(new RegExp(`${at("tr", "/support")}#`));
   await expect(target).toBeInViewport();
   await page.goBack();
-  await expect(page).toHaveURL(/\/support$/);
+  await expect(page).toHaveURL(ends(at("tr", "/support")));
   await page.goBack();
-  await expect(page).toHaveURL(/\/projects$/);
+  await expect(page).toHaveURL(ends(at("tr", "/projects")));
   await expect(page.locator("h1").first()).toBeVisible();
   expect(faults).toEqual([]);
 });
@@ -176,7 +179,7 @@ test("contact form: an empty field, an answer that fails, then stored", async ({
     bodies.push(route.request().postDataJSON());
     return route.fulfill(answer);
   });
-  await page.goto("/contact");
+  await page.goto(at("tr", "/contact"));
   const send = page.getByRole("button", { name: copy.submit, exact: true });
   const message = page.getByLabel(copy.message, { exact: true });
   await expect(send).toBeEnabled();
@@ -208,7 +211,7 @@ test("deletion form with the keyboard", async ({ page }) => {
     bodies.push(route.request().postDataJSON());
     return route.fulfill({ status: 202, json: { status: "submitted" } });
   });
-  await page.goto("/delete-account/lifeos");
+  await page.goto(at("tr", "/delete-account/lifeos"));
   const box = page.locator("[data-account-deletion-request]");
   await expect(box.getByRole("button", { name: copy.submit, exact: true })).toBeEnabled();
   await box.getByRole("textbox", { name: copy.email, exact: true }).focus();
@@ -228,8 +231,8 @@ test("confirmation page: the link leaves the address, one press confirms", async
   // As long as the page of this tree asks for.
   const length = /\{(\d+)\}\$\/\.test\(token\)/.exec(readFileSync("src/lib/private-pages/verify.ts", "utf8"))![1];
   const token = "a".repeat(Number(length));
-  await page.goto(`/en/data-request/verify#token=${token}`);
-  await expect(page).toHaveURL(/\/en\/data-request\/verify$/);
+  await page.goto(`${at("en", "/data-request/verify")}#token=${token}`);
+  await expect(page).toHaveURL(ends(at("en", "/data-request/verify")));
   expect(bodies).toEqual([]);
   await page.getByRole("button", { name: VERIFICATION_COPY.en.button, exact: true }).click();
   await expect(page.locator("#status")).toHaveText(VERIFICATION_COPY.en.verified);
@@ -240,7 +243,7 @@ test("confirmation page: the link leaves the address, one press confirms", async
 test("the choice about the count is asked, kept and can be changed", async ({ page }) => {
   const texts = MEASUREMENT_TEXTS.en;
   const kept = async () => Object.fromEntries((await page.context().cookies()).filter((c) => c.name.startsWith("yula_count_")).map((c) => [c.name, c.value]));
-  await page.goto("/en/projects");
+  await page.goto(at("en", "/projects"));
   const panel = page.locator("[data-measurement-panel]");
   await expect(panel).toBeVisible();
   expect(await kept()).toEqual({});
