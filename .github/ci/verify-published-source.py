@@ -829,7 +829,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-104 (2026-12-25, founder's yes of 01:34 ("Üçüne de evet", question 43), this one entry only): the big product name no longer names "Hanken Grotesk" after the font list of the page's language, so Arabic, Hindi, Japanese, Korean and Chinese ask for no Latin file (85358dc2… → dd411112…, `shasum -a 256`).
     "src/components/experience/Experience.module.css": "dd411112bc297882ecfb860e6e1623c7a39072a51017d791be3868c5ae0183aa",
     # WEB-133 (2026-12-13, Yulalab.com Design W8 alan sahibi izni 15:43): WEB-132 guarded r3f pointer events düzeltmesi main'e tasindi (8c0374da… → 5d38244d…, `shasum -a 256`).
-    "src/components/experience/ExperienceCanvas.tsx": "5d38244d07bc755dc92e00010cb28ba30002c0a78e8eef08952db1f641812879",
+    # YL-085 (2026-12-25, Yulalab item brief; waits for the founder's answer to question 48, not merged before it): behind the opening card the scene is put up in four steps, one drawn frame each, instead of in one long piece; an opened scene stands whole at once; no new look; founder approval it is NOT (5d38244d… → 6bce3bd3…, `shasum -a 256`).
+    "src/components/experience/ExperienceCanvas.tsx": "6bce3bd36d41a3ec9931e985a403c96e9ef6339b56f7284f8f8736212c938565",
     # YL-016 (2026-12-21, kurucu izni 20:44, yalniz bu dosya): Next 16 hash hedefine odak vermiyor; menudeki ayni-sayfa baglantisi hedefe odak verir, Escape/kapatma menu dugmesine doner (3b07024e… → f1bc5325…, `shasum -a 256`); degistirici tuslu tiklama hedefe odak vermez.
     # YL-043 (2026-12-22, founder decision of 21:25, question 17 a): the menu line and the main link of the opening take the keyboard focus to their section; no visible change (f1bc5325… → e73e7d87…, `shasum -a 256`).
     # YL-043 (2026-12-23, Yulalab item brief): the overlay asks what ground its text stands on; founder approval it is NOT (e73e7d87… → 425603ea…, `shasum -a 256`).
@@ -840,7 +841,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/components/experience/ExperienceOverlay.tsx": "6f80214d79d6810f61edf2281fca37e5c54496f90007ef4ee0ef2941ce4b59df",
     # YL-098 (2026-12-23, Yulalab item brief, question 17 b): the mouse effect fades out with the opening and stops computing after it (2e5e01b2… → 970fd8dc…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes to question 33, point g): the old row of six faint product screens before the values and its loading are taken out; nothing else in the journey changes (970fd8dc… → f28e0d72…, `shasum -a 256`).
-    "src/components/experience/ExperienceWorld.tsx": "f28e0d72bb435ee73de71d769f0ff7f8851146043fccfd74d6a4227db29f50ad",
+    # YL-085 (2026-12-25, Yulalab item brief; waits for the founder's answer to question 48, not merged before it): its parts come in the four steps of scene-steps.ts; without a step it is whole, as before; no new look; founder approval it is NOT (f28e0d72… → 8a92287f…, `shasum -a 256`).
+    "src/components/experience/ExperienceWorld.tsx": "8a92287fae80cb3a130b82896f62c512a98f5076e02dc9af55e178aa48d860da",
     # YL-018d (2026-12-22, founder decision 1 of 10:31, only the menu focus of the 3D journey): the three section anchors of the menu take focus (tabIndex -1) and carry the section's existing menu name; no visible change (0ce24edf… → 4df085d2…, `shasum -a 256`).
     # YL-041d (2026-12-22, founder decision of 12:34, questions 14 and 15, only this file of the experience): title and main link stand on
     # the opening card from the first paint, focus and the followed link survive the hand-over, the linear document is never hidden once chosen
