@@ -708,7 +708,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-110 (2026-12-23, Yulalab item brief): src/data/legal-places.ts (the address of the release) needs no second translation once
     # it is complete there in all 14 languages; one language empty still stops the build, and an open mark in it now does too. No other file changes (`shasum -a 256`).
     "scripts/verify-translations.ts": "0f11491c939038ec20fda5cd498d2bc48828835da7bc3f8667e80cf4797bed48",
-    "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
+    # YL-092 (2026-12-24): text, script and style of the page moved unchanged to src/lib/private-pages, so that the build can write the
+    # same page as a ready file; the route answers as before (fbadc6d9… → 4482f579…, `shasum -a 256`); not a founder approval.
+    "src/app/[locale]/data-request/verify/route.ts": "4482f579ff439c9db3d8cd679c6de9c425b32a29cf80d56443a00eb6f7a6dfff",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);
     # Yönetim approved this single EXPECTED update (layout.tsx only).
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (6aa7db0d… → 8d715c5d…, `shasum -a 256`).

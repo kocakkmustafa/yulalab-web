@@ -106,13 +106,27 @@ export function judgeCount(at: string, count: Count, { moving = false } = {}): C
 
 export type Act = { id: string; title: string; seconds: number; checks: Check[]; counts: Record<string, Count>; lines: string[]; /** What this computer cannot show. It is never green. */ notMeasured?: string[] };
 export const ACTS = ["paths", "forms", "staff", "closing", "half-sets", "mail-faults", "other-sender"] as const;
-export type Report = { startedAt: string; commit: string | null; build: string; /** Who sends, and what the commit says. */ sender: string; paths: PathRow[]; acts: Act[] };
+export type Report = { startedAt: string; commit: string | null; build: string; /** Who sends, and what the commit says. */ sender: string; /** The acts this walk was asked for, when it was not the whole. */ part?: string[]; paths: PathRow[]; acts: Act[] };
 
 export function verdict(report: Report): { passed: boolean; lost: number; red: string[]; notMeasured: string[] } {
   const red = report.acts.flatMap((act) => act.checks.filter(({ ok }) => !ok).map(({ name, says }) => `${act.id}: ${name}: ${says}`));
-  for (const id of ACTS) if (!report.acts.some((act) => act.id === id && act.checks.length)) red.push(`${id}: not walked`);
+  for (const id of report.part ?? ACTS) if (!report.acts.some((act) => act.id === id && act.checks.length)) red.push(`${id}: not walked`);
   const lost = report.acts.flatMap((act) => Object.values(act.counts)).reduce((sum, count) => sum + count.lost, 0);
   return { passed: red.length === 0, lost, red, notMeasured: report.acts.flatMap((act) => act.notMeasured ?? []) };
+}
+
+/** YL-092: the parts of one rehearsal, walked side by side, as the one report they are. Never of two commits, builds or senders. */
+export function joinReports(parts: readonly Report[], /** The commit asked for. */ commit: string | null): Report {
+  const [first] = parts;
+  if (!first) throw new Error("rehearsal: no part to join");
+  if (first.commit !== commit) throw new Error("rehearsal: the parts are not of the commit asked for");
+  for (const name of ["commit", "build", "sender"] as const) if (parts.some((one) => one[name] !== first[name])) throw new Error(`rehearsal: the parts have another ${name}`);
+  const acts = parts.flatMap((one) => one.acts);
+  if (new Set(acts.map(({ id }) => id)).size !== acts.length) throw new Error("rehearsal: an act was walked in two parts");
+  return {
+    startedAt: parts.map(({ startedAt }) => startedAt).sort()[0], commit: first.commit, build: first.build, sender: first.sender, paths: parts.flatMap((one) => one.paths),
+    acts: acts.sort((a, b) => ACTS.indexOf(a.id as (typeof ACTS)[number]) - ACTS.indexOf(b.id as (typeof ACTS)[number])),
+  };
 }
 
 const COLUMNS = ["nr", "product", "locale", "start", "target", "accepted", "number", "mail", "link", "confirmed", "note", "action", "answer", "status"] as const;
@@ -128,11 +142,11 @@ const table = (heads: readonly string[], rows: readonly (readonly string[])[]) =
 export function toMarkdown(report: Report): string {
   const { passed, lost, red, notMeasured } = verdict(report);
   return [
-    `# Opening rehearsal: ${passed ? "PASSED" : "RED"}${notMeasured.length ? `, without: ${notMeasured.join(", ")}` : ""}`,
+    `# Opening rehearsal${report.part ? `, only ${report.part.join(", ")}` : ""}: ${passed ? "PASSED" : "RED"}${notMeasured.length ? `, without: ${notMeasured.join(", ")}` : ""}`,
     `Commit ${report.commit ?? "not stated"}, ${report.startedAt}, ${report.build}. Mail sender: ${report.sender}. Lost records: ${lost}. Made-up people, a throwaway database and a pretended mail provider on one computer.`,
     ...(red.length ? ["## Red", red.map((one) => `- ${one}`).join("\n")] : []),
     ...(notMeasured.length ? ["## Not measured here", notMeasured.map((one) => `- ${one}: not measured here`).join("\n")] : []),
-    "## The 42 paths", table(HEADS, report.paths.map(cellsOf)),
+    ...(report.part && !report.part.includes("paths") ? [] : ["## The 42 paths", table(HEADS, report.paths.map(cellsOf))]),
     ...report.acts.flatMap((act) => [
       `## ${act.title} (${act.seconds} s)`,
       ...(act.lines.length ? [act.lines.map((line) => `- ${line}`).join("\n")] : []),

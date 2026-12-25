@@ -46,7 +46,8 @@ Production is refused when:
 The preview is refused when its build is not noindex in all three places, when a local `.env*` file is inside the Worker, when it uses the production name or a
 production variable, or when its profile file gained anything outside its fixed list.
 
-Adding a binding (Hyperdrive, Images) is a change of the list in `checkConfig`, with review.
+Adding a binding is a change of the list in `checkConfig`, with review. One is prepared: the two database bindings of
+[`database-connections.md`](database-connections.md), both or none. The file holds neither.
 
 **Settings (YL-045).** Besides the three demo flags, `vars` of the production file may hold the names of `CANDIDATE_VARS`, each only with
 a value the code knows; the preview file may not. `build-production` gives the switches among them to the build, so the

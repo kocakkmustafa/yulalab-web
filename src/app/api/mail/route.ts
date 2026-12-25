@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPool, isDatabaseConfigured } from "@/server/db";
+import { withDatabase } from "@/server/database-scope";
 import { authorisedForMail } from "@/server/cron-auth";
 import { drainWithLease, mailTransport } from "@/server/mail";
 import { errorName, reportError } from "@/server/error-report";
@@ -25,7 +26,7 @@ export const dynamic = "force-dynamic";
  * `delivered` counts mails the provider ACCEPTED. With Google there is no later
  * report: a mail that comes back lands in the mailbox (docs/operations/mail-google.md).
  */
-export async function GET(request: Request): Promise<Response> {
+export const GET = withDatabase(async (request: Request): Promise<Response> => {
   if (!authorisedForMail(request)) {
     return NextResponse.json({ drained: null, reason: "unauthorized" }, { status: 401 });
   }
@@ -71,4 +72,4 @@ export async function GET(request: Request): Promise<Response> {
     reportError(error, "/api/mail");
     return NextResponse.json({ drained: null, reason: "drain_failed" }, { status: 503 });
   }
-}
+});

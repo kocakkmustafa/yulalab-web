@@ -42,7 +42,7 @@ the sender for the present provider (SendGrid) has no lookup (it needs a paid ad
 
 **Transaction poolers (Cloudflare Hyperdrive).** The lease keeps nothing in the session, so it holds there too;
 the tests run it with a new connection per transaction. Not run against a real Hyperdrive. Before the mail role
-is bound through it, see the two settings in `docs/cloudflare-preview.md` ("Hyperdrive").
+is bound through it, see the settings in [`database-connections.md`](database-connections.md).
 
 ## Manual recovery (operator)
 

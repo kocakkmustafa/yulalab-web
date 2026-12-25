@@ -102,7 +102,8 @@ request. A report never goes into this repository.
 
 By hand on GitHub: **Actions > Load and failure scenarios of one commit** (`load-scenarios.yml`), with the full commit,
 `all`, and the `sender`: `commit` (what that commit says), `google` or `sendgrid`. The job builds that commit and runs the scenarios in a network namespace that has nothing but loopback. It never
-starts by itself.
+starts by itself. `runtime` says where the site runs: `node` (`next start`) or `worker` (the Worker build in the Workers runtime,
+`--worker` of the command below; how: ["As the Worker"](opening-rehearsal.md#as-the-worker)).
 
 On a computer with PostgreSQL's `initdb` and `pg_ctl` in the path, after `NEXT_PUBLIC_W8_EXPERIENCE=1 pnpm build`
 (another sender: `pnpm exec tsx scripts/ops/rehearsal/run.ts sender google` before the build, `sender sendgrid` puts it back):

@@ -2,6 +2,7 @@ import { after, NextResponse } from "next/server";
 import { isLocale } from "@/i18n/locales";
 import { isProcessLocale, UNSTATED_PROCESS_LOCALE } from "@/i18n/process-locale";
 import { getPool, isDatabaseConfigured } from "@/server/db";
+import { withDatabase } from "@/server/database-scope";
 import { allowRequest, clientIp, ipCounterSubject } from "@/server/rate-limit";
 import {
   consumeRequestGate,
@@ -88,14 +89,15 @@ function clientKey(request: Request): string {
 function sendStaffNoticeNow(): void {
   if (staffNotice().state !== "ready" || !isDatabaseConfigured("mail")) return;
   try {
-    after(async () => {
+    // Connections of its own: this work outlives the request (database-scope.ts).
+    after(withDatabase(async () => {
       try {
         await drainWithLease(await getPool("mail"), mailTransport());
       } catch (error) {
         console.error("mail run after a verified data request failed", errorName(error));
         reportError(error, "/api/data-request");
       }
-    });
+    }));
   } catch (error) {
     console.error("mail run after a verified data request could not start", errorName(error));
   }
@@ -120,7 +122,7 @@ const CONTACT = REFUSAL_CONTACT;
 const TEMPORARILY_UNAVAILABLE = { error: "temporarily_unavailable", contact: CONTACT } as const;
 const NOT_ACCEPTING = { error: "not_accepting_submissions", contact: CONTACT } as const;
 
-export async function POST(request: Request): Promise<Response> {
+export const POST = withDatabase(async (request: Request): Promise<Response> => {
   if (!allowedOrigin(request)) {
     return NextResponse.json({ error: "origin" }, { status: 403 });
   }
@@ -302,7 +304,7 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
   }
   return NextResponse.json(SUBMITTED, { status: 202 });
-}
+});
 
 export async function GET(): Promise<Response> {
   return NextResponse.json({ error: "method_not_allowed" }, { status: 405 });
