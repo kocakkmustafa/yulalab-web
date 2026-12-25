@@ -37,8 +37,9 @@ Production is refused when:
   the three settings and a `compatibility_date` from 2026-11-17 on (YL-093, [`../cloudflare-preview.md`](../cloudflare-preview.md); the same for the preview);
 - the page cache is not filled (`wrangler deploy` used instead of `opennextjs-cloudflare deploy`);
 - `YULA_RELEASE_LIST` and `YULA_RELEASE_SIGNATURE` do not name the file list of exactly this output and the founder's signature over it
-  (YL-084, [`final-candidate.md`](final-candidate.md)). Asked last, when nothing else is wrong. There is no switch that leaves it out, and
-  while no key is named in `scripts/ops/release-signers.txt`, every production deploy is refused.
+  (YL-084, [`final-candidate.md`](final-candidate.md)). Asked last, when nothing else is wrong. There is no switch that leaves it out. The
+  key is named in `scripts/ops/release-signers.txt` since 2026-12-25; without a signature made with it
+  the guard refuses every production deploy that is started as written below.
 
 `build-production` first deletes `.open-next` and the generated images in `public` (leftovers of another branch), and
 `.open-next` again when it refuses, so a refused build cannot be deployed later.
