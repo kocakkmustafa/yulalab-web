@@ -5,6 +5,7 @@ import { Client } from "pg";
 import { describe, expect, it, vi } from "vitest";
 import { deriveDataRequestToken, hashDataRequestToken } from "@/server/data-request-token";
 import { linkOf } from "./helpers/request-link";
+import { tellsApart, type Timed } from "./helpers/same-time";
 import { TOKEN_SECRET as SECRET, addressOf, changed, json, linkToken, mailedLink, raceDatabase } from "./helpers/request-races";
 
 /**
@@ -195,41 +196,52 @@ describe("the form, sent by a stranger for an address", () => {
   });
 
   it("takes the same time for a known address as for a new one, compared in turns over a slow connection", async () => {
-    const TRIP = 40; // One trip more or less for one kind of address moves its usual answer this far. A single answer can be slower, or a trip faster when two questions meet on the way.
+    const TRIP = 40;
+    // A trip: something is asked after an answer has arrived. Several questions that leave together are one.
+    let trips = 0;
+    let asking = false;
+    let newest: unknown; // The connection of an earlier server says goodbye when it was idle for 10 s: no question of this form.
     const direct = new URL(process.env.YULA_INTAKE_DATABASE_URL!);
     const line = createServer((site) => {
       const database = connect(Number(direct.port || 5432), direct.hostname.replace(/^\[|\]$/g, ""));
+      // Otherwise the second small piece of an answer waits for the receipt of the first, up to 40 ms on Linux: as long as a trip, and not every time.
+      site.setNoDelay(true);
+      database.setNoDelay(true);
+      newest = site;
+      site.on("data", () => { if (site !== newest) return; if (!asking) trips += 1; asking = true; });
       site.on("error", () => database.destroy()).on("close", () => database.destroy()).pipe(database);
-      database.on("data", (chunk) => setTimeout(() => { if (!site.destroyed) site.write(chunk); }, TRIP));
+      database.on("data", (chunk) => setTimeout(() => { if (site === newest) asking = false; if (!site.destroyed) site.write(chunk); }, TRIP));
       database.on("error", () => site.destroy()).on("close", () => site.destroy());
     });
     await new Promise<void>((resolve) => line.listen(0, "127.0.0.1", resolve));
     const slow = Object.assign(new URL(direct), { hostname: "127.0.0.1", port: String((line.address() as AddressInfo).port) });
     vi.stubEnv("YULA_INTAKE_DATABASE_URL", slow.toString());
     try {
-      const server = await instance();
-      const time = async (email: string) => {
+      let server: Awaited<ReturnType<typeof instance>>;
+      const time = async (email: string): Promise<Timed> => {
         await sql("UPDATE request_gate_buckets SET hits = 1");
+        trips = 0;
         const start = performance.now();
         expect(await server.post({ email, requestType: "delete", locale: "en" })).toMatchObject({ status: 202 });
-        return performance.now() - start;
+        return { ms: performance.now() - start, trips };
       };
-      await time("first@example.test");
-      const taken: Record<"known" | "new", number[]> = { known: [], new: [] };
-      for (let round = 0; round < 12; round += 1) {
-        await request((["queued", "sent", "verified"] as const)[round % 3], { email: `known-${round}@example.test` });
-        for (const kind of round % 2 ? ["known", "new"] as const : ["new", "known"] as const) taken[kind].push(await time(`${kind}-${round}@example.test`));
+      const states = ["queued", "sent", "verified", "completed", "expired"] as const;
+      const known: Record<string, Timed[]> = Object.fromEntries(states.map((state) => [state, []]));
+      const fresh: Timed[] = [];
+      for (let round = 0; round < 6 * states.length; round += 1) {
+        await sql("TRUNCATE data_requests, event_outbox CASCADE"); // so many forms would fill the day
+        if (round % 10 === 0) { // and one server takes only so many from one network
+          server = await instance();
+          await time(`first-${round}@example.test`); // opens the connection
+        }
+        const state = states[round % states.length];
+        await request(state, { email: `known-${round}@example.test` });
+        for (const kind of round % 2 ? ["known", "new"] as const : ["new", "known"] as const) {
+          (kind === "new" ? fresh : known[state]).push(await time(`${kind}-${round}@example.test`));
+        }
       }
-      const usual = (times: number[]) => {
-        const sorted = [...times].sort((a, b) => a - b);
-        return (sorted[(sorted.length - 1) >> 1] + sorted[sorted.length >> 1]) / 2;
-      };
-      expect(Math.min(...taken.new)).toBeGreaterThan(3 * TRIP); // the slow connection is in use
-      const fresh = usual(taken.new);
-      // All known addresses together, and each state of a request alone: one state that answers otherwise is not hidden by the others.
-      for (const known of [taken.known, ...[0, 1, 2].map((state) => taken.known.filter((_, round) => round % 3 === state))]) {
-        expect(Math.abs(usual(known) - fresh), JSON.stringify(taken)).toBeLessThan(TRIP / 2);
-      }
+      expect(Math.min(...fresh.map(({ ms }) => ms))).toBeGreaterThan(3 * TRIP); // the slow connection is in use
+      expect(tellsApart(known, fresh, TRIP), JSON.stringify({ known, fresh })).toEqual([]);
     } finally {
       line.close();
     }
