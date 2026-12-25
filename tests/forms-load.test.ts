@@ -4,7 +4,6 @@ import { Pool } from "pg";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { Worker } from "node:worker_threads";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { percentile } from "./helpers/forms-db";
 import { ORIGIN, leadBody, send } from "./helpers/forms-requests";
@@ -31,12 +30,13 @@ import {
  *
  * The code is read before the clock starts. The first ten requests used to carry the translation of the route files by the
  * test tool (0.5 to 1.5 s on a busy Mac). Ten of 200 is exactly the 5 % that p95 leaves out, so one more slow request made
- * p95 the time of the translation; ten of 100 writes is more than 5 %. The site is translated when it is built. The first
- * requests still open the database connection, and all 300 count.
+ * p95 the time of the translation; ten of 100 writes is more than 5 %. The site is translated when it is built. What a route
+ * file does while it loads is therefore not timed here either. The first requests still open the database connection, and all
+ * 300 count.
  *
- * `computerStoodStillMs` is the longest pause of a clock that runs in a thread of its own and touches neither the forms nor
- * the database. It decides nothing: a limit that is missed stays red. It says whether to look at the forms or to repeat the
- * file on a calmer computer.
+ * `bareQuestion` is what the emptiest question ("SELECT 1", a connection of its own) took meanwhile. It decides nothing: a
+ * limit that is missed stays red. A form asks several questions and waits behind nine others for the one connection, so when
+ * the empty question is slow as well, the computer was busy: repeat the file when it is calm. On GitHub red is a finding.
  *
  * The result is printed as one `FORMS_LOAD_RESULT {...}` JSON line.
  */
@@ -157,21 +157,25 @@ async function drive(total: number, concurrency: number, job: (i: number) => Pro
   return samples;
 }
 
-/** A clock beside the measurement: how long this computer gave a thread with nothing to do no time at all. */
-function watchComputer(): () => Promise<number> {
-  const clock = new Worker(
-    `const { parentPort } = require("node:worker_threads");
-     let last = performance.now(), worst = 0;
-     const look = () => { const now = performance.now(); worst = Math.max(worst, now - last - 10); last = now; };
-     const timer = setInterval(look, 10);
-     parentPort.once("message", () => { look(); clearInterval(timer); parentPort.postMessage(worst); });`,
-    { eval: true },
-  );
-  return () => new Promise((resolve, reject) => {
-    clock.once("message", (worst: number) => resolve(Math.round(worst)));
-    clock.once("error", reject);
-    clock.postMessage("stop");
-  });
+/** The emptiest question to the same database, again and again beside the measurement. */
+function askBeside(): () => Promise<{ n: number; p50Ms: number; p95Ms: number }> {
+  let on = true;
+  const took: number[] = [];
+  const asking = (async () => {
+    while (on) {
+      const at = performance.now();
+      await pool.query("SELECT 1");
+      took.push(performance.now() - at);
+      await new Promise((resolve) => { setTimeout(resolve, 10); });
+    }
+  })();
+  asking.catch(() => undefined); // said when it is asked for
+  return async () => {
+    on = false;
+    await asking;
+    const tenth = (p: number) => Math.round(percentile(took, p) * 10) / 10;
+    return { n: took.length, p50Ms: tenth(50), p95Ms: tenth(95) };
+  };
 }
 
 const ipFor = (i: number, block: number) => `10.${block}.${Math.floor(i / 250)}.${(i % 250) + 1}`;
@@ -179,7 +183,7 @@ const ipFor = (i: number, block: number) => `10.${block}.${Math.floor(i / 250)}.
 describe("form load (test database)", () => {
   it(`serves ${READS} reads and ${WRITES} writes within the error and latency thresholds`, async () => {
     await Promise.all([import("@/app/api/data-request/route"), import("@/app/api/leads/route")]);
-    const stoodStill = watchComputer();
+    const bareQuestion = askBeside();
     const reads = await drive(READS, CONCURRENCY, async (i) => {
       const token = deriveDataRequestToken(randomUUID(), "nobody@example.test", DSR_SECRET);
       const res = await send("dsr", { token }, { "x-forwarded-for": ipFor(i, 1) });
@@ -212,7 +216,7 @@ describe("form load (test database)", () => {
         p95Ms: Math.round(percentile(writes.map((s) => s.ms), 95)),
         maxMs: Math.round(Math.max(...writes.map((s) => s.ms))),
       },
-      computerStoodStillMs: await stoodStill(),
+      bareQuestion: await bareQuestion(),
       thresholds: THRESHOLDS,
       mode: REPORT_ONLY ? "report-only (thresholds NOT asserted)" : "asserted",
     };
@@ -223,7 +227,7 @@ describe("form load (test database)", () => {
     expect(all.length).toBeGreaterThanOrEqual(200);
     if (REPORT_ONLY) return;
 
-    const beside = `the computer itself stood still for up to ${result.computerStoodStillMs} ms`;
+    const beside = `an empty question took ${result.bareQuestion.p50Ms} ms, p95 ${result.bareQuestion.p95Ms} ms`;
     expect(result.errorRate, `error rate; ${beside}`).toBeLessThan(THRESHOLDS.errorRate);
     expect(result.read.p95Ms, `read p95; ${beside}`).toBeLessThanOrEqual(THRESHOLDS.readP95Ms);
     expect(result.write.p95Ms, `write p95; ${beside}`).toBeLessThanOrEqual(THRESHOLDS.writeP95Ms);
