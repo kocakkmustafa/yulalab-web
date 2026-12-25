@@ -19,7 +19,7 @@ test("@flag-off home serves the 2D showcase and requests no W8 code", async ({ p
   });
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/tr");
   await page.waitForLoadState("networkidle");
   // Scroll and gesture: a flag-on build would start probing/loading the renderer.
   await page.mouse.wheel(0, 1200);
@@ -63,15 +63,15 @@ test.describe("@flag-off 2D home: doors, scene 7 and direct links", () => {
   });
 
   const LINKS = [
-    { key: "products", href: "/projects", label: "Ürünlere göz at", h1: /^Aile\.$/ },
-    { key: "consulting", href: "/consulting", label: "AI danışmanlığını gör", h1: /^Yapay zekâyı işinizde faydaya dönüştürün\.$/ },
-    { key: "contact", href: "/contact#yollar", label: "İş birliği yollarını gör", h1: null },
-    { key: "lab", href: "/lab", label: "Laboratuvarı gez", h1: null },
-    { key: "transparency", href: "/transparency", label: "Şeffaflık kayıtlarını oku", h1: /./ },
+    { key: "products", href: "/tr/projects", label: "Ürünlere göz at", h1: /^Aile\.$/ },
+    { key: "consulting", href: "/tr/consulting", label: "AI danışmanlığını gör", h1: /^Yapay zekâyı işinizde faydaya dönüştürün\.$/ },
+    { key: "contact", href: "/tr/contact#yollar", label: "İş birliği yollarını gör", h1: null },
+    { key: "lab", href: "/tr/lab", label: "Laboratuvarı gez", h1: null },
+    { key: "transparency", href: "/tr/transparency", label: "Şeffaflık kayıtlarını oku", h1: /./ },
   ] as const;
 
   test("@flag-off scene 7 shows four doors and five real links, outside any 3D wrapper", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/tr");
     const scene = page.locator("#scene-7-start");
     await expect(scene).toHaveCount(1);
     await expect(page.locator("[data-yula-experience]")).toHaveCount(0);
@@ -96,7 +96,7 @@ test.describe("@flag-off 2D home: doors, scene 7 and direct links", () => {
     for (const link of LINKS.filter((l) => l.h1)) {
       const res = await page.request.get(link.href);
       expect(res.status(), link.href).toBe(200);
-      await page.goto("/");
+      await page.goto("/tr");
       const anchor = page.locator(`#scene-7-start a[data-home-door-link="${link.key}"]`);
       await anchor.scrollIntoViewIfNeeded();
       await Promise.all([page.waitForURL(new RegExp(`${link.href}$`), { waitUntil: "commit", timeout: 60_000 }), anchor.click({ noWaitAfter: true })]);
@@ -107,7 +107,7 @@ test.describe("@flag-off 2D home: doors, scene 7 and direct links", () => {
   });
 
   test("@flag-off Tab walks the five door links in reading order and Enter opens the last", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/tr");
     const links = page.locator("#scene-7-start a[data-home-door-link]");
     await links.first().scrollIntoViewIfNeeded();
     await links.first().focus();
@@ -119,8 +119,8 @@ test.describe("@flag-off 2D home: doors, scene 7 and direct links", () => {
   });
 
   test("@flag-off direct link /#scene-5-lab lands on its scene, in tr and en", async ({ page }) => {
-    for (const prefix of ["", "/en"]) {
-      await page.goto(`${prefix}/#scene-5-lab`);
+    for (const home of ["/tr", "/"]) {
+      await page.goto(`${home}#scene-5-lab`);
       await expect(page.locator("#scene-5-lab")).toBeVisible();
       await expect
         .poll(() => page.locator("#scene-5-lab").evaluate((el) => Math.round(el.getBoundingClientRect().top)), { timeout: 15_000 })
@@ -131,7 +131,7 @@ test.describe("@flag-off 2D home: doors, scene 7 and direct links", () => {
   test("@flag-off a broken percent-escape in the hash neither throws nor blocks scrolling", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto("/#%E0%A4%A");
+    await page.goto("/tr#%E0%A4%A");
     await expect(page.locator("[data-home-scenes]")).toBeVisible();
     await expect(page.locator("html")).not.toHaveCSS("overflow", "hidden");
     await page.evaluate(() => window.scrollTo(0, 600));

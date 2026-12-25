@@ -4,11 +4,11 @@ import { expect, test } from "@playwright/test";
 // Registered by two spec files so one definition runs against both builds (`production` = flag off,
 // `w8-regression` = flag on). `mode` only names the tests. Twin pair: home-link-locale.spec.ts, experience-home-link-locale.spec.ts.
 // Found by this test (flag on): StellaContent gave the already localized LifeOS address to the i18n `Link`, which
-// added the language again (`/en/en/projects/lifeos`).
+// added the language again (`/de/de/projects/lifeos`).
 
 const LOCALES = [
-  { locale: "tr", path: "/" },
-  { locale: "en", path: "/en" },
+  { locale: "tr", path: "/tr" },
+  { locale: "en", path: "/" },
   { locale: "de", path: "/de" },
   { locale: "ar", path: "/ar" },
 ] as const;

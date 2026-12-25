@@ -3,11 +3,11 @@ import { test, expect } from "@playwright/test";
 /**
  * WEB-071: the footer carries a security-contact link to /.well-known/security.txt.
  * The address is a static file, so it must be the SAME unprefixed path on every
- * language's pages (the i18n Link would have produced /en/.well-known/…), and it
- * must answer 200 as plain text. Checked on a Turkish (unprefixed), an English and
+ * language's pages (the i18n Link would have produced /tr/.well-known/…), and it
+ * must answer 200 as plain text. Checked on a Turkish, an English (unprefixed) and
  * an Arabic (right-to-left) page.
  */
-const PAGES = ["/", "/en", "/ar"] as const;
+const PAGES = ["/tr", "/", "/ar"] as const;
 
 for (const page of PAGES) {
   test(`footer security link on ${page} points at the unprefixed security.txt`, async ({ page: browserPage }) => {

@@ -9,8 +9,8 @@ import { expect, test, type Page } from "@playwright/test";
  * the hyphen stands at the right place cannot be proven here.
  */
 const TITLES = [
-  "/en/delete-account/lifeos",
-  "/en/notes/braavolabs-primitives-and-providers",
+  "/delete-account/lifeos",
+  "/notes/braavolabs-primitives-and-providers",
   "/de/consulting",
   "/de/projects",
   "/de/terms",
@@ -22,7 +22,7 @@ const TITLES = [
   "/pl/lab",
   "/pl/notes/lifeos-on-device-encryption",
   "/id/privacy",
-  "/notes/lifeos-on-device-encryption",
+  "/tr/notes/lifeos-on-device-encryption",
 ];
 const NAMES = "Braavolabs|LifeOS|Ostinato|Gravita|Lissom|JabLab|Choreia|Yula|Produktfamilie";
 

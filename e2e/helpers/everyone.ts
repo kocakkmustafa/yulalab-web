@@ -10,8 +10,8 @@ export type ThemeChoice = "dark" | "light" | "system";
 export const THEMES: readonly ThemeChoice[] = ["dark", "light", "system"];
 
 export const LOCALES = [
-  { locale: "tr", prefix: "", dir: "ltr" },
-  { locale: "en", prefix: "/en", dir: "ltr" },
+  { locale: "tr", prefix: "/tr", dir: "ltr" },
+  { locale: "en", prefix: "", dir: "ltr" },
   { locale: "ar", prefix: "/ar", dir: "rtl" },
 ] as const;
 export type Lang = (typeof LOCALES)[number];
@@ -23,7 +23,7 @@ export const textsOf = (lang: Lang) =>
     experience: { plainPage: string };
   };
 
-/** Home is "/" for Turkish: the prefix alone would be empty. */
+/** Home is "/" for English: the prefix alone would be empty. */
 export const at = (lang: Lang, path: string) => (path === "/" ? lang.prefix || "/" : `${lang.prefix}${path}`);
 
 /** One page of each kind of the 3D build: product, legal, contact. The home page has its own cases (3D and linear). */

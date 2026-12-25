@@ -5,7 +5,7 @@ import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { buildRedirectsFile } from "../scripts/cloudflare-static-config.mjs";
-import { SUPPORTED_LOCALES } from "../src/i18n/locales";
+import { DEFAULT_LOCALE, ENGLISH_PREFIX_STATUS, SUPPORTED_LOCALES } from "../src/i18n/locales";
 import { publicRegistry } from "../src/data/public-registry";
 import { buildStructuredData } from "../src/components/common/JsonLd";
 import { checkRegistryExport, listPresentableClaims, siteDate } from "../src/lib/public-registry";
@@ -57,19 +57,19 @@ describe("matrix shape", () => {
     expect(new Set(URL_MATRIX.map((e) => e.path)).size).toBe(URL_MATRIX.length);
   });
 
-  it("covers all fourteen languages; tr is unprefixed, every other language is prefixed", () => {
+  it("covers all fourteen languages; en is unprefixed, every other language is prefixed", () => {
     expect(LOCALES).toEqual(SUPPORTED_LOCALES);
     expect(LOCALES).toHaveLength(14);
     for (const locale of LOCALES) {
       for (const page of STATIC_PAGES) {
-        const p = locale === "tr" ? page : `/${locale}${page === "/" ? "" : page}`;
+        const p = locale === "en" ? page : `/${locale}${page === "/" ? "" : page}`;
         const entry = URL_MATRIX.find((e) => e.path === p);
         expect(entry, p).toBeDefined();
         expect(entry).toMatchObject({ kind: "page", firstStatus: 200, worker: "none" });
       }
     }
-    // tr never carries a prefix in a canonical (page) address.
-    expect(URL_MATRIX.filter((e) => e.kind === "page" && /^\/tr(\/|$)/.test(e.path))).toEqual([]);
+    // en never carries a prefix in a canonical (page) address.
+    expect(URL_MATRIX.filter((e) => e.kind === "page" && /^\/en(\/|$)/.test(e.path))).toEqual([]);
   });
 
   it("every static page has its route file; every dynamic route has its handler", () => {
@@ -115,9 +115,9 @@ describe("store addresses", () => {
 describe("redirects: matrix = next.config = generated Cloudflare _redirects", () => {
   const redirectEntries = URL_MATRIX.filter((e) => e.kind === "redirect");
 
-  it("matrix redirects: every case in 14 languages, plus the eight fixed OG redirects", () => {
+  it("matrix redirects: every case in 14 languages, the former /en of those that stay on this site, plus the eight fixed OG redirects", () => {
     expect(OG_REDIRECT_CASES).toHaveLength(8);
-    expect(redirectEntries).toHaveLength(REDIRECT_CASES.length * LOCALES.length + OG_REDIRECT_CASES.length);
+    expect(redirectEntries).toHaveLength(REDIRECT_CASES.length * LOCALES.length + REDIRECT_CASES.filter((r) => r.to.startsWith("/")).length + OG_REDIRECT_CASES.length);
     expect(new Set(redirectEntries.map((e) => e.firstStatus))).toEqual(new Set([307, 308]));
   });
 
@@ -128,11 +128,29 @@ describe("redirects: matrix = next.config = generated Cloudflare _redirects", ()
     expect(cloudflareRedirect(e.path)).toBe(`${e.location} ${e.firstStatus}`);
   });
 
+  it("the languages written out in next.config are the ones of src/i18n, and no former address is kept by a browser", () => {
+    const lists = redirects.flatMap((r) => {
+      const written = /^\/:locale\(([^)]*)\)/.exec(r.source);
+      return written ? [{ r, list: written[1].split("|") }] : [];
+    });
+    expect(lists.length).toBeGreaterThan(0);
+    for (const { r, list } of lists) {
+      // To another site no language goes along: there the former /en may stand in the same rule.
+      const own = r.destination.startsWith("/");
+      expect([...list].sort(), r.source).toEqual(SUPPORTED_LOCALES.filter((l) => !own || l !== DEFAULT_LOCALE).sort());
+      if (own) expect(r.destination, r.source).toMatch(/^\/:locale(\/|$)/);
+    }
+    const english = redirects.filter((r) => r.source.startsWith(`/${DEFAULT_LOCALE}/`));
+    expect(english).toHaveLength(3);
+    for (const r of english) expect(r.permanent ? 308 : 307, r.source).toBe(ENGLISH_PREFIX_STATUS);
+    expect(redirects.filter((r) => /^\/tr(\/|$)/.test(r.source))).toEqual([]);
+  });
+
   it("no redirect rule of next.config is missing from the matrix, and no extra rule exists", () => {
-    // 6 sources x (tr + 13 prefixed) expansions = rule count of the config (3 pairs + 1 delete + 1 case-studies pair)
+    // 6 sources, each for English and for the 13 languages with a prefix, plus the former /en of the three that stay on this site
     const covered = new Set([...REDIRECT_CASES, ...OG_REDIRECT_CASES].map((c) => c.from.replace(/^\/(case-studies)\/.*$/, "/$1")));
     const sources = new Set(
-      redirects.map((r) => r.source.replace(/^\/:locale\([^)]*\)/, "").replace(/\/:path\*$/, "")),
+      redirects.map((r) => r.source.replace(/^\/(?::locale\([^)]*\)|en(?=\/))/, "").replace(/\/:path\*$/, "")),
     );
     expect([...sources].sort()).toEqual([...covered].sort());
   });

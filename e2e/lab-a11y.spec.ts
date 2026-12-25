@@ -13,8 +13,8 @@ const ON =
   process.env.BRAAVOLABS_DEMO_ENABLED === "1";
 
 const PAGES = [
-  ["tr", "/lab"],
-  ["en", "/en/lab"],
+  ["tr", "/tr/lab"],
+  ["en", "/lab"],
   ["ar", "/ar/lab"],
   ["de", "/de/lab"],
 ] as const;
@@ -54,7 +54,7 @@ async function runningAnimations(page: Page) {
 
 if (!ON) {
   test("flags closed: lab accessibility checks need an open-mode build", async ({ page }) => {
-    await page.goto("/en/lab");
+    await page.goto("/lab");
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.getByTestId("lab-demos")).toHaveCount(0);
   });
@@ -103,7 +103,7 @@ if (!ON) {
 
   test.describe("keyboard-only tour (en)", () => {
     test("LifeOS: Tab to Open, Enter, pick with Space, set with Enter; announcement and focus return", async ({ page }) => {
-      await page.goto("/en/lab");
+      await page.goto("/lab");
       await page.waitForLoadState("networkidle");
       await tabTo(page, OPEN(page, "lifeos-decision"));
       await expectFocusRing(page);
@@ -142,7 +142,7 @@ if (!ON) {
     });
 
     test("Ostinato: Start with Enter, tap with Space, result is announced and focused", async ({ page }) => {
-      await page.goto("/en/lab");
+      await page.goto("/lab");
       await page.waitForLoadState("networkidle");
       await tabTo(page, OPEN(page, "ostinato-rhythm"));
       await page.keyboard.press("Space");
@@ -176,7 +176,7 @@ if (!ON) {
     });
 
     test("Braavolabs: Tab to a step toggle, Enter expands, Space toggles back, approve gate with keyboard", async ({ page }) => {
-      await page.goto("/en/lab");
+      await page.goto("/lab");
       await page.waitForLoadState("networkidle");
       await tabTo(page, OPEN(page, "braavolabs-run"));
       await page.keyboard.press("Enter");
@@ -207,7 +207,7 @@ if (!ON) {
   test.describe("prefers-reduced-motion: reduce", () => {
     test("no running CSS/WAAPI animation on /lab or in any open demo; demos still work", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.goto("/en/lab");
+      await page.goto("/lab");
       await page.waitForLoadState("networkidle");
       await page.waitForTimeout(1500); // entrance/stagger animations would be running by now
       expect(await runningAnimations(page), "lab page").toEqual([]);

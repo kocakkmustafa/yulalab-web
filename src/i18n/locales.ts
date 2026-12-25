@@ -37,7 +37,7 @@ export function filterUnsupportedChineseLanguages(header: string | null): string
 }
 
 /** THE RULE: an address without a language shows this one. `src/i18n/routing.ts` and everything else read it from here (that file imports this one). */
-export const DEFAULT_LOCALE: Locale = "en";
+export const DEFAULT_LOCALE = "en" satisfies Locale;
 
 /** How long a chosen language is remembered, in seconds; null: until the browser is closed, as the privacy text says. */
 export const SAVED_LANGUAGE_SECONDS: number | null = null;

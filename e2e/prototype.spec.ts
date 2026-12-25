@@ -12,8 +12,8 @@ const open = process.env.UX_PROTOTYPE === "1";
 
 if (!open) {
   test.describe("prototype (gate closed, default)", () => {
-    test("/prototype/start answers 404", async ({ page }) => {
-      const res = await page.goto("/prototype/start");
+    test("/tr/prototype/start answers 404", async ({ page }) => {
+      const res = await page.goto("/tr/prototype/start");
       expect(res?.status()).toBe(404);
     });
   });
@@ -22,12 +22,12 @@ if (!open) {
 if (open) {
   test.describe("prototype: doors (E2)", () => {
     test("four doors point at real routes", async ({ page, request }) => {
-      const res = await page.goto("/prototype/start");
+      const res = await page.goto("/tr/prototype/start");
       expect(res?.status()).toBe(200);
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
       await expect(page.getByRole("heading", { level: 2 })).toHaveCount(4);
-      for (const href of ["/prototype/projects", "/consulting", "/contact", "/transparency"]) {
+      for (const href of ["/tr/prototype/projects", "/tr/consulting", "/tr/contact", "/tr/transparency"]) {
         await expect(page.locator(`a[href="${href}"]`).first()).toBeVisible();
         const r = await request.get(href);
         expect(r.status(), href).toBe(200);
@@ -38,7 +38,7 @@ if (open) {
   test.describe("prototype: product discovery (E3)", () => {
     test("groups, badges, filter and panel on desktop", async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
-      await page.goto("/prototype/projects");
+      await page.goto("/tr/prototype/projects");
       await expect(page.getByRole("heading", { level: 2, name: /Ana ürünler/ })).toBeVisible();
       await expect(page.getByRole("heading", { level: 2, name: /Portföy/ })).toBeVisible();
       const items = page.locator('section[aria-labelledby^="grp-"] li');
@@ -59,7 +59,7 @@ if (open) {
 
     test("?katman= deep link restores the panel; mobile has no panel", async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
-      await page.goto("/prototype/projects?katman=lifeos");
+      await page.goto("/tr/prototype/projects?katman=lifeos");
       await expect(page.locator("#universe-panel")).toContainText("LifeOS");
       await page.setViewportSize({ width: 390, height: 844 });
       await expect(page.locator("#universe-panel")).toHaveCount(0);
@@ -72,7 +72,7 @@ if (open) {
   test.describe("prototype: product detail (E4)", () => {
     test("live product shows the 8 items in order with a badge", async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
-      await page.goto("/prototype/projects/lifeos");
+      await page.goto("/tr/prototype/projects/lifeos");
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(/LifeOS/);
       await expect(page.locator("header").filter({ has: page.getByRole("heading", { level: 1 }) }).getByText("Yayında").first()).toBeVisible();
       const ids = await page.locator("[id]").evaluateAll((els) => els.map((e) => e.id).filter((id) => /^s[1-8]$/.test(id)));
@@ -82,7 +82,7 @@ if (open) {
     });
 
     test("research product shows no unsupported capability claims", async ({ page }) => {
-      await page.goto("/prototype/projects/ostinato");
+      await page.goto("/tr/prototype/projects/ostinato");
       await expect(page.getByText("Yakında").first()).toBeVisible();
       await expect(page.locator('section[aria-labelledby="s3"]')).toContainText("Kayıt: araştırma");
       await expect(page.getByText("240")).toHaveCount(0);
@@ -90,14 +90,14 @@ if (open) {
     });
 
     test("unknown slug is a 404", async ({ page }) => {
-      const res = await page.goto("/prototype/projects/nope");
+      const res = await page.goto("/tr/prototype/projects/nope");
       expect(res?.status()).toBe(404);
     });
   });
 
   test.describe("prototype: conceptual simulation (E5)", () => {
     test("label is visible, tabs work, no network request", async ({ page }) => {
-      await page.goto("/prototype/projects/braavolabs");
+      await page.goto("/tr/prototype/projects/braavolabs");
       await page.locator("#dene").scrollIntoViewIfNeeded();
       await expect(page.locator("#dene")).toContainText("Kavramsal simülasyon");
       await expect(page.locator("#dene")).toContainText("gerçek bir kabiliyeti değildir");
@@ -128,7 +128,7 @@ if (open) {
 
   test.describe("prototype: contact paths (E8)", () => {
     test("five audience paths, mailto and the approved sentence", async ({ page }) => {
-      await page.goto("/prototype/contact");
+      await page.goto("/tr/prototype/contact");
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
       await expect(page.locator('section[aria-labelledby^="p-"]')).toHaveCount(5);
       const sentence = "İş ortaklığı ve yatırım görüşmeleri için bize yazın.";
@@ -141,8 +141,8 @@ if (open) {
         await page.locator('a[href="mailto:support@yulalab.com"]').count(),
       );
       await expect(page.locator('a[href="mailto:yula@yulalab.com"]').first()).toBeVisible();
-      await expect(page.locator('a[href="/consulting"]').first()).toBeVisible();
-      await expect(page.locator('a[href="/transparency"]').first()).toBeVisible();
+      await expect(page.locator('a[href="/tr/consulting"]').first()).toBeVisible();
+      await expect(page.locator('a[href="/tr/transparency"]').first()).toBeVisible();
       await expect(page.getByText("KURUCU KARARI")).toHaveCount(0);
       await expect(page.getByText(/Sermaye sağlamıyoruz/)).toHaveCount(0);
       await expect(page.locator("form")).toHaveCount(0);

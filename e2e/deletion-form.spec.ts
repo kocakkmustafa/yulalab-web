@@ -5,8 +5,8 @@ import { deriveKey } from "altcha-lib/algorithms/pbkdf2";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import tr from "../messages/tr.json";
-import { withLanguageLine } from "../scripts/cloudflare-root-address.mjs";
 import { rootPageProblems } from "../scripts/cloudflare-root-pages.mjs";
+import { localePath } from "../src/i18n/locales";
 
 /**
  * YL-072: the deletion form of /delete-account/{lifeos,motion} in a real browser: keyboard, names, live region, narrow
@@ -21,7 +21,7 @@ const PRODUCTS = ["lifeos", "motion"] as const;
 const T = { tr: tr.accountDeletion, en: en.accountDeletion, ar: ar.accountDeletion };
 type Lang = keyof typeof T;
 
-const pathOf = (locale: string, product: string) => `${locale === "tr" ? "" : `/${locale}`}/delete-account/${product}`;
+const pathOf = (locale: string, product: string) => localePath(locale, `/delete-account/${product}`);
 
 if (!leadsOpen) {
   test.describe("deletion form (intake closed, default)", () => {
@@ -49,20 +49,20 @@ if (leadsOpen) {
     await expect(button(page, lang)).toBeEnabled();
   }
 
-  // YL-039: on Cloudflare the Turkish page is a file made at build. Its form is the empty one, and it comes alive there too.
+  // YL-039: on Cloudflare the English page is a file made at build. Its form is the empty one, and it comes alive there too.
   for (const product of PRODUCTS) {
     test(`${product}: the built page may be a file, and its form works from the file`, async ({ page, request }) => {
-      const url = pathOf("tr", product);
-      const built = await (await request.get(url, { maxRedirects: 0, headers: { "accept-language": "tr" } })).text();
+      const url = pathOf("en", product);
+      const built = await (await request.get(url, { maxRedirects: 0 })).text();
       expect(rootPageProblems(built, url, { formsOpen: true })).toEqual([]);
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
       page.on("console", (m) => { if (m.type() === "error" && /hydrat|react/i.test(m.text())) errors.push(m.text()); });
       await page.route((u) => u.pathname === url && !u.search, (route) => (route.request().resourceType() === "document"
-        ? route.fulfill({ contentType: "text/html; charset=utf-8", body: withLanguageLine(built, url) }) : route.continue()));
-      await open(page, "tr", product);
-      await expect(page.locator("nav[data-root-file]")).toHaveCount(1);
-      await expect(field(page)).toHaveValue("");
+        ? route.fulfill({ contentType: "text/html; charset=utf-8", body: built }) : route.continue()));
+      await open(page, "en", product);
+      await expect(page.locator("#read-here")).toHaveCount(1);
+      await expect(field(page, "en")).toHaveValue("");
       expect(errors).toEqual([]);
     });
   }

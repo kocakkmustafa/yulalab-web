@@ -4,7 +4,6 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createChallenge, verifySolution } from "altcha-lib";
 import { deriveKey } from "altcha-lib/algorithms/pbkdf2";
-import { withLanguageLine } from "../scripts/cloudflare-root-address.mjs";
 import { rootPageProblems } from "../scripts/cloudflare-root-pages.mjs";
 
 /**
@@ -37,16 +36,16 @@ async function fillValid(page: Page) {
 if (!leadsOpen) {
   test.describe("contact (lead intake closed, default)", () => {
     test("tr: no form, mail path remains", async ({ page }) => {
-      await page.goto("/contact");
+      await page.goto("/tr/contact");
       await expect(page.getByRole("heading", { level: 1, name: "İletişim" })).toBeVisible();
       await expect(page.locator("form")).toHaveCount(0);
       await expect(page.locator("[data-intake-language-notice]")).toHaveCount(0);
       await expect(page.locator(`a[href="mailto:${MAIL}"]`).first()).toBeVisible();
-      await expect(page.getByRole("link", { name: "Projenizi konuşalım", exact: true })).toHaveAttribute("href", "/consulting#consulting-contact");
+      await expect(page.getByRole("link", { name: "Projenizi konuşalım", exact: true })).toHaveAttribute("href", "/tr/consulting#consulting-contact");
     });
 
     test("en: no form, mail path remains", async ({ page }) => {
-      await page.goto("/en/contact");
+      await page.goto("/contact");
       await expect(page.getByRole("heading", { level: 1, name: "Contact" })).toBeVisible();
       await expect(page.locator("form")).toHaveCount(0);
       await expect(page.locator(`a[href="mailto:${MAIL}"]`).first()).toBeVisible();
@@ -55,17 +54,17 @@ if (!leadsOpen) {
 }
 
 if (leadsOpen) {
-  // YL-091: on Cloudflare the Turkish page can be a file made at build (group `contact`). Its form is the empty one, and it comes alive there too.
-  test("the built Turkish page may be a file, and its form works from the file", async ({ page, request }) => {
-    const built = await (await request.get("/contact", { maxRedirects: 0, headers: { "accept-language": "tr" } })).text();
+  // YL-091: on Cloudflare the English page is a file made at build (group `contact`). Its form is the empty one, and it comes alive there too.
+  test("the built page may be a file, and its form works from the file", async ({ page, request }) => {
+    const built = await (await request.get("/contact", { maxRedirects: 0 })).text();
     expect(rootPageProblems(built, "/contact", { formsOpen: true })).toEqual([]);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => { if (m.type() === "error" && /hydrat|react/i.test(m.text())) errors.push(m.text()); });
     await page.route((u) => u.pathname === "/contact" && !u.search, (route) => (route.request().resourceType() === "document"
-      ? route.fulfill({ contentType: "text/html; charset=utf-8", body: withLanguageLine(built, "/contact") }) : route.continue()));
+      ? route.fulfill({ contentType: "text/html; charset=utf-8", body: built }) : route.continue()));
     await page.goto("/contact");
-    await expect(page.locator("nav[data-root-file]")).toHaveCount(1);
+    await expect(page.locator("#read-here")).toHaveCount(1);
     await expect(page.locator('form button[type="submit"]')).toBeEnabled();
     await expect(page.locator('form [name="email"]')).toHaveValue("");
     expect(errors).toEqual([]);
@@ -126,7 +125,7 @@ if (leadsOpen) {
     test("light theme: the error at the field is readable and the field is marked", async ({ page }) => {
       await page.addInitScript(() => localStorage.setItem("yula.appearance.v1", "light"));
       await page.route("**/api/leads", (route) => route.fulfill({ status: 400, json: { error: "email" } }));
-      await page.goto("/contact");
+      await page.goto("/tr/contact");
       await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
       await fillValid(page);
       await page.getByRole("button", { name: "Gönder", exact: true }).click();
@@ -153,7 +152,7 @@ if (leadsOpen) {
     });
 
     test("exposes labelled fields by role", async ({ page }) => {
-      await page.goto("/contact");
+      await page.goto("/tr/contact");
       await expect(page.locator("form")).toBeVisible();
       await expect(page.getByLabel("Ad", { exact: true })).toBeVisible();
       await expect(page.getByLabel("E-posta", { exact: true })).toHaveAttribute("type", "email");
@@ -172,7 +171,7 @@ if (leadsOpen) {
         calls++;
         await route.fulfill({ status: 201, json: { receiptId: "x" } });
       });
-      await page.goto("/contact");
+      await page.goto("/tr/contact");
       await page.getByLabel("Ad", { exact: true }).fill("Ada Test");
       await page.getByLabel("E-posta", { exact: true }).fill("ada@example.com");
       await page.getByLabel("Mesaj", { exact: true }).fill("Merhaba");
@@ -187,7 +186,7 @@ if (leadsOpen) {
         body = route.request().postDataJSON();
         await route.fulfill({ status: 400, json: { error: "email" } });
       });
-      await page.goto("/contact");
+      await page.goto("/tr/contact");
       await fillValid(page);
       await page.getByLabel("E-posta", { exact: true }).fill("not-an-email");
       await page.getByRole("button", { name: "Gönder", exact: true }).click();
@@ -197,7 +196,7 @@ if (leadsOpen) {
 
     test("empty required field: server 400 maps to the field error", async ({ page }) => {
       await page.route("**/api/leads", (route) => route.fulfill({ status: 400, json: { error: "message" } }));
-      await page.goto("/contact");
+      await page.goto("/tr/contact");
       await fillValid(page);
       await page.getByLabel("Mesaj", { exact: true }).fill("");
       await page.getByRole("button", { name: "Gönder", exact: true }).click();
@@ -210,7 +209,7 @@ if (leadsOpen) {
         body = route.request().postDataJSON();
         await route.fulfill({ status: 201, json: { receiptId: "rcpt-123" } });
       });
-      await page.goto("/contact");
+      await page.goto("/tr/contact");
       await fillValid(page);
       await page.getByRole("button", { name: "Gönder", exact: true }).click();
       await expect(page.getByText("Mesajınız kaydedildi.", { exact: false })).toBeVisible();
@@ -221,7 +220,7 @@ if (leadsOpen) {
 
     test("503 not_accepting_submissions shows the closed message", async ({ page }) => {
       await page.route("**/api/leads", (route) => route.fulfill({ status: 503, json: { error: "not_accepting_submissions" } }));
-      await page.goto("/contact");
+      await page.goto("/tr/contact");
       await fillValid(page);
       await page.getByRole("button", { name: "Gönder", exact: true }).click();
       // The closed sentence is read from the messages (it ends in a colon, the address follows it as a mailto link).
@@ -232,7 +231,7 @@ if (leadsOpen) {
 
     test("other 503 shows the uncertain message, keeps fields and offers support mail", async ({ page }) => {
       await page.route("**/api/leads", (route) => route.fulfill({ status: 503, json: { error: "storage_unavailable" } }));
-      await page.goto("/contact");
+      await page.goto("/tr/contact");
       await fillValid(page);
       await page.getByRole("button", { name: "Gönder", exact: true }).click();
       await expect(page.getByText("Gönderimin sonucunu doğrulayamadık", { exact: false })).toBeVisible();
@@ -246,7 +245,7 @@ if (leadsOpen) {
         body = route.request().postDataJSON();
         await route.fulfill({ status: 201, json: { receiptId: "bot-1" } });
       });
-      await page.goto("/contact");
+      await page.goto("/tr/contact");
       await fillValid(page);
       await page.locator('input[name="website"]').fill("http://spam.example");
       await page.getByRole("button", { name: "Gönder", exact: true }).click();
@@ -256,7 +255,7 @@ if (leadsOpen) {
 
     test("keyboard-only submit with Enter", async ({ page }) => {
       await page.route("**/api/leads", (route) => route.fulfill({ status: 201, json: { receiptId: "kbd-1" } }));
-      await page.goto("/contact");
+      await page.goto("/tr/contact");
       await page.getByLabel("Ad", { exact: true }).focus();
       await page.keyboard.type("Ada Test");
       await page.getByLabel("E-posta", { exact: true }).focus();
@@ -334,7 +333,7 @@ if (leadsOpen) {
         body = route.request().postDataJSON();
         await route.fulfill({ status: 201, json: { receiptId: "off-1" } });
       });
-      await page.goto("/contact");
+      await page.goto("/tr/contact");
       await expect(page.locator("form")).toBeVisible();
       await page.waitForLoadState("networkidle");
       expect(challenges).toBe(0);
@@ -366,7 +365,7 @@ if (leadsOpen) {
         body = route.request().postDataJSON();
         await route.fulfill({ status: 201, json: { receiptId: "on-1" } });
       });
-      await page.goto("/contact");
+      await page.goto("/tr/contact");
       await page.getByLabel("Ad", { exact: true }).focus();
       await expect.poll(() => challenges).toBe(1);
       await fillValid(page);
@@ -390,7 +389,7 @@ if (leadsOpen) {
           await route.fulfill({ status: 201, json: { receiptId: "retry-1" } });
         }
       });
-      await page.goto("/contact");
+      await page.goto("/tr/contact");
       await fillValid(page);
       await page.getByRole("button", { name: "Gönder", exact: true }).click();
 
@@ -419,7 +418,7 @@ if (leadsOpen) {
       await page.route("**/api/challenge**", async (route) =>
         route.fulfill({ status: 200, json: await signedChallenge("lead") }),
       );
-      await page.goto("/contact");
+      await page.goto("/tr/contact");
       await page.getByLabel("Ad", { exact: true }).focus();
       await page.waitForLoadState("networkidle");
       expect(await blockingViolations(page)).toEqual([]);
@@ -431,7 +430,7 @@ if (leadsOpen) {
     // scan the real page with its real styles.
     test("the no-JavaScript notice passes axe (serious/critical = 0)", async ({ page }) => {
       await page.route("**/api/challenge**", async (route) => route.fulfill({ status: 503, json: { error: "challenge_unavailable" } }));
-      await page.goto("/contact");
+      await page.goto("/tr/contact");
       await page.waitForLoadState("networkidle");
       await page.evaluate(() => {
         const holder = document.querySelector("form noscript");
@@ -446,7 +445,7 @@ if (leadsOpen) {
       const context = await browser.newContext({ javaScriptEnabled: false, locale: "tr-TR" });
       try {
         const page = await context.newPage();
-        await page.goto("/contact");
+        await page.goto("/tr/contact");
         await expect(page.locator("form")).toBeVisible();
         // Playwright's text engine skips <noscript> subtrees (getByText never matches
         // inside one), so address the paragraph inside it with a CSS locator.

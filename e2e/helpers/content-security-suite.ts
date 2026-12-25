@@ -13,12 +13,12 @@ const policyOf = (opening3d: boolean) => execFileSync(
 );
 
 const PAGES = [
-  "/", "/en", "/ar", // home
-  "/projects", "/projects/lifeos", "/en/projects/braavolabs", "/projects/ostinato", // products
-  "/lab", "/en/lab", // demos
+  "/tr", "/", "/ar", // home
+  "/tr/projects", "/tr/projects/lifeos", "/projects/braavolabs", "/tr/projects/ostinato", // products
+  "/tr/lab", "/lab", // demos
   "/contact", "/consulting", "/data-request", "/delete-account/motion", "/support", // forms
   "/privacy", "/terms", "/operating-system", "/transparency", "/notes", // text
-  "/en/no-such-page", // not found
+  "/no-such-page", // not found
 ];
 
 export function defineContentSecuritySuite(mode: "3D on" | "3D off") {
@@ -50,11 +50,11 @@ export function defineContentSecuritySuite(mode: "3D on" | "3D off") {
 
     test("moving between pages keeps working under the first page's rule", async ({ page }) => {
       const stopped = await watchPolicy(page);
-      await page.goto("/en/projects");
-      await page.locator('#main-content a[href="/en/projects/lifeos"]').first().click();
-      await expect(page).toHaveURL(/\/en\/projects\/lifeos$/);
+      await page.goto("/projects");
+      await page.locator('#main-content a[href="/projects/lifeos"]').first().click();
+      await expect(page).toHaveURL(/:\d+\/projects\/lifeos$/);
       await page.goBack();
-      await expect(page).toHaveURL(/\/en\/projects$/);
+      await expect(page).toHaveURL(/:\d+\/projects$/);
       expect(await stopped()).toEqual([]);
     });
 
@@ -66,7 +66,7 @@ export function defineContentSecuritySuite(mode: "3D on" | "3D off") {
 
     test("injected handlers, styles, workers, blob pictures and a base address are stopped", async ({ page }) => {
       const stopped = await watchPolicy(page);
-      await page.goto("/en/privacy");
+      await page.goto("/privacy");
       expect(await tryForbidden(page)).toEqual([]);
       const lines = (await stopped()).join("\n");
       for (const directive of ["script-src-attr", "worker-src", "img-src", "base-uri", "style-src-elem"]) {

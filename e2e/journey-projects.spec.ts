@@ -12,10 +12,10 @@ const cut = (page: Page) => page.locator("[data-journey] :is(h1, h2, h3, p, a, s
   els.filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.left < -0.5 || r.right > innerWidth + 0.5); }).map((el) => el.textContent));
 
 test("what works stands first, and every product page can be reached", async ({ page, request }) => {
-  await page.goto("/en/projects");
+  await page.goto("/projects");
   expect(await slugs(page)).toEqual(["lifeos", "ostinato", "braavolabs", "gravita", "lissom", "jablab", "choreia"]);
   expect(await page.locator("[data-journey] [data-state]").evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.state))).toEqual(["live", "beta", "research"]);
-  for (const slug of await slugs(page)) expect((await request.get(`/en/projects/${slug}`)).status(), slug).toBe(200);
+  for (const slug of await slugs(page)) expect((await request.get(`/projects/${slug}`)).status(), slug).toBe(200);
 });
 
 for (const locale of SUPPORTED_LOCALES) {
@@ -63,19 +63,19 @@ for (const [locale, width] of [["en", 1280], ["ar", 1280], ["tr", 390]] as const
 
 test("the whole row opens the product, the store link in it stays its own", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/en/projects");
+  await page.goto("/projects");
   const store = page.locator("#lifeos [data-store=appstore] a");
   await store.scrollIntoViewIfNeeded();
   expect(await store.evaluate((el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })).toBe(true);
   await page.locator("#ostinato img").click({ force: true });
-  await expect(page).toHaveURL(/\/en\/projects\/ostinato$/);
+  await expect(page).toHaveURL(/:\d+\/projects\/ostinato$/);
 });
 
 test("the address of the older panel leads to the row; an unknown one stays at the top", async ({ page }) => {
-  await page.goto("/en/projects?katman=braavolabs");
+  await page.goto("/projects?katman=braavolabs");
   await expect(page.locator("#braavolabs h3 a")).toBeFocused();
   await expect(page.locator("#braavolabs h3")).toBeInViewport();
-  await page.goto("/en/projects?katman=does-not-exist");
+  await page.goto("/projects?katman=does-not-exist");
   await expect(rows(page)).toHaveCount(7);
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
@@ -97,17 +97,17 @@ for (const locale of SUPPORTED_LOCALES) {
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
   test("the list is whole and its links work", async ({ page }) => {
-    await page.goto("/en/projects");
+    await page.goto("/projects");
     await expect(rows(page)).toHaveCount(7);
     for (const row of await rows(page).all()) await expect(row.locator("h3")).toBeVisible();
     await page.locator("#gravita h3 a").click();
-    await expect(page).toHaveURL(/\/en\/projects\/gravita$/);
+    await expect(page).toHaveURL(/:\d+\/projects\/gravita$/);
   });
 });
 
 test("with less movement nothing in the list moves", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/en/projects");
+  await page.goto("/projects");
   expect(await page.locator("[data-journey]").evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length)).toBe(0);
 });
 
@@ -115,14 +115,14 @@ test("no picture is asked for ahead of the page, and what comes later is small",
   const sizes: number[] = [];
   page.on("response", async (r) => { if (r.url().includes("icon-512")) sizes.push((await r.body()).length); });
   await page.setViewportSize({ width: 390, height: 800 });
-  await page.goto("/en/projects");
+  await page.goto("/projects");
   for (const row of await rows(page).all()) {
     await row.scrollIntoViewIfNeeded();
     await expect.poll(() => row.locator("img").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   }
   await expect.poll(() => sizes.length).toBe(7);
   expect(Math.max(...sizes)).toBeLessThan(60_000);
-  const html = await (await request.get("/en/projects")).text();
+  const html = await (await request.get("/projects")).text();
   expect(html).toContain("icon-512");
   expect(html).not.toMatch(/<link[^>]+rel="preload"[^>]+as="image"/);
 });

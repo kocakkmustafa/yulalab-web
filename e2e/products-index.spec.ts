@@ -10,8 +10,8 @@ import { test, expect } from "@playwright/test";
 const STORE_LESS = ["gravita", "lissom", "jablab", "choreia"];
 
 for (const [locale, path, comingSoon, live, beta, statusWords] of [
-  ["tr", "/projects", "Araştırmada", "Yayında", "Beta", /Yayın kaydı|Henüz yayımlanmadılar|yeniden doğrulanmalı/],
-  ["en", "/en/projects", "In research", "Live", "Beta", /Publication record|Not released yet|needs re-verification/],
+  ["tr", "/tr/projects", "Araştırmada", "Yayında", "Beta", /Yayın kaydı|Henüz yayımlanmadılar|yeniden doğrulanmalı/],
+  ["en", "/projects", "In research", "Live", "Beta", /Publication record|Not released yet|needs re-verification/],
 ] as const) {
   test.describe(`products index (${locale})`, () => {
     test.beforeEach(async ({ page }) => {
@@ -48,7 +48,7 @@ for (const [locale, path, comingSoon, live, beta, statusWords] of [
 test.describe("product universe", () => {
   test("desktop: select opens a non-modal panel, Esc closes it and returns focus", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/projects");
+    await page.goto("/tr/projects");
     const trigger = page.getByRole("button", { name: "Önizle: LifeOS" });
     await expect(trigger).toBeVisible();
     await expect(page.locator("main .glass")).toHaveCount(0);
@@ -69,16 +69,16 @@ test.describe("product universe", () => {
 
   test("desktop: ?katman= deep link opens the panel; an unknown value opens nothing", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/projects?katman=braavolabs");
+    await page.goto("/tr/projects?katman=braavolabs");
     await expect(page.getByTestId("universe-panel-open")).toContainText("Braavolabs");
-    await page.goto("/projects?katman=does-not-exist");
+    await page.goto("/tr/projects?katman=does-not-exist");
     await expect(page.getByTestId("universe-panel")).toBeVisible();
     await expect(page.getByTestId("universe-panel-open")).toHaveCount(0);
   });
 
   test("keyboard: the status filter is operable with Tab and Space and reports pressed state", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/projects");
+    await page.goto("/tr/projects");
     const beta = page.getByTestId("universe-filter").getByRole("button", { name: "Beta" });
     await beta.focus();
     await page.keyboard.press("Space");
@@ -89,7 +89,7 @@ test.describe("product universe", () => {
 
   test("mobile: no panel, rows are plain links to the product pages", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/projects?katman=lifeos");
+    await page.goto("/tr/projects?katman=lifeos");
     await expect(page.getByTestId("universe-row")).toHaveCount(7);
     await expect(page.getByTestId("universe-panel")).toHaveCount(0);
     await expect(page.getByTestId("universe-panel-open")).toHaveCount(0);
@@ -101,8 +101,8 @@ test.describe("product universe", () => {
 // right under the hero, ahead of the feature cards.
 test.describe("product pitch", () => {
   for (const [path, title] of [
-    ["/projects/ostinato", "Çaldığın her notayı duyan bir pratik koçu."],
-    ["/en/projects/lifeos", "The scattered records of your life, in one calm place."],
+    ["/tr/projects/ostinato", "Çaldığın her notayı duyan bir pratik koçu."],
+    ["/projects/lifeos", "The scattered records of your life, in one calm place."],
     ["/ja/projects/braavolabs", null],
   ] as const) {
     test(`opens ${path} with the pitch before the features`, async ({ page }) => {
@@ -118,7 +118,7 @@ test.describe("product pitch", () => {
   }
 
   test("Burun Farkı page is gone: permanent redirect to the products list", async ({ page }) => {
-    await page.goto("/projects/burunfarki");
+    await page.goto("/tr/projects/burunfarki");
     await expect(page).toHaveURL(/\/projects$/);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });

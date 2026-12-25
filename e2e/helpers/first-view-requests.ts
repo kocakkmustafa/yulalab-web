@@ -58,7 +58,7 @@ export function defineFirstViewRequests(mode: "3D off" | "3D on") {
   test.describe(`requests before the first paint, ${mode}`, () => {
     test.use({ viewport: PHONE, hasTouch: true });
 
-    for (const [name, path] of [["tr", "/"], ["en", "/en"]] as const) {
+    for (const [name, path] of [["tr", "/tr"], ["en", "/"]] as const) {
       test(`${name}: listed, and no 3D code, texture or animation-feature chunk before the paint`, async ({ page }) => {
         const { fcp, lcp, loaded, entries } = await probe(page, path);
         expect(fcp, "first contentful paint was observed").not.toBeNull();

@@ -9,8 +9,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 const LOCALES = [
-  { code: "tr", prefix: "", menu: "Menü", close: "Kapat", primary: ["AI danışmanlığı", "Projeler", "Manifesto"] },
-  { code: "en", prefix: "/en", menu: "Menu", close: "Close", primary: ["AI consulting", "Projects", "Manifesto"] },
+  { code: "tr", prefix: "/tr", menu: "Menü", close: "Kapat", primary: ["AI danışmanlığı", "Projeler", "Manifesto"] },
+  { code: "en", prefix: "", menu: "Menu", close: "Close", primary: ["AI consulting", "Projects", "Manifesto"] },
   { code: "ar", prefix: "/ar", menu: "القائمة", close: "إغلاق", primary: ["استشارات الذكاء الاصطناعي", "المشاريع", "بيان المبادئ"] },
 ] as const;
 

@@ -15,10 +15,10 @@ export const PHONE_CONTEXT = {
     "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
 } as const;
 
-/** `tr` is the unprefixed default; `ar` is right-to-left; `de` is the long-text language of the set. */
+/** `en` is the unprefixed default; `ar` is right-to-left; `de` is the long-text language of the set. */
 export const FIRST_VIEW_LOCALES = [
-  { locale: "tr", path: "/", lang: "tr", dir: "ltr" },
-  { locale: "en", path: "/en", lang: "en", dir: "ltr" },
+  { locale: "tr", path: "/tr", lang: "tr", dir: "ltr" },
+  { locale: "en", path: "/", lang: "en", dir: "ltr" },
   { locale: "ar", path: "/ar", lang: "ar", dir: "rtl" },
   { locale: "de", path: "/de", lang: "de", dir: "ltr" },
 ] as const;

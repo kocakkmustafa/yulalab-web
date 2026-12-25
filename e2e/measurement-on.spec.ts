@@ -43,12 +43,12 @@ const hide = (page: Page) => page.evaluate(() => {
 
 test("before the answer: nothing stored, nothing sent, and the page can be used", async ({ page }) => {
   const stopped = await watchPolicy(page);
-  await page.goto("/en?utm_source=links");
+  await page.goto("/?utm_source=links");
   await expect(panel(page)).toBeVisible();
   await expect(page.getByRole("region", { name: en.titleBoth })).toBeVisible();
   await expect(panel(page).locator("input, [aria-pressed=true]")).toHaveCount(0);
-  await page.locator('footer a[href="/en/privacy"]').first().click();
-  await expect(page).toHaveURL(/\/en\/privacy$/);
+  await page.locator('footer a[href="/privacy"]').first().click();
+  await expect(page).toHaveURL(/:\d+\/privacy$/);
   await hide(page);
   await page.waitForTimeout(500);
   expect(sent).toEqual([]);
@@ -58,11 +58,11 @@ test("before the answer: nothing stored, nothing sent, and the page can be used"
 });
 
 test("this build can measure at all, or the checks for silence below would say nothing", async ({ request }) => {
-  expect(await (await request.get("/en")).text()).toContain("/api/field-speed");
+  expect(await (await request.get("/")).text()).toContain("/api/field-speed");
 });
 
 test("yes: 12 months, the open page is counted, the speed from the next page on", async ({ page }) => {
-  await page.goto("/en?utm_source=links");
+  await page.goto("/?utm_source=links");
   await panel(page).getByRole("button", { name: en.yesBoth }).click();
   await expect(panel(page)).toHaveCount(0);
   await expect.poll(() => sent).toEqual(["/api/events"]);
@@ -74,7 +74,7 @@ test("yes: 12 months, the open page is counted, the speed from the next page on"
   await page.waitForTimeout(300);
   expect(sent).not.toContain("/api/field-speed");
 
-  await page.goto("/en/projects");
+  await page.goto("/projects");
   await expect(page.locator("#main-content h1").first()).toBeVisible();
   await expect(panel(page)).toHaveCount(0);
   await page.waitForTimeout(500);
@@ -84,14 +84,14 @@ test("yes: 12 months, the open page is counted, the speed from the next page on"
 
 test("no: as easy as yes, nothing sent or kept, and no page asks again", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  await page.goto("/en");
+  await page.goto("/");
   const [no, yes] = [en.noBoth, en.yesBoth].map((name) => panel(page).getByRole("button", { name }));
   const [a, b] = [(await no.boundingBox())!, (await yes.boundingBox())!];
   expect([Math.round(a.width), Math.round(a.height), Math.round(a.y)]).toEqual([Math.round(b.width), Math.round(b.height), Math.round(b.y)]);
   expect((await panel(page).boundingBox())!.height).toBeLessThanOrEqual(800 * 0.6 + 1);
   await no.click();
   await expect(panel(page)).toHaveCount(0);
-  for (const path of ["/en", "/en/projects/lifeos", "/de"]) {
+  for (const path of ["/", "/projects/lifeos", "/de"]) {
     await page.goto(path);
     await page.waitForTimeout(400);
     await expect(panel(page)).toHaveCount(0);
@@ -102,7 +102,7 @@ test("no: as easy as yes, nothing sent or kept, and no page asks again", async (
 });
 
 test("taking it back from the footer, with the keyboard only", async ({ page }) => {
-  await page.goto("/en");
+  await page.goto("/");
   await panel(page).getByRole("button", { name: en.yesBoth }).click();
   await expect.poll(() => sent).toEqual(["/api/events"]);
   expect(await kept(page)).toContain("yula.session");
@@ -121,7 +121,7 @@ test("taking it back from the footer, with the keyboard only", async ({ page }) 
   await expect(footerLink(page)).toBeFocused();
   await page.waitForTimeout(1_200); // longer than a page takes to fade out when a link leads away
   expect(await page.locator("#main-content > div").first().evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
-  await page.goto("/en");
+  await page.goto("/");
   await page.waitForTimeout(400);
   await hide(page);
   await page.waitForTimeout(300);
@@ -130,7 +130,7 @@ test("taking it back from the footer, with the keyboard only", async ({ page }) 
 
 test("a browser that asks not to be tracked is not asked", async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, "globalPrivacyControl", { get: () => true }));
-  await page.goto("/en");
+  await page.goto("/");
   await page.waitForTimeout(400);
   await expect(panel(page)).toHaveCount(0);
   await footerLink(page).click();
@@ -164,7 +164,7 @@ test("light, on a narrow phone and at 400 % zoom: no accessibility fault, and th
   await page.addInitScript(() => localStorage.setItem("yula.appearance.v1", "light"));
   for (const size of [{ width: 320, height: 640 }, { width: 320, height: 256 }]) {
     await page.setViewportSize(size);
-    await page.goto("/en/contact");
+    await page.goto("/contact");
     await expect(panel(page)).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     await panel(page).locator("summary").click();
@@ -172,7 +172,7 @@ test("light, on a narrow phone and at 400 % zoom: no accessibility fault, and th
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(scan.violations.map((fault) => fault.id)).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-    const link = page.locator('footer a[href="/en/privacy"]').first();
+    const link = page.locator('footer a[href="/privacy"]').first();
     await link.focus();
     // What lies on top at the middle of the focused link is the link.
     await expect.poll(() => link.evaluate((el) => {
@@ -184,10 +184,10 @@ test("light, on a narrow phone and at 400 % zoom: no accessibility fault, and th
 
 test("a link that already has the focus when the question opens is brought above it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  await page.goto("/en/contact");
+  await page.goto("/contact");
   await panel(page).getByRole("button", { name: en.noBoth }).click();
   await expect(panel(page)).toHaveCount(0);
-  const link = page.locator('footer a[href="/en/privacy"]').first();
+  const link = page.locator('footer a[href="/privacy"]').first();
   // At the lower edge of the window, where the question will lie.
   await link.evaluate((el: HTMLElement) => { el.scrollIntoView({ block: "end", behavior: "instant" }); el.focus({ preventScroll: true }); });
   const onTop = () => link.evaluate((el) => {
@@ -207,7 +207,7 @@ test("a link that already has the focus when the question opens is brought above
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
   test("the footer link leads to the same choice", async ({ page }) => {
-    await page.goto("/en");
+    await page.goto("/");
     await footerLink(page).click();
     await page.getByRole("button", { name: `${en.speed}: ${en.no}` }).click();
     await expect(page.getByText(en.nowNo)).toHaveCount(1);

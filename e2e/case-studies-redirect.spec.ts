@@ -7,8 +7,8 @@ import { test, expect } from "@playwright/test";
  * locale's /lab, and the sitemap no longer lists them.
  */
 const LOCALES = [
-  ["tr", ""],
-  ["en", "/en"],
+  ["tr", "/tr"],
+  ["en", ""],
   ["es-419", "/es-419"],
   ["pt-BR", "/pt-BR"],
   ["de", "/de"],
@@ -40,7 +40,9 @@ test("following the redirect lands on the Lab page", async ({ page }) => {
   await expect(page).toHaveURL(/\/lab$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.goto("/en/case-studies/anything");
-  await expect(page).toHaveURL(/\/en\/lab$/);
+  await expect(page).toHaveURL(/:\d+\/lab$/);
+  await page.goto("/tr/case-studies/anything");
+  await expect(page).toHaveURL(/\/tr\/lab$/);
 });
 
 test("the sitemap lists no case-study URL", async ({ request }) => {

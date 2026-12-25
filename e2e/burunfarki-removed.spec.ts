@@ -5,14 +5,14 @@ import { test, expect } from "@playwright/test";
  * link to it are removed. /privacy/burunfarki stays reachable (store listing)
  * but is not listed in menus or lists.
  */
-for (const [locale, prefix] of [["tr", ""], ["en", "/en"], ["ar", "/ar"]] as const) {
+for (const [locale, prefix] of [["tr", "/tr"], ["en", ""], ["ar", "/ar"]] as const) {
   test.describe(`Burun Farkı removed (${locale})`, () => {
     test("/projects/burunfarki redirects permanently to /projects", async ({ request, page }) => {
       const response = await request.get(`${prefix}/projects/burunfarki`, { maxRedirects: 0 });
       expect(response.status()).toBe(308);
-      expect(response.headers()["location"]).toMatch(new RegExp(`${prefix}/projects$`));
+      expect(response.headers()["location"]).toMatch(new RegExp(`^(https?://[^/]+)?${prefix}/projects$`));
       await page.goto(`${prefix}/projects/burunfarki`);
-      await expect(page).toHaveURL(new RegExp(`${prefix}/projects$`));
+      await expect(page).toHaveURL(new RegExp(`^(https?://[^/]+)?${prefix}/projects$`));
     });
 
     test("the products list, home page and footer carry no Burun Farkı link", async ({ page }) => {

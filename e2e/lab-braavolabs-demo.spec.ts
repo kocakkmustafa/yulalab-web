@@ -9,8 +9,8 @@ import AxeBuilder from "@axe-core/playwright";
  */
 const ON = process.env.BRAAVOLABS_DEMO_ENABLED === "1";
 const PAGES = [
-  ["tr", "/lab", "Aç: Braavolabs", "Onayla", "Reddet", "Sıfırla"],
-  ["en", "/en/lab", "Open: Braavolabs", "Approve", "Reject", "Reset"],
+  ["tr", "/tr/lab", "Aç: Braavolabs", "Onayla", "Reddet", "Sıfırla"],
+  ["en", "/lab", "Open: Braavolabs", "Approve", "Reject", "Reset"],
   ["ar", "/ar/lab", "افتح: Braavolabs", "وافق", "ارفض", "إعادة ضبط"],
 ] as const;
 
@@ -34,7 +34,7 @@ function trackApi(page: Page) {
 
 if (!ON) {
   test("flag closed: no Braavolabs card and no demo code on /lab", async ({ page }) => {
-    await page.goto("/lab");
+    await page.goto("/tr/lab");
     await page.waitForLoadState("networkidle");
     await expect(page.getByTestId("lab-demo-card-braavolabs-run")).toHaveCount(0);
     expect(await page.content()).not.toContain("lab-demo-card-braavolabs-run");
@@ -116,7 +116,7 @@ if (!ON) {
   test("reduced motion: approve completes at once", async ({ browser }) => {
     const context = await browser.newContext({ reducedMotion: "reduce", locale: "tr-TR" });
     const page = await context.newPage();
-    await page.goto("/lab");
+    await page.goto("/tr/lab");
     await page.getByRole("button", { name: "Aç: Braavolabs" }).click();
     await page.getByRole("button", { name: "Onayla", exact: true }).click();
     await expect(page.getByTestId("run-step-done")).toHaveAttribute("data-status", "completed");
@@ -126,7 +126,7 @@ if (!ON) {
   test("mobile 390x844: stacks, no horizontal scroll, buttons usable", async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "tr-TR", isMobile: true, hasTouch: true });
     const page = await context.newPage();
-    await page.goto("/lab");
+    await page.goto("/tr/lab");
     await page.waitForLoadState("networkidle");
     await page.getByRole("button", { name: "Aç: Braavolabs" }).tap();
     await expect(page.getByTestId("braavolabs-run-demo")).toBeVisible();
@@ -140,7 +140,7 @@ if (!ON) {
   test("desktop 1440x900: timeline and metadata sit side by side", async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "tr-TR" });
     const page = await context.newPage();
-    await page.goto("/lab");
+    await page.goto("/tr/lab");
     await page.getByRole("button", { name: "Aç: Braavolabs" }).click();
     const a = await page.getByTestId("run-timeline").boundingBox();
     const b = await page.getByTestId("run-meta").boundingBox();

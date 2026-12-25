@@ -304,7 +304,7 @@ export function plainPrerender(metaFile) {
  * `appDir` is Next's `.next/server/app`. Throws if a locale's home page is missing (layout drift
  * would otherwise silently bring every request back to the Worker).
  */
-export function listStaticPages(appDir, { locales, defaultLocale = DEFAULT_LOCALE, redirectsFile = "", leaveOut = [] }) {
+export function listStaticPages(appDir, { locales, defaultLocale = DEFAULT_LOCALE, redirectsFile = "", leaveOut = /** @type {readonly string[]} */ ([]) }) {
   const patterns = redirectPatterns(redirectsFile);
   const files = [];
   const walk = (dir, rel) => {

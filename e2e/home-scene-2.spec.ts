@@ -22,7 +22,7 @@ for (const view of VIEWS) {
     test.use({ viewport: view.viewport, locale: "tr-TR" });
 
     test("three pairs, each approach tagged as capability or vision", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const scene = page.locator("#scene-2-difference");
       await scene.scrollIntoViewIfNeeded();
       const pairs = scene.locator("[data-scene2-pair]");
@@ -39,7 +39,7 @@ for (const view of VIEWS) {
     });
 
     test("the capability row names its product record and its real status", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const scene = page.locator("#scene-2-difference");
       // Exactly one capability row, with exactly one source line; vision rows carry none.
       await expect(scene.locator('[data-scene2-badge="capability"]')).toHaveCount(1);
@@ -51,7 +51,7 @@ for (const view of VIEWS) {
     });
 
     test("no invented number and no 'verified' wording", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const text = await page.locator("#scene-2-difference [data-scene2-compare]").innerText();
       expect(text).not.toMatch(/\d/);
       expect(text.toLocaleLowerCase("tr-TR")).not.toMatch(/doğrulan|onaylan|ölçüldü|verified|validated|confirmed|measured/);
@@ -64,7 +64,7 @@ test.describe("scene 2 at 320 px", () => {
   test.use({ viewport: { width: 320, height: 640 }, locale: "tr-TR" });
 
   test("no horizontal overflow", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/tr");
     await page.locator("#scene-2-difference").scrollIntoViewIfNeeded();
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
@@ -74,7 +74,7 @@ test.describe("scene 2 in English", () => {
   test.use({ viewport: { width: 390, height: 844 }, locale: "en-US" });
 
   test("English copy, three pairs", async ({ page }) => {
-    await page.goto("/en");
+    await page.goto("/");
     const scene = page.locator("#scene-2-difference");
     await scene.scrollIntoViewIfNeeded();
     await expect(scene.locator("[data-scene2-pair]")).toHaveCount(3);
@@ -111,7 +111,7 @@ test.describe("scene 2 accessibility", () => {
   for (const scheme of ["dark", "light"] as const) {
     test(`axe finds no serious or critical issue in scene 2 (${scheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
-      await page.goto("/");
+      await page.goto("/tr");
       await page.locator("#scene-2-difference").scrollIntoViewIfNeeded();
       const results = await new AxeBuilder({ page })
         .include("#scene-2-difference")

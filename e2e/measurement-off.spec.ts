@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 /** YL-079: with both switches off no page asks, links, stores or sends anything of it. */
-for (const path of ["/", "/en", "/ar/projects", "/en/projects/lifeos", "/en/contact"]) {
+for (const path of ["/tr", "/", "/ar/projects", "/projects/lifeos", "/contact"]) {
   test(`${path}: no question, no link, no cookie, no message`, async ({ page }) => {
     const asked: string[] = [];
     page.on("request", (request) => {

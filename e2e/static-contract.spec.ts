@@ -24,7 +24,7 @@ const notFoundTitle = (locale: string) =>
   JSON.parse(fs.readFileSync(path.join(process.cwd(), "messages", `${locale}.json`), "utf8")).notFound.title as string;
 
 for (const { from, acceptLanguage, to } of LANGUAGE_CASES) {
-  test(`language of ${from} for a browser with ${acceptLanguage} -> ${to ?? "Turkish"}`, async ({ request, baseURL }) => {
+  test(`language of ${from} for a browser with ${acceptLanguage} -> ${to ?? "English"}`, async ({ request, baseURL }) => {
     const res = await request.get(from, { maxRedirects: 0, headers: { "accept-language": acceptLanguage } });
     expect(res.status()).toBe(to ? 307 : 200);
     const location = res.headers()["location"];

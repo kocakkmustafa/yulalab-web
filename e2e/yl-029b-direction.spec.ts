@@ -14,7 +14,7 @@ async function arabicPaths(request: APIRequestContext): Promise<string[]> {
   const xml = await response.text();
   const out = new Set<string>();
   for (const m of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) {
-    const path = new URL(m[1].trim()).pathname.replace(/(.)\/+$/, "$1") || "/";
+    const path = new URL(m[1].trim()).pathname.replace(/(.)\/+$/, "$1") || "/tr";
     if (path === "/ar" || path.startsWith("/ar/")) out.add(path);
   }
   return [...out].sort();
@@ -36,7 +36,7 @@ test("every Arabic page has lang=ar dir=rtl", async ({ request }) => {
 
 test("the other 13 languages are ltr with their own lang", async ({ request }) => {
   for (const locale of SUPPORTED_LOCALES.filter((l) => l !== "ar")) {
-    const res = await request.get(locale === "tr" ? "/" : `/${locale}`, { headers: { "Accept-Language": locale } });
+    const res = await request.get(locale === "tr" ? "/tr" : `/${locale}`, { headers: { "Accept-Language": locale } });
     expect(res.status(), locale).toBe(200);
     const tag = /<html\b[^>]*>/i.exec(await res.text())?.[0] ?? "";
     expect(tag, locale).toContain(`lang="${locale}"`);

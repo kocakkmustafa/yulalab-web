@@ -15,11 +15,11 @@ const fromEnglish = (source, destination) => ({ source: `/en${source}`, destinat
 const verificationLocales = ["tr", "en", "es-419", "pt-BR", "de", "fr", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"];
 
 // YENI-32-B / YENI-32 remainder: `Cross-Origin-Resource-Policy: same-origin` goes on every path
-// (pages in every locale including the unprefixed Turkish ones, API answers, 404s) EXCEPT the static
+// (pages in every locale including the unprefixed English ones, API answers, 404s) EXCEPT the static
 // files below, so social previews, e-mail clients and other sites keep embedding them. One rule with
 // a negative lookahead instead of a list of page routes: scripts/cloudflare-static-config.mjs turns
 // it into one `/*` rule plus one `! Cross-Origin-Resource-Policy` rule per exception, which keeps
-// `_headers` far under its 100-rule limit (the old per-locale list left Turkish pages out).
+// `_headers` far under its 100-rule limit (the old per-locale list left the unprefixed pages out).
 // Every file under public/ must fall under one of these exceptions (tests/headers.test.ts walks it).
 // `rss` (the per-locale feeds /rss/<locale>) is excluded like /rss.xml: feeds are read, not embedded,
 // and both stay as they were before.
