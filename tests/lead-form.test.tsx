@@ -152,6 +152,31 @@ describe("the notice the person says they have read", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["nothing filled in", {}, ["name", "email", "message", "consent"]],
+    ["only spaces in the name", { name: "  ", email: "ada@example.com", message: "merhaba" }, ["name", "consent"]],
+    ["the message left out", { name: "Ada", email: "ada@example.com" }, ["message", "consent"]],
+  ])("names every empty field at the field and once in all: %s", async (_, filled, wrong) => {
+    const fetchMock = stubFetch(201, { receiptId: "YL-1" });
+    const { container } = renderForm();
+    const field = (name: string) => container.querySelector<HTMLElement>(`form [name="${name}"]`)!;
+    for (const [name, value] of Object.entries(filled)) fireEvent.change(field(name), { target: { value } });
+    const send = screen.getByRole("button", { name: messages.leadForm.submit });
+    send.focus();
+    fireEvent.submit(send);
+    const sentences = wrong.map((name) => (messages.leadForm.errors as Record<string, string>)[name]);
+    await screen.findByText(sentences[0], { selector: "[data-field-error]" });
+
+    expect(Array.from(container.querySelectorAll("form [aria-invalid]"), (e) => e.getAttribute("name"))).toEqual(wrong);
+    for (const [i, name] of wrong.entries()) expect(document.getElementById(field(name).getAttribute("aria-describedby")!)?.textContent).toBe(sentences[i]);
+    expect(document.activeElement).toBe(field(wrong[0]));
+    // Seen once, at the field; the place at the button says all of it to a screen reader only.
+    const sum = container.querySelector("form [role=status]")!;
+    expect(sum.textContent).toBe(sentences.join(" "));
+    expect(sum.firstElementChild?.className).toBe("sr-only");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("posts the tick as it was actually given", async () => {
     // Hardcoding true here leaves every other test green while writing a
     // lead_consents row for a notice nobody saw.
