@@ -108,7 +108,7 @@ describe("the deletion pages while the forms are open", () => {
 
   it("both lists take the build with the forms open and stop it with the forms closed", () => {
     const { app, pages } = build();
-    const options = { pages, isPlain: plainPrerender };
+    const options = { pages, isPlain: plainPrerender, groups: ["legal", "products"] };
     expect(() => listTurkishPages(app)).toThrow(/lifeos: holds a form\n.*motion: holds a form$/);
     expect(() => listTurkishAddresses(app, options)).toThrow(/lifeos: holds a form\n.*motion: holds a form$/);
 
@@ -137,6 +137,8 @@ describe("the contact page while the forms are open", () => {
   const own = /it does not hold exactly its own empty contact form/;
   const holds = /holds a form/;
   const inForm = (html: string) => page.replace("</form>", () => `${html}</form>`);
+  const around = (before: string, after: string) => page.replace(/<form [\s\S]*<\/form>/, (form) => before + form + after);
+  const damaged = /own empty contact form|hidden from the visitor|a comment that is not React's|holds a form/;
 
   it("accepts the real form, with the studio open and closed, and no form while the forms are closed", () => {
     expect(page).not.toMatch(/name="productSlug"/);
@@ -178,7 +180,30 @@ describe("the contact page while the forms are open", () => {
     ["an embedded document", inForm("<object></object>"), own],
     ["a field beside it", page.replace("<h1>", "<input><h1>"), holds],
     ["the form outside the main text", goodTurkishPage(CONTACT_PAGE).replace("<footer>", () => `<footer>${leadForm()}`), own],
-    ["somebody's address in the form", inForm("<p>ayse@example.com</p>"), /e-mail address outside/],
+    ["somebody's address in the form", inForm("<p>ayse@example.com</p>"), /e-mail address outside|own empty contact form/],
+    // A form nobody can see or use (second reader, 2026-12-25).
+    ["the form in a comment", around("<!--", "-->"), damaged],
+    ["the form in a template", around("<template>", "</template>"), damaged],
+    ["the form in a noscript", around("<noscript>", "</noscript>"), damaged],
+    ["the form in a hidden box", around("<div hidden>", "</div>"), damaged],
+    ["the form in a box that takes no input", around('<div class="x"inert="">', "</div>"), damaged],
+    ["the form in a switched-off group", around("<fieldset disabled>", "</fieldset>"), damaged],
+    ["a field in a comment", page.replace(/<input [^>]*name="company"[^>]*>/, "<!--$&-->"), damaged],
+    ["the button in a comment", page.replace(/<button type="submit"[\s\S]*?<\/button>/, "<!--$&-->"), damaged],
+    ["the end of the form in its middle", page.replace(/<div><label [^>]*>Konu/, "</form >$&"), damaged],
+    ["labels without a text", page.replace(/(<label [^>]*>)[^<]+/g, "$1"), damaged],
+    ["no text beside the box to tick", page.replace(/(name="consent"\/><span>)[\s\S]*?(<\/span>)/, "$1$2"), damaged],
+    ["the same id twice", page.replace(/-email"/g, '-name"'), damaged],
+    // One more control, also in a shape the first rule did not know.
+    ["a text to write in, without a space", inForm('<div class="x"contenteditable="">x</div>'), damaged],
+    ["a text to write in, with a slash", inForm("<div/contenteditable>x</div>"), damaged],
+    ["a control of its own kind", inForm('<my-field name="phone"></my-field>'), damaged],
+    ["an old frame", inForm("<frame>"), damaged],
+    ["a link that looks like the button", inForm('<a href="/x">Gönder</a>'), damaged],
+    ["a greeting", inForm("<p>Merhaba Ayşe Yılmaz, 0532 000 00 00</p>"), damaged],
+    ["a product that is a number of a visitor", contact(false).replace('value="lifeos"', 'value="visitor-778"'), damaged],
+    ["a product with somebody's number", contact(false).replace(">LifeOS<", ">Ayşe Yılmaz, 0532 000 00 00<"), damaged],
+    ["a product twice", contact(false).replace(/<option value="lifeos">[^<]*<\/option>/, "$&$&"), damaged],
   ])("refuses %s", (_name, html, problem) => {
     expect(html).not.toBe(page);
     expect(turkishPageProblems(html, CONTACT_PAGE, open).join("\n")).toMatch(problem);
@@ -187,7 +212,7 @@ describe("the contact page while the forms are open", () => {
   it("with the group on, the file is the page with its form; with it off, there is none", () => {
     const { app, pages } = build();
     const options = { pages, isPlain: plainPrerender, ...open };
-    expect(listTurkishAddresses(app, options).map(({ url }) => url)).not.toContain(CONTACT_PAGE);
+    expect(listTurkishAddresses(app, { ...options, groups: ["legal", "products"] }).map(({ url }) => url)).not.toContain(CONTACT_PAGE);
     const out = temp();
     writeTurkishAddresses(app, out, listTurkishAddresses(app, { ...options, groups: ["contact"] }));
     expect(htmlFiles(out)).toEqual(["contact.html"]);
@@ -207,7 +232,7 @@ describe("the rehearsal of the cut-over makes these files as the real build does
       const out = temp();
       const built = buildTurkish(out, formsOpen);
       const withForms = htmlFiles(out).filter((f) => /<form\b/.test(readFileSync(path.join(out, f), "utf8"))).sort();
-      expect(withForms).toEqual(formsOpen ? [LIFEOS, MOTION].flatMap((url) => [`${READY_DIR}${url}.html`, `${url.slice(1)}.html`]).sort() : []);
+      expect(withForms).toEqual(formsOpen ? [LIFEOS, MOTION].flatMap((url) => [`${READY_DIR}${url}.html`, `${url.slice(1)}.html`]).concat(turkishAddresses().includes(CONTACT_PAGE) ? ["contact.html"] : []).sort() : []);
       expect(built.map((p) => p.url).sort()).toEqual([...new Set([...Object.keys(TURKISH_STATIC_PAGES), ...turkishAddresses()])].sort());
     }
   });
