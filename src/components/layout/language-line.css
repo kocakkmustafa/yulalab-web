@@ -4,6 +4,11 @@ html:has(#read-here:not([hidden])) {
   scroll-padding-bottom: 64px;
 }
 
+/* The class that lays out the line would show it although it is hidden. */
+#read-here[hidden] {
+  display: none;
+}
+
 /* The question about counting lies over it: until that is answered nobody can reach the line by keyboard unseen. */
 html:has([data-measurement-panel]) #read-here {
   display: none;

@@ -87,7 +87,7 @@ describe("locale layout", () => {
 
   it("brings the saved choice first in the head and the line after the skip link, on the English page only (YL-LANG)", async () => {
     const html = await render("en");
-    expect(/<script>([\s\S]*?)<\/script>/.exec(html)?.[1]).toBe(SAVED_LANGUAGE_SCRIPT);
+    expect(/<script[^>]*>([\s\S]*?)<\/script>/.exec(html)?.[1]).toBe(SAVED_LANGUAGE_SCRIPT);
     expect(html).toContain(`<script>${THEME_BOOTSTRAP}</script>`);
     expect(html).toMatch(/header\.skipToContent<\/a><nav id="read-here" hidden=""/);
     expect(html.split(LINE_SCRIPT)).toHaveLength(2);

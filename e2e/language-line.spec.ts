@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
 import { READ_HERE } from "../src/i18n/language-line";
@@ -236,7 +237,8 @@ test("without script the other languages are plain links", async ({ browser }) =
 });
 
 test("the page behind a mail link: the line keeps what stands behind #, the choice made on it opens the German page", async ({ browser }) => {
-  const token = "a".repeat(64);
+  // As long as the page wants it, whatever that is today.
+  const token = "a".repeat(Number(/\[0-9a-f\]\{(\d+)\}/.exec(readFileSync("src/lib/private-pages/verify.ts", "utf8"))![1]));
   await visit(browser, { locale: "de-DE" }, async (page) => {
     const sent: string[] = [];
     page.on("request", (r) => sent.push(`${r.url()} ${r.headers().referer ?? ""}`));

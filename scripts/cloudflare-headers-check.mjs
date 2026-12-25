@@ -112,7 +112,12 @@ function judge(kind, key, method, r, status) {
     if (r.status === 200 && method === "GET") check(/<meta name="robots" content="noindex,nofollow,noarchive">/.test(r.body), `${key}: no robots tag`);
   }
   // A redirect repeats the visitor's own address to that visitor; nothing else may repeat the token.
-  const { location, ...rest } = h;
+  // `x-nextjs-redirect` is that same target in the form of `/_next/data/`: allowed only there, and only as exactly this page's address.
+  const { location, "x-nextjs-redirect": target, ...rest } = h;
+  if (target !== undefined) {
+    const [, page, query] = /\/_next\/data\/[^/]+\/en(\/\S*?)\.json(\S*)/.exec(key) ?? [];
+    check(/^30[78]$/.test(String(r.status)) && page !== undefined && target === page + query, `${key}: x-nextjs-redirect is ${target}`);
+  }
   check(!`${r.body}${JSON.stringify(rest)}`.includes(TOKEN), `${key}: the token is in the answer`);
   check(!location?.includes(TOKEN) || (isPrivate && location.startsWith("/")), `${key}: the token goes to ${location}`);
 }

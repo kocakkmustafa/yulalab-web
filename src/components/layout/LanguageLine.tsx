@@ -1,4 +1,5 @@
 import { LINE_ID, LINE_SCRIPT, SAVED_LANGUAGE_SCRIPT } from "@/i18n/language-line";
+import { LanguageLineLate } from "./LanguageLineLate";
 import "./language-line.css";
 
 // Filled in by the script before the first paint; React leaves what it finds there.
@@ -6,7 +7,7 @@ const AS_FOUND = { __html: "" };
 
 /** First in the head of a page without a language: whoever chose one gets the page in it. Server only, the texts never reach a browser file. */
 export function SavedLanguage() {
-  return <script dangerouslySetInnerHTML={{ __html: SAVED_LANGUAGE_SCRIPT }} />;
+  return <script data-language="" dangerouslySetInnerHTML={{ __html: SAVED_LANGUAGE_SCRIPT }} />;
 }
 
 /**
@@ -26,7 +27,8 @@ export function LanguageLine() {
         <a suppressHydrationWarning className="focusable inline-flex min-h-[44px] items-center py-2 underline underline-offset-4" dangerouslySetInnerHTML={AS_FOUND} />
         <button type="button" suppressHydrationWarning className="focusable min-h-[44px] min-w-[44px] text-xl">×</button>
       </nav>
-      <script dangerouslySetInnerHTML={{ __html: LINE_SCRIPT }} />
+      <script data-language="" dangerouslySetInnerHTML={{ __html: LINE_SCRIPT }} />
+      <LanguageLineLate />
     </>
   );
 }

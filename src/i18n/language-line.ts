@@ -1,4 +1,5 @@
 import { MEASUREMENT_TEXTS } from "@/data/measurement-choice-texts";
+import { LINE_ID } from "@/i18n/line-id";
 import { DEFAULT_LOCALE, SAVED_LANGUAGE_SECONDS, SUPPORTED_LOCALES, type Locale } from "@/i18n/locales"; // "@/": the build reads this file in plain Node, too
 
 /**
@@ -49,8 +50,7 @@ export const SAVED_LANGUAGE_SCRIPT = `(()=>{try{const o=${JSON.stringify(OTHERS)
 /** How a choice made on the line is kept: the same cookie, for the same time, as one made in the language menu. */
 const KEEP = `; Path=/; SameSite=Lax${SAVED_LANGUAGE_SECONDS === null ? "" : `; Max-Age=${SAVED_LANGUAGE_SECONDS}`}`;
 
-/** The fixed id of the line; the script finds its place by it. */
-export const LINE_ID = "read-here";
+export { LINE_ID };
 
 /**
  * Which language: none when one is saved, else the first of the browser's list that we have. Traditional Chinese (and a
@@ -58,7 +58,8 @@ export const LINE_ID = "read-here";
  * Link and close button do something only after a tap; the line never takes the focus.
  */
 export const LINE_SCRIPT = `(()=>{const n=document.getElementById("${LINE_ID}"),T=${JSON.stringify(Object.fromEntries(OTHERS.map((l) => [l, [READ_HERE[l], MEASUREMENT_TEXTS[l].close]])))},o=Object.keys(T),p=location,b=p.pathname,q=p.search+p.hash,d=document;`
-  + `if(!n||${SAVED}.test(d.cookie))return;let l;`
+  // The mark says that this script has run (LanguageLineLate.tsx).
+  + `if(!n)return;n.dataset.read="";if(${SAVED}.test(d.cookie))return;let l;`
   + `for(const g of navigator.languages||[]){const t=g.toLowerCase(),c=t.split("-")[0];if(c==="${DEFAULT_LOCALE}")return;`
   + `if(c==="zh"?/^zh-(hans(-cn|-sg)?|cn|sg)$/.test(t):o.some(x=>x.split("-")[0]===c)){l=c==="zh"?"zh-Hans":o.find(x=>x.split("-")[0]===c);break}}`
   + `if(!l||b.split("/")[1].toLowerCase()===l.toLowerCase())return;`
@@ -85,6 +86,7 @@ export function privateLanguageLine(locale: Locale, key: string): { head: string
     body: `<nav id="${LINE_ID}" hidden><a></a><button type="button">×</button></nav><script${key}>${LINE_SCRIPT}</script>`,
     styles: `html:has(#${LINE_ID}:not([hidden])) { padding-bottom:64px; scroll-padding-bottom:64px; }
   #${LINE_ID} { position:fixed; inset:auto 0 0; z-index:80; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 24px; border-top:1px solid var(--border); background:var(--panel); }
+  #${LINE_ID}[hidden] { display:none; }
   #${LINE_ID} a { margin:0; }
   #${LINE_ID} button { min-width:44px; min-height:44px; margin:0; padding:0; border:0; background:none; color:var(--ink); font-size:1.25rem; }`,
   };
