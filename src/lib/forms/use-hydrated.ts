@@ -13,3 +13,9 @@ const subscribe = () => () => {};
 export function useHydrated(): boolean {
   return useSyncExternalStore(subscribe, () => true, () => false);
 }
+
+/**
+ * For that button: Firefox keeps `disabled` over a reload and would bring the usable button back before the scripts are
+ * there. `autocomplete="off"` stops it; React's types know the attribute on fields only, so it is spread.
+ */
+export const WAITS_AGAIN = { autoComplete: "off" };

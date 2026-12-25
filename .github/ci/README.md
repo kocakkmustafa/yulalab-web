@@ -422,7 +422,7 @@ Ignore lists: an optional `osv-scanner.toml` in the repo root (not present today
 
 ### Job time limits (YL-081b, YL-081, YL-081d)
 
-Rule: `timeout-minutes` is at least twice the highest time, rounded up to 5 minutes, never below 5. A matrix job has one limit, from its slowest shard. No step has its own limit. The test `tests/ci-required-gate.test.ts` ("job time limits") reads this table and fails when a job has no limit, is missing here, differs from `ci.yml`, or is below twice its time. Goal of YL-081: every job under 10 minutes, the longest with at least 2 minutes of room. No limit was raised.
+Rule: `timeout-minutes` is at least twice the highest time, rounded up to 5 minutes, never below 5. A matrix job has one limit, from its slowest shard. No step has its own limit. The test `tests/ci-required-gate.test.ts` ("job time limits") reads this table and fails when a job has no limit, is missing here, differs from `ci.yml`, or is below twice its time. Goal of YL-081: every job under 10 minutes, the longest with at least 2 minutes of room. No limit was raised by it.
 
 Numbers: minutes, from five finished green main runs read job by job (`projects/yulalab/web-checks-2026-12-22.md`, raw data in `scratch/2026-12-22-yl081c/`; runs 51018396336 to 51048835904), for jobs that were not changed. Rows marked "estimate" are jobs YL-081 split; their time is computed from the measured step times and replaced by the real numbers after five main runs on the new layout.
 
@@ -440,7 +440,7 @@ Numbers: minutes, from five finished green main runs read job by job (`projects/
 | `worker-size` | 0.5 | 5 | new | estimate (YL-093): reads one result of `worker-boundary`, no checkout; red when the Worker grew, not part of the required check |
 | `mobile-e2e` (2 shards, slowest) | 5.6 | 20 | 20 | estimate (YL-081d): 202 s of tests per shard plus setup 2.2 (shard 1/2 took 7.3 with count-balanced shards) |
 | `measurement-e2e` | 5.0 | 10 | 10 | estimate: setup and build 2.3; tests measured in run 51317536311: 28 s for `measurement-on`, 15 s for `journey-on` (YL-104); room for about two minutes of YL-105 and YL-106 in `journey-on` |
-| `engines-e2e` (WebKit, Firefox, slowest) | 5.0 | 10 | new | estimate (YL-088), never run before 2026-12-25; its first runs decide; reports, does not block |
+| `engines-e2e` (WebKit phone, WebKit computer, Firefox, slowest) | 7.3 | 15 | 10 | estimate (YL-LANG2): the undivided WebKit job took 6.2, 6.9 and 9.3 (runs 51815765441, 51823319273, 51824799939; the slowest: 3.3 before the tests, 6.0 tests, 0.1 after), so it is cut into its two windows: 3.4 + half of 6.0 + 0.9 for the new cases of the wide window; reports, does not block |
 | `w8-unit` | 0.5 | 5 | 5 | five runs |
 | `osv-scanner`, `gitleaks` | 0.5 | 5 | 5 | five runs (gates, scans and W8 unit at most 0.5) |
 | `production-e2e-gate`, `w8-regression-gate`, `build-and-test`, `deploy-gate` | 0.5 | 5 | 5 | five runs |
@@ -453,7 +453,7 @@ The same test takes 1.5 to 5 times as long on a slow machine when it draws the 3
 
 Playwright's `--shard=N/M` cuts the ordered test list into M contiguous slices of equal test COUNT. Equal count is not equal time: in run 51112654187 one production shard held `a11y-all-routes` (3 tests, 177 s) and took 8.6 minutes, while another took 3.2; one W8 shard held the 55 slow tests of `experience.spec.ts` and took 10.3 (its Chromium install alone was 170 s against 43 s on the others).
 
-The three sharded e2e jobs therefore set `PWTEST_SHARD_WEIGHTS` (a Playwright variable, colon separated, one number per shard). The slice sizes become `floor(weight * tests / sum of weights)`, the remainder goes round robin. The weights in `ci.yml` are the tests per shard, so they cut at measured time: production `3:242:199:589`, w8-regression `77:31:63:17:9:15:9:58:49:90`, mobile `26:242`. The gate scripts and `--shard=N/M` are unchanged, so each shard still reports its own identity. The variable is internal to Playwright 1.62.1 (pinned by the lockfile); the guard test fails if an upgrade changes what it does.
+The three sharded e2e jobs therefore set `PWTEST_SHARD_WEIGHTS` (a Playwright variable, colon separated, one number per shard). The slice sizes become `floor(weight * tests / sum of weights)`, the remainder goes round robin. The weights in `ci.yml` are the tests per shard, so they cut at measured time: production `3:242:199:589`, w8-regression `78:30:64:17:8:16:9:60:50:92`, mobile `26:242`. The gate scripts and `--shard=N/M` are unchanged, so each shard still reports its own identity. The variable is internal to Playwright 1.62.1 (pinned by the lockfile); the guard test fails if an upgrade changes what it does.
 
 Guard: `tests/ci-shard-balance.test.ts` lists the real tests of each project with the job's own weights and checks (1) every test is in exactly one shard (new files included), (2) the slice sizes follow the weights (within 5 tests: a `serial` spec file is one group and moves whole), (3) the slowest shard is at most 25 percent above the mean, using the measured seconds of `shard-durations.json` (a file not in it counts at the project mean), (4) the weights in `ci.yml` match the shard count. When (2) fails after tests were added, the test prints suggested weights; put them into `ci.yml`. Refresh `shard-durations.json` from the job logs (`Slowest tests` / list reporter times) of a newer main run when the numbers drift.
 
@@ -475,7 +475,7 @@ The packages come from Ubuntu with apt's signature check; nothing is cached. The
 
 ## The other two engines (YL-088)
 
-`engines-e2e` runs `.github/ci/engines.e2e.ts` once in WebKit (telephone and desktop) and once in Firefox, with `.github/ci/engines.playwright.config.ts`. The set is small on purpose: every kind of page in four languages, menu, language, theme, "Back", both forms, the confirmation page and the choice about counting. Everything else stays with Chromium.
+`engines-e2e` runs `.github/ci/engines.e2e.ts` in WebKit (telephone and desktop, a job part each) and in Firefox, with `.github/ci/engines.playwright.config.ts`. The set is small on purpose: every kind of page in four languages, menu, language (also a list touched before the scripts are there), theme, "Back", both forms, the confirmation page and the choice about counting. Everything else stays with Chromium.
 
 - WebKit follows `upgrade-insecure-requests` on 127.0.0.1 too, Chromium and Firefox do not. Over plain http its pages would come without scripts and styles, so `https-front.mjs` puts the build behind HTTPS with a certificate made for that run.
 - WebKit of Playwright is not Safari on an iPhone. The bars of the browser, the keyboard on the screen, VoiceOver and the feel of scrolling need a real device.

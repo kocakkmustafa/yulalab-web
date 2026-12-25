@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { MAIL_PROVIDER } from "@/data/mail-provider-switch";
 import { processLocaleFor } from "@/i18n/process-locale";
-import { useHydrated } from "@/lib/forms/use-hydrated";
+import { useHydrated, WAITS_AGAIN } from "@/lib/forms/use-hydrated";
 import { useAltchaProof } from "@/lib/forms/use-altcha-proof";
 import {
   deletionRequestPayload,
@@ -213,6 +213,7 @@ export function AccountDeletionRequestForm({
             <button
               type="submit"
               disabled={!hydrated}
+              {...WAITS_AGAIN}
               aria-disabled={sending || undefined}
               aria-busy={sending}
               style={{ outlineColor: "var(--yula-focus)" }}

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "e2e/helpers/language-early-suite.ts",
+  "publishedSha256": null,
+  "candidateSha256": "80d7ef2068e647895a59a342c351f4a805bd0ed466020f23f7a14c0a62936e5d",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-LANG2: the language list takes no choice until the scripts are there YL-LANG2: what waits for the scripts waits again when the page is loaded again"
+}

@@ -530,7 +530,7 @@ describe("W8 regression: on paralel shard + kapı + ayrı birim işi", () => {
       "pnpm exec playwright test --project=w8-regression --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/10",
     ]);
     const e2eStep = stepsOf(w8Shard).find((st) => String(st.run ?? "").startsWith("pnpm exec playwright test"));
-    expect(e2eStep?.env).toEqual({ PWTEST_SHARD_WEIGHTS: "77:31:63:17:9:15:9:58:49:90", PLAYWRIGHT_JSON_OUTPUT_FILE: "playwright-report/w8-results-shard-${{ matrix.shard }}.json" });
+    expect(e2eStep?.env).toEqual({ PWTEST_SHARD_WEIGHTS: "78:30:64:17:8:16:9:60:50:92", PLAYWRIGHT_JSON_OUTPUT_FILE: "playwright-report/w8-results-shard-${{ matrix.shard }}.json" });
     expect(e2eStep).not.toHaveProperty("continue-on-error");
     expect(w8ShardRuns.join("\n")).toMatch(/git diff --exit-code\ngit diff --cached --exit-code/);
     const up = stepsOf(w8Shard).filter((st) => String(st.uses ?? "").startsWith("actions/upload-artifact@"));
@@ -628,7 +628,7 @@ describe("job time limits (YL-081b)", () => {
 
   it("the README times are the numbers of the table (five main runs, web-checks-2026-12-22.md; estimates for the split jobs)", () => {
     const measured: Record<string, number> = {
-      "production-mode": 5.6, "unit-shard": 6.5, unit: 1.5, "production-e2e": 5.5, "w8-regression": 9.3, lighthouse: 6.1, "leads-open-e2e": 4.9, "candidate-e2e": 9.0, "measurement-e2e": 5.0, "engines-e2e": 5.0, "worker-boundary": 12.0, "worker-size": 0.5, "mobile-e2e": 5.6,
+      "production-mode": 5.6, "unit-shard": 6.5, unit: 1.5, "production-e2e": 5.5, "w8-regression": 9.3, lighthouse: 6.1, "leads-open-e2e": 4.9, "candidate-e2e": 9.0, "measurement-e2e": 5.0, "engines-e2e": 7.3, "worker-boundary": 12.0, "worker-size": 0.5, "mobile-e2e": 5.6,
       "w8-unit": 0.5, "osv-scanner": 0.5, gitleaks: 0.5, "production-e2e-gate": 0.5, "w8-regression-gate": 0.5, "build-and-test": 0.5, "deploy-gate": 0.5,
     };
     for (const [id, time] of Object.entries(measured)) expect(tableOf.get(id)?.time, id).toBe(time);
@@ -852,17 +852,20 @@ describe("the unit tests have their own job (YL-081)", () => {
     expect(JSON.stringify(others)).not.toMatch(/NEXT_PUBLIC_(?:(?:ATTRIBUTION|FIELD_SPEED)_ENABLED|JOURNEY_)/);
   });
 
-  it("engines-e2e runs the visitor's paths once in WebKit and once in Firefox, each with its own report (YL-088)", () => {
+  it("engines-e2e runs the visitor's paths in WebKit, phone and computer apart, and in Firefox, each with its own report (YL-088)", () => {
     const job = jobs["engines-e2e"];
-    expect(job.strategy).toEqual({ "fail-fast": false, matrix: { engine: ["webkit", "firefox"] } });
+    expect(job.strategy).toEqual({ "fail-fast": false, matrix: { project: ["webkit-phone", "webkit-desktop", "firefox-desktop"], include: [{ engine: "webkit" }, { project: "firefox-desktop", engine: "firefox" }] } });
+    // No project of the set is left out.
+    const set = readFileSync(path.resolve(import.meta.dirname, "../.github/ci/engines.playwright.config.ts"), "utf8");
+    expect([...set.matchAll(/\{ name: "([a-z-]+)"/g)].map((m) => m[1])).toEqual(["webkit-phone", "webkit-desktop", "firefox-desktop"]);
     expect(job.env).toMatchObject({ LEADS_ENABLED: "1", NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1", NEXT_PUBLIC_FIELD_SPEED_ENABLED: "1" });
     expect(JSON.stringify(job)).not.toMatch(/NEXT_PUBLIC_JOURNEY_|continue-on-error|secrets\./);
     const runs = stepsOf(job).map((st) => String(st.run ?? ""));
     expect(runs).toContain("bash .github/ci/install-chromium.sh ${{ matrix.engine }}");
     expect(runs.filter((r) => r.startsWith("pnpm exec playwright test"))).toEqual([
-      "pnpm exec playwright test --config .github/ci/engines.playwright.config.ts --project='${{ matrix.engine }}-*' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure",
+      "pnpm exec playwright test --config .github/ci/engines.playwright.config.ts --project=${{ matrix.project }} --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure",
     ]);
-    expect(runs.join("\n")).toContain("--expect 1 playwright-report engines-${{ matrix.engine }}-results.json");
+    expect(runs.join("\n")).toContain("--expect 1 playwright-report engines-${{ matrix.project }}-results.json");
   });
 
   it("mobile-e2e runs as two shards, each with its own report that is checked", () => {

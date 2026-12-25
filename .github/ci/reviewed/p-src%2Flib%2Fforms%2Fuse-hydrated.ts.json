@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/lib/forms/use-hydrated.ts",
   "publishedSha256": null,
-  "candidateSha256": "cc0cc52c8218affdc76360d42aa56a68098d6d88358a336fed67bf06c20dd697",
+  "candidateSha256": "b27e805a08fa8ebb04d679c644357f5ad786c83a3ea501d3cc6ddee02b886758",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-130: lead and studio forms disabled until hydrated, method post"
+  "reason": "WEB-130: lead and studio forms disabled until hydrated, method post YL-LANG2: what waits for the scripts waits again when the page is loaded again"
 }
