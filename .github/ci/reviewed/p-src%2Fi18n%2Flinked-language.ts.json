@@ -1,9 +1,0 @@
-{
-  "schemaVersion": 1,
-  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
-  "path": "src/i18n/linked-language.ts",
-  "publishedSha256": null,
-  "candidateSha256": "507ad82e6dd29e5462196815ab0f1fd5161ecdc7160040c2714e5177a0970975",
-  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-027 (2026-12-22): links that apps, stores and mails open end in the right language"
-}

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "e2e/helpers/everyone.ts",
   "publishedSha256": null,
-  "candidateSha256": "735d4c71bb7b88ac2720b34a08efb78bcc7680e86b55fa756918d588e68838be",
+  "candidateSha256": "27cee46987cf82f02e3b4def1446eb580352b7e44947294c7bff545980e8eac7",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-043: checks of the 3D build for everyone; focus, names and Arabic side in header and opening page YL-043 (2026-12-23): icons as decoration, focus rings, one visit per scene moment YL-043: merge of main batch 60; no new rule YL-043: joined with main (batch 78); dimmest grey one step stronger, plus marks of the ground fainter YL-043: the 3D opening for everyone, questions 22 and 24 YL-090: small faults of the site's own code (29, 32, 33, radio groups in the keyboard check)"
+  "reason": "YL-043: checks of the 3D build for everyone; focus, names and Arabic side in header and opening page YL-043 (2026-12-23): icons as decoration, focus rings, one visit per scene moment YL-043: merge of main batch 60; no new rule YL-043: joined with main (batch 78); dimmest grey one step stronger, plus marks of the ground fainter YL-043: the 3D opening for everyone, questions 22 and 24 YL-090: small faults of the site's own code (29, 32, 33, radio groups in the keyboard check) YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered"
 }

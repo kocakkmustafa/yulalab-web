@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-preview-measure.mjs",
   "publishedSha256": null,
-  "candidateSha256": "d79eec4816885f7d0e38bf6ad4934189b94dea3f0578147ad56308b470e028d4",
+  "candidateSha256": "7ea84c9ae116f18a7e12ff482cd5400445c92ed67e70f3826b38d7dee2553253",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-184: .open-next/ ve .wrangler/ yerel onizleme ciktilari git disi; yeni onizleme dosyalari"
+  "reason": "WEB-184: .open-next/ ve .wrangler/ yerel onizleme ciktilari git disi; yeni onizleme dosyalari YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered"
 }
