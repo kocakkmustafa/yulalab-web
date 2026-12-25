@@ -20,6 +20,11 @@ async function withSlowScripts(browser: Browser, lang: string, run: (page: Page,
   }
 }
 
+/** The style sheets named in the HTML are there: before that nothing is painted, and what is measured then nobody sees. */
+async function stylesThere(page: Page) {
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].filter((link) => !link.sheet).length), "style sheets still on their way").toBe(0);
+}
+
 async function withoutJavaScript(browser: Browser, lang: string, run: (page: Page) => Promise<void>) {
   const context = await browser.newContext({ ...PHONE_CONTEXT, javaScriptEnabled: false, locale: lang });
   try {
@@ -44,6 +49,7 @@ export function defineFirstViewSuite(mode: "3D off" | "3D on") {
         test("without JavaScript: the title is visible in the first screen", async ({ browser }) => {
           await withoutJavaScript(browser, lang, async (page) => {
             await page.goto(path, { waitUntil: "domcontentloaded" });
+            await stylesThere(page);
             await expectTitle(page, lang, dir);
           });
         });
@@ -51,6 +57,7 @@ export function defineFirstViewSuite(mode: "3D off" | "3D on") {
         test("without JavaScript: the primary link is in the first screen, usable, and a tap follows it", async ({ browser }) => {
           await withoutJavaScript(browser, lang, async (page) => {
             await page.goto(path, { waitUntil: "domcontentloaded" });
+            await stylesThere(page);
             await expectPrimaryLink(page);
             const href = await primaryLinkOf(page).getAttribute("href");
             await primaryLinkOf(page).click();

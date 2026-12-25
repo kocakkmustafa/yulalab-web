@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/doc-check-list.mjs",
   "publishedSha256": null,
-  "candidateSha256": "d5624a9aa38281ad4b62448ee7507d9401e658bfd4289e7a809948e553f3ff7f",
+  "candidateSha256": "c4fdd23bd963c93113a6a20598bd9c690b7b617c05e3c7da7b8197c18f4970cc",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-083 (2026-12-23): program that compares the names, files, commands, timers, limits and settings in the documents with the code, and one card per incident; no page, route or text of the site changes. YL-083 (2026-12-23): names in plain text, options and line numbers compared too; the list of the day names no legal reader. batch 80r: joined on main 59ccf52e YL-094: second mail sender (Google Workspace) behind a switch, off; read by two fresh sessions YL-110: tests right in both states of the day"
+  "reason": "YL-083 (2026-12-23): program that compares the names, files, commands, timers, limits and settings in the documents with the code, and one card per incident; no page, route or text of the site changes. YL-083 (2026-12-23): names in plain text, options and line numbers compared too; the list of the day names no legal reader. batch 80r: joined on main 59ccf52e YL-094: second mail sender (Google Workspace) behind a switch, off; read by two fresh sessions YL-110: tests right in both states of the day YL-088: a small browser set for WebKit and Firefox; the test without script waits for the style sheets"
 }
