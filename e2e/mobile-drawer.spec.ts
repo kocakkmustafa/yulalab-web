@@ -5,8 +5,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 // No fixed pauses: every step waits for a condition (control enabled, dialog visible, panel settled, URL changed).
 
 const COPY = {
-  tr: { prefix: "", menu: "Menü", close: "Kapat", language: "Dil", light: "light" },
-  en: { prefix: "/en", menu: "Menu", close: "Close", language: "Language", light: "light" },
+  tr: { prefix: "/tr", menu: "Menü", close: "Kapat", language: "Dil", light: "light" },
+  en: { prefix: "", menu: "Menu", close: "Close", language: "Language", light: "light" },
   ar: { prefix: "/ar", menu: "القائمة", close: "إغلاق", language: "اللغة", light: "light" },
 } as const;
 type Lang = keyof typeof COPY;
@@ -266,7 +266,7 @@ test.describe("phone menu drawer (ar, right to left)", () => {
     await menu.tap();
     await expect(dialog).toBeVisible();
     await languageSelect.selectOption("en");
-    await expect(page).toHaveURL(/\/en\/privacy\/motion$/);
+    await expect(page).toHaveURL(/:\d+\/privacy\/motion$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
     await expect(page.locator("dialog")).not.toBeVisible();

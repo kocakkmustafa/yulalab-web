@@ -31,10 +31,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { WRAPPED_WORKER } from "./cloudflare-answer-rules.mjs";
 import { makePrivatePages, PRIVATE_CALL, PRIVATE_FROM_FILE, PRIVATE_IMPORTS, writePrivatePages } from "./cloudflare-private-pages.mjs";
 import { copyStaticAnswers, listStaticAnswers, staticAnswerRules } from "./cloudflare-static-answers.mjs";
-import { listTurkishAddresses, writeTurkishAddresses } from "./cloudflare-turkish-address.mjs";
-import { READY_DIR, TURKISH_STATIC_PAGES, turkishListProblems, turkishPageProblems, withLanguageLinks } from "./cloudflare-turkish-pages.mjs";
+import { heldBack, listRootAddresses } from "./cloudflare-root-address.mjs";
+import { READY_DIR, ROOT_STATIC_PAGES, rootListProblems, rootPageProblems, withLanguageLinks } from "./cloudflare-root-pages.mjs";
 import { listUnknownPages, UNKNOWN_FROM_FILE, writeUnknownPages } from "./cloudflare-unknown-address.mjs";
 import { UNKNOWN_DIR } from "./cloudflare-unknown-answer.mjs";
+import { DEFAULT_LOCALE, ENGLISH_PREFIX_STATUS, LOCALE_LABELS, SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 
 export const LIMITS = Object.freeze({
   headerRules: 100,
@@ -252,15 +253,13 @@ export function countHeaderRules(headersFile) {
 
 // YENI-17 static locales (Cloudflare preview only; `cf:build` passes `--static-pages`).
 // The Free plan allows 10 ms CPU per Worker invocation, and the first request in a new
-// isolate costs ~30-110 ms locally (lazy init of the Next middleware bundle). Pages of the
-// 13 prefixed locales (/en, /de/projects/...) are prerendered, so their HTML is copied into
-// the asset folder and Workers Static Assets answers them without invoking the Worker
+// isolate costs ~30-110 ms locally (lazy init of the Next middleware bundle). The pages are
+// prerendered in all 14 languages, so their HTML is copied into the asset folder and Workers
+// Static Assets answers them without invoking the Worker. English has no language in its address
+// (YL-LANG): Next's en/privacy.html becomes privacy.html, en.html becomes index.html
 // (wrangler.jsonc: html_handling "auto-trailing-slash", no run_worker_first).
 // Not copied, so they keep reaching the Worker:
-//   - Turkish (default locale, unprefixed): `/` and unprefixed paths need next-intl language
-//     negotiation and the NEXT_LOCALE cookie (YL-032: a checked allow list exists, see
-//     cloudflare-turkish-pages.mjs; `--turkish-pages`, passed by both builds, writes it to READY_DIR;
-//     YL-039: at their own address only behind the switch of cloudflare-turkish-address.mjs);
+//   - the pages of a group that is switched off in cloudflare-root-address.mjs (none today);
 //   - pages the middleware answers itself (links redirect) or that own a per-response nonce
 //     policy (capability pages): STATIC_PAGE_WORKER_ONLY;
 //   - any page a `_redirects` rule covers (that file is generated from next.config redirects()),
@@ -299,12 +298,13 @@ export function plainPrerender(metaFile) {
 }
 
 /**
- * Prerendered pages to serve as static assets: [{ file: "en/projects/lifeos.html", url: "/en/projects/lifeos" }].
+ * Prerendered pages to serve as static assets: [{ file: "de/privacy.html", source: "de/privacy.html", url: "/de/privacy" }],
+ * and for the language without a prefix { file: "privacy.html", source: "en/privacy.html", url: "/privacy" }.
+ * `leaveOut`: addresses without a language that stay with the Worker.
  * `appDir` is Next's `.next/server/app`. Throws if a locale's home page is missing (layout drift
  * would otherwise silently bring every request back to the Worker).
  */
-export function listStaticPages(appDir, { locales, defaultLocale = "tr", redirectsFile = "" }) {
-  const staticLocales = locales.filter((l) => l !== defaultLocale);
+export function listStaticPages(appDir, { locales, defaultLocale = DEFAULT_LOCALE, redirectsFile = "", leaveOut = /** @type {readonly string[]} */ ([]) }) {
   const patterns = redirectPatterns(redirectsFile);
   const files = [];
   const walk = (dir, rel) => {
@@ -316,60 +316,81 @@ export function listStaticPages(appDir, { locales, defaultLocale = "tr", redirec
   };
   walk(appDir, "");
   const pages = [];
-  for (const file of files.sort()) {
-    const url = `/${file.slice(0, -".html".length)}`;
-    const [locale, ...rest] = url.slice(1).split("/");
-    if (!staticLocales.includes(locale)) continue;
+  for (const source of files.sort()) {
+    const [locale, ...rest] = source.slice(0, -".html".length).split("/");
+    if (!locales.includes(locale)) continue;
+    const url = `/${[...(locale === defaultLocale ? [] : [locale]), ...rest].join("/")}`;
+    const file = url === "/" ? "index.html" : `${url.slice(1)}.html`;
     if (rest.some((s) => s.startsWith("_") || s === "index")) continue;
     if (STATIC_PAGE_WORKER_ONLY.includes(rest.join("/"))) continue;
-    if (coveredByRedirect(url, patterns)) continue;
-    if (!plainPrerender(path.join(appDir, `${file.slice(0, -".html".length)}.meta`))) continue;
-    pages.push({ file, url });
+    if (leaveOut.includes(url) || coveredByRedirect(url, patterns)) continue;
+    if (!plainPrerender(path.join(appDir, `${source.slice(0, -".html".length)}.meta`))) continue;
+    pages.push({ file, source, url });
   }
-  const missing = staticLocales.filter((l) => !pages.some((p) => p.url === `/${l}`));
+  const missing = locales.filter((l) => !pages.some((p) => p.source === `${l}.html`));
   if (missing.length) throw new Error(`no prerendered home page for locale(s): ${missing.join(", ")} in ${appDir}`);
   return pages;
 }
 
 /**
- * YL-032: the allowed Turkish pages of this build, [{ file: "cdn-cgi/_yula_ready/privacy.html",
- * source: "tr/privacy.html", url: "/privacy" }], and the other Turkish pages it holds (`unlisted`, never copied). Throws when the
+ * YL-LANG: `/en/x` leads to `/x`, one rule per page that has a file, so the asset layer answers it in one step. Never a
+ * pattern: `/en/*` to `/:splat` would send `/en//elsewhere.example` to another site. Every other spelling asks the Worker.
+ * @param {string} redirectsFile
+ * @param {{ source: string, url: string }[]} pages
+ */
+export function addEnglishPrefixRules(redirectsFile, pages, { status = ENGLISH_PREFIX_STATUS } = {}) {
+  const rules = pages.filter((p) => /^en(\/|\.html$)/.test(p.source)).flatMap(({ url }) => {
+    const from = `/en${url === "/" ? "" : url}`;
+    return [`${from} ${url} ${status}`, `${from}/ ${url} ${status}`];
+  });
+  const lines = redirectsFile.trimEnd().split("\n");
+  // Static rules before the ones with a pattern, as buildRedirectsFile() writes them.
+  const at = lines.findIndex((l) => !l.startsWith("#") && l.split(" ")[0].includes("*"));
+  lines.splice(at < 0 ? lines.length : at, 0, ...rules);
+  const n = lines.filter((l) => l.startsWith("/") && !l.split(" ")[0].includes("*")).length;
+  if (n > LIMITS.staticRedirects) throw new Error("too many static redirects");
+  return `${lines.join("\n")}\n`;
+}
+
+/**
+ * YL-032: the allowed root pages of this build, [{ file: "cdn-cgi/_yula_ready/privacy.html",
+ * source: "en/privacy.html", url: "/privacy" }], and the other English pages it holds (`unlisted`, never copied there). Throws when the
  * list breaks a rule or a listed page is missing, not a plain 200 or not complete without script.
  * @param {string} appDir
  * @param {{ redirectsFile?: string, preview?: boolean, formsOpen?: boolean, allow?: Readonly<Record<string, string>> }} [options]
  */
-export function listTurkishPages(appDir, { redirectsFile = "", preview = false, formsOpen = false, allow = TURKISH_STATIC_PAGES } = {}) {
+export function listRootPages(appDir, { redirectsFile = "", preview = false, formsOpen = false, allow = ROOT_STATIC_PAGES } = {}) {
   const patterns = redirectPatterns(redirectsFile);
   const urls = Object.keys(allow);
-  const problems = turkishListProblems(urls, (url) => coveredByRedirect(url, patterns));
-  const pages = urls.map((url) => ({ file: `${READY_DIR}${url}.html`, source: `tr${url}.html`, url }));
+  const problems = rootListProblems(urls, (url) => coveredByRedirect(url, patterns));
+  const pages = urls.map((url) => ({ file: `${READY_DIR}${url}.html`, source: `${DEFAULT_LOCALE}${url}.html`, url }));
   if (!problems.length) {
     for (const { source, url } of pages) {
       const html = path.join(appDir, source);
       if (!existsSync(html)) problems.push(`${url}: the build has no such page`);
       else if (!plainPrerender(html.replace(/\.html$/, ".meta"))) problems.push(`${url}: not a plain 200 page`);
-      else problems.push(...turkishPageProblems(readFileSync(html, "utf8"), url, { contact: allow[url], preview, formsOpen }));
+      else problems.push(...rootPageProblems(readFileSync(html, "utf8"), url, { contact: allow[url], preview, formsOpen }));
     }
   }
-  if (problems.length) throw new Error(`Turkish ready pages refused:\n  ${problems.join("\n  ")}`);
-  const built = readdirSync(path.join(appDir, "tr"), { recursive: true }).filter((f) => f.endsWith(".html"));
+  if (problems.length) throw new Error(`ready pages refused:\n  ${problems.join("\n  ")}`);
+  const built = readdirSync(path.join(appDir, DEFAULT_LOCALE), { recursive: true }).filter((f) => f.endsWith(".html"));
   return { pages, unlisted: built.map((f) => `/${f.slice(0, -".html".length)}`).filter((u) => !urls.includes(u)).sort() };
 }
 
 /**
- * YL-032 slice b: write the ready Turkish files into READY_DIR. Every language link in them must lead
+ * YL-032 slice b: write the ready files into READY_DIR. Every language link in them must lead
  * to one of `pages` (the copied pages of the other languages), so that it works without the Worker.
  * @param {string} appDir
  * @param {string} out
- * @param {{ file: string, source: string, url: string }[]} turkish
+ * @param {{ file: string, source: string, url: string }[]} ready
  * @param {{ url: string }[]} pages
  * @param {Record<string, string>} names
  */
-export function writeReadyFiles(appDir, out, turkish, pages, names) {
+export function writeReadyFiles(appDir, out, ready, pages, names) {
   const have = new Set(pages.map((p) => p.url));
-  const dead = turkish.flatMap(({ url }) => Object.keys(names).filter((l) => l !== "tr").map((l) => `/${l}${url}`)).filter((u) => !have.has(u));
+  const dead = ready.flatMap(({ url }) => Object.keys(names).filter((l) => l !== DEFAULT_LOCALE).map((l) => `/${l}${url}`)).filter((u) => !have.has(u));
   if (dead.length) throw new Error(`no ready page behind the language links: ${dead.slice(0, 5).join(", ")}`);
-  for (const { file, source, url } of turkish) {
+  for (const { file, source, url } of ready) {
     const dest = path.join(out, file);
     mkdirSync(path.dirname(dest), { recursive: true });
     writeFileSync(dest, withLanguageLinks(readFileSync(path.join(appDir, source), "utf8"), url, names), { flag: "wx" });
@@ -382,10 +403,10 @@ export function copyStaticPages(appDir, out, pages) {
     const dest = path.join(out, file);
     if (existsSync(dest)) throw new Error(`static page would overwrite an existing asset: ${file}`);
   }
-  for (const { file } of pages) {
+  for (const { file, source } of pages) {
     const dest = path.join(out, file);
     mkdirSync(path.dirname(dest), { recursive: true });
-    copyFileSync(path.join(appDir, file), dest);
+    copyFileSync(path.join(appDir, source), dest);
   }
   return pages.length;
 }
@@ -397,8 +418,8 @@ export function copyStaticPages(appDir, out, pages) {
 export function assertStylesAllowed(appDir, pages, policy) {
   const allowed = policy.split("; ").find((d) => d.startsWith("style-src-elem ")) ?? "";
   if (allowed.includes("'unsafe-inline'")) return;
-  for (const { file, url } of pages) {
-    for (const [, css] of readFileSync(path.join(appDir, file), "utf8").matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
+  for (const { source, url } of pages) {
+    for (const [, css] of readFileSync(path.join(appDir, source), "utf8").matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
       if (!allowed.includes(`'sha256-${createHash("sha256").update(css).digest("base64")}'`)) {
         throw new Error(`${url} holds a <style> element that next.config.mjs contentSecurityPolicy() stops: ${css.trim().slice(0, 60)}`);
       }
@@ -466,7 +487,7 @@ async function main() {
   // "development". A production artifact must never get it.
   process.env.NODE_ENV = "production";
   const argv = process.argv.slice(2);
-  const usage = "usage: node scripts/cloudflare-static-config.mjs [--out <dir>] [--preview] [--static-pages <next-app-dir> [--turkish-pages]]";
+  const usage = "usage: node scripts/cloudflare-static-config.mjs [--out <dir>] [--preview] [--static-pages <next-app-dir> [--root-pages]]";
   const i = argv.indexOf("--out");
   if (i >= 0 && (argv[i + 1] === undefined || argv[i + 1].startsWith("--"))) {
     console.error(`${usage}\n--out needs a directory value`);
@@ -477,38 +498,36 @@ async function main() {
     console.error(`${usage}\n--static-pages needs a directory value`);
     process.exit(2);
   }
-  if (argv.includes("--turkish-pages") && j < 0) {
-    console.error(`${usage}\n--turkish-pages needs --static-pages`);
+  if (argv.includes("--root-pages") && j < 0) {
+    console.error(`${usage}\n--root-pages needs --static-pages`);
     process.exit(2);
   }
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const out = path.resolve(i >= 0 ? argv[i + 1] : path.join(root, "dist", "cloudflare"));
   const generated = await generate();
-  const { redirectsFile } = generated;
-  const answers = j >= 0 ? listStaticAnswers(path.resolve(argv[j + 1])) : [];
+  const appDir = j >= 0 ? path.resolve(argv[j + 1]) : null;
+  const pages = appDir ? listStaticPages(appDir, { locales: [...SUPPORTED_LOCALES], redirectsFile: generated.redirectsFile, leaveOut: heldBack() }) : [];
+  const redirectsFile = addEnglishPrefixRules(generated.redirectsFile, pages);
+  const answers = appDir ? listStaticAnswers(appDir) : [];
   const withAnswers = addHeaderRules(generated.headersFile, staticAnswerRules(answers));
   const headersFile = argv.includes("--preview") ? addPreviewNoindex(withAnswers) : withAnswers;
   mkdirSync(out, { recursive: true });
   writeFileSync(path.join(out, "_headers"), headersFile);
   writeFileSync(path.join(out, "_redirects"), redirectsFile);
   console.log(`wrote ${path.join(out, "_headers")} and ${path.join(out, "_redirects")}`);
-  if (j >= 0) {
-    const appDir = path.resolve(argv[j + 1]);
-    const { LOCALE_LABELS, SUPPORTED_LOCALES } = await import("../src/i18n/locales.ts");
-    const pages = listStaticPages(appDir, { locales: [...SUPPORTED_LOCALES], redirectsFile });
+  if (appDir) {
     // The same setting the pages were just built with (src/server/lead-surface.ts).
     const pageRules = { preview: argv.includes("--preview"), formsOpen: process.env.LEADS_ENABLED === "1" };
-    const turkish = listTurkishPages(appDir, { redirectsFile, ...pageRules });
-    const copyTurkish = argv.includes("--turkish-pages");
-    const own = listTurkishAddresses(appDir, { pages, isPlain: plainPrerender, ...pageRules });
+    const ready = listRootPages(appDir, { redirectsFile, ...pageRules });
+    const copyReady = argv.includes("--root-pages");
+    const own = listRootAddresses(appDir, { pages, isPlain: plainPrerender, ...pageRules });
     const unknown = UNKNOWN_FROM_FILE[pageRules.preview ? "preview" : "production"] ? listUnknownPages(appDir, SUPPORTED_LOCALES) : [];
-    const checked = [...pages, ...own.map((p) => ({ ...p, file: p.source })), ...unknown.map((p) => ({ url: `/${p.locale}, not found`, file: path.relative(appDir, p.source) }))];
+    const checked = [...pages, ...unknown.map((p) => ({ url: `/${p.locale}, not found`, source: path.relative(appDir, p.source) }))];
     assertStylesAllowed(appDir, checked, siteWideHeaders(generated.headers)["Content-Security-Policy"]);
     copyStaticPages(appDir, out, pages);
     copyStaticAnswers(answers, out);
-    if (copyTurkish) writeReadyFiles(appDir, out, turkish.pages, pages, LOCALE_LABELS);
-    writeTurkishAddresses(appDir, out, own);
-    assertAssetFolder(out, [...pages, ...own]);
+    if (copyReady) writeReadyFiles(appDir, out, ready.pages, pages, LOCALE_LABELS);
+    assertAssetFolder(out, pages);
     // Only OpenNext's own output folder has a Worker beside the assets; the deploy guards refuse a bare one.
     if (existsSync(path.join(out, "../worker.js"))) {
       const privatePages = PRIVATE_FROM_FILE[argv.includes("--preview") ? "preview" : "production"];
@@ -517,10 +536,10 @@ async function main() {
       if (unknown.length) writeUnknownPages(path.dirname(out), out, unknown);
       console.log(`private pages from a ready file (YL-092): ${privatePages ? "yes" : "no, switch off"}`);
     }
-    console.log(`copied ${pages.length} prerendered pages of ${SUPPORTED_LOCALES.length - 1} prefixed locales into ${out}`);
+    console.log(`copied ${pages.length} prerendered pages of ${SUPPORTED_LOCALES.length} languages into ${out}`);
     console.log(`ready answers without the Worker: ${answers.map((a) => a.url).join(" ")}`);
-    console.log(`Turkish pages: ${turkish.pages.length} on the list are complete, ${copyTurkish ? `ready in ${READY_DIR}` : "NOT copied (switch off)"}; not on the list: ${turkish.unlisted.join(" ")}`);
-    console.log(`Turkish pages at their own address (YL-039): ${own.map((p) => p.url).join(" ") || "none, switch off"}`);
+    console.log(`root pages: ${ready.pages.length} on the list are complete, ${copyReady ? `ready in ${READY_DIR}` : "NOT copied (switch off)"}; not on the list: ${ready.unlisted.join(" ")}`);
+    console.log(`root pages read closely (YL-039): ${own.map((p) => p.url).join(" ") || "none, switch off"}`);
     console.log(`not-found pages for unknown addresses (YL-091): ${unknown.length ? `${unknown.length} ready in ${UNKNOWN_DIR}` : "none, switch off"}`);
   }
 }

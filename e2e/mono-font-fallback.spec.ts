@@ -12,7 +12,7 @@ const downloaded = async (page: Page) => (await hankenFiles(page)).filter((f) =>
 test("mono font: only the language's own Hanken files preloaded and served, Yula fallback stack, Arabic not in Courier New", async ({ page, context, browser }) => {
   // YL-041b: the preloaded typeface files per language, each really served as a font with the long cache rule.
   const preloaded = () => page.locator('link[rel="preload"][as="font"]').evaluateAll((links) => links.map((l) => l.getAttribute("href") ?? ""));
-  await page.goto("/");
+  await page.goto("/tr");
   const turkish = await preloaded();
   expect(turkish.map((href) => href.replace(/-[0-9a-f]{12}\.woff2$/, ""))).toEqual(["/brand/fonts/hanken-grotesk-latin", "/brand/fonts/hanken-grotesk-latin-tr-pl"]);
   for (const href of turkish) {
@@ -21,11 +21,11 @@ test("mono font: only the language's own Hanken files preloaded and served, Yula
     expect(answer.headers()["cache-control"], href).toBe("public, max-age=31536000, immutable");
     expect((await answer.body()).subarray(0, 4).toString("latin1"), href).toBe("wOF2");
   }
-  // First visit to /en, in a browser that has seen no page before: the Latin file is the only one asked for and downloaded, once.
+  // First visit to the English page, in a browser that has seen no page before: the Latin file is the only one asked for and downloaded, once.
   const firstVisit = await browser.newContext();
   try {
     const first = await firstVisit.newPage();
-    await first.goto("/en");
+    await first.goto("/");
     await first.waitForLoadState("networkidle");
     await first.evaluate(() => document.fonts.ready.then(() => undefined));
     expect((await hankenFiles(first)).map((f) => f.path)).toEqual([turkish[0]]);
@@ -43,7 +43,7 @@ test("mono font: only the language's own Hanken files preloaded and served, Yula
   }
   // Second visit, after the Turkish page. Chromium lists files it still has in memory from the page before, even if
   // the new page does not use them (bare pages without this site's code do the same), so here the bytes count: none.
-  await page.goto("/en");
+  await page.goto("/");
   expect(await preloaded()).toEqual([turkish[0]]);
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => Array.from(document.fonts).filter((f) => /^["']?Hanken Grotesk["']?$/.test(f.family) && f.status === "loaded").length)).toBeGreaterThan(0);

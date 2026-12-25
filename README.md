@@ -141,7 +141,7 @@ route/header readback as well as tests.
    explicit product order consistent. Use real dated captures and claim sources.
 5. Run `pnpm export:registry` and the verification commands above.
 
-The route `/projects/<slug>` (and its `/en/projects/<slug>` mirror) is generated automatically, and the dynamic sitemap picks it up on the next build.
+The route `/projects/<slug>` (English; `/tr/projects/<slug>` and the other languages under theirs) is generated automatically, and the dynamic sitemap picks it up on the next build.
 
 ## Project structure
 

@@ -1,4 +1,4 @@
-import { localeAlternates } from "@/i18n/locales";
+import { localeAlternates, localePath } from "@/i18n/locales";
 import { company } from "@/data/company";
 import { MailCard } from "@/components/contact/MailCard";
 import { isProcessLocale } from "@/i18n/process-locale";
@@ -42,7 +42,7 @@ export async function generateMetadata({
     title: t("title"),
     description: t("intro"),
     alternates: {
-      canonical: locale === "tr" ? "/studio" : `/${locale}/studio`,
+      canonical: localePath(locale, "/studio"),
       languages: localeAlternates("/studio"),
     },
   });
@@ -55,7 +55,7 @@ export default async function StudioPage({
 }) {
   const { locale } = await params;
   if (!studioEnabled()) {
-    redirect(locale === "tr" ? "/contact" : `/${locale}/contact`);
+    redirect(localePath(locale, "/contact"));
   }
   setRequestLocale(locale);
   const open = leadsEnabled() && supportsLeadIntake(locale);

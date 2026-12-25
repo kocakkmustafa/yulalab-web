@@ -24,11 +24,11 @@ node --import tsx scripts/cloudflare-boundary.mjs --remote https://<preview host
 | page | every public page in 14 languages | status 200, `lang`, `dir`, canonical, 14 counterparts and `x-default`, title and description, on a shared link the page's own title and text (the home page: those of the site; a product: its name with its short line), language, kind and name of the site, and the picture (absolute, our host), one main heading, the text in the first HTML without script, in the right writing, no part in another language (up to a tenth of the sentences is let through), nothing loaded from another host, cache rule |
 | part | every script, style, font, icon and picture the pages name | 200, the right type, not empty: a page whose script is missing is dead |
 | picture | every share picture | 200, PNG, 1200 × 630, not empty |
-| links | `/links` and `/<language>/links`, the way back from the links site | target with the right `?lang=`, no open redirect; a visitor who comes back lands in the chosen language |
+| links | `/links` and `/<language>/links`, the way back from the links site | target with the right `?lang=`, no open redirect; a visitor who comes back to an address with a language lands in it |
 | demo | Lab and the three product pages with a demo, in Turkish, English and Arabic | reload and a token in the query give the same page; the demo can be read in the first HTML, in the Lab also a plain link to it; no token in the answer. The run demo of Braavolabs opens only from its card in the Lab; the Braavolabs page has the plan demo |
 | device | four pages with a phone's browser name | the same page as on a computer |
 | verification | the two verification routes in 14 languages; reload and a token in the query, made up or empty, in three; the Turkish mail address in a German browser | `no-store`, never from a store, `no-referrer`, a new script key per answer and no script without it, or (ready file, YL-092) a policy that names exactly the fingerprints of the page's own scripts and style, a script that reads the token, its buttons, the one address its script may ask, nothing loaded from elsewhere, a sentence for visitors without script, no token in answer or local log |
-| language | addresses without a language | saved choice first, then the browser; the legal, support and product pages and the project list (YL-039): always the Turkish file |
+| language | addresses without a language | the English page for every browser and every saved choice, no redirect, no cookie; `/en/…` leads there in one step |
 | redirect, canonical-alias, not-found, static-file, api | the contract matrix | status, target, status of the target, type, cache |
 
 `--report` writes every row with its expectation and what came back. The field `script` says what a visitor without script gets: `not needed` (all of it), `for the action` (the page can be read, a button needs script), `to be read` (the text comes by script), `-` (no page).
@@ -47,7 +47,7 @@ On a Worker only this can be read, by the clock of the moment of the run: no dat
 | --- | --- |
 | security headers, cookies; a `POST` with a made-up token leaves it in no answer and no log (not: that it is refused) | `scripts/cloudflare-headers-check.mjs` (local Worker) |
 | search closed or open, names, secrets, version and health | `scripts/cloudflare-proof.mjs` (local) |
-| 11 Turkish pages when the server fails | `scripts/cloudflare-ready-check.mjs` (local) |
+| 11 root pages when the server fails | `scripts/cloudflare-ready-check.mjs` (local) |
 | demos and verification in use, with script | `e2e/lab-demos.spec.ts`, `e2e/lab-braavolabs-demo.spec.ts`, `e2e/data-request-verification.spec.ts`, `e2e/motion-consent.spec.ts`: against `next start`, with a made-up verification service, not on the Worker |
 | the links site itself, also without script | the links repository: `.github/ci/static-day-boundary.test.cjs` reads its file, not a served page |
 | what a verification page says to a wrong or missing token | the two verification specs above: the mail puts the token behind `#`, which no server sees |

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test.use({ locale: "tr-TR", extraHTTPHeaders: { "Accept-Language": "tr" } });
+test.use({ locale: "en-US", extraHTTPHeaders: { "Accept-Language": "en" } });
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/*", (route) => {
@@ -23,7 +23,7 @@ test("Links aliases redirect before locale rewriting with no forwarded query", a
 for (const locale of ["tr", "en"] as const) {
   test.describe(`mobile navigation (${locale})`, () => {
     test.use({ viewport: { width: 390, height: 844 } });
-    const prefix = locale === "en" ? "/en" : "";
+    const prefix = locale === "tr" ? "/tr" : "";
     const menuName = locale === "tr" ? "Menü" : "Menu";
     const closeName = locale === "tr" ? "Kapat" : "Close";
 
@@ -67,8 +67,8 @@ for (const locale of ["tr", "en"] as const) {
       await dialog
         .getByRole("combobox", { name: locale === "tr" ? "Dil" : "Language", exact: true })
         .selectOption(locale === "tr" ? "en" : "tr");
-      const otherPrefix = locale === "tr" ? "/en" : "";
-      await expect(page).toHaveURL(new RegExp(`${otherPrefix}/privacy/motion#motion-account-deletion$`));
+      const otherPrefix = locale === "tr" ? "" : "/tr";
+      await expect(page).toHaveURL(new RegExp(`:\\d+${otherPrefix}/privacy/motion#motion-account-deletion$`));
       await expect(page.locator("dialog")).not.toBeVisible();
       await expect(page.locator("#motion-account-deletion")).toBeInViewport();
     });
@@ -106,7 +106,7 @@ for (const locale of ["tr", "en"] as const) {
 for (const locale of ["tr", "en"] as const) {
   test(`short mobile menu keeps its final action reachable (${locale})`, async ({ page }) => {
     await page.setViewportSize({ width: 667, height: 375 });
-    const prefix = locale === "en" ? "/en" : "";
+    const prefix = locale === "tr" ? "/tr" : "";
     await page.goto(`${prefix}/contact`);
     await page.locator("header button[aria-controls='site-mobile-navigation']").click();
     const panel = page.locator('[data-site-mobile-panel="true"]');

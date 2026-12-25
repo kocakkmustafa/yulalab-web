@@ -60,29 +60,29 @@ async function expectNoBlockingViolations(page: Page, label: string) {
  * rather than trusting a stale score.
  */
 const ROUTES = [
-  ["home", "/"],
-  ["products index", "/projects"],
+  ["home", "/tr"],
+  ["products index", "/tr/projects"],
   ["arabic home (rtl)", "/ar"],
-  ["live product", "/projects/lifeos"],
-  ["research product", "/projects/choreia"],
-  ["privacy", "/privacy"],
-  ["transparency", "/transparency"],
-  ["contact", "/contact"],
-  ["home (en)", "/en"],
-  ["live product (en)", "/en/projects/lifeos"],
+  ["live product", "/tr/projects/lifeos"],
+  ["research product", "/tr/projects/choreia"],
+  ["privacy", "/tr/privacy"],
+  ["transparency", "/tr/transparency"],
+  ["contact", "/tr/contact"],
+  ["home (en)", "/"],
+  ["live product (en)", "/projects/lifeos"],
 ] as const;
 
 for (const [label, path] of ROUTES) {
   test(`no serious or critical accessibility violations: ${label}`, async ({ page }) => {
-    if (path === "/" || path === "/en") test.setTimeout(60_000);
+    if (path === "/tr" || path === "/") test.setTimeout(60_000);
     await page.goto(path);
     await expectNoBlockingViolations(page, path);
   });
 }
 
 for (const [locale, path, homeName, linearName, languageName] of [
-  ["tr", "/?capture=1&progress=0&tier=low", "Yula Lab — Ana sayfa", "2D — Hareketi durdur, sade sayfayı aç", "Dil"],
-  ["en", "/en?capture=1&progress=0&tier=low", "Yula Lab — Home", "2D — Stop the movement, open the plain page", "Language"],
+  ["tr", "/tr?capture=1&progress=0&tier=low", "Yula Lab — Ana sayfa", "2D — Hareketi durdur, sade sayfayı aç", "Dil"],
+  ["en", "/?capture=1&progress=0&tier=low", "Yula Lab — Home", "2D — Stop the movement, open the plain page", "Language"],
 ] as const) {
   test(`visible control labels remain inside their accessible names (${locale})`, async ({ page }) => {
     await page.goto(path, { waitUntil: "domcontentloaded" });
@@ -124,7 +124,7 @@ for (const [label, progress] of [
     try {
       const page = await context.newPage();
 
-      await page.goto(`/?capture=1&progress=${progress}&tier=low`);
+      await page.goto(`/tr?capture=1&progress=${progress}&tier=low`);
       const experience = page.locator('[data-yula-experience="true"]');
       await expect(experience).toHaveAttribute("data-experience-ready", "true", {
         timeout: 75_000,
@@ -141,7 +141,7 @@ for (const [label, progress] of [
 test("reduced-motion homepage document has no serious or critical violations", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce", locale: "tr-TR" });
   const page = await context.newPage();
-  await page.goto("/");
+  await page.goto("/tr");
   await expect(page.locator('[data-experience-static="true"]')).toBeAttached();
   await expectNoBlockingViolations(page, "homepage reduced-motion document");
   await context.close();
@@ -151,7 +151,7 @@ test("the claims section stays keyboard-reachable: every link in it focuses and 
   // The proof surface is the point of the site; it has to be reachable
   // without a mouse.
   // Founder decision 2026-10-31: the dated claims live on /transparency.
-  await page.goto("/en/transparency");
+  await page.goto("/transparency");
   const section = page.locator("section", { has: page.getByRole("heading", { name: "Claims and sources", level: 2 }) });
   await expect(section.getByRole("heading", { name: "Claims and sources", level: 2 })).toBeVisible();
   // Lapsed claims (Burun Farkı included, no exemption) withhold their source link.
@@ -173,7 +173,7 @@ test("respects prefers-reduced-motion", async ({ browser }) => {
   // opacity 0 forever.
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
-  await page.goto("/en/transparency");
+  await page.goto("/transparency");
   await expect(page.getByRole("heading", { name: "Claims and sources", level: 2 })).toBeVisible();
   const unresolved = await page.locator(".reveal,.word,[data-reveal],.page-enter").evaluateAll((elements) =>
     elements.filter((element) => {
@@ -190,7 +190,7 @@ test("respects prefers-reduced-motion", async ({ browser }) => {
   await context.close();
 });
 
-for (const route of ["/en/projects/lifeos", "/en/manifesto", "/en/contact"]) {
+for (const route of ["/projects/lifeos", "/manifesto", "/contact"]) {
   test(`server reveal content remains visible without JavaScript: ${route}`, async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     try {

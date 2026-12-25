@@ -16,16 +16,19 @@ export type LegalLink = {
   kind: LinkKind;
   /** Language of the visitor who follows it. */
   language: Locale;
-  /** Language the page must open in: the visitor's own, or English where the address itself is the English one. */
+  /** Language the page must open in: the one the address names, English where it names none. Another language is one step away (language-line.ts). */
   opensIn: Locale;
   url: string;
 };
 
 const SITE = "https://yulalab.com";
+/** On our site an address without a language is the English page, for everybody. */
+const named = (url: string, language: Locale): Locale =>
+  url === SITE || (url.startsWith(`${SITE}/`) && !SUPPORTED_LOCALES.some((l) => l === new URL(url).pathname.split("/")[1])) ? "en" : language;
 const perLanguage = (from: string, product: LinkedProduct, kind: LinkKind, url: string | ((l: Locale) => string), opensIn: (l: Locale) => Locale = (l) => l): LegalLink[] =>
   SUPPORTED_LOCALES.map((language) => {
     const address = typeof url === "string" ? url : url(language);
-    return { from, product, kind, language, opensIn: opensIn(language), url: address };
+    return { from, product, kind, language, opensIn: named(address, opensIn(language)), url: address };
   });
 
 /** Links inside the released apps. */
@@ -74,7 +77,7 @@ const OLD_LINKS: LegalLink[] = [
 
 const FIELD_KIND = { privacyPolicy: "privacy", privacyChoices: "deletion", support: "support", marketing: "product" } as const;
 
-/** Fields that hold the English address: for everybody, or for everybody but Turkish visitors. Every other field must open in the visitor's language. */
+/** Fields that hold the English address: for everybody, or for everybody but Turkish visitors. Every other field with a language in it must name the visitor's. */
 const ENGLISH_FIELDS: Record<string, (l: Locale) => Locale> = {
   "braavolabs apple privacyPolicy": turkishOrEnglish,
   "ostinato apple support": turkishOrEnglish,
@@ -96,7 +99,7 @@ export function storeFieldLinks(reads = storeAddressReads): LegalLink[] {
         const key = `${read.product} ${read.store} ${field}`;
         return languages.map((language): LegalLink => ({
           from: `${read.store} ${field}`, product: read.product as LinkedProduct, kind: key === HOME_FIELD ? "home" : FIELD_KIND[field],
-          language, opensIn: ENGLISH_FIELDS[key]?.(language) ?? language, url,
+          language, opensIn: named(url, ENGLISH_FIELDS[key]?.(language) ?? language), url,
         }));
       });
     }),

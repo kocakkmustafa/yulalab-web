@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/[locale]/why-yula/page.tsx",
   "publishedSha256": null,
-  "candidateSha256": "50d4bebc5b988bba8a130d18c84b2bf28aca2c47a5cb93a7d198c1c0d0d4a0db",
+  "candidateSha256": "2e2a669e19b3fbe14b9f92d90b8d1dc0261c7cae52d3ce8c531f4334304c6e0c",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-P0-09: new /why-yula route; candidate-only, no publication assertion. YL-038b (2026-12-23): every page hands its own title and description to the card of a shared link (withShareCard); footer year and prototype day by siteDate; the boundary command expects it"
+  "reason": "WEB-P0-09: new /why-yula route; candidate-only, no publication assertion. YL-038b (2026-12-23): every page hands its own title and description to the card of a shared link (withShareCard); footer year and prototype day by siteDate; the boundary command expects it YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered"
 }

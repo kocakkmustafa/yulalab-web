@@ -77,9 +77,9 @@ for (const c of cases) {
 
 // YL-085: a plain anchor makes a history entry of its own; Back to it must bring the page back, not only its address.
 for (const c of [
-  { path: "/en", anchor: "#main-content", next: "/en/consulting" },
-  { path: "/en/support", anchor: "#main-content", next: "/en/projects" },
-  { path: "/en/consulting", anchor: "#consulting-contact", next: "/en/projects" },
+  { path: "/", anchor: "#main-content", next: "/consulting" },
+  { path: "/support", anchor: "#main-content", next: "/projects" },
+  { path: "/consulting", anchor: "#consulting-contact", next: "/projects" },
 ]) {
   test(`Back returns to ${c.path} after its link to ${c.anchor}`, async ({ page }) => {
     test.setTimeout(120_000);
@@ -109,7 +109,7 @@ for (const c of [
 for (const vp of [{ width: 1440, height: 900, header: 120 }, { width: 390, height: 844, header: 72 }]) {
   test(`#hash jump lands below the fixed header at ${vp.width}px`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
-    await page.goto("/en/contact");
+    await page.goto("/contact");
     await page.evaluate(() => { window.location.hash = "yollar"; });
     await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBeGreaterThan(0);
     await page.waitForTimeout(1200); // smooth scroll settles

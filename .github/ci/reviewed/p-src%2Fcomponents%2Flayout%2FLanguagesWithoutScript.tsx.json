@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/layout/LanguagesWithoutScript.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "8dfa951ae155a5e44b0e1d4feae71fd8b7d6ad814983165d258497e570e522d4",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered"
+}

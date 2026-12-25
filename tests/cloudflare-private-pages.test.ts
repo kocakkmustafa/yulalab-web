@@ -7,11 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as consentRoute } from "@/app/[locale]/motion/consent/route";
 import { GET as verifyRoute } from "@/app/[locale]/data-request/verify/route";
 import { withAnswerRules } from "../scripts/cloudflare-answer-rules.mjs";
-import { browserLanguage, PRIVATE_DIR, PRIVATE_PAGES, privateAnswer, privateVisit, savedLanguage } from "../scripts/cloudflare-private-answer.mjs";
+import { PRIVATE_DIR, PRIVATE_PAGES, privateAnswer, privateVisit } from "../scripts/cloudflare-private-answer.mjs";
 import { makePrivatePages, PRIVATE_FROM_FILE, privatePageProblems, writePrivatePages } from "../scripts/cloudflare-private-pages.mjs";
 import { wrapWorker } from "../scripts/cloudflare-static-config.mjs";
 import { MOTION_CONSENT_ENDPOINT } from "../src/data/motion-consent-config";
-import { SUPPORTED_LOCALES } from "../src/i18n/locales";
+import { localePath, SUPPORTED_LOCALES } from "../src/i18n/locales";
 import middleware from "../src/middleware";
 
 // YL-092: the two private pages from a ready file. The same on a real build, compared answer by answer with the site:
@@ -19,7 +19,7 @@ import middleware from "../src/middleware";
 
 const ROUTES = { "/data-request/verify": verifyRoute, "/motion/consent": consentRoute };
 const TOKEN = "c0ffee42".repeat(8); // made up
-const addresses = Object.keys(PRIVATE_PAGES).flatMap((page) => SUPPORTED_LOCALES.map((l) => ({ page, l, url: l === "tr" ? page : `/${l}${page}` })));
+const addresses = Object.keys(PRIVATE_PAGES).flatMap((page) => SUPPORTED_LOCALES.map((l) => ({ page, l, url: localePath(l, page) })));
 const ask = (url: string, headers: Record<string, string> = {}, method = "GET") => new Request(`https://yulalab.com${url}`, { method, headers });
 const visit = (request: Request) => privateVisit(request, SUPPORTED_LOCALES);
 const pages = await makePrivatePages(SUPPORTED_LOCALES);
@@ -40,7 +40,9 @@ describe("the files", () => {
     const { "content-security-policy": a, ...same } = Object.fromEntries(r.headers);
     expect({ ...same, "content-security-policy": policy }).toEqual(file.headers);
     expect(a).not.toMatch(/unsafe|sha256/);
-    expect(policy).toMatch(/^default-src 'none'; script-src 'sha256-[\w+/]{43}=' 'sha256-[\w+/]{43}='; style-src 'sha256-[\w+/]{43}='; connect-src (?!.*(?:\*|unsafe))/);
+    expect(policy).toMatch(/^default-src 'none'; script-src 'sha256-[\w+/]{43}='(?: 'sha256-[\w+/]{43}=')+; style-src 'sha256-[\w+/]{43}='; connect-src (?!.*(?:\*|unsafe))/);
+    // The English page also holds the saved choice and the line to another language.
+    expect(policy.match(/script-src ([^;]*)/)![1].split(" ")).toHaveLength(l === "en" ? 4 : 2);
   });
 
   it("ask the committed address, whatever the machine that builds has set for the browser tests", async () => {
@@ -67,53 +69,45 @@ describe("who gets the file", () => {
   it("every language at its own address, with and without parameters, GET and HEAD", () => {
     for (const { page, l, url } of addresses) {
       for (const method of ["GET", "HEAD"]) for (const tail of ["", `?token=${TOKEN}`]) {
-        expect(visit(ask(`${url}${tail}`, { cookie: `a=b; NEXT_LOCALE=${l}` }, method)), url).toEqual({ page, locale: l, remember: false });
+        expect(visit(ask(`${url}${tail}`, { cookie: `a=b; NEXT_LOCALE=${l}` }, method)), url).toEqual({ page, locale: l });
       }
     }
   });
 
   it.each<[string, Request]>([
     ...["POST", "OPTIONS", "PUT", "DELETE"].map((m): [string, Request] => [m, ask("/motion/consent", {}, m)]),
-    ...["/tr/motion/consent", "/EN/motion/consent", "/sv/motion/consent", "/motion/consent/", "/de/motion/consent/", "/motion%2Fconsent", "/motion//consent", "//motion/consent", "/motion/consent/x", "/de/x/motion/consent",
+    ...["/en/motion/consent", "/TR/motion/consent", "/sv/motion/consent", "/motion/consent/", "/de/motion/consent/", "/motion%2Fconsent", "/motion//consent", "//motion/consent", "/motion/consent/x", "/de/x/motion/consent",
       "/_next/data/b/motion/consent.json", "/data-request/Verify", "/data-request/verif%79", "/constructor/motion/consent", "/data-request", "/"].map((u): [string, Request] => [u, ask(u)]),
     ...["rsc", "next-action", "next-router-state-tree", "next-router-prefetch", "next-router-segment-prefetch", "x-nextjs-data"].map((h): [string, Request] => [`page data (${h})`, ask("/de/motion/consent", { [h]: "1" })]),
-    ["a Turkish address and a German browser", ask("/motion/consent", { "accept-language": "de" })],
-    ["a Turkish address and a saved German", ask("/motion/consent", { cookie: "NEXT_LOCALE=de", "accept-language": "tr" })],
-    ["a saved choice we do not know", ask("/de/motion/consent", { cookie: "NEXT_LOCALE=sv" })],
-    ["two saved choices", ask("/de/motion/consent", { cookie: "NEXT_LOCALE=de; NEXT_LOCALE=tr" })],
   ])("the site answers: %s", (_name, request) => {
     expect(visit(request)).toBeNull();
   });
 
-  it("agrees with the language step of the site in every certain case, also about the cookie", () => {
+  it("agrees with the language step of the site for every browser and every saved choice, and neither saves one", () => {
     const tags = ["tr", "tr-TR", "de", "de-AT", "en-US", "en", "es", "es-MX", "es-419", "pt", "pt-BR", "pt-PT", "zh-CN", "zh-TW", "zh-Hans", "nl", "ca", "ar-EG", "hi-IN", "ko-KR", "ja", "fr-CH", "it", "pl-PL", "id", "*", "x"];
     const browsers = [null, "", "en;q=0", "en;q=0.5,de", "de;q=0.8,en;q=0.9", "en;q=1.0,de;q=0.9", "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7", "de-DE,de;q=0.9,en;q=0.8", ...tags, ...tags.flatMap((a) => ["tr", "de", "de-AT", "es", "en", "zh-Hans", "*"].map((b) => `${a},${b};q=0.9`))];
     const cookies = [undefined, "NEXT_LOCALE=tr", "NEXT_LOCALE=de", "NEXT_LOCALE=sv", "NEXT_LOCALE", "a=NEXT_LOCALE", 'NEXT_LOCALE="de"', "NEXT_LOCALE=d%65"];
     vi.stubEnv("NODE_ENV", "production");
-    let certain = 0;
+    let asked = 0;
     const wrong: string[] = [];
-    for (const page of Object.keys(PRIVATE_PAGES)) for (const l of ["tr", "de", "es-419"]) for (const browser of browsers) for (const cookie of cookies) {
+    for (const page of Object.keys(PRIVATE_PAGES)) for (const l of ["en", "tr"] as const) for (const browser of browsers) for (const cookie of cookies) {
       const headers = { ...(browser === null ? {} : { "accept-language": browser }), ...(cookie ? { cookie } : {}) };
-      const url = `https://yulalab.com${l === "tr" ? "" : `/${l}`}${page}`;
+      const url = `https://yulalab.com${localePath(l, page)}`;
+      asked += 1;
       const mine = visit(new Request(url, { headers }));
-      if (!mine) continue;
-      certain += 1;
       const site = middleware(new NextRequest(url, { headers }));
-      const sets = site.headers.get("set-cookie");
-      const language = site.headers.has("location") ? "sent on" : (site.headers.get("x-middleware-rewrite") ? "tr" : l);
-      if (language !== mine.locale || Boolean(sets) !== mine.remember || (sets && !sets.startsWith(`NEXT_LOCALE=${l}; Path=/`))) wrong.push(`${url} ${browser} ${cookie}: ${language} ${sets}`);
+      const language = site.headers.has("location") ? "sent on" : (site.headers.get("x-middleware-rewrite") ? "en" : l);
+      if (mine?.page !== page || mine.locale !== l || language !== l || site.headers.has("set-cookie")) wrong.push(`${url} ${browser} ${cookie}: ${language} ${mine?.locale} ${site.headers.get("set-cookie")}`);
     }
     vi.unstubAllEnvs();
     expect(wrong).toEqual([]);
-    expect(certain).toBeGreaterThan(200);
-  });
+    expect(asked).toBeGreaterThan(200);
+  }, 60_000);
 
-  it("is sure of the browsers people have, and of nothing odd", () => {
-    const say = (h: string | null) => browserLanguage(h, SUPPORTED_LOCALES);
-    expect([say(null), say("tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"), say("de-DE"), say("en-US,en;q=0.5"), say("pt-BR,pt;q=0.9")]).toEqual([undefined, "tr", "de", "en", "pt-BR"]);
-    for (const odd of ["", "*", "tr,*;q=0.5", "de-AT,fr;q=0.9", "zh-CN,zh;q=0.9", "de;q=0.5,en", "de;q=0", "de\u0000", `de,${"en,".repeat(200)}en`]) expect(say(odd), odd).toBeNull();
-    expect(savedLanguage(null, SUPPORTED_LOCALES)).toBeUndefined();
-    expect(savedLanguage("OTHER_NEXT_LOCALE=de", SUPPORTED_LOCALES)).toBeNull();
+  it("reads neither the browser's language nor a cookie", () => {
+    const source = readFileSync(path.resolve(__dirname, "../scripts/cloudflare-private-answer.mjs"), "utf8");
+    expect(source).not.toMatch(/accept-language|NEXT_LOCALE|set-cookie|get\("cookie"\)/i);
+    for (const odd of ["", "*", "tr,*;q=0.5", "de\u0000".slice(0, 2), `de,${"en,".repeat(200)}en`]) expect(visit(ask("/motion/consent", { "accept-language": odd, cookie: "NEXT_LOCALE=de; NEXT_LOCALE=tr" })), odd).toEqual({ page: "/motion/consent", locale: "en" });
   });
 });
 
@@ -142,7 +136,7 @@ describe("the answer", () => {
     const r = await worker.fetch(ask(`/de/motion/consent?token=${TOKEN}`, { cookie: "x=1" }), env(), {});
     const file = pages.find((p) => p.name === "consent/de")!;
     expect([r.status, await r.text()]).toEqual([200, file.html]);
-    expect(Object.fromEntries(r.headers)).toEqual({ ...file.headers, vary: "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch", "strict-transport-security": "x", "set-cookie": "NEXT_LOCALE=de; Path=/; Secure; SameSite=lax" });
+    expect(Object.fromEntries(r.headers)).toEqual({ ...file.headers, vary: "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch", "strict-transport-security": "x" });
     expect(await (await worker.fetch(ask("/de/motion/consent", {}, "POST"), env(), {})).text()).toBe("site");
   });
 
@@ -150,7 +144,7 @@ describe("the answer", () => {
     const logs = (["log", "error", "warn", "info", "debug"] as const).map((k) => vi.spyOn(console, k).mockImplementation(() => {}));
     await privateAnswer(ask(`/data-request/verify?token=${TOKEN}`, { cookie: `t=${TOKEN}`, "if-none-match": "*", range: "bytes=0-1" }), env(), await table());
     await privateAnswer(ask(`/data-request/verify?token=${TOKEN}`), env(500), await table());
-    expect(seen.map((r) => [r.url, r.method, [...r.headers]])).toEqual(Array(2).fill([`https://yulalab.com/${PRIVATE_DIR}/verify/tr`, "GET", []]));
+    expect(seen.map((r) => [r.url, r.method, [...r.headers]])).toEqual(Array(2).fill([`https://yulalab.com/${PRIVATE_DIR}/verify/en`, "GET", []]));
     for (const log of logs) { expect(log).not.toHaveBeenCalled(); log.mockRestore(); }
   });
 

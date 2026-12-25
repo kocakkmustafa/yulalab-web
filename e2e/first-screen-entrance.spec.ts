@@ -18,7 +18,7 @@ function watchConsole(page: Page) {
   return problems;
 }
 
-for (const route of ["/en/lab", "/en/manifesto"]) {
+for (const route of ["/lab", "/manifesto"]) {
 test(`first load ${route}: page root does not fade in; title words never drop out after first paint; no hydration warning`, async ({ page }) => {
   const problems = watchConsole(page);
   await page.addInitScript(() => {
@@ -67,10 +67,10 @@ test(`first load ${route}: page root does not fade in; title words never drop ou
 
 // YL-085: the blocks of a product page rise in on scroll; those the first document shows must not go and come back.
 for (const { route, width, height } of [
-  { route: "/projects/ostinato", width: 412, height: 839 },
-  { route: "/en/projects/lifeos", width: 412, height: 839 },
+  { route: "/tr/projects/ostinato", width: 412, height: 839 },
+  { route: "/projects/lifeos", width: 412, height: 839 },
   { route: "/ar/projects/braavolabs", width: 412, height: 839 },
-  { route: "/en/projects/ostinato", width: 1280, height: 900 },
+  { route: "/projects/ostinato", width: 1280, height: 900 },
 ]) {
   test(`first load ${route} at ${width} px: the first text is never hidden after the first paint, blocks below still rise in`, async ({ page }) => {
     const problems = watchConsole(page);
@@ -117,17 +117,17 @@ for (const { route, width, height } of [
 
 test("route change keeps the page fade, and so does returning to the first page", async ({ page }) => {
   const problems = watchConsole(page);
-  await page.goto("/en/lab");
+  await page.goto("/lab");
   await expect(page.locator("main h1")).toBeVisible();
   await expect(page.locator("main [data-route-entry]").first()).toHaveAttribute("data-route-entry", "initial");
 
-  await page.locator('a[href$="/en/manifesto"]').first().click();
-  await expect(page).toHaveURL(/\/en\/manifesto$/);
+  await page.locator('a[href="/manifesto"]').first().click();
+  await expect(page).toHaveURL(/:\d+\/manifesto$/);
   await expect(page.locator("main [data-route-entry]").first()).toHaveAttribute("data-route-entry", "nav");
   await expect(page.locator(".page-enter").first()).toHaveCSS("animation-name", "pageIn");
 
   await page.goBack();
-  await expect(page).toHaveURL(/\/en\/lab$/);
+  await expect(page).toHaveURL(/:\d+\/lab$/);
   await expect(page.locator("main [data-route-entry]").first()).toHaveAttribute("data-route-entry", "nav");
   await expect(page.locator(".page-enter").first()).toHaveCSS("animation-name", "pageIn");
   expect(problems, "hydration warnings or page errors").toEqual([]);
@@ -147,21 +147,21 @@ for (const { block, width, silent } of [
     });
     const last = page.locator("main header .reveal").nth(block === "name" ? 1 : 2);
     await page.setViewportSize({ width, height: 1200 });
-    await page.goto("/en/projects/ostinato");
+    await page.goto("/projects/ostinato");
     await page.evaluate(() => document.fonts.ready);
     const top = await last.evaluate((node) => Math.round(node.getBoundingClientRect().top + scrollY));
     expect(top).toBeGreaterThan(300);
     await page.setViewportSize({ width, height: top + 20 });
 
-    await page.goto("/en/projects");
+    await page.goto("/projects");
     // The script marks the footer once it runs; an earlier click would load a whole new document.
     await expect(page.locator("[data-reveal-state]").first()).toBeAttached();
-    const link = page.locator('main a[href$="/en/projects/ostinato"]').first();
+    const link = page.locator('main a[href="/projects/ostinato"]').first();
     // From the top of the list the new page never moves, so no block passes the observer's zone by chance. The silent case
     // goes the visitor's way: down to the link, and the page comes up again by itself.
     if (silent) await link.click();
     else await link.evaluate((a: HTMLAnchorElement) => a.click());
-    await expect(page).toHaveURL(/\/en\/projects\/ostinato$/);
+    await expect(page).toHaveURL(/:\d+\/projects\/ostinato$/);
     await expect(page.locator("main [data-route-entry]").first()).toHaveAttribute("data-route-entry", "nav");
     // Nobody scrolls: the page is at its top or goes there by itself, and then everything on the screen is there and stays there.
     await expect(last).toHaveClass(/is-ready is-in/);
@@ -176,7 +176,7 @@ for (const { block, width, silent } of [
 
 test("page with only .page-enter (no title words): first load shows it at once", async ({ page }) => {
   const problems = watchConsole(page);
-  await page.goto("/en/terms");
+  await page.goto("/terms");
   await expect(page.locator("main h1")).toBeVisible();
   await expect(page.locator("main [data-route-entry]").first()).toHaveAttribute("data-route-entry", "initial");
   await expect(page.locator(".page-enter").first()).toHaveCSS("animation-name", "none");
@@ -188,7 +188,7 @@ test("title below the first screen: hidden once hydrated, revealed on scroll (un
   // A 100px-high window pushes the title under the fold, as a word block far
   // down a page would be.
   await page.setViewportSize({ width: 1280, height: 100 });
-  await page.goto("/en/lab");
+  await page.goto("/lab");
   const heading = page.locator("main h1");
   const firstWord = heading.locator(".word").first();
   expect(await heading.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(100);
@@ -207,7 +207,7 @@ test.describe("reduced motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
 
   test("words and page are opaque at first paint with no animation", async ({ page }) => {
-    await page.goto("/en/lab", { waitUntil: "domcontentloaded" });
+    await page.goto("/lab", { waitUntil: "domcontentloaded" });
     const state = await page.evaluate(() => {
       const words = Array.from(document.querySelectorAll("main h1 .word"));
       const root = document.querySelector(".page-enter");

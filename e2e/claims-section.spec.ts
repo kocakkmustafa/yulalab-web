@@ -9,8 +9,8 @@ import { test, expect } from "@playwright/test";
  * "computed, rendered nowhere"), and the product pages no longer carry it.
  */
 for (const [locale, path, heading] of [
-  ["tr", "/transparency", "İddialar ve kaynakları"],
-  ["en", "/en/transparency", "Claims and sources"],
+  ["tr", "/tr/transparency", "İddialar ve kaynakları"],
+  ["en", "/transparency", "Claims and sources"],
 ] as const) {
   test.describe(`product records on the transparency page (${locale})`, () => {
     test.beforeEach(async ({ page }) => {
@@ -49,7 +49,7 @@ for (const [locale, path, heading] of [
 
 for (const slug of ["lifeos", "braavolabs", "choreia"]) {
   test(`the ${slug} product page carries no dated claims or publication status`, async ({ page }) => {
-    await page.goto(`/en/projects/${slug}`);
+    await page.goto(`/projects/${slug}`);
     await expect(page.getByRole("heading", { name: "Claims and sources" })).toHaveCount(0);
     await expect(page.locator("main")).not.toContainText(/needs re-verification|verified \d{4}-\d{2}-\d{2}|Live on iOS|public preview/i);
   });

@@ -69,7 +69,7 @@ def frozen():
 
 MANIFEST, REGISTRY = frozen()
 CURRENCY = {"us": "USD", "tr": "TRY", "de": "EUR"}
-EXAMPLE = {"finalHost": "example.com", "lang": None, "title": ""}
+EXAMPLE = {"finalHost": "example.com", "lang": None, "rootLang": "tr", "title": ""}
 
 
 def ios(region="us", version="1.2.0", expires="2027-01-17"):
@@ -486,17 +486,17 @@ class World:
     """Every answer of one run as the real servers give them, all right. `change` maps a full address to another answer."""
 
     def __init__(self, **change):
-        self.change, self.seen = change.get("change", {}), []
+        self.change, self.seen, self.root = change.get("change", {}), [], change.get("root", "tr")
 
     def __call__(self, url):
         self.seen.append(url)
-        answer = self.change[url] if url in self.change else self.right(url)
+        answer = self.change[url] if url in self.change else self.right(url, self.root)
         if isinstance(answer, Exception):
             raise answer
         return answer
 
     @classmethod
-    def right(cls, url):
+    def right(cls, url, root="tr"):
         parts = urllib.parse.urlsplit(url)
         if parts.hostname == "itunes.apple.com":
             query = dict(urllib.parse.parse_qsl(parts.query))
@@ -511,9 +511,9 @@ class World:
             final = f"https://www.braavolabs.com{parts.path}"
             return 200, html_page(final, "en", "Some page | Braavolabs"), final
         if parts.hostname == "yulalab.com":
-            path = "/" + "/".join(p for p in parts.path.split("/") if p and p != "tr")
+            path = "/" + "/".join(p for p in parts.path.split("/") if p and p != root)
             first = path.split("/")[1]
-            lang = first if first in ("en", "ar", "de", "es-419", "fr", "hi", "id", "it", "ja", "ko", "pl", "pt-BR", "zh-Hans") else "tr"
+            lang = first if first in ("tr", "en", "ar", "de", "es-419", "fr", "hi", "id", "it", "ja", "ko", "pl", "pt-BR", "zh-Hans") else root
             return 200, html_page(f"https://yulalab.com{path}".rstrip("/"), lang), f"https://yulalab.com{path}"
         raise AssertionError(f"unexpected address {url}")
 
@@ -610,6 +610,21 @@ class WholeRun(unittest.TestCase):
         held = {v["url"] for r in REGISTRY["storeAddresses"] for f in r["languages"].values() for v in f.values() if v["state"] == "set"}
         for address in held:
             self.assertIn(urllib.parse.urljoin("https://yulalab.com", address), world.seen)
+
+    def test_the_record_says_which_language_has_no_prefix_and_the_other_one_is_red(self):
+        # The site before YL-LANG has Turkish at the root, the one after it English. One value of the record says which one is live.
+        for root, other in (("tr", "en"), ("en", "tr")):
+            with self.subTest(root):
+                manifest = copy.deepcopy(MANIFEST)
+                manifest["sites"]["yulalab.com"]["rootLang"] = root
+                self.assertEqual(whole_run(World(root=root), manifest=manifest)[0], 0)
+                code, _, report = whole_run(World(root=other), manifest=manifest)
+                self.assertNotEqual(code, 0)
+                self.assertIn("wrong_page", report)
+        for wrong in (None, "de", ""):
+            manifest = copy.deepcopy(MANIFEST)
+            manifest["sites"]["yulalab.com"]["rootLang"] = wrong
+            self.assertEqual(whole_run(World(), manifest=manifest)[0], 2, wrong)
 
     def test_the_report_says_what_was_expected_what_was_found_and_when(self):
         _, _, report = whole_run(World(change={LOOKUP: lookup("1.6.2", **LIFEOS)}))

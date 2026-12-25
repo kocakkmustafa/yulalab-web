@@ -1,6 +1,6 @@
 import { contentPage } from "@/components/journey/content";
 import { LinkedHeading } from "@/components/journey/LinkedHeading";
-import { localeAlternates } from "@/i18n/locales";
+import { localeAlternates, localePath } from "@/i18n/locales";
 import { localized } from "@/lib/localized";
 import type { Metadata } from "next";
 import { setRequestLocale, getTranslations } from "next-intl/server";
@@ -25,7 +25,7 @@ export async function generateMetadata({
     title: t("title"),
     description: t("intro"),
     alternates: {
-      canonical: locale === "tr" ? "/notes" : `/${locale}/notes`,
+      canonical: localePath(locale, "/notes"),
       languages: localeAlternates("/notes"),
       // Notes exist in Turkish and English only; every other language reads the English text.
       types: { "application/rss+xml": feedPath(locale === "tr" ? "tr" : "en") },

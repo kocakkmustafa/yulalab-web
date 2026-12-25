@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-private-check.mjs",
   "publishedSha256": null,
-  "candidateSha256": "68e2acf7a02c3441b1cb20092cb29ddc39f935d2c6b69052c8a610cbf81b7274",
+  "candidateSha256": "4a686260003d6d2b91ba0c9e1140943b5779457b1404f447b0a6959fc4b111a2",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-092: the data-request and consent pages are answered from ready files with a fixed script fingerprint; headers, cookie and language order stay YL-092: the ready private pages keep the header Vary, as Next sends it"
+  "reason": "YL-092: the data-request and consent pages are answered from ready files with a fixed script fingerprint; headers, cookie and language order stay YL-092: the ready private pages keep the header Vary, as Next sends it YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered"
 }

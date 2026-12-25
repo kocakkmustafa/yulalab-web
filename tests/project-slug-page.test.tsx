@@ -34,8 +34,8 @@ describe("product page route", () => {
     const tr = await generateMetadata({ params: params("tr", slug) });
     const en = await generateMetadata({ params: params("en", slug) });
     expect(tr.title).toBe(project.name);
-    expect(tr.alternates?.canonical).toBe(`/projects/${slug}`);
-    expect(en.alternates?.canonical).toBe(`/en/projects/${slug}`);
+    expect(tr.alternates?.canonical).toBe(`/tr/projects/${slug}`);
+    expect(en.alternates?.canonical).toBe(`/projects/${slug}`);
     expect(en.openGraph?.title).toBe(`${project.name} — ${localized(project.tagline, "en")}`);
     expect(en.openGraph?.description).toBe(localized(project.description, "en"));
     expect(en.openGraph?.images).toEqual([{ url: `/og/projects/${slug}.png`, width: 1200, height: 630 }]);

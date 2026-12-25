@@ -51,7 +51,7 @@ function expectTokenNeverSent(seen: Request[]) {
 test("consent HTTP responses own their nonce, connect-src and referrer policy", async ({ request }) => {
   const cases = [
     ...SUPPORTED_LOCALES.map((locale) => ({ path: localePath(locale, "/motion/consent"), locale })),
-    { path: "/tr/motion/consent", locale: "tr" },
+    { path: "/en/motion/consent", locale: "en" },
     { path: "/en/motion/%63onsent", locale: "en" },
     { path: "/%65n/motion/consent", locale: "en" },
     { path: "/EN/motion/consent", locale: "en" },
@@ -62,8 +62,9 @@ test("consent HTTP responses own their nonce, connect-src and referrer policy", 
     expect(response.status(), path).toBe(200);
     const html = await response.text();
     const nonces = [...html.matchAll(/<script nonce="([^"]+)"/g)].map((match) => match[1]);
-    expect(nonces, path).toHaveLength(2);
-    expect(nonces[0], path).toBe(nonces[1]);
+    // The page without a language in its address also holds the saved choice and the line for another language.
+    expect(nonces, path).toHaveLength(locale === "en" ? 4 : 2);
+    expect(new Set(nonces).size, path).toBe(1);
     const csp = response.headers()["content-security-policy"];
     expect(response.headersArray().filter((h) => h.name.toLowerCase() === "content-security-policy"), path).toHaveLength(1);
     expect(csp, path).toContain("default-src 'none'");
@@ -83,8 +84,8 @@ test("view then approve keeps the token out of URLs and Referer", async ({ page 
     { status: 200, body: { ...PENDING, locale: "tr" } },
     { status: 200, body: { status: "approved" } },
   ]);
-  await page.goto(`/motion/consent#token=${TOKEN}`);
-  await expect(page).toHaveURL(/\/motion\/consent$/);
+  await page.goto(`/tr/motion/consent#token=${TOKEN}`);
+  await expect(page).toHaveURL(/\/tr\/motion\/consent$/);
   const copy = MOTION_CONSENT_COPY.tr;
   await expect(page.locator("#teen")).toHaveText("Onay bekleyen hesap: t***@example.com");
   expect(await new AxeBuilder({ page }).analyze().then((result) => result.violations.map((v) => v.id))).toEqual([]);
@@ -106,7 +107,7 @@ test("decline needs an explicit second confirmation and reports deletion", async
     { status: 200, body: { status: "denied" } },
   ]);
   const copy = MOTION_CONSENT_COPY.en;
-  await page.goto(`/en/motion/consent#token=${TOKEN}`);
+  await page.goto(`/motion/consent#token=${TOKEN}`);
   await page.getByRole("button", { name: copy.deny, exact: true }).click();
   await expect(page.locator("#warning")).toHaveText(copy.denyWarning);
   await expect(page.getByRole("button", { name: copy.denyConfirm })).toBeFocused();
@@ -118,7 +119,7 @@ test("decline needs an explicit second confirmation and reports deletion", async
 
 test("the request language chosen in the app wins over the link language", async ({ page }) => {
   await fakeFunction(page, [{ status: 200, body: { ...PENDING, locale: "de" } }]);
-  await page.goto(`/motion/consent#token=${TOKEN}`);
+  await page.goto(`/tr/motion/consent#token=${TOKEN}`);
   await expect(page.locator("h1")).toHaveText(MOTION_CONSENT_COPY.de.heading);
   await expect(page.locator("html")).toHaveAttribute("lang", "de");
 });
@@ -126,7 +127,7 @@ test("the request language chosen in the app wins over the link language", async
 for (const [status, key] of [[404, "invalid"], [410, "expired"], [503, "serverError"]] as const) {
   test(`a ${status} view shows the ${key} state`, async ({ page }) => {
     await fakeFunction(page, [{ status, body: status === 410 ? { status: "expired" } : { error: "x" } }]);
-    await page.goto(`/en/motion/consent#token=${TOKEN}`);
+    await page.goto(`/motion/consent#token=${TOKEN}`);
     await expect(page.getByRole("alert")).toHaveText(MOTION_CONSENT_COPY.en[key]);
     await expect(page.getByRole("button", { name: MOTION_CONSENT_COPY.en.approve })).toBeHidden();
     await expect(page.getByRole("button", { name: MOTION_CONSENT_COPY.en.retry })).toBeVisible({ visible: status === 503 });
@@ -136,7 +137,7 @@ for (const [status, key] of [[404, "invalid"], [410, "expired"], [503, "serverEr
 test("a malformed fragment never contacts the function", async ({ page }) => {
   const fake = await fakeFunction(page, []);
   await page.setViewportSize({ width: 320, height: 720 });
-  await page.goto("/en/motion/consent#token=not-a-capability");
+  await page.goto("/motion/consent#token=not-a-capability");
   await expect(page.getByRole("alert")).toHaveText(MOTION_CONSENT_COPY.en.invalid);
   expect(fake.methods).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -146,7 +147,7 @@ test("no-script visitors get an explanation and no inert buttons", async ({ brow
   const context = await browser.newContext({ javaScriptEnabled: false, locale: "tr-TR" });
   const page = await context.newPage();
   try {
-    await page.goto(`${ORIGIN}/en/motion/consent#token=${TOKEN}`);
+    await page.goto(`${ORIGIN}/motion/consent#token=${TOKEN}`);
     await expect(page.getByRole("button")).toHaveCount(0);
     expect(await page.locator("noscript").evaluate((element) => element.textContent?.trim())).toBe(MOTION_CONSENT_COPY.en.noScript);
     await expect(page.getByRole("link", { name: MOTION_CONSENT_COPY.en.email })).toHaveAttribute("href", "mailto:support@yulalab.com");
@@ -158,7 +159,7 @@ test("no-script visitors get an explanation and no inert buttons", async ({ brow
 // WEB-154: named acceptance checks for the parental-consent page. Each pins the
 // behaviour of src/app/[locale]/motion/consent/route.ts as it is today.
 test("consent page response carries a nonce CSP and every inline script uses that nonce", async ({ request }) => {
-  const response = await request.get("/en/motion/consent");
+  const response = await request.get("/motion/consent");
   expect(response.status()).toBe(200);
   const html = await response.text();
   const csp = response.headers()["content-security-policy"];
@@ -170,20 +171,20 @@ test("consent page response carries a nonce CSP and every inline script uses tha
 });
 
 test("consent page sends Referrer-Policy no-referrer", async ({ request }) => {
-  const response = await request.get("/en/motion/consent");
+  const response = await request.get("/motion/consent");
   expect(response.headers()["referrer-policy"]).toBe("no-referrer");
 });
 
 test("consent page sends Cache-Control no-store", async ({ request }) => {
-  const response = await request.get("/en/motion/consent");
+  const response = await request.get("/motion/consent");
   expect(response.headers()["cache-control"]).toContain("no-store");
 });
 
 test("the #token fragment is removed from the address bar after load", async ({ page }) => {
   await fakeFunction(page, [{ status: 200, body: { ...PENDING, locale: "en" } }]);
-  await page.goto(`/en/motion/consent#token=${TOKEN}`);
+  await page.goto(`/motion/consent#token=${TOKEN}`);
   await expect(page.locator("#teen")).toBeVisible();
-  expect(page.url()).toBe(`${ORIGIN}/en/motion/consent`);
+  expect(page.url()).toBe(`${ORIGIN}/motion/consent`);
   expect(page.url()).not.toContain("token");
   expect(await page.evaluate(() => location.hash)).toBe("");
 });
@@ -194,7 +195,7 @@ test("approve flow posts the decide/approve body and shows the approved screen",
     { status: 200, body: { status: "approved" } },
   ]);
   const copy = MOTION_CONSENT_COPY.en;
-  await page.goto(`/en/motion/consent#token=${TOKEN}`);
+  await page.goto(`/motion/consent#token=${TOKEN}`);
   await page.getByRole("button", { name: copy.approve }).click();
   await expect(page.locator("#status")).toHaveText(copy.approved);
   expect(fake.posts[1].request.url()).toBe(E2E_MOTION_CONSENT_ENDPOINT);
@@ -207,7 +208,7 @@ test("decline flow posts the decide/deny body and shows the denied screen", asyn
     { status: 200, body: { status: "denied" } },
   ]);
   const copy = MOTION_CONSENT_COPY.en;
-  await page.goto(`/en/motion/consent#token=${TOKEN}`);
+  await page.goto(`/motion/consent#token=${TOKEN}`);
   await page.getByRole("button", { name: copy.deny, exact: true }).click();
   await page.getByRole("button", { name: copy.denyConfirm }).click();
   await expect(page.locator("#status")).toHaveText(copy.denied);
@@ -220,21 +221,21 @@ test("decline flow posts the decide/deny body and shows the denied screen", asyn
 // whatever screen the status code selects.
 test("an expired link shows the expired error screen", async ({ page }) => {
   await fakeFunction(page, [{ status: 410, body: { status: "expired" } }]);
-  await page.goto(`/en/motion/consent#token=${TOKEN}`);
+  await page.goto(`/motion/consent#token=${TOKEN}`);
   await expect(page.getByRole("alert")).toHaveText(MOTION_CONSENT_COPY.en.expired);
   await expect(page.getByRole("button", { name: MOTION_CONSENT_COPY.en.approve })).toBeHidden();
 });
 
 test("an already used link shows the expired-or-used error screen", async ({ page }) => {
   await fakeFunction(page, [{ status: 410, body: { status: "used" } }]);
-  await page.goto(`/en/motion/consent#token=${TOKEN}`);
+  await page.goto(`/motion/consent#token=${TOKEN}`);
   await expect(page.getByRole("alert")).toHaveText(MOTION_CONSENT_COPY.en.expired);
   await expect(page.getByRole("button", { name: MOTION_CONSENT_COPY.en.approve })).toBeHidden();
 });
 
 test("a revoked link shows the invalid error screen", async ({ page }) => {
   await fakeFunction(page, [{ status: 404, body: { status: "revoked" } }]);
-  await page.goto(`/en/motion/consent#token=${TOKEN}`);
+  await page.goto(`/motion/consent#token=${TOKEN}`);
   await expect(page.getByRole("alert")).toHaveText(MOTION_CONSENT_COPY.en.invalid);
   await expect(page.getByRole("button", { name: MOTION_CONSENT_COPY.en.approve })).toBeHidden();
 });
@@ -255,7 +256,7 @@ test("an approval is taken back by keyboard, only after the confirmation, and th
     { status: 200, body: { status: "withdrawn" } },
   ]);
   const copy = MOTION_CONSENT_COPY.en;
-  await page.goto(`/en/motion/consent#token=${TOKEN}`);
+  await page.goto(`/motion/consent#token=${TOKEN}`);
   await expect(page.locator("#decided-day")).toHaveText("You approved on December 20, 2026.");
   await expect(page.locator("#decided-account")).toHaveText("Account you approved: t***@example.com");
   await expect(page.getByRole("button")).toHaveCount(1);
@@ -284,7 +285,7 @@ test("an approval is taken back by keyboard, only after the confirmation, and th
     { action: "withdraw", token: TOKEN },
   ]);
   expectTokenNeverSent(seen);
-  expect(page.url()).toBe(`${ORIGIN}/en/motion/consent`);
+  expect(page.url()).toBe(`${ORIGIN}/motion/consent`);
   expect(lines.join("\n")).not.toContain(TOKEN);
   expect(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie, history.state]))).not.toContain(TOKEN);
 });

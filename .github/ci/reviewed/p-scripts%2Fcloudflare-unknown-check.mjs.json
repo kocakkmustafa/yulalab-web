@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-unknown-check.mjs",
   "publishedSha256": null,
-  "candidateSha256": "b811c45a6b2cf484d3116cc5e8f27c8524544feb1c6e5858c4397bc7363fa502",
+  "candidateSha256": "a04ab05aac0d1451cc7ef2c169eac944e08d1c6d0c2a1b8f95abbdab4fe6fda7",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-091: an address that belongs to no page is answered from a ready not-found page of the build; when unsure the site answers as before YL-091 and YL-092 joined: ready not-found page and ready private pages in one Worker YL-091 and YL-092 joined: findings of the reader YL-091 and YL-092 joined: /data-request alone is checked as an unknown address YL-091, 2026-12-25: the ready not-found page names its language and carries heading and link home for a browser without JavaScript; build, guard and comparison look for that text; read by a second session"
+  "reason": "YL-091: an address that belongs to no page is answered from a ready not-found page of the build; when unsure the site answers as before YL-091 and YL-092 joined: ready not-found page and ready private pages in one Worker YL-091 and YL-092 joined: findings of the reader YL-091 and YL-092 joined: /data-request alone is checked as an unknown address YL-091, 2026-12-25: the ready not-found page names its language and carries heading and link home for a browser without JavaScript; build, guard and comparison look for that text; read by a second session YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered"
 }

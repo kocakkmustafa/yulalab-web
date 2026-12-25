@@ -6,7 +6,7 @@ const ROOT = '[data-yula-experience="true"]';
 const OPEN = "[data-open-3d]";
 const PHONE = { width: 390, height: 844 };
 
-async function openHome(page: Page, path = "/") {
+async function openHome(page: Page, path = "/tr") {
   await page.goto(path, { waitUntil: "domcontentloaded" });
   const root = page.locator(ROOT);
   await expect(root).toHaveAttribute("data-experience-mounted", "true", { timeout: 45_000 });
@@ -29,7 +29,7 @@ test.describe("phone opens 3D by default", () => {
   test.use({ viewport: PHONE });
 
   test("server HTML carries no static-default flag and no opt-in button", async ({ request }) => {
-    const html = await (await request.get("/")).text();
+    const html = await (await request.get("/tr")).text();
     expect(html).not.toContain('data-mobile-static-default="true"');
     expect(html).not.toContain("data-open-3d");
   });
@@ -55,7 +55,7 @@ test.describe("phone opens 3D by default", () => {
 
 
   test("hash deep link lands on its scene on the static phone path", async ({ page }) => {
-    await page.goto("/#scene-3-products", { waitUntil: "domcontentloaded" });
+    await page.goto("/tr#scene-3-products", { waitUntil: "domcontentloaded" });
     await expect(page.locator(ROOT)).toHaveAttribute("data-experience-mounted", "true", { timeout: 45_000 });
     // Native anchor scrolling is smooth on this site; wait for it to settle.
     await expect.poll(() => page.locator("#scene-3-products").evaluate((el) => Math.abs(el.getBoundingClientRect().top)), { timeout: 15_000 }).toBeLessThan(120);
@@ -64,7 +64,7 @@ test.describe("phone opens 3D by default", () => {
   });
 
   test("experience hash deep link lands on its section on the static phone path", async ({ page }) => {
-    await page.goto("/#experience-portfolio", { waitUntil: "domcontentloaded" });
+    await page.goto("/tr#experience-portfolio", { waitUntil: "domcontentloaded" });
     await expect(page.locator(ROOT)).toHaveAttribute("data-experience-mounted", "true", { timeout: 45_000 });
     await expect.poll(() => page.locator("#experience-portfolio").evaluate((el) => Math.abs(el.getBoundingClientRect().top)), { timeout: 15_000 }).toBeLessThan(120);
   });

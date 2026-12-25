@@ -259,9 +259,9 @@ describe.each(["tr", "en"] as const)("the verification mail in %s, as the provid
 
   it("the link names its language, and the site keeps it for the page", () => {
     const response = middleware(new NextRequest(verificationUrl.split("#")[0], { headers: { cookie: "NEXT_LOCALE=de" } }));
-    expect(response.status).toBe(locale === "tr" ? 307 : 209);
-    if (locale !== "tr") return;
+    expect(response.status).toBe(locale === "en" ? 307 : 209);
+    if (locale !== "en") return;
     expect(response.headers.get("location")).toBe("https://yulalab.com/data-request/verify"); // The browser keeps the fragment.
-    expect(response.headers.get("set-cookie")).toContain("NEXT_LOCALE=tr");
+    expect(response.headers.get("set-cookie")).toBeNull();
   });
 });

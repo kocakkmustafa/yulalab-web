@@ -27,22 +27,21 @@ export function normalizeLocale(value: unknown): Locale | undefined {
   return undefined;
 }
 
-/** Prevent best-fit negotiation from silently turning unsupported Chinese scripts/regions into Simplified. */
-export function filterUnsupportedChineseLanguages(header: string | null): string | null {
-  if (header === null) return null;
-  return header.split(",").filter((entry) => {
-    const language = entry.trim().split(";", 1)[0];
-    return !/^zh(?:-|$)/i.test(language) || normalizeLocale(language) === "zh-Hans";
-  }).join(",");
-}
+/** THE RULE: an address without a language shows this one. `src/i18n/routing.ts` and everything else read it from here (that file imports this one). */
+export const DEFAULT_LOCALE = "en" satisfies Locale;
+
+/** How long a chosen language is remembered, in seconds: 365 days, as the NEXT privacy notice says ("at most 12 months"); null:
+ * until the browser is closed. The two go out together: scripts/ops/cut-over-check.mjs refuses a candidate whose next notice is off. */
+export const SAVED_LANGUAGE_SECONDS: number | null = 31_536_000;
+
+/** `/en/x` leads to `/x`. One value for every place that writes this redirect; temporary, a browser keeps a permanent one. */
+export const ENGLISH_PREFIX_STATUS: 307 | 308 = 307;
 
 export function localePath(locale: string, path = "/"): string {
-  const canonical = normalizeLocale(locale) ?? "tr";
-  const prefix = canonical === "tr" ? "" : `/${canonical}`;
+  const canonical = normalizeLocale(locale) ?? DEFAULT_LOCALE;
+  const prefix = canonical === DEFAULT_LOCALE ? "" : `/${canonical}`;
   return `${prefix}${path === "/" ? "" : path}` || "/";
 }
-/** Must equal `routing.defaultLocale` (tests/hreflang-x-default.test.ts checks it); not imported to avoid a cycle. */
-export const DEFAULT_LOCALE: Locale = "tr";
 /**
  * hreflang map for a page: every supported locale plus `x-default` (WEB-090), pointing at the default
  * locale's URL exactly as the sitemap does (`src/app/sitemap.ts`), so the page and the sitemap agree.

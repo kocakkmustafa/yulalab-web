@@ -32,7 +32,7 @@ for (const view of VIEWS) {
     test.use({ viewport: view.viewport, locale: "tr-TR" });
 
     test("two CTAs point at real anchors and move there", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const scene = page.locator("#scene-1-identity");
       const products = scene.locator('[data-scene1-cta="products"]');
       const how = scene.locator('[data-scene1-cta="how"]');
@@ -66,7 +66,7 @@ for (const view of VIEWS) {
     });
 
     test("three example signals are visible, labelled as examples, without overflow", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const signals = page.locator("#scene-1-identity [data-scene1-signal]");
       await expect(signals).toHaveCount(3);
       await signals.first().scrollIntoViewIfNeeded();
@@ -86,7 +86,7 @@ test.describe("scene 1 at 320 px", () => {
   test.use({ viewport: { width: 320, height: 640 }, locale: "tr-TR" });
 
   test("no horizontal overflow", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/tr");
     await page.locator("#scene-1-identity").scrollIntoViewIfNeeded();
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
@@ -97,7 +97,7 @@ test.describe("scene 1 motion", () => {
 
   test("reduced motion: the three signals are static, no pulse", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/");
+    await page.goto("/tr");
     await page.locator("#scene-1-identity [data-scene1-signals]").scrollIntoViewIfNeeded();
     await expect(page.locator("#scene-1-identity [data-scene1-signal]")).toHaveCount(3);
     expect(await pulses(page)).toEqual([]);
@@ -105,7 +105,7 @@ test.describe("scene 1 motion", () => {
 
   test("motion allowed: the arrow pulse exists (guards the check above) and stops within five seconds", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/");
+    await page.goto("/tr");
     await page.locator("#scene-1-identity [data-scene1-signals]").scrollIntoViewIfNeeded();
     const count = await page.locator("#scene-1-identity [data-scene1-signal]").count();
     expect(count).toBe(3);
@@ -137,7 +137,7 @@ test.describe("scene 1 accessibility", () => {
   for (const scheme of ["dark", "light"] as const) {
     test(`axe finds no serious or critical issue in scene 1 (${scheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
-      await page.goto("/");
+      await page.goto("/tr");
       await page.locator("#scene-1-identity").scrollIntoViewIfNeeded();
       const results = await new AxeBuilder({ page })
         .include("#scene-1-identity")
@@ -155,7 +155,7 @@ test.describe("scene 1 CTA focus ring", () => {
   for (const scheme of ["dark", "light"] as const) {
     test(`ring is visible, contrasts and keeps the pill radius (${scheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
-      await page.goto("/");
+      await page.goto("/tr");
       for (const name of ["products", "how"]) {
         const cta = page.locator(`#scene-1-identity [data-scene1-cta="${name}"]`);
         await cta.scrollIntoViewIfNeeded();
@@ -189,7 +189,7 @@ test.describe("scene 1 status badges", () => {
   test.use({ viewport: { width: 1440, height: 900 }, locale: "tr-TR" });
 
   test("each card carries its product's real status", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/tr");
     const badges = page.locator("#scene-1-identity [data-scene1-status]");
     await expect(badges).toHaveText(["Beta", "Yayında", "Yayında"]);
   });

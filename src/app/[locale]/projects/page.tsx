@@ -1,6 +1,6 @@
 import { summariseStatus } from "@/lib/product-universe";
 import { firstPublicLink, storeLinksOf, storeSlotsOf } from "@/lib/store-slots";
-import { localeAlternates } from "@/i18n/locales";
+import { localeAlternates, localePath } from "@/i18n/locales";
 import { localized } from "@/lib/localized";
 import type { Metadata } from "next";
 import { setRequestLocale, getTranslations } from "next-intl/server";
@@ -33,7 +33,7 @@ export async function generateMetadata({
     title: t("title"),
     description: t("intro", introCounts()),
     alternates: {
-      canonical: locale === "tr" ? "/projects" : `/${locale}/projects`,
+      canonical: localePath(locale, "/projects"),
       languages: localeAlternates("/projects"),
     },
   });

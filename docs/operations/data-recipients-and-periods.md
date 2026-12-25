@@ -43,7 +43,7 @@ after its date, up to a day later, and a missed run adds a day. With daily runs 
 | Check against robots (`src/server/altcha.ts`) | a task from our own server, solved in the browser; no other service, no cookie | the task is valid for 5 minutes |
 | Error line (`src/server/error-report.ts`) | kind of error, site version, route pattern, time; no address, no text of a person | log of the host; `ERROR_REPORTS_ENABLED`, off |
 | Request log of the host | not written by our code | setting and period of the host; not visible from the code |
-| Language cookie `NEXT_LOCALE` (`src/i18n/routing.ts`) | language code | browser, until the browser session ends |
+| Language cookie `NEXT_LOCALE` (`src/i18n/routing.ts`) | language code, after a choice only | browser, at most 12 months after the choice |
 | Appearance `yula.appearance.v1` (`src/lib/theme.ts`) | light, dark or system | local storage, until changed or cleared; never sent |
 | `yula.session`, `yula.utm` (`src/lib/analytics/client.ts`) | random token; campaign tags | session storage of the tab; only with the event switch on and after a yes to the visit count (cookie below), never with Global Privacy Control or Do Not Track; removed when the yes is taken back |
 | Cookies `yula_count_visits`, `yula_count_speed` (`src/lib/measurement-choice.ts`) | `yes` or `no`, the visitor's own answer, the same for everybody who answered the same | browser, only after the visitor answered; 12 months from the answer, or until changed; also sent to links.yulalab.com. An older `yula_uncounted` (`1`: not counted) is read as a no to the count and never set; it ends by itself or with a new answer |

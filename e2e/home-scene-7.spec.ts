@@ -57,7 +57,7 @@ for (const view of VIEWS) {
     test.use({ viewport: view.viewport, locale: "tr-TR" });
 
     test("four doors with equal weight, five links, no filled primary", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const scene = page.locator("#scene-7-start");
       await scene.scrollIntoViewIfNeeded();
       await expect(scene.getByRole("heading", { level: 3, name: "Ne için buradasın?" })).toHaveCount(1);
@@ -89,7 +89,7 @@ for (const view of VIEWS) {
     });
 
     test("labels say what the target is; no data-room, studio or sign-up link", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const scene = page.locator("#scene-7-start");
       const label = (key: string) => scene.locator(`a[data-home-door-link="${key}"]`);
       await expect(label("products")).toHaveText("Ürünlere göz at");
@@ -98,7 +98,7 @@ for (const view of VIEWS) {
       await expect(label("lab")).toHaveText("Laboratuvarı gez");
       await expect(label("transparency")).toHaveText("Şeffaflık kayıtlarını oku");
       const hrefs = await scene.locator("a[data-home-door-link]").evaluateAll((els) => els.map((e) => e.getAttribute("href")));
-      expect(hrefs).toEqual(LINKS.map((c) => c.href));
+      expect(hrefs).toEqual(LINKS.map((c) => `/tr${c.href}`));
       expect(hrefs.join(" ")).not.toMatch(/studio|data-room|dataroom|signup|sign-up|mailto/i);
       // No two links share a name.
       const names = (await scene.locator("a").allTextContents()).map((n) => n.trim());
@@ -107,17 +107,17 @@ for (const view of VIEWS) {
 
     test("live targets answer 200 and a click opens them; lab and #yollar are href-only", async ({ page }) => {
       for (const link of LINKS.filter((l) => l.live)) {
-        const res = await page.request.get(link.href);
+        const res = await page.request.get(`/tr${link.href}`);
         expect(res.status(), link.href).toBe(200);
         expect((await res.text()).length, link.href).toBeGreaterThan(2000);
       }
       for (const link of LINKS.filter((l) => l.live)) {
-        await page.goto("/");
+        await page.goto("/tr");
         await ready(page);
         const a = page.locator(`#scene-7-start a[data-home-door-link="${link.key}"]`);
         await a.scrollIntoViewIfNeeded();
         await Promise.all([
-          page.waitForURL(new RegExp(`${link.href}$`), { waitUntil: "commit", timeout: 60_000 }),
+          page.waitForURL(new RegExp(`/tr${link.href}$`), { waitUntil: "commit", timeout: 60_000 }),
           a.click({ noWaitAfter: true }),
         ]);
         await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
@@ -126,20 +126,20 @@ for (const view of VIEWS) {
     });
 
     test("no number and no claim or offer wording", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const text = await bodyText(page);
       expect(text).not.toMatch(/\d/);
       expect(text.toLocaleLowerCase("tr-TR")).not.toMatch(FORBIDDEN);
     });
 
     test("footer is untouched: legal, company and contact links are still there; scene 7 adds none", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       await expect(page.locator("#scene-7-start footer")).toHaveCount(0);
       await expect(page.locator("#scene-7-start nav")).toHaveCount(0);
       const footer = page.locator('[data-site-footer="true"]');
       await expect(footer).toHaveCount(1);
       for (const href of ["/privacy", "/terms", "/support", "/consulting", "/contact", "/notes", "/operating-system", "/projects"]) {
-        await expect(footer.locator(`a[href='${href}']`).first()).toBeAttached();
+        await expect(footer.locator(`a[href='/tr${href}']`).first()).toBeAttached();
       }
       await expect(footer.locator("a[href^='mailto:support@yulalab.com']")).toHaveCount(1);
       expect(await footer.locator("a").count()).toBeGreaterThanOrEqual(12);
@@ -151,7 +151,7 @@ test.describe("scene 7 keyboard", () => {
   test.use({ viewport: { width: 1440, height: 900 }, locale: "tr-TR" });
 
   test("Tab walks the five door links in reading order with a visible focus ring", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/tr");
     await ready(page);
     const links = page.locator("#scene-7-start a[data-home-door-link]");
     await links.first().scrollIntoViewIfNeeded();
@@ -190,7 +190,7 @@ test.describe("scene 7 at 320 px", () => {
   test.use({ viewport: { width: 320, height: 640 }, locale: "tr-TR" });
 
   test("no horizontal overflow, targets at least 44 px", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/tr");
     await page.locator("#scene-7-start").scrollIntoViewIfNeeded();
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
     const heights = await page
@@ -204,7 +204,7 @@ test.describe("scene 7 in English", () => {
   test.use({ viewport: { width: 390, height: 844 }, locale: "en-US" });
 
   test("English copy, five links, honest wording", async ({ page }) => {
-    await page.goto("/en");
+    await page.goto("/");
     const scene = page.locator("#scene-7-start");
     await scene.scrollIntoViewIfNeeded();
     await expect(scene.getByRole("heading", { level: 3, name: "What brings you here?" })).toHaveCount(1);
@@ -216,9 +216,9 @@ test.describe("scene 7 in English", () => {
     await expect(link("lab")).toHaveText("Visit the lab");
     await expect(link("transparency")).toHaveText("Read the transparency records");
     const hrefs = await scene.locator("a[data-home-door-link]").evaluateAll((els) => els.map((e) => e.getAttribute("href")));
-    expect(hrefs).toEqual(LINKS.map((c) => `/en${c.href}`));
+    expect(hrefs).toEqual(LINKS.map((c) => c.href));
     for (const l of LINKS.filter((x) => x.live)) {
-      const res = await page.request.get(`/en${l.href}`);
+      const res = await page.request.get(l.href);
       expect(res.status(), l.href).toBe(200);
     }
     const text = await bodyText(page);
@@ -251,7 +251,7 @@ test.describe("scene 7 accessibility", () => {
   for (const scheme of ["dark", "light"] as const) {
     test(`axe finds no serious or critical issue in scene 7 (${scheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
-      await page.goto("/");
+      await page.goto("/tr");
       await page.locator("#scene-7-start").scrollIntoViewIfNeeded();
       const results = await new AxeBuilder({ page })
         .include("#scene-7-start")

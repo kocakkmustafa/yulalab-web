@@ -52,9 +52,10 @@ const LINE_BREAK_OR_CONTROL = /[\p{Cc}\p{Zl}\p{Zp}]/u;
 const RTL_LETTER = /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}]/u;
 
 /**
- * Address of one of our pages with the language ALWAYS named, Turkish too:
- * without it the page follows the cookie or the browser. `/tr/...` redirects
- * to the plain address and sets the language (src/middleware.ts).
+ * Address of one of our pages with the language ALWAYS named, English too:
+ * `/en/...` leads to the plain address in one step (src/middleware.ts), a
+ * browser keeps what stands behind `#`, and a mail that waits in the queue
+ * during a release has the same address before and after it.
  */
 export function mailPageUrl(locale: Locale, page: `/${string}`): string {
   return `${SITE}/${locale}${page}`;

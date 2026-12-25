@@ -19,7 +19,7 @@ import { SUPPORTED_LOCALES, localePath } from "../src/i18n/locales";
  * e2e/short-path-404.spec.ts).
  */
 // The locale list and the locale prefix come from src (single source, like core-routes.spec.ts):
-// "tr" is unprefixed, every other locale answers under "/<locale>".
+// "en" is unprefixed, every other locale answers under "/<locale>".
 
 type Copy = { notFound: { title: string }; common: { home: string } };
 const copyFor = (locale: string): Copy =>
@@ -52,9 +52,9 @@ for (const locale of SUPPORTED_LOCALES) {
   });
 }
 
-test("the explicit /tr alias is canonicalised to the unprefixed address and still ends in 404", async ({ request }) => {
+test("the former /en address is canonicalised to the unprefixed address and still ends in 404", async ({ request }) => {
   const missing = randomPath();
-  const response = await request.get(`/tr${missing}`);
+  const response = await request.get(`/en${missing}`);
   expect(response.status()).toBe(404);
   expect(new URL(response.url()).pathname).toBe(missing);
 });

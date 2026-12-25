@@ -1,30 +1,31 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { SUPPORTED_LOCALES } from "../src/i18n/locales";
+import { SUPPORTED_LOCALES, localePath } from "../src/i18n/locales";
 
 const e2ePort = Number(process.env.YULA_E2E_PORT ?? "4173");
 
-test("explicit Turkish URLs override English browser and cookie preferences", async ({ browser }) => {
+test("Turkish addresses stay Turkish whatever the browser or a saved choice says", async ({ browser }) => {
   const origin = `http://127.0.0.1:${e2ePort}`;
   const context = await browser.newContext({ locale: "en-US" });
   try {
     const page = await context.newPage();
     for (const [entry, canonical] of [
-      ["/tr/contact", "/contact"],
-      ["/%74r/data-request/verify", "/data-request/verify"],
+      ["/tr/contact", "/tr/contact"],
+      ["/tr/data-request/verify", "/tr/data-request/verify"],
     ]) {
       await context.addCookies([{ name: "NEXT_LOCALE", value: "en", url: origin }]);
       await page.goto(`${origin}${entry}`);
       await expect(page).toHaveURL(`${origin}${canonical}`);
       await expect(page.locator("html")).toHaveAttribute("lang", "tr");
-      expect((await context.cookies()).find((cookie) => cookie.name === "NEXT_LOCALE")?.value).toBe("tr");
+      // Only a choice made on the page is saved; opening an address changes nothing.
+      expect((await context.cookies()).find((cookie) => cookie.name === "NEXT_LOCALE")?.value).toBe("en");
     }
   } finally {
     await context.close();
   }
 });
 
-// TR is the root locale (no prefix), EN is served under /en — see
+// EN is the root locale (no prefix), TR is served under /tr — see
 // src/i18n/routing.ts ("as-needed" localePrefix). Every route here must
 // resolve for both locales with no error boundary and no forbidden
 // leftover copy (see scripts/verify-claims-local.mjs for the static,
@@ -62,10 +63,10 @@ const ALL_ROUTES = [...STATIC_ROUTES, ...PRODUCT_ROUTES];
 
 for (const route of ALL_ROUTES) {
   for (const locale of ["tr", "en"] as const) {
-    const path = locale === "tr" ? route : `/en${route}`;
+    const path = localePath(locale, route);
 
     test(`${path} loads with no error boundary`, async ({ page }) => {
-      const isHomepage = path === "/" || path === "/en/";
+      const isHomepage = route === "/";
       if (isHomepage) test.setTimeout(60_000);
       const response = await page.goto(path, {
         waitUntil: isHomepage ? "domcontentloaded" : "load",
@@ -87,14 +88,14 @@ for (const route of ALL_ROUTES) {
 
 for (const localeCase of [
   {
-    path: "/delete-account/lifeos",
-    canonical: "https://yulalab.com/delete-account/lifeos",
+    path: "/tr/delete-account/lifeos",
+    canonical: "https://yulalab.com/tr/delete-account/lifeos",
     account: "Silme talebi gönder",
     data: "Veri silme talebi gönder",
   },
   {
-    path: "/en/delete-account/lifeos",
-    canonical: "https://yulalab.com/en/delete-account/lifeos",
+    path: "/delete-account/lifeos",
+    canonical: "https://yulalab.com/delete-account/lifeos",
     account: "Email a deletion request",
     data: "Email a data deletion request",
   },
@@ -116,13 +117,13 @@ for (const localeCase of [
 // Shared account deletion URL of the five Motion store listings (Play: request without the app).
 for (const localeCase of [
   {
-    path: "/delete-account/motion",
-    canonical: "https://yulalab.com/delete-account/motion",
+    path: "/tr/delete-account/motion",
+    canonical: "https://yulalab.com/tr/delete-account/motion",
     account: "E-postayla silme talebi gönder",
   },
   {
-    path: "/en/delete-account/motion",
-    canonical: "https://yulalab.com/en/delete-account/motion",
+    path: "/delete-account/motion",
+    canonical: "https://yulalab.com/delete-account/motion",
     account: "Email an account deletion request",
   },
 ] as const) {
@@ -142,14 +143,14 @@ test("homepage renders the product-lab identity, not the retired venture-studio 
   page,
 }) => {
   test.setTimeout(60_000);
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/tr", { waitUntil: "domcontentloaded" });
   await expect(page.locator("body")).toContainText(/ürün laboratuvarı/i);
   await expect(page.locator("body")).not.toContainText(/girişim stüdyosu/i);
 });
 
 test("homepage EN renders the product-lab identity", async ({ page }) => {
   test.setTimeout(60_000);
-  await page.goto("/en", { waitUntil: "domcontentloaded" });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.locator("body")).toContainText(/product lab/i);
   await expect(page.locator("body")).not.toContainText(/venture studio/i);
 });
@@ -157,20 +158,20 @@ test("homepage EN renders the product-lab identity", async ({ page }) => {
 const MISSING_ROUTE_CASES = [
   {
     locale: "tr",
-    path: "/__yula_missing_route__",
+    path: "/tr/__yula_missing_route__",
     lang: "tr",
     title: "Sayfa bulunamadı.",
     home: "Ana sayfa",
-    canonical: "https://yulalab.com",
+    canonical: "https://yulalab.com/tr",
     ogLocale: "tr_TR",
   },
   {
     locale: "en",
-    path: "/en/__yula_missing_route__",
+    path: "/__yula_missing_route__",
     lang: "en",
     title: "Page not found.",
     home: "Home",
-    canonical: "https://yulalab.com/en",
+    canonical: "https://yulalab.com",
     ogLocale: "en_US",
   },
 ] as const;
@@ -328,20 +329,20 @@ for (const localeCase of MISSING_ROUTE_CASES) {
 const DYNAMIC_MISSING_ROUTE_CASES = [
   {
     label: "project tr",
-    path: "/projects/__missing_product__",
+    path: "/tr/projects/__missing_product__",
     lang: "tr",
     heading: "Sayfa bulunamadı.",
     pageTitle: "Sayfa bulunamadı. · Yula Lab",
-    canonical: "https://yulalab.com",
+    canonical: "https://yulalab.com/tr",
     ogLocale: "tr_TR",
   },
   {
     label: "project en",
-    path: "/en/projects/__missing_product__",
+    path: "/projects/__missing_product__",
     lang: "en",
     heading: "Page not found.",
     pageTitle: "Page not found. · Yula Lab",
-    canonical: "https://yulalab.com/en",
+    canonical: "https://yulalab.com",
     ogLocale: "en_US",
   },
 ] as const;
@@ -404,7 +405,7 @@ test("missing top-level assets return 404 without a locale server error", async 
   const old = await request.get("/favicon.ico");
   expect(old.status()).toBe(200);
   expect(old.headers()["content-type"]).toMatch(/^image\/(?:x-icon|vnd\.microsoft\.icon)/);
-  const home = await request.get("/en").then((page) => page.text());
+  const home = await request.get("/").then((page) => page.text());
   expect(home).toContain('rel="apple-touch-icon" href="/brand/apple-icon.png"');
 });
 
@@ -447,9 +448,9 @@ test("language switcher moves between TR and EN on the same page", async ({
   // LocaleSwitcher is a labelled native <select> of the fourteen locales that
   // navigates client-side via next-intl's router — see
   // src/components/layout/LocaleSwitcher.tsx.
-  await page.goto("/manifesto");
+  await page.goto("/tr/manifesto");
   await page.locator("header").getByRole("combobox", { name: "Dil", exact: true }).selectOption("en");
-  await expect(page).toHaveURL(/\/en\/manifesto$/);
+  await expect(page).toHaveURL(/:\d+\/manifesto$/);
 });
 
 test("production locale routing has bounded canonical redirects", async ({ request }) => {
@@ -470,19 +471,19 @@ test("production locale routing has bounded canonical redirects", async ({ reque
     expect(studioLocation.pathname).toBe("/contact");
     expect(studioLocation.hostname).not.toBe("evil.example");
 
-    const englishContact = await request.get(`${origin}/en/contact`, { maxRedirects: 0 });
-    expect(englishContact.status()).toBe(200);
+    const turkishContact = await request.get(`${origin}/tr/contact`, { maxRedirects: 0 });
+    expect(turkishContact.status()).toBe(200);
 
-    const englishStudio = await request.get(`${origin}/en/studio`, { maxRedirects: 0 });
-    expect(englishStudio.status()).toBe(307);
-    expect(englishStudio.headers().location).toBe("/en/contact");
-    const englishLocation = new URL(englishStudio.headers().location!, origin);
-    expect(englishLocation.origin).toBe(origin);
-    expect(englishLocation.pathname).toBe("/en/contact");
+    const turkishStudio = await request.get(`${origin}/tr/studio`, { maxRedirects: 0 });
+    expect(turkishStudio.status()).toBe(307);
+    expect(turkishStudio.headers().location).toBe("/tr/contact");
+    const turkishLocation = new URL(turkishStudio.headers().location!, origin);
+    expect(turkishLocation.origin).toBe(origin);
+    expect(turkishLocation.pathname).toBe("/tr/contact");
 
     for (const [prefixed, canonical] of [
-      ["/tr/contact", "/contact"],
-      ["/tr/studio", "/studio"],
+      ["/en/contact", "/contact"],
+      ["/en/studio", "/studio"],
     ] as const) {
       const response = await request.get(`${origin}${prefixed}`, { maxRedirects: 0 });
       expect(response.status()).toBe(307);
@@ -494,8 +495,8 @@ test("production locale routing has bounded canonical redirects", async ({ reque
     }
 
     for (const [prefixed, canonical] of [
-      ["/tr/contact?proof=1", "/contact"],
-      ["/tr/studio?proof=1", "/studio"],
+      ["/en/contact?proof=1", "/contact"],
+      ["/en/studio?proof=1", "/studio"],
     ] as const) {
       const response = await request.get(`${origin}${prefixed}`, {
         maxRedirects: 0,
@@ -509,11 +510,11 @@ test("production locale routing has bounded canonical redirects", async ({ reque
     }
 
     for (const [prefixed, canonical] of [
-      ["/tr/contact?proof=spoof", "/contact"],
-      ["/tr/studio?proof=spoof", "/studio"],
+      ["/en/contact?proof=spoof", "/contact"],
+      ["/en/studio?proof=spoof", "/studio"],
     ] as const) {
       const response = await request.get(`${origin}${prefixed}`, {
-        headers: { "x-next-intl-locale": "tr" },
+        headers: { "x-next-intl-locale": "en" },
         maxRedirects: 0,
       });
       expect(response.status()).toBe(307);
@@ -533,18 +534,29 @@ test("production locale routing has bounded canonical redirects", async ({ reque
       "/tr/%252F%252Fevil.example",
       "/tr/%5Cevil.example",
       "/tr//evil.example",
+      "/en/%2F%2Fevil.example",
+      "/en/%252F%252Fevil.example",
+      "/en/%5Cevil.example",
+      "/en//evil.example",
       // YL-SEC-01: spellings the URL parser turns into "//evil.example" after decoding.
       "/tr/%09/evil%2eexample",
       "/tr/%0A/evil%2eexample",
       "/TR/%0D/evil%2eexample",
       "/tr/%2e%2F%2Fevil%2eexample",
       "/tr/%252e%2F%2Fevil%2eexample",
+      "/en/%09/evil%2eexample",
+      "/en/%0A/evil%2eexample",
+      "/EN/%0D/evil%2eexample",
+      "/en/%252e%2F%2Fevil%2eexample",
+      "/en/%2e%2F%2Fevil%2eexample",
       "/EN/%2e%2e%2F%2Fevil%2eexample",
     ]) {
       const response = await request.get(`${origin}${edgePath}`, {
         maxRedirects: 0,
       });
-      if (edgePath.endsWith("evil%2eexample")) expect(response.status(), edgePath).toBe(400);
+      // Refused where a prefix would be taken away or respelled (English, /TR). /tr/ is an address of its own, like /de/:
+      // nothing is built from it, so it is an unknown page, and below: without a redirect.
+      if (edgePath.endsWith("evil%2eexample")) expect(response.status(), edgePath).toBe(edgePath.startsWith("/tr/") ? 404 : 400);
       expect([307, 308, 400, 404]).toContain(response.status());
 
       const rawLocation = response.headers().location;
@@ -599,7 +611,7 @@ test("sitemap pages advertise reciprocal language alternates in their HTML", asy
     // WEB-025b: the sitemap adds x-default (the default-locale URL). WEB-090: the pages' own hreflang set carries it too,
     // so the in-page map is compared in full (x-default included) with the sitemap's map below.
     const { "x-default": xDefault, ...localeLanguages } = entry.languages;
-    expect(xDefault, entry.url).toBe(localeLanguages.tr); // tr = routing.defaultLocale
+    expect(xDefault, entry.url).toBe(localeLanguages.en); // en = routing.defaultLocale
     expect(Object.keys(localeLanguages).sort()).toEqual([...SUPPORTED_LOCALES].sort());
     for (const alternate of Object.values(entry.languages)) {
       expect(knownUrls.has(alternate.replace(/\/$/, ""))).toBe(true);

@@ -9,12 +9,12 @@ import { readdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
-import { copyBuild, get, serve } from "./cloudflare-local.mjs";
+import { copyBuild, get, isOwnDataRedirect, serve } from "./cloudflare-local.mjs";
 import { PRIVATE_DIR, PRIVATE_PAGES } from "./cloudflare-private-answer.mjs";
 import { PRIVATE_FROM_FILE } from "./cloudflare-private-pages.mjs";
 import { STATIC_ANSWERS } from "./cloudflare-static-answers.mjs";
-import { turkishAddresses } from "./cloudflare-turkish-address.mjs";
-import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
+import { heldBack, rootAddresses } from "./cloudflare-root-address.mjs";
+import { READY_DIR, ROOT_STATIC_PAGES } from "./cloudflare-root-pages.mjs";
 import { UNKNOWN_FROM_FILE } from "./cloudflare-unknown-address.mjs";
 import { UNKNOWN_DIR } from "./cloudflare-unknown-answer.mjs";
 import { generate, listStaticPages, siteWideHeaders } from "./cloudflare-static-config.mjs";
@@ -32,16 +32,17 @@ const VISITORS = [{}, { cookie: "NEXT_LOCALE=de" }, { "accept-language": "en-US,
 // class -> addresses. An entry is a path, or [path, headers, method, body].
 const CLASSES = {
   "file (assets)": ["/icon.svg", "/portfolio-registry.json", "/manifest.webmanifest", "/brand/yulalab-banner.png", "/brand/fonts/hanken-grotesk-latin-1f21c6eaa000.woff2", "/.well-known/security.txt", ...STATIC_ANSWERS],
-  "page (assets)": ["/en", "/de/privacy", "/zh-Hans/projects/lifeos", ["/en/privacy", { rsc: "1" }]],
-  "redirect (assets)": ["/projects/burunfarki", "/case-studies/x", "/en/", "/delete-account/braavolabs"],
-  "wrong method (assets)": [["/en", {}, "POST", "x"]],
+  "page (assets)": ["/", "/lab", "/de", "/de/privacy", "/tr", "/tr/privacy", "/zh-Hans/projects/lifeos", ["/privacy", { rsc: "1" }], ["/", {}, "HEAD"], ...rootAddresses()],
+  "redirect (assets)": ["/projects/burunfarki", "/case-studies/x", "/en", "/en/", "/en/privacy", "/en/privacy/", "/en/privacy?x=1", "/privacy/", "/de/privacy/", "/delete-account/braavolabs"],
+  "wrong method (assets)": [["/", {}, "POST", "x"], ["/de", {}, "POST", "x"]],
   "file, wrong method (assets)": STATIC_ANSWERS.map((url) => [url, {}, "POST", "x"]),
-  "page (Worker)": ["/", "/privacy", "/contact", "/lab", ["/privacy", { rsc: "1" }], ["/", {}, "HEAD"], ["/", {}, "POST", "x"]],
-  "redirect (Worker)": ["/tr", "/tr/privacy", "/EN/privacy", "/links", "/en/links", "/privacy/", "/studio", "/en/studio", "/en/projects/burunfarki/", ...STATIC_ANSWERS.map((url) => `${url}/`), "//evil.example/x"],
+  // Only a group that is switched off in cloudflare-root-address.mjs; every other page is a file.
+  "page (Worker)": heldBack(),
+  "redirect (Worker)": ["/TR", "/TR/privacy", "/EN/privacy", "/links", "/en/links", "/studio", "/en/studio", "/tr/studio", "/en/yok-boyle", "/en/page-not-found", "/en/projects/burunfarki/", ...STATIC_ANSWERS.map((url) => `${url}/`), "//evil.example/x"],
   "image (Worker)": ["/_next/image?url=%2Fbrand%2Fyulalab-banner.png&w=640&q=75", ["/_next/image?url=%2Fprojects%2Flifeos%2Ficon.png&w=640&q=75", { accept: "image/webp" }]],
   API: ["/api/health", "/api/health/deep", "/api/health/jobs", "/api/challenge?purpose=lead", "/api/leads", "/api/events", "/api/data-request", "/api/data-request/complete", "/api/mail", "/api/mail/events", "/api/mail/timers", "/api/purge",
     ["/api/leads", ...JSON_POST, "{}"], ["/api/events", ...JSON_POST, "{}"], ["/api/data-request", ...JSON_POST, JSON.stringify({ token: TOKEN })], ["/api/leads", {}, "OPTIONS"]],
-  "404 and 400 (Worker)": ["/yok-boyle", "/en/yok-boyle", "/yok/boyle?x=1", ["/yok-boyle", {}, "HEAD"], "/page-not-found", "/en/page-not-found", "/projects/yok-boyle", "/sv/privacy", "/x.txt", "/api/none", "/_next/static/none.js", "/%ff", "/_next/data/x/index.json", "/_next/image?url=%2Ficon.svg&w=64&q=75"],
+  "404 and 400 (Worker)": ["/yok-boyle", "/tr/yok-boyle", "/yok/boyle?x=1", ["/yok-boyle", {}, "HEAD"], "/page-not-found", "/tr/page-not-found", "/projects/yok-boyle", "/sv/privacy", "/x.txt", "/api/none", "/_next/static/none.js", "/%ff", "/_next/data/x/index.json", "/_next/image?url=%2Ficon.svg&w=64&q=75"],
   // Build output and settings that must never have an address.
   "not reachable": ["/_headers", "/_redirects", "/.env", "/worker.js", "/site-worker.js", "/answer-rules.mjs", "/private-answer.mjs", "/private-pages.mjs", "/wrangler.json", "/.next/BUILD_ID", "/server-functions/default/handler.mjs", "/late/server.mjs", "/server-functions/default/next-handler.mjs", "/_next/static/chunks/main.js.map", "/.open-next/worker.js"],
   "private page": ["/data-request/verify", "/motion/consent"].flatMap((p) => [p, `/en${p}`, `/tr${p}`, `/EN${p}`, `${p}/`, `/${p.slice(1).replace("/", "%2F")}`, `${p}?token=${TOKEN}`, `${p}/?token=${TOKEN}`,
@@ -49,27 +50,16 @@ const CLASSES = {
     `/tr${p}?token=${TOKEN}`, [p, {}, "HEAD"], [p, {}, "POST", `token=${TOKEN}`], [p, { rsc: "1" }]]),
 };
 
-// YL-039: with a group of Turkish pages switched on, their addresses belong to the asset layer for every visitor.
-const own = turkishAddresses();
-for (const [from, to] of [["page (Worker)", "page (assets)"], ["redirect (Worker)", "redirect (assets)"]]) {
-  const moved = CLASSES[from].filter((e) => own.includes([e].flat()[0].replace(/(.)\/$/, "$1")));
-  CLASSES[from] = CLASSES[from].filter((e) => !moved.includes(e));
-  CLASSES[to].push(...moved);
-}
-CLASSES["page (assets)"].push(...own.filter((url) => !CLASSES["page (assets)"].includes(url)));
-
-// The status each class must have, so that an error page with the right headers does not pass.
-function wanted(kind, url, method, visitor, rsc) {
-  const turkish = !visitor.cookie && !/^en/.test(visitor["accept-language"] ?? "");
+// The status each class must have, so that an error page with the right headers does not pass. The same for every visitor.
+function wanted(kind, url, method, rsc) {
   if (kind.startsWith("redirect")) return /^30[78]$/;
   if (kind.includes("wrong method")) return /^405$/;
-  if (kind.startsWith("404")) return turkish ? /^40[04]$/ : /^(40[04]|307)$/;
+  if (kind.startsWith("404")) return /^40[04]$/;
   if (kind === "API") return url === "/api/none" ? /^404$/ : url === "/api/events" ? /^(204|40[0345])$/ : /* 404: the count is switched off (YL-079) */ /^(20\d|40[0135]|503)$/;
   if (method === "POST") return /^(200|307|405)$/;
-  if (kind === "page (Worker)") return turkish ? /^200$/ : /^307$/;
   if (kind === "private page" && rsc) return /^(200|307)$/; // Next first adds `?_rsc` to the address
-  if (kind === "private page") return /^\/en\/[^?]*$/.test(url) || (turkish && /^\/[a-z-]+\/[a-z]+(\?|$)/.test(url)) ? /^200$/ : /^(200|30[78])$/;
-  return kind === "not reachable" ? /^(404|307)$/ : /^200$/;
+  if (kind === "private page") return /^(\/tr)?\/[a-z-]+\/[a-z]+(\?|$)/.test(url) ? /^200$/ : /^\/en\//.test(url) ? /^30[78]$/ : /^(200|30[78])$/;
+  return kind === "not reachable" ? /^404$/ : /^200$/;
 }
 
 const problems = [];
@@ -83,11 +73,11 @@ const table = [];
 function ownKey(csp, body, method) {
   const allowed = /script-src ([^;]*)/.exec(csp)?.[1] ?? "";
   if (/^'nonce-[\w+/=-]+'$/.test(allowed)) return true;
-  if (method === "HEAD") return /^'sha256-[\w+/]{43}=' 'sha256-[\w+/]{43}='$/.test(allowed);
+  if (method === "HEAD") return /^'sha256-[\w+/]{43}='( 'sha256-[\w+/]{43}=')+$/.test(allowed);
   return allowed === [...body.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => `'sha256-${createHash("sha256").update(code).digest("base64")}'`).join(" ") && allowed !== "";
 }
 
-function judge(kind, key, method, r, status) {
+function judge(kind, key, method, r, status, url) {
   const h = r.headers;
   check(status.test(r.status), `${kind}: ${key}: answers ${r.status}`);
   // Only the asset layer names its cache; `_headers` would hide a page that moved to the other path.
@@ -108,13 +98,11 @@ function judge(kind, key, method, r, status) {
     check(own ? Boolean(got) : got === value, `${kind}: ${key}: ${name} is ${got}`);
   }
   const cache = h["cache-control"] ?? "";
-  for (const cookie of h["set-cookie"] ?? []) {
-    check(/no-store|private/.test(cache), `${kind}: ${key}: sets a cookie with Cache-Control "${cache}"`);
-    check(/^NEXT_LOCALE=[\w-]+; Path=\/; Secure; SameSite=lax$/.test(cookie), `${kind}: ${key}: cookie ${cookie}`);
-  }
+  // The language is saved by the visitor's own tap, in the page; no answer sets a cookie.
+  check(h["set-cookie"] === undefined, `${kind}: ${key}: sets a cookie: ${h["set-cookie"]}`);
   check(!/s-maxage=31536000/.test(cache), `${kind}: ${key}: one year in shared caches`);
   if (kind === "API" || isPrivate) check(/no-store/.test(cache), `${kind}: ${key}: Cache-Control "${cache}"`);
-  if (kind === "not reachable") check(r.status === 404 || (r.status === 307 && /^\/(de|en)\/_(headers|redirects)$/.test(h.location)), `${key} answers ${r.status} ${h.location ?? ""}`);
+  if (kind === "not reachable") check(r.status === 404, `${key} answers ${r.status} ${h.location ?? ""}`);
   if (isPrivate) {
     check(h["referrer-policy"] === "no-referrer", `${key}: referrer ${h["referrer-policy"]}`);
     check(/noindex/.test(h["x-robots-tag"]), `${key}: robots ${h["x-robots-tag"]}`);
@@ -124,7 +112,8 @@ function judge(kind, key, method, r, status) {
     if (r.status === 200 && method === "GET") check(/<meta name="robots" content="noindex,nofollow,noarchive">/.test(r.body), `${key}: no robots tag`);
   }
   // A redirect repeats the visitor's own address to that visitor; nothing else may repeat the token.
-  const { location, ...rest } = h;
+  const { location, "x-nextjs-redirect": target, ...rest } = h;
+  if (target !== undefined) check(isOwnDataRedirect(url, r.status, target), `${key}: ${r.status} with x-nextjs-redirect ${target}`);
   check(!`${r.body}${JSON.stringify(rest)}`.includes(TOKEN), `${key}: the token is in the answer`);
   check(!location?.includes(TOKEN) || (isPrivate && location.startsWith("/")), `${key}: the token goes to ${location}`);
 }
@@ -139,7 +128,7 @@ const log = await serve(work, async () => {
       const answers = [];
       for (const visitor of VISITORS) {
         const r = await get(url, { ...visitor, ...headers }, method, body);
-        judge(kind, `${method} ${url}${headers.rsc ? " (rsc)" : ""} ${JSON.stringify(visitor)}`, method, r, wanted(kind, url, method, visitor, headers.rsc));
+        judge(kind, `${method} ${url}${headers.rsc ? " (rsc)" : ""} ${JSON.stringify(visitor)}`, method, r, wanted(kind, url, method, headers.rsc), url);
         answers.push(r);
         // YL-098: the small file of the build, not the original of 0.6 MB.
         if (headers.accept === "image/webp") check(r.headers["content-type"] === "image/webp" && r.body.length < 100_000, `${kind}: ${url}: ${r.headers["content-type"]}, not the small picture`);
@@ -157,16 +146,16 @@ const log = await serve(work, async () => {
 check(!log.includes(TOKEN), "the token is in the log");
 
 // The uploaded folder: every file has a known reason, and none belongs to a private address.
-const pages = new Set(listStaticPages(path.join(root, ".next/server/app"), { locales: [...SUPPORTED_LOCALES], redirectsFile }).map((p) => p.file));
+const pages = new Set(listStaticPages(path.join(root, ".next/server/app"), { locales: [...SUPPORTED_LOCALES], redirectsFile, leaveOut: heldBack() }).map((p) => p.file));
 const tracked = new Set(execFileSync("git", ["ls-files", "-z", "public"], { cwd: root, encoding: "utf8" }).split("\0").map((f) => f.slice("public/".length)));
 // The ready files of YL-032: these names and no other in that folder.
-const ready = new Set(Object.keys(TURKISH_STATIC_PAGES).map((url) => `${READY_DIR}${url}.html`));
+const ready = new Set(Object.keys(ROOT_STATIC_PAGES).map((url) => `${READY_DIR}${url}.html`));
 if (UNKNOWN_FROM_FILE.preview) for (const l of SUPPORTED_LOCALES) ready.add(`${UNKNOWN_DIR}/${l}.html`); // YL-091
 if (PRIVATE_FROM_FILE.preview) for (const f of Object.values(PRIVATE_PAGES)) for (const l of SUPPORTED_LOCALES) ready.add(`${PRIVATE_DIR}/${f}/${l}.html`); // YL-092
 const assets = path.join(out, "assets");
 const files = readdirSync(assets, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => path.relative(assets, path.join(e.parentPath, e.name)));
 for (const f of files) {
-  check(tracked.has(f) || STATIC_ANSWERS.includes(`/${f}`) || pages.has(f) || ready.has(f) || own.includes(`/${f.replace(/\.html$/, "")}`) || /^(_next\/static|_img|og|opengraph-image|cdn-cgi\/_next_cache)\/|^(BUILD_ID|_headers|_redirects)$/.test(f), `unexpected file in the upload: ${f}`);
+  check(tracked.has(f) || STATIC_ANSWERS.includes(`/${f}`) || pages.has(f) || ready.has(f) || /^(_next\/static|_img|og|opengraph-image|cdn-cgi\/_next_cache)\/|^(BUILD_ID|_headers|_redirects)$/.test(f), `unexpected file in the upload: ${f}`);
   check(!/\.map$|(^|\/)\.(env|dev)|data-request\/verify|motion\/consent|\/api\//.test(f), `private file in the upload: ${f}`);
   if (/\.(html|js|css|json|cache|txt|svg|webmanifest)$|^[^.]+$/.test(f)) {
     const text = readFileSync(path.join(assets, f), "utf8");

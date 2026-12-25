@@ -36,13 +36,13 @@ describe("GatesPage", () => {
     expect(doors).toHaveLength(HOME_DOORS.length);
     const inspect = doors[HOME_DOORS.findIndex((d) => d.key === "inspect")] as HTMLElement;
     const hrefs = within(inspect).getAllByRole("link").map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/en/lab", "/en/transparency"]);
+    expect(hrefs).toEqual(["/lab", "/transparency"]);
     expect(within(inspect).getByText("start.forLabel")).toBeTruthy();
     expect(screen.getAllByText("start.note")).toHaveLength(2);
   });
 
   it("uses unprefixed paths for the default locale", async () => {
-    render(await GatesPage({ locale: "tr" }));
+    render(await GatesPage({ locale: "en" }));
     const link = document.querySelector('[data-gate-link="consulting"]');
     expect(link?.getAttribute("href")).toBe("/consulting");
   });
@@ -52,8 +52,8 @@ describe("start page", () => {
   it("builds canonical and language alternates per locale", async () => {
     const tr = await startMetadata({ params: Promise.resolve({ locale: "tr" }) });
     const en = await startMetadata({ params: Promise.resolve({ locale: "en" }) });
-    expect(tr.alternates?.canonical).toBe("/start");
-    expect(en.alternates?.canonical).toBe("/en/start");
+    expect(tr.alternates?.canonical).toBe("/tr/start");
+    expect(en.alternates?.canonical).toBe("/start");
     expect(en.title).toBe("start.metaTitle");
     expect(en.description).toBe("start.lede");
     expect(Object.keys(en.alternates?.languages ?? {}).length).toBeGreaterThan(2);

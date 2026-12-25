@@ -72,7 +72,7 @@ describe("the site-wide rule", () => {
     try {
       const check = (css: string, opening3d: boolean) => {
         writeFileSync(path.join(dir, "en.html"), `<html><head><style data-a="1">${css}</style></head></html>`);
-        assertStylesAllowed(dir, [{ file: "en.html", url: "/en" }], contentSecurityPolicy({ dev: false, opening3d }));
+        assertStylesAllowed(dir, [{ source: "en.html", url: "/en" }], contentSecurityPolicy({ dev: false, opening3d }));
       };
       expect(() => check(".first-view{color:red}", false)).toThrow(/\/en holds a <style> element/);
       expect(() => check(".first-view{color:red}", true)).toThrow(/\/en holds a <style> element/);

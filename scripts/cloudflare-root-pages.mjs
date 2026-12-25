@@ -1,10 +1,8 @@
-// YL-032 slice a: the Turkish (unprefixed) pages that may be served as ready files, without the Worker.
-// An explicit allow list: a page that is not named here is never copied, whatever the build produces.
-// Both builds check the list and, with `--turkish-pages`, write the files to READY_DIR, never to the
-// page's own address: a ready file at /privacy would answer before the Worker, so a visitor with an
-// English browser or a saved language would get Turkish instead of the redirect to /en/privacy. The
-// Worker still answers first and uses a file only when its own answer failed.
-// docs/cloudflare-preview.md, "Turkish pages". Bundled into the Worker by slice b: no Node imports here.
+// YL-032 slice a: the pages without a language in their address (English) that the Worker may give from a ready file.
+// An explicit allow list: a page that is not named here is never copied to READY_DIR, whatever the build produces.
+// Both builds check the list and, with `--root-pages`, write the files there. The Worker answers first and uses such a
+// file only when its own answer failed; the file at the page's own address (cloudflare-root-address.mjs) comes before both.
+// docs/cloudflare-preview.md, "Root pages". Bundled into the Worker by slice b: no Node imports here.
 
 /**
  * Cloudflare keeps /cdn-cgi/ for itself: only the Worker can read a file there, a visitor cannot
@@ -17,7 +15,7 @@ export const READY_DIR = "cdn-cgi/_yula_ready";
  * their own text) or "page" (the footer is enough). `/projects` is here because the old address
  * /projects/burunfarki, used as a store marketing link, redirects to it.
  */
-export const TURKISH_STATIC_PAGES = Object.freeze({
+export const ROOT_STATIC_PAGES = Object.freeze({
   "/accessibility": "main",
   "/delete-account/lifeos": "main",
   "/delete-account/motion": "main",
@@ -40,9 +38,9 @@ const MIN_MAIN_TEXT = 500;
 const ALLOWED_AREA = /^\/(?:(?:privacy|delete-account)(?:\/(?!(?:index|verify|confirm|consent)$)[a-z0-9]+(?:-[a-z0-9]+)*)?|terms|accessibility|support|projects)$/;
 
 /** Problems of the list itself. `isRedirected(url)` tells whether a `_redirects` rule owns the address. */
-export function turkishListProblems(urls, isRedirected) {
+export function rootListProblems(urls, isRedirected) {
   return urls.flatMap((url) => [
-    ...(ALLOWED_AREA.test(url) ? [] : [`${url}: outside the areas a ready Turkish page may come from`]),
+    ...(ALLOWED_AREA.test(url) ? [] : [`${url}: outside the areas a ready page may come from`]),
     ...(isRedirected(url) ? [`${url}: a _redirects rule owns this address`] : []),
   ]);
 }
@@ -87,7 +85,7 @@ export const CONTACT_PAGE = "/contact";
 /**
  * The form of LeadForm.tsx as the server renders it, tag by tag: nothing filled in, the choices as they stand at the start.
  * Classes are left out, the changing part of the ids is "id", every text is "t", all in small letters. The product list
- * stands there only while the studio is closed. When the component changes, this changes with it: tests/cloudflare-turkish-forms.test.tsx.
+ * stands there only while the studio is closed. When the component changes, this changes with it: tests/cloudflare-root-forms.test.tsx.
  */
 const row = (name, control) => `<div><label for="id-${name}">t</label>${control}</div>`;
 /** The choices before anybody touched them; `*` is the one the form starts with. */
@@ -134,18 +132,18 @@ const first = (html, pattern) => html.match(pattern)?.[1] ?? "";
 /**
  * Problems of one built page. Every rule reads the HTML as a visitor without script gets it.
  * `preview`: a preview build puts noindex on every page (YL-031), so the rule is off only there.
- * `demo`: a product page (YL-039, cloudflare-turkish-address.mjs), whose demo has fields that send nothing.
+ * `demo`: a product page (YL-039, cloudflare-root-address.mjs), whose demo has fields that send nothing.
  * `formsOpen`: the build was made with LEADS_ENABLED=1. Then the two pages of DELETION_FORMS must hold their empty form,
  * exactly that one, and CONTACT_PAGE its own; on every other page, and while the forms are closed, a form is refused.
  */
-export function turkishPageProblems(html, url, { contact = "main", preview = false, demo = false, formsOpen = false } = {}) {
+export function rootPageProblems(html, url, { contact = "main", preview = false, demo = false, formsOpen = false } = {}) {
   const out = [];
   const visible = html.replace(/<(script|style|template|noscript)\b[\s\S]*?<\/\1\s*>/gi, "");
   const main = first(visible, /(<main\b[\s\S]*<\/main>)/i);
   const need = (ok, problem) => ok || out.push(`${url}: ${problem}`);
 
   // Complete without script.
-  need(/<html\b[^>]*\slang="tr"/i.test(visible), 'the language is not "tr"');
+  need(/<html\b[^>]*\slang="en"/i.test(visible), 'the language is not "en"');
   need(textOf(first(visible, /<title\b[^>]*>([^<]*)<\/title>/i)), "no title");
   need(textOf(first(main, /<h1\b[^>]*>([\s\S]*?)<\/h1>/i)), "no heading in the main text");
   need(textOf(main).length >= MIN_MAIN_TEXT, `main text under ${MIN_MAIN_TEXT} characters`);
@@ -196,10 +194,10 @@ export const LEAVE = "(()=>{const p=location.pathname,n=document.currentScript.p
  * @param {Record<string, string>} names LOCALE_LABELS
  */
 export function withLanguageLinks(html, url, names) {
-  const links = Object.entries(names).filter(([locale]) => locale !== "tr").map(([locale, name]) =>
+  const links = Object.entries(names).filter(([locale]) => locale !== "en").map(([locale, name]) =>
     `<a href="/${locale}${url}" hreflang="${locale}" lang="${locale}" dir="${locale === "ar" ? "rtl" : "ltr"}" style="text-decoration:underline;padding:.25rem 0">${name}</a>`);
-  const nav = '<nav aria-label="Diğer diller" data-ready-languages="" style="display:flex;flex-wrap:wrap;align-items:center;'
-    + `gap:.25rem 1rem;padding:8rem 1.5rem 0;font-size:.875rem;line-height:1.5"><span>Diğer diller:</span>${links.join("")}<script>${LEAVE}</script></nav>`;
+  const nav = '<nav aria-label="Other languages" data-ready-languages="" style="display:flex;flex-wrap:wrap;align-items:center;'
+    + `gap:.25rem 1rem;padding:8rem 1.5rem 0;font-size:.875rem;line-height:1.5"><span>Other languages:</span>${links.join("")}<script>${LEAVE}</script></nav>`;
   const parts = html.split(/(<body\b[^>]*>)/i);
   if (parts.length !== 3) throw new Error(`${url}: the page must have exactly one body tag`);
   return parts[0] + parts[1] + nav + parts[2];

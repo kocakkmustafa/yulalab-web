@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-private-pages.mjs",
   "publishedSha256": null,
-  "candidateSha256": "7497abbab60bdc0cd18dffe0cf01de855ad513964c1b86553fa4ad02734eb3c3",
+  "candidateSha256": "1928e59b906096bab67bb61b5baa464d7e5a1feb5f6601d1d72c9586287af8aa",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-092: the data-request and consent pages are answered from ready files with a fixed script fingerprint; headers, cookie and language order stay"
+  "reason": "YL-092: the data-request and consent pages are answered from ready files with a fixed script fingerprint; headers, cookie and language order stay YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered"
 }

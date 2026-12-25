@@ -96,7 +96,7 @@ jobs:
           pnpm build
         else
           pnpm exec opennextjs-cloudflare build
-          node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --turkish-pages
+          node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --root-pages
           node scripts/cloudflare-late-server.mjs split production
         fi
     - name: Run the scenarios without a way out

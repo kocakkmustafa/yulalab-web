@@ -37,7 +37,7 @@ for `join --out <directory> <directory of each part ...>`.
 
 `--worker` walks the same acts against the Worker. Each of the three checkouts is then built with
 `pnpm exec opennextjs-cloudflare build`,
-`node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --turkish-pages` and
+`node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --root-pages` and
 `node scripts/cloudflare-late-server.mjs split production` in the place of `pnpm build`.
 
 There is no option for an address. The site is our own build in a process that cannot leave the computer (`stand.ts` of

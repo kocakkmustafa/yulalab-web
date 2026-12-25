@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/candidate.e2e.ts",
   "publishedSha256": null,
-  "candidateSha256": "ed10418b1e49d6deaa0d0a43e8d0f779df3be7d1da5473dcb45f56c2ecab6a2b",
+  "candidateSha256": "1d100be8342a10eea41b62638872618c6a2355f9ff19c22a55fa848b0a00c4d6",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer batch 54: joined on main 6430330b YL-043e: small things of the 3D opening, one commit each; waits for the founder's answer"
+  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer batch 54: joined on main 6430330b YL-043e: small things of the 3D opening, one commit each; waits for the founder's answer YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered"
 }

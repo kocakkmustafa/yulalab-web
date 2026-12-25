@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "e2e/responsive.spec.ts",
   "publishedSha256": "13edc30b5f91b020299095c0013f500a7b7ac3d9714efcb5f99b696f9884d7ef",
-  "candidateSha256": "56d318db6023390bc45ceecd869f221e488ed31eafa690e3fa0ed75f5ea79bac",
+  "candidateSha256": "cca1699390d51a09bcb3a4db6f4d3582fb07da0673a079a4bdca1a5642dc842a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-043h: labels of the first home cards on a tablet YL-043k: labels of the first home cards below 360 px"
+  "reason": "YL-043h: labels of the first home cards on a tablet YL-043k: labels of the first home cards below 360 px YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered"
 }

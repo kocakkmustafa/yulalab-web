@@ -3,7 +3,7 @@ import { LinkedHeading } from "@/components/journey/LinkedHeading";
 import { company, providerLine } from "@/data/company";
 import { DATA_RIGHTS_COPY } from "@/data/privacy-copy";
 import type { Locale } from "@/i18n/locales";
-import { localeAlternates } from "@/i18n/locales";
+import { localeAlternates, localePath } from "@/i18n/locales";
 import { text } from "@/lib/localized";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
@@ -20,12 +20,11 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const isTR = locale === "tr";
   return withShareCard(locale, {
     title: text(locale, "Gizlilik · Burun Farkı", "Privacy · Burun Farkı"),
     description: text(locale, "Burun Farkı uygulaması için gizlilik politikası.", "Privacy policy for the Burun Farkı application."),
     alternates: {
-      canonical: isTR ? "/privacy/burunfarki" : `/${locale}/privacy/burunfarki`,
+      canonical: localePath(locale, "/privacy/burunfarki"),
       languages: localeAlternates("/privacy/burunfarki"),
     },
   });

@@ -10,6 +10,7 @@ vi.mock("next-intl", () => ({ hasLocale: () => true, NextIntlClientProvider: ({ 
 vi.mock("next-intl/server", () => ({ setRequestLocale: () => {}, getMessages: async () => ({}), getTranslations: async () => (key: string) => key }));
 vi.mock("@/server/studio-surface", () => ({ studioEnabled: () => false }));
 vi.mock("@/components/layout/PageTransition", () => ({ PageTransition: () => null }));
+vi.mock("@/i18n/navigation", () => ({ usePathname: () => "/" }));
 vi.mock("@/components/layout/Header", () => ({ Header: function Header() { return null; } }));
 vi.mock("@/components/layout/Footer", () => ({ Footer: function Footer() { return null; } }));
 vi.mock("@/components/experience/SceneHost", () => ({ SceneHost: function SceneHost() { return null; } }));

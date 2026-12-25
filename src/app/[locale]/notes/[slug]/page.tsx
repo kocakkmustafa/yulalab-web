@@ -1,6 +1,6 @@
 import { contentPage } from "@/components/journey/content";
 import { LinkedHeading } from "@/components/journey/LinkedHeading";
-import { localeAlternates } from "@/i18n/locales";
+import { localeAlternates, localePath } from "@/i18n/locales";
 import { localized } from "@/lib/localized";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: localized(note.title, locale),
     description: localized(note.body, locale),
     alternates: {
-      canonical: locale === "tr" ? `/notes/${slug}` : `/${locale}/notes/${slug}`,
+      canonical: localePath(locale, `/notes/${slug}`),
       languages: localeAlternates(`/notes/${slug}`),
     },
   });

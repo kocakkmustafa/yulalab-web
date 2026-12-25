@@ -124,7 +124,7 @@ for (const { locale, path, lang, dir } of FIRST_VIEW_LOCALES) {
 test("opening card, scripts never arrive: the main link opens the linear document at the section", async ({ browser }) => {
   await onCardPhone(browser, "en-US", async (page) => {
     await page.route(SCRIPT, (route) => route.abort());
-    await page.goto("/en", { waitUntil: "domcontentloaded" });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     await expectPrimaryLink(page);
     await primaryLinkOf(page).click();
     await expect(page.locator("[data-yula-loader]")).toBeHidden();
@@ -199,7 +199,7 @@ test.describe("no 3D on this device", () => {
         await route.continue().catch(() => {});
       });
       await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = (() => null) as never; });
-      await page.goto("/en", { waitUntil: "commit" });
+      await page.goto("/", { waitUntil: "commit" });
       const root = page.locator(ROOT);
       await expect(root).toHaveAttribute("data-first-view", "none", { timeout: 30_000 });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(3_000);
@@ -226,8 +226,8 @@ test("HTML of the home page with the 3D opening: under 40 KB as the visitor gets
   const languages = homeLanguages();
   expect(languages.length).toBeGreaterThanOrEqual(14);
   for (const language of languages) {
-    // No redirect is followed: the site may remember the language before and lead "/" there.
-    const answer = await request.get(language === "tr" ? "/" : `/${language}`, { maxRedirects: 0, headers: { "Accept-Language": language } });
+    // No redirect is followed: the site may remember the language before and lead "/tr" there.
+    const answer = await request.get(language === "en" ? "/" : `/${language}`, { maxRedirects: 0, headers: { "Accept-Language": language } });
     expect(answer.status(), language).toBe(200);
     const html = await answer.body();
     expect(html.toString("utf8"), language).toContain(`<html lang="${language}"`);
@@ -241,7 +241,7 @@ test("HTML of the home page with the 3D opening: under 40 KB as the visitor gets
 // headers, in KB of 1024 bytes, for the addresses of that run. Only ever lowered.
 const SENT_LIMIT = 40 * 1024;
 test("HTML of the home page with the 3D opening: under 40 KB as this server sends it, headers included", async ({ baseURL }) => {
-  for (const [path, language] of [["/", "tr"], ["/en", "en"]]) {
+  for (const [path, language] of [["/tr", "tr"], ["/", "en"]]) {
     const sent = await new Promise<{ status?: number; encoding?: string; bytes: number }>((done, failed) => {
       get(new URL(path, baseURL), { headers: { "Accept-Encoding": "gzip", "Accept-Language": language } }, (answer) => {
         let bytes = answer.rawHeaders.reduce((sum, part) => sum + part.length + 2, 0); // ": " or the line end
@@ -261,7 +261,7 @@ test("HTML of the home page with the 3D opening: under 40 KB as this server send
 // Only ever lowered; the 3D file itself is asked for later. YL-098: 4000 less, Lenis (5.4 KB packed) comes with the journey.
 const FIRST_LOAD_LIMIT = 200_000;
 test("first load of the home page with the 3D opening: scripts stay under their limit", async ({ request }) => {
-  const html = await (await request.get("/en")).text();
+  const html = await (await request.get("/")).text();
   const files = new Set([...html.matchAll(/<script\b[^>]*>/g)].map((m) => m[0])
     .filter((tag) => !/nomodule/i.test(tag))
     .flatMap((tag) => /\ssrc="(\/_next\/static\/[^"]+\.js[^"]*)"/.exec(tag)?.[1] ?? []));

@@ -3,7 +3,7 @@ import { LinkedHeading } from "@/components/journey/LinkedHeading";
 import { company, providerLine } from "@/data/company";
 import { DATA_RIGHTS_COPY, CHILD_DATA_CONTACT } from "@/data/privacy-copy";
 import type { Locale } from "@/i18n/locales";
-import { localeAlternates } from "@/i18n/locales";
+import { localeAlternates, localePath } from "@/i18n/locales";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { useLocale } from "next-intl";
@@ -23,12 +23,11 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const isTR = locale === "tr";
   return withShareCard(locale, {
     title: text(locale, "Gizlilik · LifeOS", "Privacy · LifeOS"),
     description: text(locale, "LifeOS'un cihazda saklama, isteğe bağlı hizmetler ve veri haklarına ilişkin gizlilik bilgileri.", "LifeOS privacy information about on-device storage, optional services and your data rights."),
     alternates: {
-      canonical: isTR ? "/privacy/lifeos" : `/${locale}/privacy/lifeos`,
+      canonical: localePath(locale, "/privacy/lifeos"),
       languages: localeAlternates("/privacy/lifeos"),
     },
   });

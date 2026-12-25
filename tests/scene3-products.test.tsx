@@ -55,8 +55,8 @@ describe("Scene 3 flagship cells", () => {
     const html = render(OPEN);
     for (const slug of FLAGSHIP_SLUGS) {
       expect(html).toContain(`data-scene3-cell="${slug}"`);
-      expect(html).toContain(`href="/en/projects/${slug}"`);
-      expect(html).toContain(`href="/en/transparency#${slug}"`);
+      expect(html).toContain(`href="/projects/${slug}"`);
+      expect(html).toContain(`href="/transparency#${slug}"`);
     }
     expect((html.match(/data-scene3-demo=/g) ?? []).length).toBe(3);
     expect((html.match(/data-scene3-proof-link=/g) ?? []).length).toBe(3);
@@ -76,13 +76,13 @@ describe("Scene 3 flagship cells", () => {
     const html = render(OPEN, "tr");
     expect(html).toContain("örnek/simülasyon");
     expect(html).toContain("henüz gelmedi");
-    expect(html).toContain('href="/projects/braavolabs"');
+    expect(html).toContain('href="/tr/projects/braavolabs"');
   });
 
   it("keeps the other four products reachable through the index link", () => {
     const html = render(OPEN);
     expect(html).toContain('data-scene3-all="true"');
-    expect(html).toContain('href="/en/projects"');
+    expect(html).toContain('href="/projects"');
     expect(PRODUCT_ORDER.filter((s) => !(FLAGSHIP_SLUGS as readonly string[]).includes(s))).toHaveLength(4);
   });
 

@@ -90,7 +90,7 @@ describe.each(SUPPORTED_LOCALES)("content consumers in %s", (locale) => {
     expect(metadata.alternates?.canonical).toBe(localePath(locale, `/projects/${project.slug}`));
     // WEB-090: every in-page hreflang map also carries x-default (the default locale's URL).
     expect(Object.keys(metadata.alternates?.languages ?? {})).toEqual([...SUPPORTED_LOCALES, "x-default"]);
-    expect((metadata.alternates?.languages as Record<string, string>)["x-default"]).toBe(localePath("tr", `/projects/${project.slug}`));
+    expect((metadata.alternates?.languages as Record<string, string>)["x-default"]).toBe(`/projects/${project.slug}`);
   });
 
   it("renders translated claim/source labels and preserves source IDs and dates", () => {
