@@ -124,7 +124,7 @@ wait for each other, except for a moment at the first row of a day and at the la
   Deleting visits gives no place back.
 - The number stands in one place, `day_limit` in `take_visit_place()`. To change it: a new migration that replaces the function.
 - Whoever sends made-up events can fill a day: one address may send 30 a minute to each server. Then the numbers of that day end early; the forms are not touched and the visits stay under 20,000 a day,
-  so at most about 620,000 rows in the 31 days they are kept (while the purge runs). The login stores no visit dated more than 48 hours back.
+  so at most about 620,000 rows in the 31 days they are kept (while the purge runs), at about 380 bytes each with their indexes: some 240 MB. The login stores no visit dated more than 48 hours back.
 - Speed values have no such limit: their table stays small (counters of a week), but each value is one write.
 
 ## Switch
