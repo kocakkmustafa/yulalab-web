@@ -74,6 +74,12 @@ function prepare(name, { entry, broken, noCache }) {
 }
 
 const nonce = (r) => JSON.stringify([r.status, r.headers, r.body]).replace(/nonce(-|=\\+")[\w+/=-]+/g, "nonce");
+/** Where two answers part, so that a red row names its cause. */
+const difference = (a, b) => {
+  const names = [...new Set([...Object.keys(a.headers), ...Object.keys(b.headers)])].filter((h) => String(a.headers[h]) !== String(b.headers[h]));
+  const at = [...a.body].findIndex((c, i) => c !== b.body[i]);
+  return `${names.map((h) => `${h}: ${a.headers[h]} -> ${b.headers[h]}`).join("; ") || "same headers"}; body ${a.body.length} -> ${b.body.length}${a.body === b.body ? "" : ` from ${JSON.stringify(a.body.slice(at, at + 60))} to ${JSON.stringify(b.body.slice(at, at + 60))}`}`;
+};
 const SECURITY = ["content-security-policy", "strict-transport-security", "x-frame-options", "x-content-type-options", "referrer-policy", "permissions-policy"];
 const isReady = (r) => r.status === 200 && SECURITY.every((h) => r.headers[h] && r.headers[h] === today["no cookie /privacy"].headers[h]) && r.headers["x-yula-ready-file"] === "1" && r.headers["cache-control"] === "no-store"
   && !r.headers["set-cookie"] && !r.headers.etag && /text\/html/.test(r.headers["content-type"]) && /<html[^>]* lang="en"/.test(r.body)
@@ -119,7 +125,7 @@ for (const [name, options] of Object.entries(CASES)) {
         const key = `${method} ${url} ${JSON.stringify(headers)}`;
         const r = await get(url, headers, method);
         if (name === "today") today[key] = r;
-        else check(nonce(r) === nonce(today[key]), `${name}: ${key} differs from today (${r.status})`);
+        else check(nonce(r) === nonce(today[key]), `${name}: ${key} differs from today (${r.status}): ${difference(today[key], r)}`);
       }
     }
     if (name === "server throws") {

@@ -32,7 +32,7 @@ vi.mock("@/components/layout/SiteEffects", () => ({ SiteEffects: () => null }));
 vi.mock("@/components/common/StructuredData", () => ({ StructuredData: () => null }));
 
 import LocaleLayout, { generateMetadata, generateStaticParams } from "@/app/[locale]/layout";
-import { LINE_SCRIPT, SAVED_LANGUAGE_SCRIPT } from "@/i18n/language-line";
+import { LINE_SCRIPT, SAVED_LANGUAGE_SCRIPT, READ_HERE } from "@/i18n/language-line";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { routing } from "@/i18n/routing";
 import { THEME_BOOTSTRAP } from "@/lib/theme";
@@ -90,7 +90,10 @@ describe("locale layout", () => {
     expect(/<script[^>]*>([\s\S]*?)<\/script>/.exec(html)?.[1]).toBe(SAVED_LANGUAGE_SCRIPT);
     expect(html).toContain(`<script>${THEME_BOOTSTRAP}</script>`);
     expect(html).toMatch(/header\.skipToContent<\/a><nav id="read-here" hidden=""/);
-    expect(html.split(LINE_SCRIPT)).toHaveLength(2);
+    expect(html.split(SAVED_LANGUAGE_SCRIPT)).toHaveLength(2);
+    // The texts of the line are not in the page: they come from a file of their own, only when they may be needed.
+    expect(html).not.toContain(LINE_SCRIPT);
+    expect(html).not.toContain(READ_HERE.de);
     expect(html).toMatch(/<noscript><nav aria-label="Languages"/);
     for (const locale of ["tr", "ar"]) expect(await render(locale)).not.toMatch(/read-here|NEXT_LOCALE/);
   });

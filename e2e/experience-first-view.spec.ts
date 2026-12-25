@@ -227,7 +227,7 @@ test("HTML of the home page with the 3D opening: under 40 KB as the visitor gets
   expect(languages.length).toBeGreaterThanOrEqual(14);
   for (const language of languages) {
     // No redirect is followed: the site may remember the language before and lead "/tr" there.
-    const answer = await request.get(language === "tr" ? "/tr" : `/${language}`, { maxRedirects: 0, headers: { "Accept-Language": language } });
+    const answer = await request.get(language === "en" ? "/" : `/${language}`, { maxRedirects: 0, headers: { "Accept-Language": language } });
     expect(answer.status(), language).toBe(200);
     const html = await answer.body();
     expect(html.toString("utf8"), language).toContain(`<html lang="${language}"`);

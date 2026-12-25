@@ -4,9 +4,40 @@ html:has(#read-here:not([hidden])) {
   scroll-padding-bottom: 64px;
 }
 
-/* The class that lays out the line would show it although it is hidden. */
+#read-here {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid rgb(var(--yula-ink-300));
+  background: rgb(var(--yula-ink-900));
+  padding: 0 clamp(24px, 3.5vw, 50px);
+  color: rgb(var(--yula-ink-50));
+  font-size: 15px;
+}
+
+/* Without this the rule above would show it although it is hidden. */
 #read-here[hidden] {
   display: none;
+}
+
+#read-here a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 8px 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+#read-here button {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 20px;
+  line-height: 28px;
 }
 
 /* The question about counting lies over it: until that is answered nobody can reach the line by keyboard unseen. */
