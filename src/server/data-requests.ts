@@ -235,37 +235,33 @@ export async function createDataRequest(
       extraColumns += `, ${column}`;
       extraValues += `,$${values.push(value)}`;
     }
-    const storeRequest = () => db.query(
-      `INSERT INTO data_requests (
-         id, email, request_type, verification_state, verification_token_hash,
-         verification_token_key_id, verification_queue_expires_at, purge_at, created_at${extraColumns}
-       )
-       VALUES ($1,$2,$3,'pending',$4,$5,$6,$7,$8${extraValues})
-       RETURNING id`,
-      values,
-    );
-
     // The payload carries the request id, NOT the token. An outbox row with
     // the secret in it would be a second copy under a different retention
     // with nobody watching — the same reasoning that keeps the lead message
     // body out of the queue.
-    const queueMail = () => db.query(
-      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at)
-       VALUES ('data_request_verification', $1, $2, $3)`,
-      [
-        requestId,
-        JSON.stringify({
-          locale: input.locale ?? UNSTATED_PROCESS_LOCALE,
-          tokenKeyId: key.id,
-          // The drain sends a deferred request's mail when a place frees up
-          // and counts it in the "ertelenmiş veri talebi" line (mail.ts).
-          ...(admission === "deferred" ? { [DEFERRED_REQUEST_PAYLOAD_KEY]: true } : {}),
-        }),
-        now,
-      ],
+    const payload = values.push(JSON.stringify({
+      locale: input.locale ?? UNSTATED_PROCESS_LOCALE,
+      tokenKeyId: key.id,
+      // The drain sends a deferred request's mail when a place frees up
+      // and counts it in the "ertelenmiş veri talebi" line (mail.ts).
+      ...(admission === "deferred" ? { [DEFERRED_REQUEST_PAYLOAD_KEY]: true } : {}),
+    }));
+    // One statement: the request and its mail are stored together or not at all, whatever becomes of the questions around it.
+    const storeRequest = () => db.query(
+      `WITH request AS (
+         INSERT INTO data_requests (
+           id, email, request_type, verification_state, verification_token_hash,
+           verification_token_key_id, verification_queue_expires_at, purge_at, created_at${extraColumns}
+         )
+         VALUES ($1,$2,$3,'pending',$4,$5,$6,$7,$8${extraValues})
+         RETURNING id, created_at
+       )
+       INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at)
+       SELECT 'data_request_verification', id, $${payload}::jsonb, created_at FROM request`,
+      values,
     );
     await together(db, [
-      ...raise, () => db.query("SAVEPOINT new_request"), storeRequest, queueMail,
+      ...raise, () => db.query("SAVEPOINT new_request"), storeRequest,
       () => db.query(open ? "ROLLBACK TO SAVEPOINT new_request" : "RELEASE SAVEPOINT new_request"),
       () => { storing = true; return db.query("COMMIT"); },
     ]);

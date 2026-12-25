@@ -179,6 +179,66 @@ describe.each(kinds)("one active consumer ($kind)", ({ instance }) => {
     expect(await lease()).toEqual(FREE);
   });
 
+  // The COMMIT waits for the disk of the database: it is done, but the answer comes after the second one step may take.
+  const slowDisk = (match: RegExp, times: number, stored: "at once" | "late"): ClientSource => {
+    let left = times;
+    const wait = () => new Promise((resolve) => setTimeout(resolve, 1_300));
+    return { connect: async () => {
+      const db = await instance().connect();
+      let writing: Promise<unknown> = Promise.resolve();
+      let last = "";
+      return {
+        // PostgreSQL finishes a COMMIT it has begun, also when nobody waits for it any more.
+        release: (e?: boolean) => { void writing.catch(() => {}).then(() => db.release(e)); },
+        query: async (sql: string, values?: unknown[]) => {
+          const slow = left > 0 && match.test(`${last} ${sql}`);
+          last = sql;
+          if (!slow) return db.query(sql, values);
+          left -= 1;
+          const answer = stored === "at once" ? db.query(sql, values).then(async (a) => { await wait(); return a; }) : wait().then(() => db.query(sql, values));
+          writing = answer;
+          return answer;
+        },
+      } as unknown as typeof db;
+    } };
+  };
+  const TAKING = /SET owner = \$1[^]* COMMIT$/, RELEASING = /SET owner = NULL/;
+
+  it.each([["taking", "at once", TAKING], ["taking", "late", TAKING], ["giving back", "at once", RELEASING], ["giving back", "late", RELEASING]] as const)(
+    "%s the lease, stored %s, answered too late: the run goes on, sends once and leaves no lease", async (_what, stored, match) => {
+      const id = await queueLeadNote();
+      const provider = syntheticMailProvider();
+      expect(await drainWithLease(slowDisk(match, 1, stored), provider.transport)).toMatchObject({ busy: false, aborted: false, delivered: 1, leaseTakenOver: false });
+      expect([provider.deliveredTo(id), await lease()]).toEqual([1, FREE]);
+      expect(console.error).not.toHaveBeenCalled();
+    });
+
+  it("two runs with slow answers at the same moment: one holds the lease, the other is busy, one mail", async () => {
+    const id = await queueLeadNote();
+    const provider = syntheticMailProvider({ whileSending: () => new Promise((resolve) => setTimeout(resolve, 4_500)) });
+    const runs = await Promise.all((["at once", "late"] as const).map((stored) => drainWithLease(slowDisk(TAKING, 1, stored), provider.transport)));
+    expect(runs.map((run) => [run.busy, run.delivered]).sort()).toEqual([[false, 1], [true, 0]]);
+    expect([provider.attempts.length, provider.deliveredTo(id)]).toEqual([1, 1]);
+  }, 20_000);
+
+  it("a database that never answers in time is still an error", async () => {
+    expect(await drainWithLease(slowDisk(/SELECT owner IS NOT NULL/, 99, "late"), syntheticMailProvider().transport)).toMatchObject({ busy: false, aborted: true });
+    expect(await lease()).toEqual(FREE);
+  }, 20_000);
+
+  it("a lease that went to another run while the answer was missing is not given back", async () => {
+    const { owner } = (await takeDrainLease(instance())) as { owner: string };
+    const slow = slowDisk(RELEASING, 1, "at once");
+    let other: string | undefined;
+    const overtaken: ClientSource = { connect: async () => {
+      if ((await lease()).owner === null) other = ((await takeDrainLease(instance())) as { owner: string }).owner;
+      return slow.connect();
+    } };
+    await expect(releaseDrainLease(overtaken, owner)).rejects.toThrow("mail drain lease lost");
+    expect(other).toBeDefined();
+    expect(await lease()).toEqual({ owner: other, live: true });
+  });
+
   it("only a live owner renews and only the owner releases", async () => {
     const { owner } = (await takeDrainLease(instance())) as { owner: string };
     await expect(releaseDrainLease(instance(), randomUUID())).rejects.toThrow("mail drain lease lost");
