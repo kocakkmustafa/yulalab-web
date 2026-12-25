@@ -72,6 +72,7 @@ Write down when it was lost (the last good answer in the log of the alarm or of 
    | `leads OWNER TO` | `owner_role` |
    | `purge_due_schedule OWNER TO` | `view_owner_role` |
    | policy `yulalab_intake_access`, `yulalab_mail_access`, `yulalab_purge_access` | `intake_role`, `mail_role`, `purge_role` |
+   | policy `yulalab_tally_insert` | `tally_role` |
    | `GRANT ALL ON FUNCTION ... visit_totals` | `count_role` |
    | `GRANT SELECT ON TABLE ... data_request_completion_key` | `backup_role` |
    | `GRANT USAGE ON SCHEMA` with a name that is in no line above | `plan_role`; no such name: there was none |
@@ -79,7 +80,7 @@ Write down when it was lost (the last good answer in the log of the alarm or of 
    In one bash session for steps 3 to 7 (`$V` and `$A` are needed in all of them):
 
    ```
-   V="--set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r>"
+   V="--set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> --set=tally_role=<r>"
    psql "$A" --no-psqlrc $V --file db/operations/prepare-empty-target.sql
    psql "$A" --no-psqlrc $V --set=backup_role=<r> --set=plan_role=<r> --file scripts/backup/lost-database-before.sql
    ```
@@ -114,7 +115,7 @@ Write down when it was lost (the last good answer in the log of the alarm or of 
    - the key that closes data requests is the one of the copy, perhaps an older one or one that ended. Store it again, with the value and the end date that stand at the site: `db/operations/set-completion-key.sql` (the commands are in its first lines);
    - migrations newer than the copy: as the plan login (without one: the login of the owner) `PGOPTIONS='-c search_path=<s>' psql "<plan address>" --no-psqlrc --file db/operations/read-live-state.sql`. A line with
      `uygulanmamış` is missing. `0004_studio_qualified_event.sql` is always `belirsiz`.
-9. **Open again:** the founder enters the new addresses (site: `YULA_INTAKE_DATABASE_URL`, `YULA_MAIL_DATABASE_URL`; `yulalab-purge`: `YULA_PURGE_DATABASE_URL`; GitHub: `YULA_BACKUP_DATABASE_URL` in `backup-prod`, and `YULA_COUNT_DATABASE_URL` and `YULA_PURGE_DATABASE_URL` only where they stood before). Then the forms, one form as a test (429 = the limit
+9. **Open again:** the founder enters the new addresses (site: `YULA_INTAKE_DATABASE_URL`, `YULA_MAIL_DATABASE_URL`, and `YULA_TALLY_DATABASE_URL` if it stood there; `yulalab-purge`: `YULA_PURGE_DATABASE_URL`; GitHub: `YULA_BACKUP_DATABASE_URL` in `backup-prod`, and `YULA_COUNT_DATABASE_URL` and `YULA_PURGE_DATABASE_URL` only where they stood before). Then the forms, one form as a test (429 = the limit
    of forms per day counts the restored rows too: take the data request form),
    the workflow of the backup and with it the first new copy, then the mail timer and the workflow of the mail. The deletion last, and only if it was open before.
 10. Delete the fetched copies.

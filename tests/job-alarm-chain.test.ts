@@ -24,7 +24,7 @@ import { tolerateServerTermination } from "./helpers/pool-termination";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const DB = "t_ja_db";
 const SCHEMA = "t_ja";
-const ROLE = { owner: "t_ja_owner", intake: "t_ja_intake", mail: "t_ja_mail", purge: "t_ja_purge", count: "t_ja_count", viewowner: "t_ja_viewowner" };
+const ROLE = { owner: "t_ja_owner", intake: "t_ja_intake", mail: "t_ja_mail", purge: "t_ja_purge", count: "t_ja_count", tally: "t_ja_tally", viewowner: "t_ja_viewowner" };
 const SECRET = "health-secret-for-tests";
 const SITE = "https://site.example";
 const PRIVATE = "eve.private@example.test";
@@ -78,6 +78,7 @@ beforeAll(async () => {
     await root.query(`CREATE ROLE ${role} ${name === "viewowner" ? "NOLOGIN" : "LOGIN"} NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
   }
   await root.query(`ALTER ROLE ${ROLE.count} CONNECTION LIMIT 2`);
+  await root.query(`ALTER ROLE ${ROLE.tally} CONNECTION LIMIT 8`);
   await root.query(`ALTER ROLE ${ROLE.count} SET statement_timeout = '10s'`);
   admin = open(url());
   await admin.query(`CREATE SCHEMA ${SCHEMA} AUTHORIZATION ${ROLE.owner}`);
@@ -86,7 +87,7 @@ beforeAll(async () => {
     ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(PG|NODE_)/.test(name))),
     NODE_ENV: "test", YULA_MIGRATE_TARGET: "test", MIGRATION_DATABASE_URL: url(ROLE.owner), YULA_MIGRATE_SCHEMA: SCHEMA,
     YULA_MIGRATE_INTAKE_ROLE: ROLE.intake, YULA_MIGRATE_MAIL_ROLE: ROLE.mail, YULA_MIGRATE_PURGE_ROLE: ROLE.purge,
-    YULA_MIGRATE_COUNT_ROLE: ROLE.count, YULA_MIGRATE_VIEW_OWNER_ROLE: ROLE.viewowner,
+    YULA_MIGRATE_COUNT_ROLE: ROLE.count, YULA_MIGRATE_TALLY_ROLE: ROLE.tally, YULA_MIGRATE_VIEW_OWNER_ROLE: ROLE.viewowner,
   };
   await promisify(execFile)(process.execPath, [path.join(ROOT, "scripts/db/migrate.mjs"), "apply", "--throwaway-db", DB], { env });
 
@@ -124,6 +125,7 @@ describe("the ages, read with the login of the mail job", () => {
   it.each([
     ["the oldest waiting mail counts", async () => { await mail(50); await mail(7); }, { waiting: 50 }],
     ["a sent mail does not wait", async () => mail(90, { delivered: 80 }), { lastSent: 80 }],
+    ["the place of a data request sent again is no sent mail", async () => { await mail(90, { delivered: 80 }); await mail(9, { type: "data_request_verification", delivered: 3, payload: { repeated: "true" } }); }, { lastSent: 80 }],
     ["notes for the daily summary have their own age", async () => { await mail(600, { payload: { deferred: "true" } }); await mail(500, { payload: { alert: "true" } }); }, { summary: 600 }],
     ["a verification put off for the daily budget is not late", async () => mail(700, { type: "data_request_verification", payload: { requestDeferred: "true" } }), { summary: 700 }],
     ["a mail with an unknown outcome is held", async () => mail(300, { started: 200, attempts: 1 }), { held: 200 }],

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "db/migrations/0027_tally_login.sql",
+  "publishedSha256": null,
+  "candidateSha256": "e6a4a1a0439b1cb8bbade66ebe54298b582ada28635a257e7d4ed98114e10592",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-092 (2026-12-25): counting has a login of its own and a limit for a day, fewer places and bytes for the mail reports, a subject on each claim card; read by two fresh AI readers, not a founder approval"
+}

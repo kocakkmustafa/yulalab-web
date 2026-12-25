@@ -19,7 +19,7 @@ export const DRAIN_TAIL_RESERVE_MS = 2_000;
 export const MIN_SEND_MS = 5_000;
 export const MIN_ROW_BUDGET_MS = SEND_TIMEOUT_MS + 3 * DRAIN_DB_TIMEOUT_MS;
 
-class MailDrainTimeoutError extends Error {
+export class MailDrainTimeoutError extends Error {
   constructor(readonly stage: "connect" | "query" | "send") {
     super(`mail ${stage} deadline exceeded`);
     this.name = "MailDrainTimeoutError";

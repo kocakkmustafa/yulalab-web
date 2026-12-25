@@ -1,6 +1,7 @@
 import "./helpers/sender-sendgrid";
+import { readFileSync } from "node:fs";
 import http from "node:http";
-import type { AddressInfo } from "node:net";
+import net, { type AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cacheAnswer, createDriver, madeUpAddress, pageFrom } from "../scripts/ops/load/driver";
 import { evaluate, figuresOf, reconcile } from "../scripts/ops/load/evaluate";
@@ -45,6 +46,7 @@ async function answer(request: Request): Promise<Response> {
   if (pathname === "/api/data-request") return (await import("@/app/api/data-request/route")).POST(request);
   if (pathname === "/api/challenge") return (await import("@/app/api/challenge/route")).GET(request);
   if (pathname === "/api/mail") return (await import("@/app/api/mail/route")).GET(request);
+  if (pathname === "/api/events") return (await import("@/app/api/events/route")).POST(request);
   if (pathname === "/api/health") return Response.json({ ok: true });
   if (pathname.endsWith(".js")) return new Response("");
   if (pages.hang) return new Promise(() => {});
@@ -79,6 +81,7 @@ afterAll(async () => {
   for (const [name, value] of Object.entries(settings)) vi.stubEnv(name, value);
   await resetPool("intake");
   await resetPool("mail");
+  await resetPool("tally");
   vi.unstubAllEnvs();
   await wire.stop();
   await boxes.google.stop();
@@ -137,6 +140,35 @@ describe("dry run", () => {
     expect(evaluate(SCENARIOS.find((one) => one.id === "mixed")!, raw).verdict).toBe("failed");
   }, 60_000);
 
+  it("a visit is stored with the login of the counts, and the settings of the stand are enough for it", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ATTRIBUTION_ENABLED", "1"); // The build decides this one.
+    const visit = { v: 1, event: "product_view", locale: "tr", page: "/projects/lifeos", product: "lifeos", session: "deadbeef".repeat(4) };
+    const stored = async () => (await database.admin.query("SELECT count(*)::int AS n FROM attributions")).rows[0].n as number;
+    const before = await stored();
+    const answered = await realFetch(`${address}/api/events`, { method: "POST", headers: { "content-type": "application/json", origin: "https://yulalab.com", cookie: "yula_count_visits=yes" }, body: JSON.stringify(visit) });
+    expect([answered.status, await answered.json()]).toEqual([202, { stored: true }]);
+    expect(await stored()).toBe(before + 1);
+    vi.stubEnv("YULA_TALLY_DATABASE_URL", "");
+    const closed = await realFetch(`${address}/api/events`, { method: "POST", headers: { "content-type": "application/json", origin: "https://yulalab.com", cookie: "yula_count_visits=yes" }, body: JSON.stringify(visit) });
+    expect([closed.status, await closed.json()]).toEqual([503, { stored: false, reason: "no_counting_login" }]);
+  });
+
+  it("the wire holds no piece back, to the database and to the site: a held one would count as time of the site", async () => {
+    const atOnce = vi.spyOn(net.Socket.prototype, "setNoDelay");
+    const site = net.connect(wire.port, "127.0.0.1");
+    try {
+      await expect.poll(() => (atOnce.mock.contexts as net.Socket[]).map((one) => (one.localPort === wire.port ? "to the site" : "to the database")).sort()).toEqual(["to the database", "to the site"]);
+      expect(atOnce.mock.calls).toEqual([[true], [true]]);
+    } finally {
+      site.destroy();
+    }
+  });
+
+  it("the Worker stage puts its wire before every database address of the stand", () => {
+    const line = /^const DATABASES = (\[.*\]);$/m.exec(readFileSync("scripts/ops/load/worker-site.mjs", "utf8"))![1];
+    expect((JSON.parse(line) as string[]).sort()).toEqual(Object.keys(settings).filter((name) => name.endsWith("_DATABASE_URL")).sort());
+  });
+
   it("several products of one person, a repeated click, and one address with too many messages", async () => {
     const driver = newDriver("dry2");
     await driver.write({ kind: "contact", shape: "products", count: 3, perSecond: 50 });
@@ -145,6 +177,15 @@ describe("dry run", () => {
     expect(await count()).toMatchObject({ offered: 6, accepted: 6, found: 6, duplicates: 0, wrongReceipts: 0, unanswered: 0 });
     await driver.write({ kind: "contact", shape: "one-address", count: 5, perSecond: 50 });
     expect(await count()).toMatchObject({ offered: 11, accepted: 9, refused: 2, found: 9, storedAlthoughRefused: 0 });
+  }, 60_000);
+
+  it("a data request clicked three times: one record and one mail, and the places of the other two are no lost mails", async () => {
+    const driver = newDriver("dry13");
+    await driver.write({ kind: "request", shape: "clicks", count: 1, each: 3, perSecond: 50 });
+    expect(await count()).toMatchObject({ found: 1, duplicates: 0, unanswered: 0 });
+    expect((await database.admin.query("SELECT 1 FROM event_outbox")).rowCount).toBe(3);
+    await mailRun(driver);
+    expect(await mailsNow()).toEqual({ accepted: 1, twice: 0, waiting: 0, unknown: 0, summary: 0, lost: 0 });
   }, 60_000);
 
   it("40 messages of one address: 3 are kept, 37 get 429, nobody is refused for a missing proof", async () => {

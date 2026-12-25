@@ -2,6 +2,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { ProofCard } from "@/components/common/ProofCard";
+import { publicRegistry } from "@/data/public-registry";
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
+import { validateRegistry } from "@/lib/public-registry";
 
 afterEach(cleanup);
 
@@ -39,6 +42,33 @@ describe("a claim card", () => {
       expect(screen.queryByRole("link")).toBeNull();
       cleanup();
     }
+  });
+
+  it("names its subject above the stamp, in the words of the page's language, and claims nothing with it", () => {
+    const claims = publicRegistry.flatMap((record) => record.claims);
+    expect(claims).toHaveLength(4);
+    for (const one of claims) {
+      const lines = SUPPORTED_LOCALES.map((locale) => {
+        const { container } = render(<ProofCard claim={one} locale={locale} />);
+        const [subject, stamp] = Array.from(container.querySelector("li")!.children, (part) => part.textContent ?? "");
+        cleanup();
+        expect(stamp, locale).toContain(one.verifiedAt);
+        expect(subject, locale).not.toMatch(/\p{N}/u);
+        for (const said of [one.statementTr, one.statementEn, one.scopeTr, one.scopeEn]) expect(subject, locale).not.toContain(said);
+        return subject;
+      });
+      // A language without words of its own would show the English ones.
+      expect(new Set(lines).size, one.id).toBe(SUPPORTED_LOCALES.length);
+      expect([lines[SUPPORTED_LOCALES.indexOf("tr")], lines[SUPPORTED_LOCALES.indexOf("en")]]).toEqual([one.subjectTr, one.subjectEn]);
+    }
+  });
+
+  it("the registry refuses a subject in one language only, or with a figure that can go stale", () => {
+    const [first, ...rest] = publicRegistry;
+    const errors = (change: object) => validateRegistry([{ ...first, claims: [{ ...first.claims[0], ...change }] }, ...rest]);
+    expect(errors({})).toEqual([]);
+    expect(errors({ subjectEn: undefined }).join()).toContain("both or neither");
+    expect(errors({ subjectEn: "Subject: 9 types" }).join()).toContain("figure in its subject");
   });
 
   it("is identical whatever the clock says", () => {

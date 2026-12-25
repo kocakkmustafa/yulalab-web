@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/load/target.ts",
   "publishedSha256": null,
-  "candidateSha256": "559fdb51669f17d0c41dffd802e237202d9a5bb0ac1550ec84660057328f5c2f",
+  "candidateSha256": "d342fced8bb2355668f016f0b50c003ed15da36c128661cb3a96f35f8fc55c57",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-076: load and failure scenarios on loopback only; form answers of the database have a time limit Batch 120: the load tool sends through driver.ts and stand.ts only, the inspector's socket is fixed to this computer; two tests follow the shared header file and the not-found page (YL-091, YL-092)"
+  "reason": "YL-076: load and failure scenarios on loopback only; form answers of the database have a time limit Batch 120: the load tool sends through driver.ts and stand.ts only, the inspector's socket is fixed to this computer; two tests follow the shared header file and the not-found page (YL-091, YL-092) YL-092: the load tool judges a trial on the host with a database it only reads, and says not decided where the runs do not carry it"
 }

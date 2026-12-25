@@ -30,7 +30,7 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const DB = "t_er_db";
 const SCHEMA = "t_er";
 const ADMIN = "t_er_admin";
-const SITE = { owner: "t_er_owner", viewowner: "t_er_viewowner", intake: "t_er_intake", mail: "t_er_mail", purge: "t_er_purge", count: "t_er_count" };
+const SITE = { owner: "t_er_owner", viewowner: "t_er_viewowner", intake: "t_er_intake", mail: "t_er_mail", purge: "t_er_purge", count: "t_er_count", tally: "t_er_tally" };
 const NARROW = { backup: "t_er_backup", plan: "t_er_plan" };
 const FILES = (JSON.parse(readFileSync(path.join(ROOT, "db/operations/migration-order.json"), "utf8")) as { order: { file: string }[] }).order.map((e) => e.file.slice(0, -4));
 const EXTRA = "t_er_extra";
@@ -271,12 +271,12 @@ describe("the rights table", () => {
   });
 
   it("the paths for Hyperdrive: refused to the owner and for a wrong name, red until named, green when named, and taken back", () => {
-    const three = { intake_role: SITE.intake, mail_role: SITE.mail, purge_role: SITE.purge };
-    const paths = (vars: Record<string, string> = {}, user: string = ADMIN) => psql(user, "set-role-paths.sql", { ...three, ...vars });
-    const lines = (["intake", "mail", "purge"] as const).map((kind) => `role setting | ${SITE[kind]} | ${kind}`).sort();
+    const four = { intake_role: SITE.intake, mail_role: SITE.mail, purge_role: SITE.purge, tally_role: SITE.tally };
+    const paths = (vars: Record<string, string> = {}, user: string = ADMIN) => psql(user, "set-role-paths.sql", { ...four, ...vars });
+    const lines = (["intake", "mail", "purge", "tally"] as const).map((kind) => `role setting | ${SITE[kind]} | ${kind}`).sort();
     for (const [vars, why] of [
       [{ mail_role: NARROW.backup }, "is not one of the narrow logins"], [{ mail_role: SITE.owner }, "is not one of the narrow logins"], [{ mail_role: "t_er_nobody" }, "is not one of the narrow logins"],
-      [{ mail_role: SITE.intake }, "three different logins"], [{ schema: "public" }, "does not hold the tables"], [{ remove: "maybe" }, "remove is yes or no"],
+      [{ mail_role: SITE.intake }, "four different logins"], [{ tally_role: SITE.intake }, "four different logins"], [{ schema: "public" }, "does not hold the tables"], [{ remove: "maybe" }, "remove is yes or no"],
     ] as const) {
       const run = paths(vars);
       expect([run.status, run.stdout, run.stderr], JSON.stringify(vars)).toEqual([3, "", expect.stringContaining(why)]);
@@ -284,11 +284,11 @@ describe("the rights table", () => {
     expect(paths({}, SITE.owner).stderr).toMatch(/permission denied/);
     expect(rights().red).toEqual([]); // none of that changed anything
 
-    for (let i = 0; i < 2; i++) expect([paths().status, paths().stdout.trim()]).toEqual([0, "done: the three logins find the schema by themselves"]);
+    for (let i = 0; i < 2; i++) expect([paths().status, paths().stdout.trim()]).toEqual([0, "done: the four logins find the schema by themselves"]);
     expect(rights().red.sort()).toEqual(lines);
     expect(rights({ ...allVars, role_paths: "done" })).toMatchObject({ status: 0, red: [] });
 
-    expect(paths({ remove: "yes" }).stdout.trim()).toBe("done: the three logins have no path of their own any more");
+    expect(paths({ remove: "yes" }).stdout.trim()).toBe("done: the four logins have no path of their own any more");
     expect(rights({ ...allVars, role_paths: "done" }).red.sort()).toEqual(lines);
     expect(rights()).toMatchObject({ status: 0, red: [] });
   });
@@ -327,7 +327,7 @@ describe("the rights table", () => {
 
   it("the bodies of both views are compared: with the record where there is one, otherwise shown for reading, never left out", () => {
     const shown = (vars = allVars) => rights(vars).lines.filter((l) => l.section === "view body").map((l) => [l.object, l.result]);
-    const both = (result: string) => ["field_speed_report", "purge_due_ages", "purge_due_schedule", "purge_pending_counts"].map((view) => [`${major} ${view}`, result]);
+    const both = (result: string) => ["field_speed_report", "purge_due_ages", "purge_due_schedule", "purge_pending_counts", "visit_full_days"].map((view) => [`${major} ${view}`, result]);
     expect(shown()).toEqual(both(isRecorded ? "ok" : "info"));
     expect(shown({ ...allVars, view_bodies: JSON.stringify(freshBodies) })).toEqual(both("ok"));
     expect(shown({ ...allVars, view_bodies: '{"1 none": "x"}' })).toEqual(both("info")); // what a version without a record sees
@@ -399,7 +399,7 @@ describe("queue and connection", () => {
 describe("the three narrow accesses: one thing each", () => {
   const tables = Object.keys(RELATIONS).filter((name) => name !== "yulalab_migration_runner_ledger");
   const views = tables.filter((name) => RELATIONS[name].owner === ""); // the table owner has no right on a view
-  const reads = { backup: tables.filter((t) => !views.includes(t)), plan: ["yulalab_migration_ledger"], count: ["field_speed_report", "purge_pending_counts", "purge_due_ages"] };
+  const reads = { backup: tables.filter((t) => !views.includes(t)), plan: ["yulalab_migration_ledger"], count: ["field_speed_report", "purge_pending_counts", "purge_due_ages", "visit_full_days"].sort((a, b) => tables.indexOf(a) - tables.indexOf(b)) };
   const login = { ...NARROW, count: SITE.count };
 
   it.each(["backup", "plan", "count"] as const)("%s reads its own objects and can do nothing else", async (kind) => {
@@ -460,7 +460,7 @@ describe("the three narrow accesses: one thing each", () => {
 
   it("start again: the last block of the document removes everything the files made, and the first file runs again", async () => {
     const block = readFileSync(path.join(ROOT, "docs/operations/empty-target-accesses.md"), "utf8").split("```sql").at(-1)!.split("```")[0];
-    const names: Record<string, string> = { "<s>": SCHEMA, "<owner>": SITE.owner, "<view owner>": SITE.viewowner, "<intake>": SITE.intake, "<mail>": SITE.mail, "<purge>": SITE.purge, "<count>": SITE.count,
+    const names: Record<string, string> = { "<s>": SCHEMA, "<owner>": SITE.owner, "<view owner>": SITE.viewowner, "<intake>": SITE.intake, "<mail>": SITE.mail, "<purge>": SITE.purge, "<count>": SITE.count, "<tally>": SITE.tally,
       "<backup>": NARROW.backup, "<plan>": NARROW.plan };
     const client = new Client({ connectionString: url(ADMIN) });
     await client.connect();

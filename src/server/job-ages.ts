@@ -1,5 +1,5 @@
 import type { Pool } from "pg";
-import { ALERT_PAYLOAD_KEY, DEFERRED_PAYLOAD_KEY, DEFERRED_REQUEST_PAYLOAD_KEY, OUTBOX_MAX_ATTEMPTS } from "@/server/mail-admission";
+import { ALERT_PAYLOAD_KEY, DEFERRED_PAYLOAD_KEY, DEFERRED_REQUEST_PAYLOAD_KEY, OUTBOX_MAX_ATTEMPTS, REPEATED_REQUEST_PAYLOAD_KEY } from "@/server/mail-admission";
 import { PARKED_STAFF_NOTICE_EVENT } from "@/server/mail";
 
 /**
@@ -11,6 +11,7 @@ import { PARKED_STAFF_NOTICE_EVENT } from "@/server/mail";
  * waiting   the site should have sent it by now, a verification that is repeated by itself included
  * summary   put off by the daily mail budget on purpose, up to about a day: lead notes and alerts folded into the daily
  *           summary mail, and verifications the admission found no free place for
+ * lastSent  the last mail that left; the place of a data request that was sent again is none (YL-092)
  * held      nothing sends it any more, a person has to look (unknown outcome, or every attempt used)
  * overdue   past its deletion date. Not counted, because the deletion leaves them on purpose: a verified request and its
  *           mail, and a request whose mail row is not due yet. Not readable here: leads and visit counts; the same run
@@ -44,7 +45,8 @@ export const JOB_AGES_SQL = `
   SELECT (SELECT ${minutes("min(created_at)")} FROM queue WHERE NOT held AND NOT summary) AS waiting,
          (SELECT ${minutes("min(created_at)")} FROM queue WHERE NOT held AND summary) AS summary,
          (SELECT ${minutes("min(stopped_at)")} FROM queue WHERE held) AS held,
-         (SELECT ${minutes("max(delivered_at)")} FROM event_outbox) AS last_sent,
+         (SELECT ${minutes("max(delivered_at)")} FROM event_outbox
+           WHERE payload_json->>'${REPEATED_REQUEST_PAYLOAD_KEY}' IS DISTINCT FROM 'true') AS last_sent,
          (SELECT ${minutes("min(at)")} FROM due WHERE at <= now()) AS overdue`;
 
 /** Throws when the database refuses or answers in another form: an unknown age must never look like "nothing waiting". */

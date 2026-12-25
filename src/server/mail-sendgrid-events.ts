@@ -15,9 +15,16 @@ export function mailEventsProof(headers: Headers): MailEventsProof | null {
   return signature && timestamp ? { signature, timestamp } : null;
 }
 
-/** Signed by the provider over the time stamp and the exact body. Anything odd is "no". */
-export function mailEventsSigned(key: KeyObject, { signature, timestamp }: MailEventsProof, body: string): boolean {
+/**
+ * The provider repeats a bundle for up to 24 hours after the event and does not say whether a repeat is signed anew (its pages, read
+ * 2026-12-25). Twice that, and the same the other way for a clock that is wrong.
+ */
+export const MAIL_EVENTS_MAX_AGE_SECONDS = 48 * 60 * 60;
+
+/** Signed by the provider over the time stamp (seconds) and the exact body, and not long ago. Anything odd is "no". */
+export function mailEventsSigned(key: KeyObject, { signature, timestamp }: MailEventsProof, body: string, now: Date): boolean {
   if (!/^\d{1,12}$/.test(timestamp)) return false;
+  if (!(Math.abs(now.getTime() / 1000 - Number(timestamp)) <= MAIL_EVENTS_MAX_AGE_SECONDS)) return false;
   try {
     return verify("sha256", Buffer.from(timestamp + body, "utf8"), key, Buffer.from(signature, "base64"));
   } catch {

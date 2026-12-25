@@ -135,6 +135,7 @@ beforeAll(async () => {
     await root.query(`CREATE ROLE ${ROLE[role]} ${role === "viewowner" ? "NOLOGIN" : "LOGIN"} NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
   }
   await root.query(`ALTER ROLE ${ROLE.count} CONNECTION LIMIT 2`);
+  await root.query(`ALTER ROLE ${ROLE.tally} CONNECTION LIMIT 8`);
   await root.query(`ALTER ROLE ${ROLE.count} SET statement_timeout = '10s'`);
   admin = open(url(), 4);
   await admin.query(`CREATE SCHEMA ${SCHEMA} AUTHORIZATION ${ROLE.owner}`);
@@ -143,7 +144,7 @@ beforeAll(async () => {
     ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(PG|NODE_)/.test(name))),
     NODE_ENV: "test", YULA_MIGRATE_TARGET: "test", MIGRATION_DATABASE_URL: url(ROLE.owner), YULA_MIGRATE_SCHEMA: SCHEMA,
     YULA_MIGRATE_INTAKE_ROLE: ROLE.intake, YULA_MIGRATE_MAIL_ROLE: ROLE.mail, YULA_MIGRATE_PURGE_ROLE: ROLE.purge,
-    YULA_MIGRATE_COUNT_ROLE: ROLE.count, YULA_MIGRATE_VIEW_OWNER_ROLE: ROLE.viewowner,
+    YULA_MIGRATE_COUNT_ROLE: ROLE.count, YULA_MIGRATE_TALLY_ROLE: ROLE.tally, YULA_MIGRATE_VIEW_OWNER_ROLE: ROLE.viewowner,
   };
   await promisify(execFile)(process.execPath,
     [path.resolve(import.meta.dirname, "../scripts/db/migrate.mjs"), "apply", "--throwaway-db", DB], { env });
@@ -381,9 +382,9 @@ describe("migration 0020 itself", () => {
 
   it("runs again without a change, and its written rollback gives back exactly the wider rights; then it applies again", async () => {
     const applied = await rights();
-    // 0021 gives the mail role one more right on the leads, 0023 and 0024 the view owner more columns; 0020 takes them back, so
-    // they run after it (as migration-order.json says).
-    const again = `${sql}; GRANT SELECT (display_locale) ON leads TO ${ROLE.mail}; GRANT SELECT (verification_token_hash, product) ON data_requests TO ${ROLE.viewowner}; GRANT SELECT (created_at, event_name, product_slug, session_id_hash) ON attributions TO ${ROLE.viewowner}`;
+    // 0021 gives the mail role one more right on the leads, 0023 and 0024 the view owner more columns; 0020 takes them back.
+    // 0027 took the counting from the forms' login; 0020 gives it back. So they run after it (as migration-order.json says).
+    const again = `${sql}; GRANT SELECT (display_locale) ON leads TO ${ROLE.mail}; GRANT SELECT (verification_token_hash, product) ON data_requests TO ${ROLE.viewowner}; GRANT SELECT (created_at, event_name, product_slug, session_id_hash) ON attributions TO ${ROLE.viewowner}; REVOKE INSERT ON attributions FROM ${ROLE.intake}`;
     await run(again);
     expect(await rights()).toBe(applied);
     expect(rollback.split("\n")).toHaveLength(14);
@@ -448,7 +449,7 @@ describe("the site's own functions, each as the role it logs in with", () => {
     await admin.query("TRUNCATE leads, event_outbox, data_requests CASCADE");
     const { intake, mail } = pools;
     const now = new Date();
-    await recordAttribution(intake, { v: 1, session: "s".repeat(32), event: "home_primary_cta", locale: "tr", page: "/tr" } as never, { now, secret: "x".repeat(32) });
+    await recordAttribution(pools.tally, { v: 1, session: "s".repeat(32), event: "home_primary_cta", locale: "tr", page: "/tr" } as never, { now, secret: "x".repeat(32) });
     const lead = { name: "Ada", email: "ada@example.test", intent: "studio", message: "hello", locale: "en", displayLocale: "de" } as const;
     const { receiptId } = await createLead(intake, lead, { now });
     expect((await createLead(intake, lead, { now })).receiptId).toBe(receiptId);
@@ -472,8 +473,8 @@ describe("the site's own functions, each as the role it logs in with", () => {
     const provider = syntheticMailProvider({ withLookup: false });
     const log = [vi.spyOn(console, "error"), vi.spyOn(console, "warn")].map((spy) => spy.mockImplementation(() => {}));
     try {
-      // The lead note, the verification mail and the summary go out; the request that ran out in the queue is dropped.
-      expect(await drainWithLease(mail, provider.transport)).toMatchObject({ delivered: 3, dropped: 1, digests: 1, failed: 0, aborted: false });
+      // The lead note, the verification mail and the summary go out; dropped are the request that ran out in the queue and the place of the one sent again.
+      expect(await drainWithLease(mail, provider.transport)).toMatchObject({ delivered: 3, dropped: 2, digests: 1, failed: 0, aborted: false });
     } finally {
       log.forEach((spy) => spy.mockRestore());
     }

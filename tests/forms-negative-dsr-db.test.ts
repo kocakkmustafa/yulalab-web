@@ -13,6 +13,7 @@ import {
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
 import { ORIGIN, SECRET_EMAIL, dsrBody, loggedText, send } from "./helpers/forms-requests";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
+import { linkOf } from "./helpers/request-link";
 
 installFakeTemplateIds();
 
@@ -141,23 +142,26 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
+/** Rows of a repeated form: the place of a mail, with nothing about the person (YL-092). */
+const places = async () => (await pool.query(`SELECT 1 FROM event_outbox WHERE payload_json = '{"repeated": true}'`)).rowCount;
+
 describe("a repeated data request", () => {
-  it("the same request twice: both 202 with the identical body, one stored row, one outbox row", async () => {
+  it("the same request twice: both 202 with the identical body, one stored row, one mail and one place", async () => {
     const first = await send("dsr", dsrBody(), { "x-forwarded-for": "203.0.113.1" });
     const second = await send("dsr", dsrBody(), { "x-forwarded-for": "203.0.113.1" });
     expect(first.status).toBe(202);
     expect(second.status).toBe(202);
     expect(await second.json()).toEqual(await first.json());
-    expect(await counts()).toEqual({ requests: 1, outbox: 1 });
+    expect([await counts(), await places()]).toEqual([{ requests: 1, outbox: 2 }, 1]);
   });
 
-  it("6 identical requests at the same instant: all 202, one row (the recipient lock serialises them)", async () => {
+  it("6 identical requests at the same instant: all 202, one row and one mail (the recipient lock serialises them)", async () => {
     const responses = await Promise.all(
       Array.from({ length: 6 }, (_, i) => send("dsr", dsrBody(), { "x-forwarded-for": `203.0.113.${10 + i}` })),
     );
     expect(responses.map((r) => r.status)).toEqual(Array(6).fill(202));
     expect(new Set(await Promise.all(responses.map((r) => r.text()))).size).toBe(1);
-    expect(await counts()).toEqual({ requests: 1, outbox: 1 });
+    expect([await counts(), await places()]).toEqual([{ requests: 1, outbox: 6 }, 5]);
   });
 });
 
@@ -201,7 +205,7 @@ describe("open and closed mode against a live schema", () => {
 
   it("closed does not break verification: an unknown token is still the 200 verified:false", async () => {
     delete process.env.LEADS_ENABLED;
-    const res = await send("dsr", { token: "a".repeat(64) });
+    const res = await send("dsr", { token: linkOf("a".repeat(64)) });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ verified: false });
   });

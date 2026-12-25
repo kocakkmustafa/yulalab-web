@@ -24,6 +24,7 @@ import { testDatabaseUrl } from "./helpers/attribution-db";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
 import { tolerateServerTermination } from "./helpers/pool-termination";
 import { syntheticMailProvider } from "./helpers/synthetic-mail-provider";
+import { linkOf } from "./helpers/request-link";
 
 /**
  * YL-065 b and c: migration 0019 and the code around it, in the order of a real roll-out and of the way back. The
@@ -31,7 +32,7 @@ import { syntheticMailProvider } from "./helpers/synthetic-mail-provider";
  * mails as the mail role. The tests build on each other. What each role may not do: tests/db-role-matrix.test.ts.
  */
 const [DB, SCHEMA, FILE] = ["t_dl_db", "t_dl", "0019_display_locale.sql"];
-const NAMES = ["owner", "viewowner", "intake", "mail", "purge", "count"] as const;
+const NAMES = ["owner", "viewowner", "intake", "mail", "purge", "count", "tally"] as const;
 const ROLE = Object.fromEntries(NAMES.map((name) => [name, `t_dl_${name}`])) as Record<(typeof NAMES)[number], string>;
 const ROOT = path.resolve(import.meta.dirname, "..");
 const ORIGIN = "https://yulalab.com";
@@ -64,7 +65,7 @@ async function migrate(orderPath?: string) {
       ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(PG|NODE_)/.test(name))),
       NODE_ENV: "test", YULA_MIGRATE_TARGET: "test", MIGRATION_DATABASE_URL: target.toString(), YULA_MIGRATE_SCHEMA: SCHEMA,
       YULA_MIGRATE_INTAKE_ROLE: ROLE.intake, YULA_MIGRATE_MAIL_ROLE: ROLE.mail, YULA_MIGRATE_PURGE_ROLE: ROLE.purge,
-      YULA_MIGRATE_COUNT_ROLE: ROLE.count, YULA_MIGRATE_VIEW_OWNER_ROLE: ROLE.viewowner,
+      YULA_MIGRATE_COUNT_ROLE: ROLE.count, YULA_MIGRATE_TALLY_ROLE: ROLE.tally, YULA_MIGRATE_VIEW_OWNER_ROLE: ROLE.viewowner,
       ...(orderPath ? { YULA_MIGRATE_ORDER_FILE: orderPath } : {}),
     } as NodeJS.ProcessEnv,
   });
@@ -91,6 +92,7 @@ beforeAll(async () => {
     await root.query(`CREATE ROLE ${ROLE[name]} ${name === "viewowner" ? "NOLOGIN" : "LOGIN"} NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
   }
   await root.query(`ALTER ROLE ${ROLE.count} CONNECTION LIMIT 2`);
+  await root.query(`ALTER ROLE ${ROLE.tally} CONNECTION LIMIT 8`);
   await root.query(`ALTER ROLE ${ROLE.count} SET statement_timeout = '10s'`);
   admin = open(url());
   await admin.query(`CREATE SCHEMA ${SCHEMA} AUTHORIZATION ${ROLE.owner}`);
@@ -195,11 +197,11 @@ function network(losing = false) {
   };
   return { bodies, transport: sendgridTransport("SG.test", APPROVED_MAIL_IDENTITY, fetchImpl as typeof fetch) };
 }
-type Queued = { outbox: string; request: string; email: string; type: string; process: Locale; display: string | null };
+type Queued = { until: Date; outbox: string; request: string; email: string; type: string; process: Locale; display: string | null };
 const queued = async () => (await admin.query<Queued>(
-  `SELECT o.id AS outbox, r.id AS request, r.email, r.request_type AS type, o.payload_json->>'locale' AS process, to_jsonb(r)->>'display_locale' AS display
+  `SELECT r.verification_queue_expires_at AS until, o.id AS outbox, r.id AS request, r.email, r.request_type AS type, o.payload_json->>'locale' AS process, to_jsonb(r)->>'display_locale' AS display
      FROM event_outbox o JOIN data_requests r ON r.id = o.aggregate_id WHERE o.event_type = 'data_request_verification' ORDER BY r.email`)).rows;
-const mailLink = (row: Queued, locale: string) => `${ORIGIN}/${locale}/data-request/verify#token=${deriveDataRequestToken(row.request, row.email, SECRET)}`;
+const mailLink = (row: Queued, locale: string) => `${ORIGIN}/${locale}/data-request/verify#token=${linkOf(deriveDataRequestToken(row.request, row.email, SECRET), SECRET, row.until)}`;
 /** Written out: what the provider got for this row before the page language was read. */
 const providerBody = (row: Queued) =>
   `{"personalizations":[{"to":[{"email":"${row.email}"}],"custom_args":{"yulalab_outbox_id":"${row.outbox}"},`

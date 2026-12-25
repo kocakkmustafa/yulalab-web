@@ -4,6 +4,7 @@ import { isProcessLocale, STAFF_PROCESS_LOCALE, type ProcessLocale } from "@/i18
 import {
   dataRequestTokenKeyForId,
   dataRequestVerificationUrl,
+  sealDataRequestLink,
   dataRequestTokenForRow,
 } from "@/server/data-request-token";
 import {
@@ -18,7 +19,9 @@ import {
   openMailRoom,
   quotaHeldLongerThan,
   OUTBOX_MAX_ATTEMPTS,
+  REPEATED_REQUEST_PAYLOAD_KEY,
   STAFF_HAS_ROOM,
+  takenRequests,
 } from "@/server/mail-admission";
 import {
   type ClientSource,
@@ -156,8 +159,10 @@ const AWAITS_CONFIRMATION = `(event_type = '${PARKED_STAFF_NOTICE_EVENT}' AND at
   AND send_started_at > now() - interval '${DELIVERY_CONFIRMATION_HOURS} hours')`;
 const IS_ALERT = `payload_json->>'${ALERT_PAYLOAD_KEY}' = 'true'`;
 const NOT_ALERT = `payload_json->>'${ALERT_PAYLOAD_KEY}' IS DISTINCT FROM 'true'`;
-/** A data-request verification mail the admission found no free place for. */
-const IS_REQUEST_DEFERRED = `event_type = 'data_request_verification'
+/** The mail of a person's data request, not the place of one sent again (YL-092): staff is told how many people wait. */
+const IS_REQUEST_MAIL = `event_type = 'data_request_verification' AND payload_json->>'${REPEATED_REQUEST_PAYLOAD_KEY}' IS DISTINCT FROM 'true'`;
+/** One the admission found no free place for. */
+const IS_REQUEST_DEFERRED = `${IS_REQUEST_MAIL}
   AND payload_json->>'${DEFERRED_REQUEST_PAYLOAD_KEY}' = 'true'`;
 /** Started, outcome unknown, attempts left ($1 = attempts limit): this one type is sent again by itself (YL-061c3). */
 const IS_RETRYING = `(event_type = 'data_request_verification' AND send_started_at IS NOT NULL AND attempts < $1)`;
@@ -193,6 +198,8 @@ type Resolution =
       displayLocale: string | null;
       data?: Record<string, unknown>;
       verification?: { requestId: string; tokenKeyId: string };
+      /** Nobody is mailed: a form that was sent again takes the place and the time of a mail (YL-092). */
+      repeated?: true;
     }
   | { kind: "dropped" }
   | { kind: "blocked" };
@@ -271,12 +278,17 @@ async function resolveRecipient(db: Queryable, row: OutboxRow, leadLanguage: boo
     };
   }
 
+  if (row.payload_json[REPEATED_REQUEST_PAYLOAD_KEY] === true) {
+    return { kind: "send", repeated: true, to: "", locale: STAFF_PROCESS_LOCALE, displayLocale: null };
+  }
+
   const locale = row.payload_json.locale;
   // Not mapped: a stored value we do not know is held, never sent in a guessed language.
   if (!isProcessLocale(locale)) return { kind: "blocked" };
   const tokenKeyId = row.payload_json.tokenKeyId;
   if (typeof tokenKeyId !== "string") return { kind: "blocked" };
-  if (!dataRequestTokenKeyForId(tokenKeyId)) return { kind: "blocked" };
+  const key = dataRequestTokenKeyForId(tokenKeyId);
+  if (!key) return { kind: "blocked" };
 
   const { rows } = await db.query<{
     email: string;
@@ -328,7 +340,8 @@ async function resolveRecipient(db: Queryable, row: OutboxRow, leadLanguage: boo
     displayLocale: rows[0].display_locale ?? null,
     data: {
       requestType: rows[0].request_type,
-      verificationUrl: dataRequestVerificationUrl(token, locale),
+      verificationUrl: dataRequestVerificationUrl(
+        sealDataRequestLink(token, new Date(rows[0].verification_queue_expires_at), key.secret), locale),
     },
     verification: { requestId: row.aggregate_id, tokenKeyId },
   };
@@ -429,6 +442,13 @@ async function recordUnsent(
   if (outcome !== "uncertain") await freeQuotaPlace(db, marker);
   return rows.some((row) => row.stuck);
 }
+
+/**
+ * How long the last mail took, from its claim to its record. A repeated form takes as long: otherwise two mails to one
+ * reader, sent around it, would arrive closer together than around a real mail. The first mail of a run does not count:
+ * it also opens the way to the provider, which no later one does. Until there is one: a usual value.
+ */
+let usualMailMs = 300;
 
 function emptyDrainResult(): DrainResult {
   return {
@@ -537,7 +557,7 @@ export async function drainOutbox(
            count(*) FILTER (
              WHERE attempts < $1 AND send_started_at IS NULL AND ${IS_REQUEST_DEFERRED})::int AS deferred_requests,
            count(*) FILTER (
-             WHERE attempts >= $1 AND event_type = 'data_request_verification')::int AS dead_requests,
+             WHERE attempts >= $1 AND ${IS_REQUEST_MAIL})::int AS dead_requests,
            count(*) FILTER (WHERE ${IS_RETRYING})::int AS retrying,
            ${noticeOn ? `coalesce(bool_or(event_type = '${PARKED_STAFF_NOTICE_EVENT}' AND attempts < $1
              AND created_at < now() - interval '${STAFF_NOTICE_OVERDUE_HOURS} hours'), false) AS notice_overdue,` : ""}
@@ -626,6 +646,7 @@ export async function drainOutbox(
     let providerAccepted = false;
     let sendStarted = false;
     let marker: Marker | undefined;
+    const started = performance.now();
     const queries = boundedQueries(db, workDeadline, () => { poisoned = true; });
     try {
       await queries.query(BEGIN_BOUNDED);
@@ -674,7 +695,7 @@ export async function drainOutbox(
       // Verification needs its sent/expiry update as well as the outbox
       // stamp and COMMIT; ordinary notices need only the latter two.
       const deliveryWriteBudgetMs = (resolution.verification ? 3 : 2) * DRAIN_DB_TIMEOUT_MS;
-      if (transport.reconcile) {
+      if (transport.reconcile && !resolution.repeated) {
         // YL-061b: ask first, by the job id every attempt carries. A lookup
         // that cannot answer leaves the row as it was (no attempt spent) and
         // stops the run: never mail without knowing.
@@ -713,7 +734,7 @@ export async function drainOutbox(
         if (leaseOwner) await renewDrainLease(queries, leaseOwner);
         // A lookup that said "not accepted" settled the earlier attempt: nothing to put back then.
         marker = await setMarker(queries, [row.id], counting ? COUNTED_AS[KIND_OF[row.event_type]] : null,
-          Boolean(resolution.verification), transport.reconcile ? null : row.marked_at);
+          Boolean(resolution.verification || resolution.repeated), transport.reconcile ? null : row.marked_at);
         if (!(await commitMarkerAndLock(queries, [row.id]))) {
           await queries.query("COMMIT"); // Purged between the two transactions: nobody to send to.
           await freeQuotaPlace(queries, marker);
@@ -726,6 +747,11 @@ export async function drainOutbox(
         // await also covers a faulty double/provider that ignores the signal.
         await withinBudget(() => {
           sendStarted = true;
+          if (resolution.repeated) {
+            const now = performance.now();
+            const wait = Math.min(started + usualMailMs - now, workDeadline - deliveryWriteBudgetMs - now - MIN_SEND_MS / 2);
+            return new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, wait)));
+          }
           return transport.send({
             outboxId: row.id, eventType: row.event_type, to: resolution.to,
             locale: resolution.locale, displayLocale: resolution.displayLocale, data: resolution.data ?? row.payload_json,
@@ -801,8 +827,11 @@ export async function drainOutbox(
         [row.id],
       );
       await queries.query("COMMIT");
-      if (sendStarted) result.delivered += 1;
-      else result.reconciled += 1;
+      if (resolution.repeated) result.dropped += 1;
+      else if (sendStarted) {
+        if (result.delivered) usualMailMs = performance.now() - started;
+        result.delivered += 1;
+      } else result.reconciled += 1;
     } catch (error) {
       if (providerAccepted) result.uncertain += 1;
       // A query timeout can leave SQL in flight: do not queue ROLLBACK behind
@@ -1025,17 +1054,17 @@ async function sendLeadDigest(
     }>(
       `SELECT
          (SELECT count(*) FROM leads WHERE created_at > now() - interval '24 hours')::int AS leads_window,
-         (SELECT count(*) FROM data_requests WHERE created_at > now() - interval '24 hours')::int AS requests_window,
+         ${takenRequests("> now() - interval '24 hours'")} AS requests_window,
          (SELECT count(*) FROM event_outbox
            WHERE delivered_at IS NULL AND send_started_at IS NULL AND attempts < $1 AND ${IS_REQUEST_DEFERRED})::int AS deferred_requests,
          (SELECT count(*) FROM event_outbox
-           WHERE delivered_at IS NULL AND attempts < $1 AND event_type = 'data_request_verification'
+           WHERE delivered_at IS NULL AND attempts < $1 AND ${IS_REQUEST_MAIL}
              AND created_at < now() - interval '1 hour' * $2)::int AS stale_requests,
          (SELECT count(*) FROM data_requests
            WHERE verification_state = 'expired' AND verification_expires_at IS NULL)::int AS expired_requests,
          (SELECT count(*) FROM event_outbox
            WHERE delivered_at IS NULL AND attempts >= $1
-             AND event_type = 'data_request_verification')::int AS dead_requests`,
+             AND ${IS_REQUEST_MAIL})::int AS dead_requests`,
       [MAX_ATTEMPTS, DATA_REQUEST_STALE_HOURS],
     );
     const warnings: string[] = [];

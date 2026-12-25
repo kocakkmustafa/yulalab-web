@@ -23,8 +23,13 @@ the table `event_outbox` first. A timer asks the site every 5 minutes to send wh
    |---|---|
    | `waiting` | mails that should have left. The timer or the provider: go on with 2 |
    | `held` | dead (E) and held (F) mails together: **nothing sends them any more** until a person decides, but only after the timer and the provider are well again |
-   | `summary` | forms kept for the daily summary. Up to 26 hours is normal |
+   | `summary` | forms kept for the daily summary, and confirmation mails of data requests that wait for a place (below). Up to 26 hours is normal |
    | `lastSent` | the last mail that left, or that somebody marked as sent by hand; `null` = none that is still on record |
+
+   **One person waits for the mail that confirms a data request, everybody else gets theirs.** At most 60 of these mails leave in 24 hours, and a request that is
+   sent again takes one of the 60 places too, though nobody is mailed for it. When they are used up, the request is stored and its mail leaves by itself as soon as
+   a place is free, up to about a day later. Look at `deferredRequests` in the full answer of the site (below): it is the number of people who wait like this. Nothing
+   to repair, and sending the form again does not help: it takes a further place. Longer than 48 hours: the summary mail names it, then go on with 2.
 2. Does the timer run, and what does the site answer it? `pnpm exec wrangler tail yulalab-mail-trigger --format pretty` for six minutes (end it with Ctrl-C). Or panel:
    Workers & Pages > `yulalab-mail-trigger` > Logs.
 
@@ -139,7 +144,8 @@ After E or F let the next run come, or ask the site yourself. Rows of other kind
 ## Done when
 
 - `/api/health/jobs`: `waiting` and `held` are `null`, `lastSent` is a few minutes, and SendGrid > Activity shows as many new mails as
-  waited and were released (our own mailbox shows only the mails to us; a verification goes to the visitor). After "mark as sent" `lastSent` alone proves nothing.
+  waited and were released (our own mailbox shows only the mails to us; a verification goes to the visitor). A row whose `payload_json` holds
+  `"repeated": true` is a data request that was sent again: it only keeps a place, nobody is mailed, so SendGrid shows none for it. After "mark as sent" `lastSent` alone proves nothing.
 - The log of the timer shows `GET /api/mail: 200` by itself, twice.
 - Written down in the note of the incident, outside this repository: how many rows were released and how many marked, and why it stood.
 

@@ -16,12 +16,12 @@ const MONDAY = "date_trunc('week', now() AT TIME ZONE 'UTC')::date";
 
 let db: RoleDatabase;
 let admin: Pool;
-let intake: Pool;
+let tally: Pool;
 let purge: Pool;
 
 beforeAll(async () => {
   db = await openRoleDatabase(SCHEMA);
-  ({ admin, intake, purge } = db);
+  ({ admin, tally, purge } = db);
 }, 180_000);
 
 afterAll(async () => {
@@ -39,11 +39,11 @@ const add = (weeks: number, device: string, page: string, metric: string, value:
                ON CONFLICT (week, device, page, metric, value) DO UPDATE SET hits = field_speed_counts.hits + excluded.hits`, [weeks, device, page, metric, value, hits]);
 
 it("of one page load exactly one value is counted, and parallel ones end in one row per value", async () => {
-  await recordFieldSpeed(intake, speed);
+  await recordFieldSpeed(tally, speed);
   expect((await admin.query("SELECT sum(hits)::int AS n FROM field_speed_counts")).rows).toEqual([{ n: 1 }]);
   await admin.query("TRUNCATE field_speed_counts");
-  await Promise.all(Array.from({ length: 60 }, (_, i) => recordFieldSpeed(intake, speed, METRICS[i % 3])));
-  await recordFieldSpeed(intake, { ...speed, values: { cls: 8 } }, "inp"); // drawn, but the browser did not send it
+  await Promise.all(Array.from({ length: 60 }, (_, i) => recordFieldSpeed(tally, speed, METRICS[i % 3])));
+  await recordFieldSpeed(tally, { ...speed, values: { cls: 8 } }, "inp"); // drawn, but the browser did not send it
   const { rows } = await admin.query("SELECT metric, value, hits::int, extract(isodow FROM week)::int AS day FROM field_speed_counts ORDER BY metric");
   expect(rows).toEqual([
     { metric: "cls", value: 8, hits: 20, day: 1 }, { metric: "inp", value: 190, hits: 20, day: 1 }, { metric: "lcp", value: 1300, hits: 20, day: 1 },
@@ -52,9 +52,9 @@ it("of one page load exactly one value is counted, and parallel ones end in one 
 
 it("takes every value the site can send, and nothing finer or longer", async () => {
   for (const device of FIELD_DEVICES) for (const page of FIELD_PAGES) for (const metric of METRICS) {
-    await recordFieldSpeed(intake, { ...speed, device, page, values: { [metric]: FIELD_METRICS[metric].max } }, metric);
+    await recordFieldSpeed(tally, { ...speed, device, page, values: { [metric]: FIELD_METRICS[metric].max } }, metric);
   }
-  const tooFine = (over: object, metric: FieldMetric) => recordFieldSpeed(intake, { ...speed, ...over } as never, metric);
+  const tooFine = (over: object, metric: FieldMetric) => recordFieldSpeed(tally, { ...speed, ...over } as never, metric);
   for (const [over, metric] of [
     [{ page: "/contact" }, "lcp"], [{ page: "all" }, "lcp"], [{ device: "iPhone" }, "lcp"],
     [{ values: { lcp: 1234 } }, "lcp"], [{ values: { inp: 2010 } }, "inp"], [{ values: { cls: 101 } }, "cls"],
@@ -63,15 +63,15 @@ it("takes every value the site can send, and nothing finer or longer", async () 
   }
 });
 
-it("the table has no place for a visitor, a version or a time, and the form role reaches the running week only", async () => {
+it("the table has no place for a visitor, a version or a time, and the login for counting reaches the running week only", async () => {
   const { rows } = await admin.query("SELECT string_agg(column_name, ' ' ORDER BY ordinal_position) AS all FROM information_schema.columns WHERE table_schema = $1 AND table_name = 'field_speed_counts'", [SCHEMA]);
   expect(rows[0].all).toBe("week device page metric value hits");
   await add(1, "phone", "home", "lcp", 1300, 1);
-  await recordFieldSpeed(intake, speed, "lcp");
-  expect((await intake.query(`SELECT week = ${MONDAY} AS running FROM field_speed_counts`)).rows).toEqual([{ running: true }]);
-  expect((await intake.query("UPDATE field_speed_counts SET hits = 7")).rowCount).toBe(1);
+  await recordFieldSpeed(tally, speed, "lcp");
+  expect((await tally.query(`SELECT week = ${MONDAY} AS running FROM field_speed_counts`)).rows).toEqual([{ running: true }]);
+  expect((await tally.query("UPDATE field_speed_counts SET hits = 7")).rowCount).toBe(1);
   for (const week of [`${MONDAY} - 7`, `${MONDAY} + 7`]) {
-    await expect(intake.query(`INSERT INTO field_speed_counts VALUES (${week}, 'phone', 'home', 'lcp', 1300, 1)`), week).rejects.toMatchObject({ code: "42501" });
+    await expect(tally.query(`INSERT INTO field_speed_counts VALUES (${week}, 'phone', 'home', 'lcp', 1300, 1)`), week).rejects.toMatchObject({ code: "42501" });
   }
 });
 
@@ -144,7 +144,7 @@ LCP desktop  too few  (n < 100)
   for (const sql of ["SELECT week FROM field_speed_counts", "DELETE FROM field_speed_report", "SELECT 1 FROM leads"]) {
     await expect(db.count.query(sql), sql).rejects.toThrow(/permission denied|cannot delete/);
   }
-  for (const pool of [intake, db.mail, purge]) await expect(pool.query("SELECT 1 FROM field_speed_report")).rejects.toMatchObject({ code: "42501" });
+  for (const pool of [tally, db.intake, db.mail, purge]) await expect(pool.query("SELECT 1 FROM field_speed_report")).rejects.toMatchObject({ code: "42501" });
 }, 30_000);
 
 it("the daily step deletes only weeks past 13 weeks, whatever clock it is given, and nothing but this table", async () => {

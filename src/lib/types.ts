@@ -314,6 +314,12 @@ export type ProductClaim = {
   publishableAsPresentTense?: boolean;
   /** Who independently re-checked it (owner is who maintains it — not the same thing). */
   reviewer?: string;
+  /**
+   * The topic in a few words, for the frozen card of /transparency. It names what was looked at and claims nothing: no figure, no
+   * result, so it stays right after the window of the claim has closed. The other languages: messages/content-*.json, by the English words.
+   */
+  subjectTr?: string;
+  subjectEn?: string;
   statementTr: string;
   statementEn: string;
   evidenceKind: EvidenceKind;

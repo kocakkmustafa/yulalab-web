@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/load/trial.ts",
+  "publishedSha256": null,
+  "candidateSha256": "35774e70adec72a46cd7ba105bcc8f1269ce3892d0fb3683698a04291be4ade4",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-092: the load tool judges a trial on the host with a database it only reads, and says not decided where the runs do not carry it"
+}

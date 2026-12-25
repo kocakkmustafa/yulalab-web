@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "db/operations/prepare-empty-target.sql",
   "publishedSha256": null,
-  "candidateSha256": "0f37a6296025afe8e3f484c27c6ab5f40008b8d4b8686b9bb6c11f6199c00200",
+  "candidateSha256": "e3e2ad1dd29e9f6d409ab34fabf3a253a0421590670bbcc3353ef24ba27d815b",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-052a and YL-054a: new, empty database (order, rights table, narrow accesses); local tools and test, nothing the site ships YL-052, YL-054: read-only rights table, order on an empty database, narrow accesses, migration 0020 (narrower role rights); reviewed by two independent read-only agents, tried on PostgreSQL 18 YL-103: counter table of the switched-off speed measurement (migration 0022), its clean-up step, report with the read-only role; two reviews YL-074: read-only count of expired rows with ages (0026), a job without numbers, a local report"
+  "reason": "YL-052a and YL-054a: new, empty database (order, rights table, narrow accesses); local tools and test, nothing the site ships YL-052, YL-054: read-only rights table, order on an empty database, narrow accesses, migration 0020 (narrower role rights); reviewed by two independent read-only agents, tried on PostgreSQL 18 YL-103: counter table of the switched-off speed measurement (migration 0022), its clean-up step, report with the read-only role; two reviews YL-074: read-only count of expired rows with ages (0026), a job without numbers, a local report YL-092 (2026-12-25): counting has a login of its own and a limit for a day, fewer places and bytes for the mail reports, a subject on each claim card; read by two fresh AI readers, not a founder approval"
 }

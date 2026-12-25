@@ -119,23 +119,24 @@ describe("createDataRequest: the INSERT names `product` only when the request ha
 
   const inserts = (calls: Call[]) => calls.filter((call) => /INSERT INTO data_requests/.test(call.sql));
 
-  it("without a product the statement and its eight values are exactly the original", async () => {
+  it("without a product the row and its eight values are exactly the original; the ninth is the note of its mail", async () => {
     const calls: Call[] = [];
     await createDataRequest(fakePool(calls), { email: "A@B.co", requestType: "delete" }, { now: new Date("2026-12-04T10:00:00Z") });
     const [insert] = inserts(calls);
     expect(insert).toBeDefined();
     expect(insert.sql).not.toMatch(/product/i);
     expect(insert.sql).toContain("VALUES ($1,$2,$3,'pending',$4,$5,$6,$7,$8)");
-    expect(insert.values).toHaveLength(8);
+    expect(insert.values).toHaveLength(9);
+    expect(JSON.parse(String(insert.values[8]))).toEqual({ locale: expect.any(String), tokenKeyId: "2026-12-current" });
   });
 
-  it.each(DATA_REQUEST_PRODUCTS)("with product %s the column and a ninth value are added", async (product) => {
+  it.each(DATA_REQUEST_PRODUCTS)("with product %s the column and its value are added", async (product) => {
     const calls: Call[] = [];
     await createDataRequest(fakePool(calls), { email: "a@b.co", requestType: "delete", product }, { now: new Date("2026-12-04T10:00:00Z") });
     const [insert] = inserts(calls);
     expect(insert.sql).toMatch(/created_at, product\s*\)/);
     expect(insert.sql).toContain("VALUES ($1,$2,$3,'pending',$4,$5,$6,$7,$8,$9)");
-    expect(insert.values).toHaveLength(9);
+    expect(insert.values).toHaveLength(10);
     expect(insert.values[8]).toBe(product);
   });
 
@@ -148,8 +149,10 @@ describe("createDataRequest: the INSERT names `product` only when the request ha
       const client = {
         query: async (text: string, values: unknown[] = []) => {
           calls.push({ sql: text, values });
-          if (/^SAVEPOINT /.test(text)) saved = store.length;
-          if (/^ROLLBACK TO SAVEPOINT /.test(text)) store.length = saved;
+          for (const word of text.split("; ")) {
+            if (/^SAVEPOINT /.test(word)) saved = store.length;
+            if (/^ROLLBACK TO SAVEPOINT /.test(word)) store.length = saved;
+          }
           if (/requests_window/.test(text)) {
             return { rows: [{ requests_window: 0, pending_request: 0, waiting_deferred: 0, dead_requests: 0 }] };
           }
@@ -165,7 +168,7 @@ describe("createDataRequest: the INSERT names `product` only when the request ha
               id: String(values[0]),
               email: String(values[1]),
               type: String(values[2]),
-              product: values.length > 8 ? String(values[8]) : null,
+              product: /created_at, product/.test(text) ? String(values[8]) : null,
             });
             return { rows: [{ id: values[0] }] };
           }
