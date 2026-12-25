@@ -130,14 +130,6 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
     }
     const form = new FormData(event.currentTarget);
 
-    // The box "I have read the privacy notice", checked here: the form uses noValidate, so `required`
-    // would enforce nothing.
-    if (!consent) {
-      setErrorCodes(["consent"]);
-      setState("error");
-      return;
-    }
-
     const application: StudioApplication = {
       name: String(form.get("name") ?? ""),
       email: String(form.get("email") ?? ""),
@@ -153,7 +145,9 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
     // caps `message`, and a maximal problem plus the qualification summary
     // exceeded it while the visitor saw only "could not send".
     const message = studioLeadMessage(application);
-    const problems = validateStudioApplication(application, { composedMessage: message });
+    // The box "I have read the privacy notice" is checked here too, together with the fields: the form uses
+    // noValidate, so `required` would enforce nothing, and one at a time would send a person through the form twice.
+    const problems = [...validateStudioApplication(application, { composedMessage: message }), ...(consent ? [] : ["consent"])];
     if (problems.length) {
       setErrorCodes(problems);
       setState("error");
@@ -235,6 +229,8 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
   // Deduped: a long problem tripped both length branches, so the reader saw
   // the same sentence twice and React saw duplicate keys.
   const shown = Array.from(new Set(errorCodes));
+  /** Every sentence is seen at its field: the list at the button is then for a screen reader only, all of it in one go. */
+  const atFields = shown.every((code) => FIELDS.some((name) => isAbout(code, name)));
 
   return (
     <form method="post" noValidate onSubmit={submit} onFocusCapture={markStarted} aria-busy={state === "sending"} className="flex flex-col gap-5">
@@ -352,7 +348,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
           id={`${id}-errors`}
           role="alert"
           aria-live="polite"
-          className="rounded-xl border border-hairline bg-surface-inset p-4 text-[13.5px] text-ink-200"
+          className={atFields ? "sr-only" : "rounded-xl border border-hairline bg-surface-inset p-4 text-[13.5px] text-ink-200"}
         >
           {shown.map((code) => (
             <li key={code}>
