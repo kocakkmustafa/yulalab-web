@@ -29,10 +29,11 @@ function take(kind: Kind, holder: symbol): boolean {
   const now = Date.now();
   for (const [holder, until] of held[kind]) if (until <= now) held[kind].delete(holder);
   let free = PLACES[kind] - held[kind].size;
-  for (const [other, looked] of waiting[kind]) {
+  // It ends with the last free place: a look costs a few steps, however many wait.
+  if (free > 0) for (const [other, looked] of waiting[kind]) {
     if (other === holder) break;
     if (now - looked > FORGOTTEN_AFTER_MS) waiting[kind].delete(other);
-    else if (now - looked <= PASSED_AFTER_MS) free -= 1;
+    else if (now - looked <= PASSED_AFTER_MS && (free -= 1) <= 0) break;
   }
   if (free <= 0) {
     waiting[kind].set(holder, now);
