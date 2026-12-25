@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { TURKISH_STATIC_PAGES } from "../scripts/cloudflare-turkish-pages.mjs";
+import { ROOT_STATIC_PAGES } from "../scripts/cloudflare-root-pages.mjs";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales";
 
 // YL-035: the legal, support, accessibility and account deletion pages with scripts off, in every language:
 // the whole text can be read and the support address can be selected and copied.
-// turkish-ready-pages.spec.ts checks the Turkish HTML itself; here a browser shows the pages.
+// root-ready-pages.spec.ts checks the Turkish HTML itself; here a browser shows the pages.
 
 const ADDRESS = "support@yulalab.com";
 /** Scripts that write the same text with far fewer characters (0.34 of Turkish or more; the others 0.86 or more). */
@@ -71,7 +71,7 @@ const copied = (page: Page, area: string) => page.locator(area).evaluate((root, 
 
 test.use({ javaScriptEnabled: false });
 
-for (const [url, where] of Object.entries(TURKISH_STATIC_PAGES)) {
+for (const [url, where] of Object.entries(ROOT_STATIC_PAGES)) {
   test(`${url} shows its whole text and a copyable address without script, in every language`, async ({ page }) => {
     test.setTimeout(180_000);
     await page.goto(url);

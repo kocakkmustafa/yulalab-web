@@ -325,7 +325,7 @@
      "tests": 16,
      "seconds": 20.6
     },
-    "turkish-ready-pages.spec.ts": {
+    "root-ready-pages.spec.ts": {
      "tests": 23,
      "seconds": 0.2
     },

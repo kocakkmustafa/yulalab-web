@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import createMiddleware from "next-intl/middleware";
-import { ENGLISH_PREFIX_STATUS, routing } from "@/i18n/routing";
-import { DEFAULT_LOCALE, localePath, normalizeLocale } from "@/i18n/locales";
+import { routing } from "@/i18n/routing";
+import { DEFAULT_LOCALE, ENGLISH_PREFIX_STATUS, localePath, normalizeLocale } from "@/i18n/locales";
 import { hasUnsafeCharacters, ownOriginTarget } from "@/lib/own-origin-redirect";
 
 // The address alone decides, so nothing is saved here either: the language menu and the line on the page save a choice.

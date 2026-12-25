@@ -11,15 +11,15 @@ import { askPrivate, comparePrivate, withoutReadyPages } from "./cloudflare-priv
 import { PRIVATE_FROM_FILE } from "./cloudflare-private-pages.mjs";
 import { LATE_MS } from "./cloudflare-ready-files.mjs";
 import { checkServerOff, DEAD_WORKER } from "./cloudflare-server-off.mjs";
-import { TURKISH_GROUPS, turkishAddresses } from "./cloudflare-turkish-address.mjs";
-import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
+import { heldBack, rootAddresses } from "./cloudflare-root-address.mjs";
+import { READY_DIR, ROOT_STATIC_PAGES } from "./cloudflare-root-pages.mjs";
 import { UNKNOWN_FROM_FILE } from "./cloudflare-unknown-address.mjs";
 import { UNKNOWN_DIR } from "./cloudflare-unknown-answer.mjs";
 import { askAll, compareUnknown, oldWay } from "./cloudflare-unknown-check.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const work = path.join(root, ".wrangler/ready-check");
-const PAGES = Object.keys(TURKISH_STATIC_PAGES);
+const PAGES = Object.keys(ROOT_STATIC_PAGES);
 const WORKER_ONLY = ["/data-request/verify", "/motion/consent", "/contact", "/"];
 const VISITORS = {
   "no cookie": {},
@@ -44,16 +44,16 @@ const CASES = {
   "server never answers": {
     entry: "scripts/cloudflare-worker.mjs", few: true, broken: { "middleware/handler.mjs": HANG },
   },
-  "pages never answer, language choice works": {
+  "pages never answer, the language step works": {
     entry: "scripts/cloudflare-worker.mjs", few: true, noCache: true, broken: { "server-functions/default/handler.mjs": HANG },
   },
-  "pages fail, language choice works": {
+  "pages fail, the language step works": {
     entry: "scripts/cloudflare-worker.mjs", noCache: true, broken: { "server-functions/default/handler.mjs": THROW },
   },
-  "pages do not load, language choice works": {
+  "pages do not load, the language step works": {
     entry: "scripts/cloudflare-worker.mjs", noCache: true, broken: { "server-functions/default/late/server.mjs": THROW_LOADING },
   },
-  "pages never finish loading, language choice works": {
+  "pages never finish loading, the language step works": {
     entry: "scripts/cloudflare-worker.mjs", few: true, noCache: true, broken: { "server-functions/default/late/server.mjs": HANG_LOADING },
   },
 };
@@ -67,7 +67,8 @@ function prepare(name, { entry, broken, noCache }) {
   const dir = path.join(work, name.replace(/\W+/g, "-"));
   const out = copyBuild(dir, { entry, cache: !noCache });
   // YL-039: a page switched on as a file never reaches the Worker, and this check is about the Worker.
-  for (const url of turkishAddresses()) rmSync(path.join(out, `assets${url}.html`));
+  for (const url of rootAddresses()) rmSync(path.join(out, `assets${url}.html`));
+  rmSync(path.join(out, "assets/index.html"));
   for (const [file, text] of Object.entries(broken)) writeFileSync(path.join(out, file), text);
   return dir;
 }
@@ -75,7 +76,7 @@ function prepare(name, { entry, broken, noCache }) {
 const nonce = (r) => JSON.stringify([r.status, r.headers, r.body]).replace(/nonce(-|=\\+")[\w+/=-]+/g, "nonce");
 const SECURITY = ["content-security-policy", "strict-transport-security", "x-frame-options", "x-content-type-options", "referrer-policy", "permissions-policy"];
 const isReady = (r) => r.status === 200 && SECURITY.every((h) => r.headers[h] && r.headers[h] === today["no cookie /privacy"].headers[h]) && r.headers["x-yula-ready-file"] === "1" && r.headers["cache-control"] === "no-store"
-  && !r.headers["set-cookie"] && !r.headers.etag && /text\/html/.test(r.headers["content-type"]) && /<html[^>]* lang="tr"/.test(r.body)
+  && !r.headers["set-cookie"] && !r.headers.etag && /text\/html/.test(r.headers["content-type"]) && /<html[^>]* lang="en"/.test(r.body)
   && r.body.includes("data-ready-languages") && /noindex/.test(r.headers["x-robots-tag"] ?? "");
 
 rmSync(work, { recursive: true, force: true });
@@ -95,15 +96,17 @@ for (const [name, options] of Object.entries(CASES)) {
         if (PAGES.includes(page)) row[kind] = (row[kind] ?? 0) + 1;
         if (name === "today") {
           today[key] = r;
-          const to = { "cookie de": "/de", "English browser": "/en" }[visitor];
-          const right = to ? r.status === 307 && r.headers.location === `${to}${page}` : r.status === 200 && /<html[^>]* lang="tr"/.test(r.body);
-          if (PAGES.includes(page)) check(right, `today: ${key} answers ${said}`);
+          // The address alone names the language: the same page for every browser and every saved choice.
+          if (PAGES.includes(page)) check(r.status === 200 && /<html[^>]* lang="en"/.test(r.body) && !r.headers["set-cookie"], `today: ${key} answers ${said}`);
         }
         else if (name === "working") check(nonce(r) === nonce(today[key]), `${name}: ${key} differs from today (${said})`);
         else if (WORKER_ONLY.includes(page)) check(!r.headers["x-yula-ready-file"] && !r.body.includes("data-ready-languages"), `${name}: ${key} came from a file`);
-        else if (options.noCache && today[key].status !== 200) check(r.status === today[key].status && r.headers.location === today[key].headers.location, `${name}: ${key} lost its language (${said})`);
         else check(isReady(r), `${name}: ${key} is not the ready file (${said})`);
       }
+    }
+    if (options.noCache) {
+      const r = await get("/DE/privacy", VISITORS["Turkish browser"]);
+      check(r.status === 307 && r.headers.location === "/de/privacy", `${name}: the language step answers ${r.status} ${r.headers.location ?? ""}`);
     }
     if (options.few) {
       const wait = new Promise((r) => { setTimeout(r, LATE_MS + 2000); });
@@ -112,7 +115,7 @@ for (const [name, options] of Object.entries(CASES)) {
     }
     if (name === "today" || name === "working") {
       for (const [url, headers, method = "GET"] of [["/privacy/", {}], ["/privacy?x=1", VISITORS["English browser"]], ["/privacy", {}, "HEAD"],
-        ["/tr/privacy", {}], ["/privacy", { rsc: "1" }], ["/terms", { rsc: "1", "next-router-prefetch": "1" }], ["/privacy/none", {}], ["/privacy", {}, "POST"]]) {
+        ["/tr/privacy", {}], ["/EN/privacy", {}], ["/privacy", { rsc: "1" }], ["/terms", { rsc: "1", "next-router-prefetch": "1" }], ["/privacy/none", {}], ["/privacy", {}, "POST"]]) {
         const key = `${method} ${url} ${JSON.stringify(headers)}`;
         const r = await get(url, headers, method);
         if (name === "today") today[key] = r;
@@ -147,8 +150,8 @@ for (const [name, options] of Object.entries(CASES)) {
   const dir = path.join(work, "server-off");
   const out = copyBuild(dir, { entry: ".open-next/worker.js" });
   writeFileSync(path.join(out, "worker.js"), DEAD_WORKER);
-  const own = turkishAddresses();
-  const stillWorker = ["/", "/consulting", ...turkishAddresses(Object.keys(TURKISH_GROUPS)).filter((url) => !own.includes(url))];
+  const own = ["/", ...rootAddresses()];
+  const stillWorker = ["/studio", "/press", "/yok-boyle", ...heldBack()];
   await serve(dir, async () => {
     const { pages, old } = await checkServerOff(get, check, { own, stillWorker, redirects: readFileSync(path.join(out, "assets/_redirects"), "utf8"), visitors: VISITORS });
     console.log(`server off: ${pages} pages answer from their file; old addresses: ${old.join(" ")}`);
@@ -158,7 +161,7 @@ for (const [name, options] of Object.entries(CASES)) {
 // YL-091: every kind of address with the ready not-found pages and, in a second copy, without them.
 if (UNKNOWN_FROM_FILE.preview) {
   const manifest = JSON.parse(readFileSync(path.join(root, ".next/prerender-manifest.json"), "utf8"));
-  const pages = Object.keys(manifest.routes).filter((url) => !url.startsWith("/_")).map((url) => url.replace(/^\/tr(?=\/|$)/, "") || "/");
+  const pages = Object.keys(manifest.routes).filter((url) => !url.startsWith("/_")).map((url) => url.replace(/^\/en(?=\/|$)/, "") || "/");
   const answers = [];
   for (const name of ["old-way", "ready"]) {
     const dir = path.join(work, `unknown-${name}`);

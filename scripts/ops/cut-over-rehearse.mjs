@@ -15,10 +15,10 @@ import { writeSampleServer } from "../cloudflare-late-server.mjs";
 import { makePrivatePages, PRIVATE_CALL, writePrivatePages } from "../cloudflare-private-pages.mjs";
 import { STATIC_ANSWERS } from "../cloudflare-static-answers.mjs";
 import { buildRecord, PROFILES, readProfile, RECORD } from "../cloudflare-profile.mjs";
-import { listTurkishPages, plainPrerender, writeReadyFiles } from "../cloudflare-static-config.mjs";
+import { listRootPages, plainPrerender, writeReadyFiles } from "../cloudflare-static-config.mjs";
 import { SOURCE_PAGE, writeUnknownPages } from "../cloudflare-unknown-address.mjs";
-import { listTurkishAddresses, NAMES, turkishAddresses, writeTurkishAddresses } from "../cloudflare-turkish-address.mjs";
-import { CONTACT_PAGE, DELETION_FORMS, EMPTY_CONTACT_FORM, TURKISH_STATIC_PAGES } from "../cloudflare-turkish-pages.mjs";
+import { listRootAddresses, NAMES, rootAddresses, writeRootAddresses } from "../cloudflare-root-address.mjs";
+import { CONTACT_PAGE, DELETION_FORMS, EMPTY_CONTACT_FORM, ROOT_STATIC_PAGES } from "../cloudflare-root-pages.mjs";
 import { checkCandidate, FORM_PAGES, languages, namesRead, rowsFor } from "./cut-over-check.mjs";
 import { SETTINGS, SHEET_PLACES, WORDS } from "./cut-over-list.mjs";
 
@@ -69,7 +69,7 @@ export function makeCandidate(sender = "sendgrid") {
 }
 
 /** A made-up Turkish page that meets the rules of a real one; with the forms open the two deletion pages and the contact page hold their form. */
-export function turkishPage(url, formsOpen) {
+export function rootPage(url, formsOpen) {
   const product = formsOpen && DELETION_FORMS[url];
   const form = product ? `<div class="x" data-account-deletion-request="true" data-product="${product}"><form method="post" noValidate="" class="x">`
     + '<input id="a-email" name="email" type="email" required="" maxLength="254" autoComplete="email" dir="ltr" class="x" aria-describedby="a-status"/></form></div>' : formsOpen && url === CONTACT_PAGE ? EMPTY_CONTACT_FORM : "";
@@ -84,10 +84,10 @@ export function turkishPage(url, formsOpen) {
  * @param {boolean} formsOpen LEADS_ENABLED=1 in the build
  * @param {(url: string, formsOpen: boolean) => string} [page]
  */
-export function buildTurkish(out, formsOpen, page = turkishPage) {
+export function buildRoot(out, formsOpen, page = rootPage) {
   const app = mkdtempSync(path.join(realpathSync(tmpdir()), "yl045-app-"));
   try {
-    const urls = [...new Set([...Object.keys(TURKISH_STATIC_PAGES), ...turkishAddresses()])];
+    const urls = [...new Set([...Object.keys(ROOT_STATIC_PAGES), ...rootAddresses()])];
     const built = urls.map((url) => ({ url, html: page(url, formsOpen) }));
     for (const { url, html } of built) {
       const file = path.join(app, `tr${url}`);
@@ -96,8 +96,8 @@ export function buildTurkish(out, formsOpen, page = turkishPage) {
       writeFileSync(`${file}.meta`, JSON.stringify({ headers: { "x-nextjs-prerender": "1" } }));
     }
     const pages = Object.keys(NAMES).flatMap((l) => urls.map((url) => ({ url: `/${l}${url}` })));
-    writeReadyFiles(app, out, listTurkishPages(app, { formsOpen }).pages, pages, NAMES);
-    writeTurkishAddresses(app, out, listTurkishAddresses(app, { pages, isPlain: plainPrerender, formsOpen }));
+    writeReadyFiles(app, out, listRootPages(app, { formsOpen }).pages, pages, NAMES);
+    writeRootAddresses(app, out, listRootAddresses(app, { pages, isPlain: plainPrerender, formsOpen }));
     return built;
   } finally {
     rmSync(app, { recursive: true, force: true });
@@ -126,7 +126,7 @@ function writeBuild(root, write, head) {
   write(".open-next/assets/en.html", html);
   write(`${cache}/APP_PAGE/h0/$/tr.cache`, JSON.stringify({ type: "app", html }));
   // The setting the real build gets, from the same file (productionBuildEnv).
-  const turkish = buildTurkish(path.join(root, ".open-next/assets"), readProfile(root, "production").vars?.LEADS_ENABLED === "1");
+  const turkish = buildRoot(path.join(root, ".open-next/assets"), readProfile(root, "production").vars?.LEADS_ENABLED === "1");
   for (const [i, page] of turkish.entries()) write(`${cache}/APP_PAGE/l${i}/$/tr${page.url}.cache`, JSON.stringify({ type: "app", html: page.html }));
   // YL-091: the not-found page of each language, in the page cache and in front of the site.
   const unknown = ["tr", ...Object.keys(NAMES)].map((locale, i) => {

@@ -1,8 +1,7 @@
-// YL-032 slice b: a listed Turkish page is answered from its ready file only when the site's own
-// answer failed. The Worker still runs first, so the language choice (cookie, then browser) stays
-// exactly as it is while the server works. Runs inside the Worker: no Node imports here.
-// What this covers and what it cannot: docs/cloudflare-preview.md, "Turkish pages".
-import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
+// YL-032 slice b: a listed page without a language in its address is answered from its ready file only when the
+// site's own answer failed. Runs inside the Worker: no Node imports here.
+// What this covers and what it cannot: docs/cloudflare-preview.md, "Root pages".
+import { READY_DIR, ROOT_STATIC_PAGES } from "./cloudflare-root-pages.mjs";
 
 // OpenNext can leave an answer open for ever when its server code fails outside Next. These pages are
 // prerendered and take milliseconds, so ten seconds is a failure, not a slow answer.
@@ -13,7 +12,7 @@ export function readyPage(request) {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   const { pathname } = new URL(request.url);
   const page = pathname.replace(/\/$/, "");
-  return Object.hasOwn(TURKISH_STATIC_PAGES, page) ? page : null;
+  return Object.hasOwn(ROOT_STATIC_PAGES, page) ? page : null;
 }
 
 async function readyFile(request, env, page) {

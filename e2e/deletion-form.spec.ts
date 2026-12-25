@@ -5,8 +5,8 @@ import { deriveKey } from "altcha-lib/algorithms/pbkdf2";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import tr from "../messages/tr.json";
-import { withLanguageLine } from "../scripts/cloudflare-turkish-address.mjs";
-import { turkishPageProblems } from "../scripts/cloudflare-turkish-pages.mjs";
+import { withLanguageLine } from "../scripts/cloudflare-root-address.mjs";
+import { rootPageProblems } from "../scripts/cloudflare-root-pages.mjs";
 
 /**
  * YL-072: the deletion form of /delete-account/{lifeos,motion} in a real browser: keyboard, names, live region, narrow
@@ -54,14 +54,14 @@ if (leadsOpen) {
     test(`${product}: the built page may be a file, and its form works from the file`, async ({ page, request }) => {
       const url = pathOf("tr", product);
       const built = await (await request.get(url, { maxRedirects: 0, headers: { "accept-language": "tr" } })).text();
-      expect(turkishPageProblems(built, url, { formsOpen: true })).toEqual([]);
+      expect(rootPageProblems(built, url, { formsOpen: true })).toEqual([]);
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
       page.on("console", (m) => { if (m.type() === "error" && /hydrat|react/i.test(m.text())) errors.push(m.text()); });
       await page.route((u) => u.pathname === url && !u.search, (route) => (route.request().resourceType() === "document"
         ? route.fulfill({ contentType: "text/html; charset=utf-8", body: withLanguageLine(built, url) }) : route.continue()));
       await open(page, "tr", product);
-      await expect(page.locator("nav[data-turkish-file]")).toHaveCount(1);
+      await expect(page.locator("nav[data-root-file]")).toHaveCount(1);
       await expect(field(page)).toHaveValue("");
       expect(errors).toEqual([]);
     });

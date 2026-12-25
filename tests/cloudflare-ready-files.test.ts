@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LATE_MS, readyPage, withReadyFiles } from "../scripts/cloudflare-ready-files.mjs";
-import { TURKISH_STATIC_PAGES } from "../scripts/cloudflare-turkish-pages.mjs";
+import { ROOT_STATIC_PAGES } from "../scripts/cloudflare-root-pages.mjs";
 
 // YL-032 slice b: the ready file is used only when the site's own answer failed.
 // The same behaviour on a real build in wrangler dev: scripts/cloudflare-ready-check.mjs.
 
-const listed = Object.keys(TURKISH_STATIC_PAGES);
+const listed = Object.keys(ROOT_STATIC_PAGES);
 const ctx = {};
 const at = (path: string, init?: RequestInit) => new Request(`https://yulalab.com${path}`, init);
 const assets = (status = 200) => ({
@@ -17,7 +17,7 @@ const assets = (status = 200) => ({
   }),
 });
 const throws = { fetch: async () => { throw new TypeError("secret detail\n    at visitor@example.com"); } };
-const answers = (status: number) => ({ fetch: vi.fn(async () => new Response("site", { status, headers: { "Set-Cookie": "NEXT_LOCALE=en" } })) });
+const answers = (status: number) => ({ fetch: vi.fn(async () => new Response("site", { status, headers: { "Set-Cookie": "NEXT_LOCALE=tr" } })) });
 
 let log: ReturnType<typeof vi.spyOn>;
 beforeEach(() => { log = vi.spyOn(console, "error").mockImplementation(() => {}); });

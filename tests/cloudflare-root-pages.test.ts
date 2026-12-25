@@ -6,20 +6,20 @@ import {
   assertAssetFolder,
   buildRedirectsFile,
   copyStaticPages,
-  listTurkishPages,
+  listRootPages,
   STATIC_PAGE_WORKER_ONLY,
   writeReadyFiles,
 } from "../scripts/cloudflare-static-config.mjs";
-import { TURKISH_STATIC_PAGES, turkishListProblems, turkishPageProblems, withLanguageLinks } from "../scripts/cloudflare-turkish-pages.mjs";
+import { ROOT_STATIC_PAGES, rootListProblems, rootPageProblems, withLanguageLinks } from "../scripts/cloudflare-root-pages.mjs";
 import { LOCALE_LABELS, SUPPORTED_LOCALES } from "../src/i18n/locales";
-import { goodTurkishPage, writeTurkishPage, writeTurkishPages } from "./helpers/turkish-pages";
+import { goodRootPage, writeRootPage, writeRootPages } from "./helpers/root-pages";
 
 // YL-032 slice a: the Turkish pages that may be served without the Worker are an explicit list.
-// e2e/turkish-ready-pages.spec.ts runs the same page rules on the pages of a real build.
+// e2e/root-ready-pages.spec.ts runs the same page rules on the pages of a real build.
 
 const root = path.resolve(__dirname, "..");
-const listed = Object.keys(TURKISH_STATIC_PAGES);
-const appDir = () => writeTurkishPages(mkdtempSync(path.join(tmpdir(), "cf-tr-app-")), Object.keys(TURKISH_STATIC_PAGES));
+const listed = Object.keys(ROOT_STATIC_PAGES);
+const appDir = () => writeRootPages(mkdtempSync(path.join(tmpdir(), "cf-tr-app-")), Object.keys(ROOT_STATIC_PAGES));
 
 let redirectsFile: string;
 beforeAll(async () => {
@@ -33,7 +33,7 @@ describe("the list", () => {
       "/accessibility", "/delete-account/lifeos", "/delete-account/motion", "/privacy", "/privacy/braavolabs",
       "/privacy/burunfarki", "/privacy/lifeos", "/privacy/motion", "/projects", "/support", "/terms",
     ]);
-    expect(Object.isFrozen(TURKISH_STATIC_PAGES)).toBe(true);
+    expect(Object.isFrozen(ROOT_STATIC_PAGES)).toBe(true);
   });
 
   it("names every legal and support page of the source, so a new one needs a decision here", () => {
@@ -67,13 +67,13 @@ describe("the list", () => {
     "/privacy/", "/privacy/../data-request/verify", "/privacy/%2e%2e", "/Privacy", "/privacy/a/b", "/privacy.html", "//privacy",
     "/privacy/index", "/privacy/verify", "/delete-account/confirm", "/privacy/consent",
   ])("refuses %j even when someone adds it", (url) => {
-    expect(turkishListProblems([url], () => false)).toHaveLength(1);
-    expect(() => listTurkishPages(appDir(), { allow: { ...TURKISH_STATIC_PAGES, [url]: "page" } })).toThrow(/outside the areas/);
+    expect(rootListProblems([url], () => false)).toHaveLength(1);
+    expect(() => listRootPages(appDir(), { allow: { ...ROOT_STATIC_PAGES, [url]: "page" } })).toThrow(/outside the areas/);
   });
 
   it("refuses an address that a redirect owns", () => {
-    expect(() => listTurkishPages(appDir(), { redirectsFile, allow: { "/privacy/ostinato": "main" } })).toThrow(/_redirects rule owns/);
-    expect(listTurkishPages(appDir(), { redirectsFile }).pages).toHaveLength(listed.length);
+    expect(() => listRootPages(appDir(), { redirectsFile, allow: { "/privacy/ostinato": "main" } })).toThrow(/_redirects rule owns/);
+    expect(listRootPages(appDir(), { redirectsFile }).pages).toHaveLength(listed.length);
   });
 
   it("never holds the two private verification paths, and the asset check stops them on its own", () => {
@@ -81,8 +81,8 @@ describe("the list", () => {
       expect(STATIC_PAGE_WORKER_ONLY).toContain(secret);
       expect(listed.filter((p) => p.includes(secret))).toEqual([]);
       const app = appDir();
-      writeTurkishPage(app, `/${secret}`);
-      const { pages, unlisted } = listTurkishPages(app, { redirectsFile });
+      writeRootPage(app, `/${secret}`);
+      const { pages, unlisted } = listRootPages(app, { redirectsFile });
       expect(pages.map((p) => p.url)).toEqual(listed);
       expect(unlisted).toEqual([`/${secret}`]);
       const forced = [{ file: `${secret}.html`, url: `/${secret}` }];
@@ -96,9 +96,9 @@ describe("the list", () => {
 describe("the pages of a build", () => {
   it("writes exactly the list, and only where a visitor cannot open it; a new page stays out by itself", () => {
     const app = appDir();
-    writeTurkishPage(app, "/privacy/newapp");
-    writeTurkishPage(app, "/contact");
-    const { pages, unlisted } = listTurkishPages(app, { redirectsFile });
+    writeRootPage(app, "/privacy/newapp");
+    writeRootPage(app, "/contact");
+    const { pages, unlisted } = listRootPages(app, { redirectsFile });
     expect(unlisted).toEqual(["/contact", "/privacy/newapp"]);
     const out = mkdtempSync(path.join(tmpdir(), "cf-tr-out-"));
     const others = SUPPORTED_LOCALES.filter((l) => l !== "tr");
@@ -112,10 +112,10 @@ describe("the pages of a build", () => {
 
     const html = readFileSync(path.join(out, "cdn-cgi/_yula_ready/privacy/lifeos.html"), "utf8");
     const nav = html.match(/<body><nav [\s\S]*?<\/nav>/)?.[0] ?? "";
-    expect(html.replace(nav, "<body>")).toBe(goodTurkishPage("/privacy/lifeos"));
+    expect(html.replace(nav, "<body>")).toBe(goodRootPage("/privacy/lifeos"));
     expect([...nav.matchAll(/<a href="([^"]*)" hreflang="([^"]*)"/g)].map((m) => [m[1], m[2]]))
       .toEqual(others.map((l) => [`/${l}/privacy/lifeos`, l]));
-    expect(turkishPageProblems(html, "/privacy/lifeos")).toEqual([]);
+    expect(rootPageProblems(html, "/privacy/lifeos")).toEqual([]);
     expect(nav).toContain("padding:8rem"); // below the fixed 120px header, or the links cannot be clicked
     expect(nav).toMatch(/<script>[^<]*location\.pathname!==p[^<]*n\.remove\(\)[^<]*<\/script><\/nav>$/);
     expect(() => withLanguageLinks("<p>x</p>", "/terms", LOCALE_LABELS)).toThrow(/one body tag/);
@@ -124,9 +124,9 @@ describe("the pages of a build", () => {
   it("fails when a listed page is missing, or does not answer a plain 200", () => {
     const app = appDir();
     rmSync(path.join(app, "tr/terms.html"));
-    writeTurkishPage(app, "/support", undefined, JSON.stringify({ status: 307, headers: { location: "/contact" } }));
-    writeTurkishPage(app, "/privacy", undefined, JSON.stringify({ headers: { "set-cookie": "a=1" } }));
-    const run = () => listTurkishPages(app, { redirectsFile });
+    writeRootPage(app, "/support", undefined, JSON.stringify({ status: 307, headers: { location: "/contact" } }));
+    writeRootPage(app, "/privacy", undefined, JSON.stringify({ headers: { "set-cookie": "a=1" } }));
+    const run = () => listRootPages(app, { redirectsFile });
     expect(run).toThrow(/\/terms: the build has no such page/);
     expect(run).toThrow(/\/support: not a plain 200/);
     expect(run).toThrow(/\/privacy: not a plain 200/);
@@ -134,13 +134,13 @@ describe("the pages of a build", () => {
 
   it("fails when a listed page breaks a page rule", () => {
     const app = appDir();
-    writeTurkishPage(app, "/delete-account/motion", goodTurkishPage("/delete-account/motion").replace("<h1>", "<form></form><h1>"));
-    expect(() => listTurkishPages(app, { redirectsFile })).toThrow(/^Turkish ready pages refused:\n {2}\/delete-account\/motion: holds a form$/);
+    writeRootPage(app, "/delete-account/motion", goodRootPage("/delete-account/motion").replace("<h1>", "<form></form><h1>"));
+    expect(() => listRootPages(app, { redirectsFile })).toThrow(/^Turkish ready pages refused:\n {2}\/delete-account\/motion: holds a form$/);
   });
 
   it("both builds and both profiles have the ready files switched on", () => {
     for (const f of ["package.json", "scripts/cloudflare-profile.mjs"]) {
-      expect(readFileSync(path.join(root, f), "utf8")).toContain("--turkish-pages");
+      expect(readFileSync(path.join(root, f), "utf8")).toContain("--root-pages");
     }
     for (const f of ["wrangler.jsonc", "wrangler.production.jsonc"]) {
       expect(readFileSync(path.join(root, f), "utf8")).toContain('"main": "scripts/cloudflare-worker.mjs"');
@@ -151,13 +151,13 @@ describe("the pages of a build", () => {
 });
 
 describe("page rules: one mutation of a good page breaks exactly one rule", () => {
-  const good = goodTurkishPage("/privacy");
+  const good = goodRootPage("/privacy");
   const inMain = (html: string) => good.replace("<h1>", `${html}<h1>`);
   const body = "Metin burada. ".repeat(60);
 
   it("accepts the good page", () => {
-    expect(turkishPageProblems(good, "/privacy")).toEqual([]);
-    expect(turkishPageProblems(inMain('<img src="/brand/logo@2x.png"/>'), "/privacy")).toEqual([]);
+    expect(rootPageProblems(good, "/privacy")).toEqual([]);
+    expect(rootPageProblems(inMain('<img src="/brand/logo@2x.png"/>'), "/privacy")).toEqual([]);
   });
 
   const mutations: [string, string, RegExp][] = [
@@ -207,7 +207,7 @@ describe("page rules: one mutation of a good page breaks exactly one rule", () =
   ];
   it.each(mutations)("%s", (_, html, problem) => {
     expect(html).not.toBe(good);
-    const found = turkishPageProblems(html, "/privacy");
+    const found = rootPageProblems(html, "/privacy");
     expect(found).toHaveLength(1);
     expect(found[0]).toMatch(problem);
   });
@@ -223,14 +223,14 @@ describe("page rules: one mutation of a good page breaks exactly one rule", () =
     ["a nonce in the page data", '<script>self.__next_f.push([1,"{\\"nonce\\":\\"abc\\"}"])</script>'],
     ["a proof in the page data", '<script>self.__next_f.push([1,"{\\"challenge\\":\\"a\\",\\"signature\\":\\"b\\"}"])</script>'],
   ])("refuses %s anywhere in the main text", (_name, html) => {
-    expect(turkishPageProblems(inMain(html), "/privacy")).toHaveLength(1);
+    expect(rootPageProblems(inMain(html), "/privacy")).toHaveLength(1);
   });
 
   it("accepts noindex only on a preview build, and a footer contact only where the list says so", () => {
-    expect(turkishPageProblems(mutations.at(-1)![1], "/privacy", { preview: true })).toEqual([]);
+    expect(rootPageProblems(mutations.at(-1)![1], "/privacy", { preview: true })).toEqual([]);
     const footerOnly = mutations.find(([name]) => name === "contact only in the footer")![1];
-    expect(turkishPageProblems(footerOnly, "/privacy", { contact: "page" })).toEqual([]);
-    expect(turkishPageProblems(footerOnly.replace(/mailto:/g, ""), "/privacy", { contact: "page" })).toHaveLength(1);
-    expect(Object.entries(TURKISH_STATIC_PAGES).filter(([, where]) => where !== "main")).toEqual([["/projects", "page"]]);
+    expect(rootPageProblems(footerOnly, "/privacy", { contact: "page" })).toEqual([]);
+    expect(rootPageProblems(footerOnly.replace(/mailto:/g, ""), "/privacy", { contact: "page" })).toHaveLength(1);
+    expect(Object.entries(ROOT_STATIC_PAGES).filter(([, where]) => where !== "main")).toEqual([["/projects", "page"]]);
   });
 });

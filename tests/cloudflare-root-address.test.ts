@@ -8,81 +8,81 @@ import { describe, expect, it } from "vitest";
 import { plainPrerender } from "../scripts/cloudflare-static-config.mjs";
 import {
   lineLanguage,
-  listTurkishAddresses,
+  listRootAddresses,
   NAMES,
   READ_HERE,
-  TURKISH_AT_ADDRESS,
-  TURKISH_GROUPS,
-  turkishAddresses,
-  turkishAddressProblems,
+  ROOT_AT_ADDRESS,
+  ROOT_GROUPS,
+  rootAddresses,
+  rootAddressProblems,
   withLanguageLine,
-  writeTurkishAddresses,
-} from "../scripts/cloudflare-turkish-address.mjs";
-import { TURKISH_STATIC_PAGES } from "../scripts/cloudflare-turkish-pages.mjs";
+  writeRootAddresses,
+} from "../scripts/cloudflare-root-address.mjs";
+import { ROOT_STATIC_PAGES } from "../scripts/cloudflare-root-pages.mjs";
 import { projects } from "../src/data/projects";
 import { LOCALE_LABELS, SUPPORTED_LOCALES } from "../src/i18n/locales";
 import middleware from "../src/middleware";
 import { LANGUAGE_CASES } from "./fixtures/url-matrix";
-import { goodTurkishPage, writeTurkishPage, writeTurkishPages } from "./helpers/turkish-pages";
+import { goodRootPage, writeRootPage, writeRootPages } from "./helpers/root-pages";
 
 // YL-039: Turkish pages as files at their own address. The legal pages, the product pages and the project list are on; what a group does runs with groups given by hand.
 
 const others = SUPPORTED_LOCALES.filter((l) => l !== "tr");
-const ALL = Object.keys(TURKISH_GROUPS);
-const legal = [...TURKISH_GROUPS.legal];
-const page = goodTurkishPage("/privacy");
+const ALL = Object.keys(ROOT_GROUPS);
+const legal = [...ROOT_GROUPS.legal];
+const page = goodRootPage("/privacy");
 const file = withLanguageLine(page, "/privacy");
 const temp = () => mkdtempSync(path.join(tmpdir(), "cf-tr-own-"));
 
 function build() {
-  const app = writeTurkishPages(temp());
-  for (const url of [...TURKISH_GROUPS.products, ...TURKISH_GROUPS.contact]) writeTurkishPage(app, url);
-  const pages = others.flatMap((l) => turkishAddresses(ALL).map((url) => ({ url: `/${l}${url}` })));
+  const app = writeRootPages(temp());
+  for (const url of [...ROOT_GROUPS.products, ...ROOT_GROUPS.contact]) writeRootPage(app, url);
+  const pages = others.flatMap((l) => rootAddresses(ALL).map((url) => ({ url: `/${l}${url}` })));
   return { app, options: { pages, isPlain: plainPrerender } };
 }
 
 describe("the switch", () => {
   it("is on for the legal, support and product pages and the project list, not for the home page", () => {
-    expect(TURKISH_AT_ADDRESS).toEqual(["legal", "products"]);
-    expect([...turkishAddresses()].sort()).toEqual([
+    expect(ROOT_AT_ADDRESS).toEqual(["legal", "products"]);
+    expect([...rootAddresses()].sort()).toEqual([
       "/accessibility", "/delete-account/lifeos", "/delete-account/motion", "/privacy", "/privacy/braavolabs",
       "/privacy/burunfarki", "/privacy/lifeos", "/privacy/motion", "/projects", "/projects/braavolabs", "/projects/choreia",
       "/projects/gravita", "/projects/jablab", "/projects/lifeos", "/projects/lissom", "/projects/ostinato", "/support", "/terms",
     ]);
-    expect(turkishAddresses()).not.toContain("/");
-    expect(turkishAddresses()).not.toContain("/contact"); // YL-091: built, waits for the founder's yes
-    expect(TURKISH_GROUPS.contact).toEqual(["/contact"]);
-    expect(turkishAddresses([])).toEqual([]);
+    expect(rootAddresses()).not.toContain("/");
+    expect(rootAddresses()).not.toContain("/contact"); // YL-091: built, waits for the founder's yes
+    expect(ROOT_GROUPS.contact).toEqual(["/contact"]);
+    expect(rootAddresses([])).toEqual([]);
   });
 
   it("knows the legal and support pages and every product page, not the home page, and no other name", () => {
-    expect([...TURKISH_GROUPS.legal, "/projects"].sort()).toEqual(Object.keys(TURKISH_STATIC_PAGES).sort());
-    expect([...TURKISH_GROUPS.products].sort()).toEqual(["/projects", ...projects.map((p) => `/projects/${p.slug}`)].sort());
-    expect(turkishAddresses(ALL)).not.toContain("/");
-    expect(() => turkishAddresses(["Legal"])).toThrow(/no group Legal/);
+    expect([...ROOT_GROUPS.legal, "/projects"].sort()).toEqual(Object.keys(ROOT_STATIC_PAGES).sort());
+    expect([...ROOT_GROUPS.products].sort()).toEqual(["/projects", ...projects.map((p) => `/projects/${p.slug}`)].sort());
+    expect(rootAddresses(ALL)).not.toContain("/");
+    expect(() => rootAddresses(["Legal"])).toThrow(/no group Legal/);
   });
 
   it("off, writes nothing; on, writes exactly the pages of the group", () => {
     const { app, options } = build();
-    expect(listTurkishAddresses(app, { ...options, groups: [] })).toEqual([]);
+    expect(listRootAddresses(app, { ...options, groups: [] })).toEqual([]);
     const out = temp();
-    const own = listTurkishAddresses(app, { ...options, groups: ["legal"] });
-    writeTurkishAddresses(app, out, own);
+    const own = listRootAddresses(app, { ...options, groups: ["legal"] });
+    writeRootAddresses(app, out, own);
     const written = readdirSync(out, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".html"));
     expect(written.map((f) => `/${f.replace(/\.html$/, "")}`).sort()).toEqual([...legal].sort());
-    expect(() => writeTurkishAddresses(app, out, own)).toThrow(/EEXIST/);
+    expect(() => writeRootAddresses(app, out, own)).toThrow(/EEXIST/);
   });
 
   it("refuses a page that is missing, moves on, breaks a rule or has no counterpart", () => {
     const { app, options } = build();
     rmSync(path.join(app, "tr/terms.html"));
-    writeTurkishPage(app, "/support", undefined, JSON.stringify({ status: 307, headers: { location: "/contact" } }));
-    writeTurkishPage(app, "/privacy", page.replace("<h1>", "<input><h1>"));
-    writeTurkishPage(app, "/projects/lifeos", goodTurkishPage("/projects/lifeos").replace("<h1>", "<input><h1>"));
-    writeTurkishPage(app, "/projects/ostinato", goodTurkishPage("/projects/ostinato").replace("<h1>", "<form></form><h1>"));
+    writeRootPage(app, "/support", undefined, JSON.stringify({ status: 307, headers: { location: "/contact" } }));
+    writeRootPage(app, "/privacy", page.replace("<h1>", "<input><h1>"));
+    writeRootPage(app, "/projects/lifeos", goodRootPage("/projects/lifeos").replace("<h1>", "<input><h1>"));
+    writeRootPage(app, "/projects/ostinato", goodRootPage("/projects/ostinato").replace("<h1>", "<form></form><h1>"));
     const pages = options.pages.filter((p) => p.url !== "/ja/accessibility");
     let said = "";
-    try { listTurkishAddresses(app, { ...options, pages, groups: ALL }); } catch (e) { said = (e as Error).message; }
+    try { listRootAddresses(app, { ...options, pages, groups: ALL }); } catch (e) { said = (e as Error).message; }
     expect(said.split("\n").slice(1).map((l) => l.trim())).toEqual([
       "/accessibility: no ready page in ja",
       "/privacy: holds a form",
@@ -106,31 +106,31 @@ describe("the file holds the page of the Worker, letter for letter", () => {
     const { app, options } = build();
     const assets = temp();
     const worker = (url: string) => (existsSync(path.join(app, `tr${url}.html`)) ? readFileSync(path.join(app, `tr${url}.html`), "utf8") : null);
-    expect(turkishAddressProblems(assets, worker, [])).toEqual([]);
-    writeTurkishAddresses(app, assets, listTurkishAddresses(app, { ...options, groups: ["legal"] }));
-    expect(turkishAddressProblems(assets, worker, ["legal"])).toEqual([]);
-    expect(turkishAddressProblems(assets, worker, [])).toHaveLength(legal.length);
-    expect(turkishAddressProblems(assets, worker, [])[0]).toMatch(/at its own address/);
+    expect(rootAddressProblems(assets, worker, [])).toEqual([]);
+    writeRootAddresses(app, assets, listRootAddresses(app, { ...options, groups: ["legal"] }));
+    expect(rootAddressProblems(assets, worker, ["legal"])).toEqual([]);
+    expect(rootAddressProblems(assets, worker, [])).toHaveLength(legal.length);
+    expect(rootAddressProblems(assets, worker, [])[0]).toMatch(/at its own address/);
 
     const terms = path.join(assets, "terms.html");
     const good = readFileSync(terms, "utf8");
     const only = (text: string) => {
       writeFileSync(terms, text);
-      expect(turkishAddressProblems(assets, worker, ["legal"])).toEqual([expect.stringMatching(/\/terms is not the page of the Worker plus the line/)]);
+      expect(rootAddressProblems(assets, worker, ["legal"])).toEqual([expect.stringMatching(/\/terms is not the page of the Worker plus the line/)]);
     };
     only(good.replace("Metin burada.", "Metin burada!"));
     only(worker("/terms")!);
     only(good.replace("Read this page in English", "Read this"));
     only(good.replace("</nav>", "<b>x</b></nav>"));
     writeFileSync(terms, good);
-    expect(turkishAddressProblems(assets, (url) => (url === "/terms" ? null : worker(url)), ["legal"])).toHaveLength(1);
+    expect(rootAddressProblems(assets, (url) => (url === "/terms" ? null : worker(url)), ["legal"])).toHaveLength(1);
     rmSync(terms);
-    expect(turkishAddressProblems(assets, worker, ["legal"])).toEqual([expect.stringMatching(/\/terms is switched on.*missing/)]);
+    expect(rootAddressProblems(assets, worker, ["legal"])).toEqual([expect.stringMatching(/\/terms is switched on.*missing/)]);
     mkdirSync(path.join(assets, "projects"), { recursive: true });
     writeFileSync(path.join(assets, "projects/lifeos.html"), "x");
-    expect(turkishAddressProblems(assets, worker, ["legal"])).toHaveLength(2);
+    expect(rootAddressProblems(assets, worker, ["legal"])).toHaveLength(2);
     writeFileSync(path.join(assets, "index.html"), "x");
-    expect(turkishAddressProblems(assets, worker, ["legal"])).toEqual(expect.arrayContaining([expect.stringMatching(/ \/ is a file/)]));
+    expect(rootAddressProblems(assets, worker, ["legal"])).toEqual(expect.arrayContaining([expect.stringMatching(/ \/ is a file/)]));
   });
 });
 
@@ -144,7 +144,7 @@ describe("the line", () => {
         if (cookie) window.document.cookie = `NEXT_LOCALE=${cookie}`;
       },
     });
-    const nav = dom.window.document.querySelector<HTMLElement>("nav[data-turkish-file]")!;
+    const nav = dom.window.document.querySelector<HTMLElement>("nav[data-root-file]")!;
     const links = [...nav.querySelectorAll("a")];
     const result = { hidden: nav.hidden, links: links.map((a) => [a.getAttribute("href"), a.lang, a.dir, a.textContent]), first: nav === dom.window.document.body.firstElementChild };
     dom.window.close();
@@ -165,7 +165,7 @@ describe("the line", () => {
     const { document } = new JSDOM(file).window;
     const links = [...document.querySelectorAll("noscript a")].map((a) => [a.getAttribute("href"), a.getAttribute("hreflang"), a.textContent]);
     expect(links).toEqual(others.map((l) => [`/${l}/privacy`, l, LOCALE_LABELS[l]]));
-    expect(document.querySelector("nav[data-turkish-file]")!.hasAttribute("hidden")).toBe(false);
+    expect(document.querySelector("nav[data-root-file]")!.hasAttribute("hidden")).toBe(false);
   });
 
   it("names the language the Worker would have chosen", async () => {

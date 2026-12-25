@@ -10,7 +10,7 @@ const isDev = process.env.NODE_ENV === "development";
 // unrelated and unsupported paths continue to receive the general policy.
 // Kept in step with src/i18n (tests/static-contract.test.ts): English is the language of an address without one.
 const prefixedLocales = ["tr", "es-419", "pt-BR", "de", "fr", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"];
-// The former English address goes straight to its target. Temporary, like ENGLISH_PREFIX_STATUS (src/i18n/routing.ts).
+// The former English address goes straight to its target. Temporary, like ENGLISH_PREFIX_STATUS (src/i18n/locales.ts).
 const fromEnglish = (source, destination) => ({ source: `/en${source}`, destination, permanent: false });
 const verificationLocales = ["tr", "en", "es-419", "pt-BR", "de", "fr", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"];
 

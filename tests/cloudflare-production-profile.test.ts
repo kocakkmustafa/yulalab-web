@@ -5,8 +5,8 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { previewRobots } from "@/lib/preview-robots";
-import { turkishAddresses, withLanguageLine } from "../scripts/cloudflare-turkish-address.mjs";
-import { READY_DIR, TURKISH_STATIC_PAGES } from "../scripts/cloudflare-turkish-pages.mjs";
+import { rootAddresses, withLanguageLine } from "../scripts/cloudflare-root-address.mjs";
+import { READY_DIR, ROOT_STATIC_PAGES } from "../scripts/cloudflare-root-pages.mjs";
 import { WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
 import { writeSampleServer } from "../scripts/cloudflare-late-server.mjs";
 import { STATIC_ANSWERS } from "../scripts/cloudflare-static-answers.mjs";
@@ -65,11 +65,11 @@ function writeBuild(profile: Profile) {
   }));
   write(".open-next/assets/_headers", `/*\n  X-A: 1\n${STATIC_ANSWERS.map((url) => `${url}\n  Content-Type: x\n`).join("")}${noindex ? "/*\n  X-Robots-Tag: noindex, nofollow\n" : ""}`);
   write(".open-next/assets/en.html", html);
-  for (const url of Object.keys(TURKISH_STATIC_PAGES)) write(`${READY}${url}.html`, html);
+  for (const url of Object.keys(ROOT_STATIC_PAGES)) write(`${READY}${url}.html`, html);
   write(HOME, JSON.stringify({ type: "app", html }));
   // YL-039: the pages that are files at their own address, made from the page the Worker holds.
   const legal = `${html.replace("</html>", "<body></body></html>")}`;
-  for (const [i, url] of turkishAddresses().entries()) {
+  for (const [i, url] of rootAddresses().entries()) {
     write(`.open-next/cache/b1/route-cache/APP_PAGE/l${i}/$/tr${url}.cache`, JSON.stringify({ type: "app", html: legal }));
     write(`.open-next/assets${url}.html`, withLanguageLine(legal, url));
   }
@@ -601,7 +601,7 @@ describe("nothing deploys production by itself", () => {
   it("a refused build-production leaves no artifact that could be deployed later", () => {
     mkdirSync(path.join(dir, "scripts"));
     mkdirSync(path.join(dir, "scripts/ops"));
-    for (const f of ["cloudflare-profile", "cloudflare-turkish-address", "cloudflare-turkish-pages", "cloudflare-answer-rules", "cloudflare-late-server", "cloudflare-static-answers", "cloudflare-private-pages", "cloudflare-private-answer", "cloudflare-unknown-address", "cloudflare-unknown-answer", "ops/release-list", "ops/output-files"].map((n) => `scripts/${n}.mjs`)) copyFileSync(path.join(root, f), path.join(dir, f));
+    for (const f of ["cloudflare-profile", "cloudflare-root-address", "cloudflare-root-pages", "cloudflare-answer-rules", "cloudflare-late-server", "cloudflare-static-answers", "cloudflare-private-pages", "cloudflare-private-answer", "cloudflare-unknown-address", "cloudflare-unknown-answer", "ops/release-list", "ops/output-files"].map((n) => `scripts/${n}.mjs`)) copyFileSync(path.join(root, f), path.join(dir, f));
     for (const f of ["src/i18n/locales.ts", "src/data/motion-consent-config.ts"]) {
       mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
       copyFileSync(path.join(root, f), path.join(dir, f));

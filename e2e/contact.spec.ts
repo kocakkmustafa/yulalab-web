@@ -4,8 +4,8 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createChallenge, verifySolution } from "altcha-lib";
 import { deriveKey } from "altcha-lib/algorithms/pbkdf2";
-import { withLanguageLine } from "../scripts/cloudflare-turkish-address.mjs";
-import { turkishPageProblems } from "../scripts/cloudflare-turkish-pages.mjs";
+import { withLanguageLine } from "../scripts/cloudflare-root-address.mjs";
+import { rootPageProblems } from "../scripts/cloudflare-root-pages.mjs";
 
 /**
  * /contact lead form. The form is rendered server-side only when
@@ -58,14 +58,14 @@ if (leadsOpen) {
   // YL-091: on Cloudflare the Turkish page can be a file made at build (group `contact`). Its form is the empty one, and it comes alive there too.
   test("the built Turkish page may be a file, and its form works from the file", async ({ page, request }) => {
     const built = await (await request.get("/contact", { maxRedirects: 0, headers: { "accept-language": "tr" } })).text();
-    expect(turkishPageProblems(built, "/contact", { formsOpen: true })).toEqual([]);
+    expect(rootPageProblems(built, "/contact", { formsOpen: true })).toEqual([]);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => { if (m.type() === "error" && /hydrat|react/i.test(m.text())) errors.push(m.text()); });
     await page.route((u) => u.pathname === "/contact" && !u.search, (route) => (route.request().resourceType() === "document"
       ? route.fulfill({ contentType: "text/html; charset=utf-8", body: withLanguageLine(built, "/contact") }) : route.continue()));
     await page.goto("/contact");
-    await expect(page.locator("nav[data-turkish-file]")).toHaveCount(1);
+    await expect(page.locator("nav[data-root-file]")).toHaveCount(1);
     await expect(page.locator('form button[type="submit"]')).toBeEnabled();
     await expect(page.locator('form [name="email"]')).toHaveValue("");
     expect(errors).toEqual([]);

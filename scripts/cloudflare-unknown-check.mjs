@@ -2,7 +2,7 @@
 // cloudflare-ready-check.mjs; `ask` is its HTTP client, so a test can give answers of its own.
 import { copyFileSync } from "node:fs";
 import path from "node:path";
-import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 import { SOURCE_PAGE } from "./cloudflare-unknown-address.mjs";
 
 /** In a copy of the build: the server part as it was before the ready pages, Next answers everything. */
@@ -13,11 +13,11 @@ const german = (url) => `/de${url}`;
 /** Beside the two private pages (YL-092), which have files of their own. */
 const BESIDE_PRIVATE = ["/data-request", "/data-request/none", "/data-request/verifyx", "/motion/none", "/motion/consent/x"];
 /** Addresses that belong to no page. */
-export const UNKNOWN = ["/yok-boyle", "/yok-boyle?x=1&token=made-up", "/yok%20boyle", "/%C3%A7ay", "/constructor", "/privacy/none", "/projects/x/y", "/consulting/x", ...BESIDE_PRIVATE, ...[...BESIDE_PRIVATE, "/yok-boyle", "/yok/boyle", "/x.txt", "/privacy/none/x", "/projects/x/y", "/manifestox", "/prototype"].map(german)];
+export const UNKNOWN = ["/yok-boyle", "/yok-boyle?x=1&token=made-up", "/yok%20boyle", "/%C3%A7ay", "/constructor", "/privacy/none", "/projects/x/y", "/consulting/x", ...BESIDE_PRIVATE, "/tr/yok-boyle", ...[...BESIDE_PRIVATE, "/yok-boyle", "/yok/boyle", "/x.txt", "/privacy/none/x", "/projects/x/y", "/manifestox", "/prototype"].map(german)];
 /** Addresses that must stay as they were: hidden pages, names nobody knows below a real page, odd spellings, the service addresses. */
-const STAYS = ["/yok/boyle", "/yok/boyle/yok", "/press", "/de/press", "/projects/yok-boyle", "/de/projects/yok-boyle", "/notes/yok-boyle", "/prototype/contact", "/prototype/projects/lifeos", `/${SOURCE_PAGE}`, `/de/${SOURCE_PAGE}`, "/yok-boyle/", "/de/yok-boyle/",
-  "/tr/yok-boyle", "/DE/yok-boyle", "/sv/yok-boyle", "/wp/x.php", "/x.php", "/yok.php", "//yok", "/de//yok", "/%ff", "/_next/data/x/index.json", "/_next/static/none.js", "/links", "/de/links", "/studio", "/de/studio", "/data-request/verify", "/motion/consent",
-  ...["/data-request/verify", "/motion/consent"].flatMap((p) => [`${p}/`, `/tr${p}`, `/EN${p}`, `/de${p}/`, `/${p}`, `/de/${p}`, `/${p.slice(1).replace("/", "%2F")}`]),
+const STAYS = ["/en/yok-boyle", "/yok/boyle", "/yok/boyle/yok", "/press", "/de/press", "/projects/yok-boyle", "/de/projects/yok-boyle", "/notes/yok-boyle", "/prototype/contact", "/prototype/projects/lifeos", `/${SOURCE_PAGE}`, `/de/${SOURCE_PAGE}`, "/yok-boyle/", "/de/yok-boyle/",
+  "/TR/yok-boyle", "/DE/yok-boyle", "/sv/yok-boyle", "/wp/x.php", "/x.php", "/yok.php", "//yok", "/de//yok", "/%ff", "/_next/data/x/index.json", "/_next/static/none.js", "/links", "/de/links", "/studio", "/de/studio", "/data-request/verify", "/motion/consent",
+  ...["/data-request/verify", "/motion/consent"].flatMap((p) => [`${p}/`, `/en${p}`, `/TR${p}`, `/de${p}/`, `/${p}`, `/de/${p}`, `/${p.slice(1).replace("/", "%2F")}`]),
   "/api/none", "/api/health", "/api/health/deep", "/api/leads", "/api/events", "/api/events/opt-out", "/api/mail", "/api/purge", "/api/data-request", "/api/challenge?purpose=lead"];
 /** Questions that are no visit of a page. */
 const OTHER = [["/yok-boyle", { rsc: "1" }], ["/de/yok-boyle", { rsc: "1", "next-router-prefetch": "1" }], ["/yok-boyle", {}, "POST"], ["/yok-boyle", {}, "OPTIONS"], ["/de/yok-boyle", { "next-action": "x" }, "POST"], ["/api/none", {}, "POST"]];
@@ -72,7 +72,7 @@ export function compareUnknown(before, now, file, check) {
       check(files.has(r.body), `${name}: not answered from the file`);
       check(JSON.stringify(head(r.body)) === JSON.stringify(head(old.body)), `${name}: language, title, robots tag or canonical address changed: ${head(old.body)} -> ${head(r.body)}`);
       check(seen(r.body) === seen(old.body), `${name}: a visitor sees another page`);
-      check(files.get(r.body) === (/ · \/de(\/|$)/.test(name) ? "de" : "tr"), `${name}: the file of another language`);
+      check(files.get(r.body) === (/ · \/de(\/|$)/.test(name) ? "de" : / · \/tr\//.test(name) ? "tr" : DEFAULT_LOCALE), `${name}: the file of another language`);
     }
   }
   check(fromFile > 0, "no unknown address was answered from a file");

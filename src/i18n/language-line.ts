@@ -1,6 +1,5 @@
 import { MEASUREMENT_TEXTS } from "@/data/measurement-choice-texts";
-import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type Locale } from "./locales";
-import { SAVED_LANGUAGE_SECONDS } from "./routing";
+import { DEFAULT_LOCALE, SAVED_LANGUAGE_SECONDS, SUPPORTED_LOCALES, type Locale } from "@/i18n/locales"; // "@/": the build reads this file in plain Node, too
 
 /**
  * What a page WITHOUT a language in its address does for somebody who reads another one. Both parts run in the browser,
