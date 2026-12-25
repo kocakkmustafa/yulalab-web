@@ -374,7 +374,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (4a8952f7… → 1672eac3…, `shasum -a 256`).
     # YL-090 point 22 (2026-12-23, Yulalab item brief): two answers on the Braavolabs page not proven in the published 1.2.0 left out, three keys each; no other text changed
     # (1672eac3… → 53787713…, `shasum -a 256`); not a founder or legal approval.
-    "messages/content-ar.json": "53787713d22864199f9ed24e83753d707b5fa455c1fa688bf63f9e1d9567bb2c",
+    # YL-104 (2026-12-25, Yulalab item brief): Latin words in brackets in three texts (support, transparency, a note) stand between U+2066 and U+2069; no word changed, legal texts untouched
+    # (53787713… → ba992ab8…, `shasum -a 256`); not a founder or legal approval.
+    "messages/content-ar.json": "ba992ab8690d5e42fe514f45c72a3e6cbce9ffabe44a0ec98874fe64120fb874",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (e9ec702c… → 9706e2be…, `shasum -a 256`).
@@ -791,7 +793,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-041 (2026-12-24): "Hanken Grotesk" no longer stands after the font list of the page's language; .font-hanken alone names it; no other rule changed
     # (639fe1c8… → ca79bae5…, `shasum -a 256`); not a founder approval.
     # Batch 112: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
-    "src/app/globals.css": "567aa83f352c6a720f5c28b4c6ae5a9b9818976de25ca58894749599b20d4198",
+    # YL-104 (2026-12-25, Yulalab item brief): a light value for the fixed white borders, titles on phones sized by their longest word; the founder said yes to question 51 on 2026-12-25 (567aa83f… → cb2a2f55…, `shasum -a 256`).
+    "src/app/globals.css": "cb2a2f55a57b540bf58f3144485b94de99144632eef2b58c0d4b8237804b93ad",
     # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): scroll cue on the other side in Arabic, a low window gets the plain page, "Skip intro" brighter, focus ring by the ground, a way out seen only with the focus (33ef6aa3… → 2435ab30…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the emblem hint and the phone's product card take the theme's own text and ground, the Arabic copy ends before the scroll cue on a phone; the look waits for the founder (2435ab30… → c18be5e7…, `shasum -a 256`).

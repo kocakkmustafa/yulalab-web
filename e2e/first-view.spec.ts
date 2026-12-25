@@ -7,8 +7,9 @@ defineFirstViewSuite("3D off");
 defineFirstViewRequests("3D off");
 
 // YL-041d tightened the first view for phones of 360 to 479 px only. These are the values from before that change.
+// YL-104: at 320 px the title is 42px instead of 56px, so that no name breaks inside (title-words.spec.ts); nothing else moved.
 const UNCHANGED = [
-  { width: 320, title: "56px", block: "128px 48px", nav: "40px", scene: "80px", heading: "30px", message: "16px" },
+  { width: 320, title: "42px", block: "128px 48px", nav: "40px", scene: "80px", heading: "30px", message: "16px" },
   { width: 768, title: "75.136px", block: "128px 48px", nav: "40px", scene: "112px", heading: "48px", message: "18px" },
   { width: 1280, title: "80px", block: "128px 48px", nav: "40px", scene: "112px", heading: "48px", message: "18px" },
 ];
