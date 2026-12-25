@@ -79,7 +79,7 @@ function script(copy: VerificationCopy): string {
     sessionNotice.hidden = true;
   });
   const token = new URLSearchParams(raw).get("token") || "";
-  const valid = /^[0-9a-f]{64}$/.test(token);
+  const valid = /^[0-9a-f]{104}$/.test(token);
   const button = document.getElementById("verify");
   const status = document.getElementById("status");
   if (!valid) {

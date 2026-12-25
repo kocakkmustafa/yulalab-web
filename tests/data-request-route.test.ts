@@ -15,6 +15,7 @@ import {
 } from "@/server/data-request-token";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
+import { linkOf } from "./helpers/request-link";
 
 installFakeTemplateIds();
 
@@ -470,16 +471,18 @@ describe("verifying", () => {
               verification_expires_at = now() + interval '24 hours'
         WHERE verification_state = 'pending'`,
     );
-    const res = await post({ token });
+    const res = await post({ token: linkOf(token) });
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({ verified: true });
   });
 
-  it("answers 200 with verified:false for an unknown token, not 404", async () => {
+  it("answers 200 with verified:false for an unknown token, not 404, sealed or not", async () => {
     // A 404 would tell a caller which links are live.
-    const res = await post({ token: "f".repeat(64) });
-    expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({ verified: false });
+    for (const token of ["f".repeat(64), "f".repeat(104), linkOf("f".repeat(64))]) {
+      const res = await post({ token });
+      expect(res.status).toBe(200);
+      await expect(res.json()).resolves.toEqual({ verified: false });
+    }
   });
 
   it("gives the same answer for a malformed token", async () => {
@@ -503,7 +506,7 @@ describe("verifying", () => {
     );
     delete process.env.LEADS_ENABLED;
 
-    const res = await post({ token });
+    const res = await post({ token: linkOf(token) });
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({ verified: true });
   });

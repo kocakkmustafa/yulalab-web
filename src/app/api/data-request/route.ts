@@ -35,11 +35,15 @@ import {
 } from "@/server/altcha";
 import { errorName, reportError } from "@/server/error-report";
 import { OnceClaimUnavailableError } from "@/server/once-claim";
+import { openDataRequestLink } from "@/server/data-request-token";
+import { inPlace, NoPlaceError } from "@/server/places";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 2_048;
+/** The page behind the link waits 15 s for the answer. */
+const LINK_WAIT_MS = 5_000;
 const TYPES: readonly DataRequestType[] = ["access", "delete", "correct"];
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const ALLOWED_FIELDS = new Set(["email", "requestType", "locale", "displayLocale", "token", "altcha", "product"]);
@@ -168,12 +172,19 @@ export const POST = withDatabase(async (request: Request): Promise<Response> => 
       return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
     }
     try {
-      const { verified } = await verifyDataRequest(await getPool("intake"), body.token, { now: new Date() });
+      const now = new Date();
+      // YL-092: the seal first. What is not a link of ours gets the usual "no" and costs no connection.
+      const token = openDataRequestLink(body.token, now);
+      if (!token) return NextResponse.json({ verified: false }, { status: 200 });
+      // One link is asked about 30 times a minute at most, wherever the calls come from.
+      if (!allowRequest(`dsr-link:${token}`)) return rateLimitedResponse();
+      const { verified } = await inPlace("links", LINK_WAIT_MS, withDatabase(async () => verifyDataRequest(await getPool("intake"), token, { now })));
       if (verified) sendStaffNoticeNow();
       // 200 either way, with the outcome in the body: a 404 for an unknown
       // token would leak which links are live.
       return NextResponse.json({ verified }, { status: 200 });
     } catch (error) {
+      if (error instanceof NoPlaceError) return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
       console.error("data request verify failed", errorName(error));
       reportError(error, "/api/data-request");
       return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });

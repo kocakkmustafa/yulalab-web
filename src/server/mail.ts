@@ -4,6 +4,7 @@ import { isProcessLocale, STAFF_PROCESS_LOCALE, type ProcessLocale } from "@/i18
 import {
   dataRequestTokenKeyForId,
   dataRequestVerificationUrl,
+  sealDataRequestLink,
   dataRequestTokenForRow,
 } from "@/server/data-request-token";
 import {
@@ -276,7 +277,8 @@ async function resolveRecipient(db: Queryable, row: OutboxRow, leadLanguage: boo
   if (!isProcessLocale(locale)) return { kind: "blocked" };
   const tokenKeyId = row.payload_json.tokenKeyId;
   if (typeof tokenKeyId !== "string") return { kind: "blocked" };
-  if (!dataRequestTokenKeyForId(tokenKeyId)) return { kind: "blocked" };
+  const key = dataRequestTokenKeyForId(tokenKeyId);
+  if (!key) return { kind: "blocked" };
 
   const { rows } = await db.query<{
     email: string;
@@ -328,7 +330,8 @@ async function resolveRecipient(db: Queryable, row: OutboxRow, leadLanguage: boo
     displayLocale: rows[0].display_locale ?? null,
     data: {
       requestType: rows[0].request_type,
-      verificationUrl: dataRequestVerificationUrl(token, locale),
+      verificationUrl: dataRequestVerificationUrl(
+        sealDataRequestLink(token, new Date(rows[0].verification_queue_expires_at), key.secret), locale),
     },
     verification: { requestId: row.aggregate_id, tokenKeyId },
   };

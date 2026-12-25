@@ -7,6 +7,7 @@ import ts from "typescript";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
 import { FAKE_TEMPLATE_IDS } from "./helpers/fake-template-ids";
+import { linkOf } from "./helpers/request-link";
 
 // Visibly made up, in the shape of a browser session token (32 hex characters).
 const SESSION = "deadbeef".repeat(4);
@@ -95,7 +96,7 @@ const REACHES: Record<string, { bodies: unknown[]; line: string }> = {
     line: "mail events could not be recorded",
   },
   "/api/leads": { bodies: [lead], line: "lead write failed" },
-  "/api/data-request": { bodies: [{ email: PERSON.mail, requestType: "delete", locale: "en" }, { token: PERSON.token }], line: "data request write failed" },
+  "/api/data-request": { bodies: [{ email: PERSON.mail, requestType: "delete", locale: "en" }, { token: linkOf(PERSON.token, "ab".repeat(32)) }], line: "data request write failed" },
   "/api/data-request/complete": {
     bodies: [{ requestId: "7b1f8a52-0c1d-4e57-9a43-0f3c1f6f2a11", assignedTo: "staff-1", product: null }], line: "data request completion failed",
   },
@@ -114,12 +115,13 @@ const REACHES: Record<string, { bodies: unknown[]; line: string }> = {
 /** The mail provider signs its events; every body sent here carries a valid signature of this made-up key. */
 const providerKey = generateKeyPairSync("ec", { namedCurve: "P-256" });
 function signedByProvider(body: string): Record<string, string> {
+  const at = String(Math.floor(Date.now() / 1000));
   vi.stubEnv("STAFF_NOTICE_ENABLED", "1");
   vi.stubEnv("STAFF_NOTICE_TO", PERSON.mail);
   vi.stubEnv("MAIL_EVENTS_PUBLIC_KEY", providerKey.publicKey.export({ format: "der", type: "spki" }).toString("base64"));
   return {
-    "x-twilio-email-event-webhook-timestamp": "1800000000",
-    "x-twilio-email-event-webhook-signature": sign("sha256", Buffer.from(`1800000000${body}`), providerKey.privateKey).toString("base64"),
+    "x-twilio-email-event-webhook-timestamp": at,
+    "x-twilio-email-event-webhook-signature": sign("sha256", Buffer.from(`${at}${body}`), providerKey.privateKey).toString("base64"),
   };
 }
 

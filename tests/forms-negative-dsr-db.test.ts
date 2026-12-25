@@ -13,6 +13,7 @@ import {
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
 import { ORIGIN, SECRET_EMAIL, dsrBody, loggedText, send } from "./helpers/forms-requests";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
+import { linkOf } from "./helpers/request-link";
 
 installFakeTemplateIds();
 
@@ -201,7 +202,7 @@ describe("open and closed mode against a live schema", () => {
 
   it("closed does not break verification: an unknown token is still the 200 verified:false", async () => {
     delete process.env.LEADS_ENABLED;
-    const res = await send("dsr", { token: "a".repeat(64) });
+    const res = await send("dsr", { token: linkOf("a".repeat(64)) });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ verified: false });
   });

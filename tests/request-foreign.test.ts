@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { describe, expect, it, vi } from "vitest";
 import { deriveDataRequestToken, hashDataRequestToken } from "@/server/data-request-token";
-import { addressOf, changed, json, linkToken, raceDatabase } from "./helpers/request-races";
+import { linkOf } from "./helpers/request-link";
+import { TOKEN_SECRET as SECRET, addressOf, changed, json, linkToken, mailedLink, raceDatabase } from "./helpers/request-races";
 
 /**
  * YL-071: somebody else's request. Every refusal goes through the real routes and leaves every table, log line and
@@ -32,37 +33,43 @@ async function statements(work: () => Promise<unknown>): Promise<string[]> {
 }
 
 describe("a link that is not valid", () => {
-  it("wrong, foreign, used, expired, never mailed or cut: one answer, nothing changes, and the same single statement in the database", async () => {
+  it("wrong, foreign, used, expired, never mailed or cut: one answer, nothing changes, and for every link of ours the same single statement", async () => {
     const server = await instance();
     const mine = await request("sent", { product: "lifeos" });
     const late = await request("sent", { product: "motion" });
     const queued = await request("queued");
     const used = await request("sent");
     await sql("UPDATE data_requests SET verification_expires_at = now() - interval '1 second' WHERE id = $1", [late]);
-    expect(json(await server.post({ token: linkToken(used) }))).toEqual({ verified: true });
+    expect(json(await server.post({ token: mailedLink(used) }))).toEqual({ verified: true });
 
-    const wellFormed = {
-      wrong: "f".repeat(64), "the stored hash": hashDataRequestToken(linkToken(mine)), "a request that does not exist": linkToken(randomUUID()),
-      "a real request, signed with another key": deriveDataRequestToken(mine, addressOf(mine), "another-secret-with-at-least-32-bytes!"),
-      closed: linkToken(await request("completed")), "run out before": linkToken(await request("expired")),
-      used: linkToken(used), expired: linkToken(late), "never mailed": linkToken(queued),
+    const other = "another-secret-with-at-least-32-bytes!";
+    const ours = {
+      "a request that does not exist": mailedLink(randomUUID()), "the stored hash": linkOf(hashDataRequestToken(linkToken(mine)), SECRET),
+      "a real request, its token made with another key": linkOf(deriveDataRequestToken(mine, addressOf(mine), other), SECRET),
+      closed: mailedLink(await request("completed")), "run out before": mailedLink(await request("expired")),
+      used: mailedLink(used), expired: mailedLink(late), "never mailed": mailedLink(queued),
     };
-    const cut = { cut: linkToken(mine).slice(0, -1), longer: `${linkToken(mine)}0`, "upper case": linkToken(mine).toUpperCase(), "the request id": mine, empty: "" };
+    const link = mailedLink(mine);
+    const notOurs = {
+      cut: link.slice(0, -1), longer: `${link}0`, "upper case": link.toUpperCase(), "the request id": mine, empty: "", "without the seal": linkToken(mine),
+      "made up": "f".repeat(104), "sealed with another key": linkOf(linkToken(mine), other), "the seal of another link": linkToken(mine) + mailedLink(late).slice(64),
+      "a later end": `${link.slice(0, 64)}ffffffff${link.slice(72)}`, "past its end": linkOf(linkToken(mine), SECRET, new Date(Date.now() - 26 * 3_600_000)),
+    };
     const before = await state();
     const answers = new Map<string, string>();
     const work = new Map<string, string[]>();
-    for (const [name, token] of Object.entries({ ...wellFormed, ...cut })) {
+    for (const [name, token] of Object.entries({ ...ours, ...notOurs })) {
       work.set(name, await statements(async () => { answers.set(name, JSON.stringify(await server.post({ token }))); }));
       expect(changed(before, await state()), name).toEqual([]);
     }
     expect(new Set(answers.values()).size, JSON.stringify([...answers])).toBe(1);
-    expect(JSON.parse(answers.get("wrong")!)).toMatchObject({ status: 200, text: '{"verified":false}' });
+    expect(JSON.parse(answers.get("closed")!)).toMatchObject({ status: 200, text: '{"verified":false}' });
     // No extra step that would show in the time: one and the same statement whether a request exists, was used or ran out.
-    for (const name of Object.keys(wellFormed)) expect([name, work.get(name)]).toEqual([name, work.get("wrong")]);
-    expect(work.get("wrong")).toHaveLength(1);
-    // The shape of a link is refused before the database; that says nothing about any request.
-    for (const name of Object.keys(cut)) expect([name, work.get(name)]).toEqual([name, []]);
-    expect(json(await server.post({ token: linkToken(mine) }))).toEqual({ verified: true }); // after all that it is still the owner's
+    for (const name of Object.keys(ours)) expect([name, work.get(name)]).toEqual([name, work.get("closed")]);
+    expect(work.get("closed")).toHaveLength(1);
+    // What is not a link of ours is refused before the database; that says nothing about any request.
+    for (const name of Object.keys(notOurs)) expect([name, work.get(name)]).toEqual([name, []]);
+    expect(json(await server.post({ token: mailedLink(mine) }))).toEqual({ verified: true }); // after all that it is still the owner's
   });
 
   it("the link of product A opens A only, whatever else the message names; B, its neighbour and the counters stay", async () => {
@@ -71,7 +78,7 @@ describe("a link that is not valid", () => {
     const a = await request("sent", { product: "lifeos", email });
     const b = await request("sent", { product: "motion", email });
     const before = await state();
-    expect(json(await server.post({ token: linkToken(a), product: "motion", email: "two@example.test", requestType: "access" }))).toEqual({ verified: true });
+    expect(json(await server.post({ token: mailedLink(a), product: "motion", email: "two@example.test", requestType: "access" }))).toEqual({ verified: true });
     const after = await state();
     expect(changed(before, after)).toEqual(["data_requests", "event_outbox"]);
     const old = rows(before.data_requests).find((row) => row.id === a);

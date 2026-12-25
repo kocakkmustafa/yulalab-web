@@ -32,6 +32,7 @@ import { STAFF_NOTICE_ENV as E } from "@/server/staff-notice";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
 import { tolerateServerTermination } from "./helpers/pool-termination";
+import { linkOf } from "./helpers/request-link";
 
 installFakeTemplateIds();
 
@@ -133,7 +134,7 @@ afterEach(async () => {
 
 const post = (token: string) => verifyRoute(new Request("https://yulalab.com/api/data-request", {
   method: "POST", headers: { origin: "https://yulalab.com", "content-type": "application/json", "x-forwarded-for": "192.0.2.7" },
-  body: JSON.stringify({ token }),
+  body: JSON.stringify({ token: linkOf(token) }),
 }));
 /** A request whose verification mail has left; the link is opened through the real route. */
 async function verified(input: Partial<DataRequestInput> = {}): Promise<{ id: string; body: unknown }> {

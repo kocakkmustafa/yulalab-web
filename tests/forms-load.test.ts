@@ -12,6 +12,7 @@ import {
   DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV,
   deriveDataRequestToken,
 } from "@/server/data-request-token";
+import { linkOf } from "./helpers/request-link";
 
 /**
  * WEB-029 measurement: N >= 200 requests against the disposable test database,
@@ -189,7 +190,7 @@ describe("form load (test database)", () => {
     await Promise.all([import("@/app/api/data-request/route"), import("@/app/api/leads/route")]);
     const bareQuestion = askBeside();
     const reads = await drive(READS, CONCURRENCY, async (i) => {
-      const token = deriveDataRequestToken(randomUUID(), "nobody@example.test", DSR_SECRET);
+      const token = linkOf(deriveDataRequestToken(randomUUID(), "nobody@example.test", DSR_SECRET), DSR_SECRET);
       const res = await send("dsr", { token }, { "x-forwarded-for": ipFor(i, 1) });
       return res.status === 200 && (await res.json()).verified === false;
     });

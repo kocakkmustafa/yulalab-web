@@ -9,7 +9,7 @@ import { takeDrainLease } from "@/server/mail-lease";
 import { DATA_REQUEST_MAIL_LIMIT } from "@/server/mail-admission";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
 import { createDataRequest, verifyDataRequest } from "@/server/data-requests";
-import { DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV } from "@/server/data-request-token";
+import { DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV, openDataRequestLink } from "@/server/data-request-token";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
 import { applyMailDrainMigrations, transactionPooler } from "./helpers/mail-lease-db";
 import { syntheticMailProvider } from "./helpers/synthetic-mail-provider";
@@ -103,8 +103,10 @@ describe.each(kinds)("a verification mail with an uncertain result ($kind)", ({ 
     expect(await drainWithLease(instance(), provider.transport)).toMatchObject({ uncertain: 0, held: 1, retrying: 0, remaining: 0, dead: 0 });
     expect(provider.attempts).toHaveLength(MAX_ATTEMPTS);
     expect(new Set(provider.attempts.map((m) => m.to))).toEqual(new Set(["ada@example.com"]));
-    expect(new Set(provider.attempts.map((m) => m.data.verificationUrl)))
-      .toEqual(new Set([`https://yulalab.com/tr/data-request/verify#token=${token}`]));
+    const links = new Set(provider.attempts.map((m) => String(m.data.verificationUrl)));
+    expect(links.size).toBe(1);
+    const [page, link] = [...links][0].split("#token=");
+    expect([page, openDataRequestLink(link, new Date())]).toEqual(["https://yulalab.com/tr/data-request/verify", token]);
   });
 
   it("the attempt count survives a crash: five runs that die after the send are five mails, not more", async () => {

@@ -9,7 +9,7 @@ vi.mock("@/data/mail-provider-switch", () => ({ MAIL_PROVIDER: "google" }));
 
 import { POST } from "@/app/api/data-request/route";
 import { GET } from "@/app/api/mail/route";
-import { DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV } from "@/server/data-request-token";
+import { DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV, openDataRequestLink } from "@/server/data-request-token";
 import { createDataRequest, verifyDataRequest } from "@/server/data-requests";
 import { resetPool } from "@/server/db";
 import { MAX_ATTEMPTS } from "@/server/mail";
@@ -182,7 +182,7 @@ describe("a mail that Google accepts", () => {
     const [{ to, subject, text }] = google.sent;
     expect(to).toBe(PERSON);
     expect(subject).toMatch(/\p{Script=Arabic}/u);
-    expect(text).toContain(`https://yulalab.com/ar/data-request/verify#token=${token}`);
+    expect(openDataRequestLink(/https:\/\/yulalab\.com\/ar\/data-request\/verify#token=(\w+)/.exec(text)![1], new Date())).toBe(token);
     expect(await verifyDataRequest(admin, token, { now: new Date() })).toMatchObject({ verified: true });
   });
 
