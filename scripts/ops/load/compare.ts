@@ -1,15 +1,20 @@
 /**
  * YL-092: is the new state slower than the old one? Both on this one computer, in turns, the order changed from round to round.
- *   pnpm exec tsx scripts/ops/load/compare.ts <scenario> --old <directory> --new <directory> --out <directory> [--rounds 3] [--scale 0.05] [--worker]
+ *   pnpm exec tsx scripts/ops/load/compare.ts <scenario> --old <directory> --new <directory> --out <directory> [--rounds 5] [--scale 0.05] [--worker]
+ *   pnpm exec tsx scripts/ops/load/compare.ts <scenario> --again <scenario>-compared.json     the runs of then, judged by the rule of now
  * Both directories are built checkouts with the same `scripts/ops/load/`. Every run is a whole run of `run.ts` there.
  *
- * The rule, written before the first run (docs/operations/load-scenarios.md, "Two commits on one machine"):
+ * The rule (docs/operations/load-scenarios.md, "Two commits on one machine"). "Not slower" is a claim and needs its own proof;
+ * what is neither proven slower nor proven not slower is "not decided".
  *   Compared are the p50 and the p95 of pages, reads and submissions, new minus old of the same round.
  *   A difference counts from 20 % of the old state's median, and from a tenth of the limit (p95) or a twentieth (p50) on.
- *   slower: the median difference counts, and the new state was behind in every round but at most one of five.
- *   not slower: the median difference does not count, and it counts in at most a third of the rounds.
- *   machine too slow to judge: neither; or a run was stopped, shortened (--scale), was late itself or left a time out; or the old state's
- *   p95 is over twice its limit; or the empty machine was 15 % faster before the runs of one state than of the other.
+ *   slower: the median difference counts, and the new state was behind in every round but at most one of five. Three rounds are enough.
+ *   not slower: five rounds or more (were the true difference one that counts, all five would stay below it by chance in 1 of 32
+ *   cases; with three rounds in 1 of 8); the difference counts in NO round; the rounds of one state lie no further apart than what
+ *   counts; the old state keeps its own limit here; and the new state is not behind in every round by half of what counts or more.
+ *   not decided: everything else, with the reason. Also, whatever the times say: a run was stopped, shortened (--scale), was late
+ *   itself or left a time out; the old state's p95 is over twice its limit; the computer was not quiet before a run; or the empty
+ *   machine was not the same before the two runs of a round.
  *   A new state that loses or doubles something is "wrong", whatever its times are. The limits themselves stay in evaluate.ts
  *   and are shown for every run.
  */
@@ -28,8 +33,13 @@ export type State = (typeof STATES)[number];
 /** The machine with nothing on it: fixed work on one core, the same on every core at once, and the median of 40 small writes that wait for the disk. */
 export type Reference = { oneCoreMs: number; allCoresMs: number; diskMs: number };
 export type Run = { round: number; state: State; reference: Reference; load: number; raw: RawReport | null; verdict: Verdict | null };
-export type Outcome = "slower" | "not slower" | "machine too slow to judge" | "wrong";
-type Row = { name: string; old: number[]; new: number[]; difference: number; counts: number; outcome: Outcome };
+export type Outcome = "slower" | "not slower" | "not decided" | "wrong";
+type Row = { name: string; old: number[]; new: number[]; difference: number; counts: number; outcome: Outcome; open?: string };
+
+/** So many rounds "not slower" needs; "slower" needs three. */
+export const ROUNDS_FOR_NOT_SLOWER = 5;
+/** From this load on `main` waits before a run, and a run that began all the same decides nothing. */
+const BUSY = 2;
 
 /** The order of a round: old first, then new first, and so on. */
 export const orderOf = (round: number): readonly State[] => (round % 2 ? STATES : [...STATES].reverse());
@@ -57,9 +67,15 @@ export function compareRuns(runs: readonly Run[], limits: { readP95Ms?: number; 
     if (raw && raw.scale !== 1) why.push(`${run}: a rehearsal, not the whole scenario`);
     if (raw && !((raw.machine?.clientLagP99Ms ?? Infinity) <= MAX_CLIENT_LAG_MS)) why.push(`${run}: the tool itself was late`);
   }
-  for (const name of ["oneCoreMs", "allCoresMs"] as const) {
-    const [old, fresh] = STATES.map((state) => median(of(state).map((run) => run.reference[name])));
-    if (!(Math.max(old, fresh) <= 1.15 * Math.min(old, fresh))) why.push(`the empty machine was not the same for both states (${name}: ${old.toFixed(0)} and ${fresh.toFixed(0)})`);
+  for (const run of runs) if (!(run.load < BUSY)) why.push(`round ${run.round}, ${run.state}: the computer was not quiet before it (load ${run.load.toFixed(1)})`);
+  for (const old of of("old")) {
+    const fresh = of("new").find((run) => run.round === old.round);
+    if (!fresh) continue;
+    // The disk answers in fractions of a millisecond, where a tenth more or less says nothing.
+    for (const [name, times, least] of [["oneCoreMs", 1.15, 0], ["allCoresMs", 1.15, 0], ["diskMs", 1.5, 0.5]] as const) {
+      const [low, high] = [old.reference[name], fresh.reference[name]].sort((a, b) => a - b);
+      if (!(high <= times * low || high - low <= least)) why.push(`round ${old.round}: the empty machine was not the same for both states (${name}: ${old.reference[name].toFixed(1)} and ${fresh.reference[name].toFixed(1)})`);
+    }
   }
 
   const rows: Row[] = [];
@@ -71,21 +87,33 @@ export function compareRuns(runs: readonly Run[], limits: { readP95Ms?: number; 
       const differences = old.map((ms, i) => (fresh[i] ?? NaN) - ms);
       const difference = median(differences);
       const counts = Math.max(0.2 * median(old), share * limit);
-      let outcome: Outcome = "machine too slow to judge";
+      const behind = differences.filter((d) => d > 0).length >= differences.length - Math.floor(differences.length / 5);
+      const apart = Math.max(...[old, fresh].map((values) => Math.max(...values) - Math.min(...values)));
+      let outcome: Outcome = "not decided";
+      let open: string | undefined;
       if (!differences.length || fresh.length !== old.length || differences.some(Number.isNaN)) why.push(`${name}: a time is missing`);
-      else if (figure === "p95Ms" && median(old) > 2 * limit) why.push(`${name}: the old state alone takes over twice the limit here`);
-      else if (difference > counts && differences.filter((d) => d <= 0).length <= Math.floor(differences.length / 5)) outcome = "slower";
-      else if (difference <= counts && differences.filter((d) => d > counts).length <= differences.length / 3) outcome = "not slower";
-      else why.push(`${name}: the rounds do not agree`);
-      rows.push({ name, old, new: fresh, difference, counts, outcome });
+      else if (figure === "p95Ms" && median(old) > 2 * limit) {
+        open = "the old state alone takes over twice the limit here";
+        why.push(`${name}: ${open}`);
+      }
+      else if (difference > counts && behind) outcome = "slower";
+      else if (figure === "p95Ms" && median(old) > limit) open = "the machine is too slow, the old state alone misses the limit here";
+      else if (differences.some((d) => d > counts)) open = `behind by more than what counts in ${differences.filter((d) => d > counts).length} of ${differences.length} rounds`;
+      else if (behind && difference >= counts / 2) open = "behind again and again, though by less than what counts";
+      else if (apart > counts) open = `the rounds of one state lie ${apart.toFixed(0)} ms apart`;
+      else if (rounds < ROUNDS_FOR_NOT_SLOWER) open = `${rounds} rounds are too few, "not slower" needs ${ROUNDS_FOR_NOT_SLOWER}`;
+      else outcome = "not slower";
+      rows.push({ name, old, new: fresh, difference, counts, outcome, ...(open ? { open } : {}) });
     }
   }
   if (!rows.length) why.push("the scenario has no limit for a time");
   if (wrong.length) return { outcome: "wrong", why: [...wrong, ...why], rows };
   // What a doubtful machine shows is no finding, in either direction.
-  if (why.length) return { outcome: "machine too slow to judge", why, rows };
+  if (why.length) return { outcome: "not decided", why, rows };
   const slower = rows.filter((row) => row.outcome === "slower");
-  return { outcome: slower.length ? "slower" : "not slower", why: slower.map((row) => `${row.name}: ${row.difference.toFixed(0)} ms more, ${row.counts.toFixed(0)} would count`), rows };
+  if (slower.length) return { outcome: "slower", why: slower.map((row) => `${row.name}: ${row.difference.toFixed(0)} ms more, ${row.counts.toFixed(0)} would count`), rows };
+  const undecided = rows.filter((row) => row.open);
+  return { outcome: undecided.length ? "not decided" : "not slower", why: undecided.map((row) => `${row.name}: ${row.open}`), rows };
 }
 
 export function table({ outcome, why, rows }: ReturnType<typeof compareRuns>, runs: readonly Run[], machine: string): string {
@@ -93,7 +121,7 @@ export function table({ outcome, why, rows }: ReturnType<typeof compareRuns>, ru
   return [
     `NEW AGAINST OLD: ${outcome.toUpperCase()}`, ...why.map((line) => `  ${line}`), `machine: ${machine}`, "",
     "time in ms | old, by round | new, by round | median difference | counts from | says",
-    ...rows.map((row) => [row.name, list(row.old), list(row.new), row.difference.toFixed(0), row.counts.toFixed(0), row.outcome].join(" | ")), "",
+    ...rows.map((row) => [row.name, list(row.old), list(row.new), row.difference.toFixed(0), row.counts.toFixed(0), row.open ? `${row.outcome}: ${row.open}` : row.outcome].join(" | ")), "",
     "round | state | limits | red | one core ms | all cores ms | disk ms | load before",
     ...runs.map((run) => [run.round, run.state, run.verdict?.verdict ?? "no report", run.verdict?.checks.filter((check) => !check.ok).map((check) => `${check.name} ${check.measured}`).join(", ") || "-",
       run.reference.oneCoreMs.toFixed(0), run.reference.allCoresMs.toFixed(0), run.reference.diskMs.toFixed(1), run.load.toFixed(1)].join(" | ")),
@@ -132,11 +160,19 @@ export function toolOf(root: string): string {
 async function main() {
   const args = process.argv.slice(2).filter((one) => one !== "--worker");
   const worker = args.length < process.argv.length - 2;
-  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { old: { type: "string" }, new: { type: "string" }, out: { type: "string" }, rounds: { type: "string", default: "3" }, scale: { type: "string", default: "1" } } });
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { old: { type: "string" }, new: { type: "string" }, out: { type: "string" }, again: { type: "string" }, rounds: { type: "string", default: "5" }, scale: { type: "string", default: "1" } } });
   const scenario = SCENARIOS.find((one) => one.id === positionals[0]);
   const rounds = Number(values.rounds);
-  if (!scenario || positionals.length !== 1 || !values.old || !values.new || !values.out || !/^[1-9]$/.test(values.rounds)) {
-    throw new Error("usage: compare.ts <scenario> --old <directory> --new <directory> --out <directory> [--rounds 1..9] [--scale 0..1] [--worker]");
+  if (scenario && positionals.length === 1 && values.again && !values.old && !values.new && !values.out && !worker) {
+    const { machine, runs } = JSON.parse(readFileSync(values.again, "utf8")) as { machine: string; runs: Run[] };
+    if (runs.some((run) => run.raw && run.raw.scenario !== scenario.id)) throw new Error("these runs are of another scenario");
+    const result = compareRuns(runs, scenario.limits, Math.max(0, ...runs.map((run) => run.round)));
+    console.log(table(result, runs, machine));
+    process.exitCode = result.outcome === "not slower" ? 0 : 1;
+    return;
+  }
+  if (!scenario || positionals.length !== 1 || values.again !== undefined || !values.old || !values.new || !values.out || !/^[1-9]$/.test(values.rounds)) {
+    throw new Error("usage: compare.ts <scenario> --old <directory> --new <directory> --out <directory> [--rounds 1..9] [--scale 0..1] [--worker], or: compare.ts <scenario> --again <file>");
   }
   const roots = { old: path.resolve(values.old), new: path.resolve(values.new) };
   const out = path.resolve(values.out);
@@ -146,7 +182,7 @@ async function main() {
   const runs: Run[] = [];
   for (let round = 1; round <= rounds; round += 1) for (const state of orderOf(round)) {
     // The build and the run before must not weigh on this one. What is left stands in the table.
-    for (let i = 0; i < 60 && loadavg()[0] >= 2; i += 1) await new Promise((resolve) => setTimeout(resolve, 5_000));
+    for (let i = 0; i < 60 && loadavg()[0] >= BUSY; i += 1) await new Promise((resolve) => setTimeout(resolve, 5_000));
     const folder = path.join(out, `${scenario.id}-${round}-${state}`);
     mkdirSync(folder);
     const load = loadavg()[0];

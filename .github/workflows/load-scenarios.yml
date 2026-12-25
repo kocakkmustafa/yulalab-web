@@ -12,9 +12,9 @@ name: Load and failure scenarios of one commit (manual, read-only)
 # that. Where the machine is too weak to judge a time, the verdict is "not judged" with the reason. Everything but
 # "passed" turns the run red. Limits of the host and of the network can only be seen on the preview.
 #
-# With an old_commit one scenario runs against both commits on this one machine instead, in turns, at least three rounds, the
+# With an old_commit one scenario runs against both commits on this one machine instead, in turns, five rounds, the
 # order changed from round to round. The tool of the new commit measures both; the old one gets it after its build. scripts/ops/load/compare.ts holds the rule and
-# says "not slower", "slower", "machine too slow to judge" or "wrong"; only the first is green.
+# says "not slower", "slower", "not decided" or "wrong"; only the first is green, and it needs five rounds.
 #
 # Manual trigger only, no secret, read-only. It builds and measures; it publishes nothing.
 'on':
@@ -47,9 +47,9 @@ name: Load and failure scenarios of one commit (manual, read-only)
         default: ''
         type: string
       rounds:
-        description: Rounds of a comparison
+        description: Rounds of a comparison (three can only say slower, not slower needs five)
         required: false
-        default: '3'
+        default: '5'
         type: choice
         options: ['3', '4', '5']
 permissions:
@@ -71,7 +71,7 @@ jobs:
       MAIL_SENDER: ${{ inputs.sender || 'commit' }}
       LOAD_RUNTIME: ${{ inputs.runtime || 'node' }}
       OLD_COMMIT: ${{ inputs.old_commit }}
-      ROUNDS: ${{ inputs.rounds || '3' }}
+      ROUNDS: ${{ inputs.rounds || '5' }}
     defaults:
       run:
         shell: bash

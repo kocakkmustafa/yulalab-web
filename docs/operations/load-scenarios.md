@@ -102,27 +102,37 @@ request. A report never goes into this repository.
 ## Two commits on one machine
 
 The machines a job gets are not alike, so one run of the new commit against one of the old on another day decides nothing.
-`compare.ts` runs one scenario against both on the same computer, in turns: old first, then new first, and so on, three
-rounds at least. The new commit's tool measures both; the old
+`compare.ts` runs one scenario against both on the same computer, in turns: old first, then new first, and so on, five
+rounds. The new commit's tool measures both; the old
 commit gets it after its build, whose type check would not know all it names. Before every run it takes a reference figure of the empty machine:
 fixed work on one core, on all cores at once, and small writes that wait for the disk. The processor's name and these
 figures stand in the result.
 
-The rule was written before the first run. Compared are the median and the 95th percentile of pages, reads and submissions,
-new minus old of the same round. A difference counts from 20 % of the old state's median on, and from a tenth of the limit
-(95th percentile) or a twentieth of it (median) on.
+Compared are the median and the 95th percentile of pages, reads and submissions, new minus old of the same round. A
+difference counts from 20 % of the old state's median on, and from a tenth of the limit (95th percentile) or a twentieth of
+it (median) on.
 
 | Says | When |
 |---|---|
-| `not slower` | for every figure the median difference does not count, and it counts in at most a third of the rounds |
-| `slower` | for one figure the median difference counts, and the new commit was behind in every round but at most one of five |
-| `machine too slow to judge` | the rounds do not agree; a run was stopped, shortened with `--scale` or left no time, or the tool itself was late; the old commit's 95th percentile is over twice its limit; or the empty machine was over 15 % faster before the runs of one commit than of the other |
+| `slower` | for one figure the median difference counts, and the new commit was behind in every round but at most one of five; three rounds are enough |
+| `not slower` | for every figure, all of these: five rounds or more; the difference counts in no round; the rounds of one commit lie no further apart than what counts; the old commit keeps its limit on this machine; the new commit is not behind again and again by half of what counts or more |
+| `not decided` | everything else, with the reason beside each figure. Also, whatever the times say: a run was stopped, shortened with `--scale` or left no time, or the tool itself was late; the old commit's 95th percentile is over twice its limit; the computer was not quiet (load 2 or more) before a run; or the empty machine was not the same before the two runs of a round (15 % on the cores; one and a half times, and half a millisecond, on the disk) |
 | `wrong` | the new commit lost, doubled or left out something, whatever its times are |
+
+**"Not slower" is a claim and needs its own proof.** The first rule gave it away: three rounds, half of the runs hidden behind
+a median. A commit 19 % slower every time got it, one that took ten times as long in one round of three, and one whose
+opponent ran on a slower disk. Three rounds in which nothing is seen say little: were the commit slower by just what counts,
+all three would still stay below it in one case of eight; five in one of thirty-two. "Not decided" is no finding against a
+commit. It says that these runs do not carry the sentence.
+
+It also says how far the claim goes: up to what counts, no further. On a fast page of 10 ms that is 25 ms more. A computer
+that is busy during a run and quiet before it is seen only through the spread of the rounds.
 
 Only `not slower` is green. The limits above stay what they are and are shown for every run; a comparison does not replace them.
 
 By hand: the job below with `old_commit`, one name in `scenarios` and `rounds`. On a computer with two built checkouts, the
 new `scripts/ops/load/` copied into the old one after its build: `pnpm exec tsx scripts/ops/load/compare.ts mixed --old <dir> --new <dir> --out <dir> --worker`.
+The runs of an earlier comparison by the rule of today: `pnpm exec tsx scripts/ops/load/compare.ts mixed --again <mixed-compared.json>`.
 
 **A site that does not start** ends the run within 100 seconds. The tool then says what it waited for (the copy of the build,
 wrangler, the inspector of the runtime, the port, a good answer) and shows the last words of the site.
