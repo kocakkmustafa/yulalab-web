@@ -31,13 +31,19 @@
 @utility home-next { @apply m-5 rounded-xl border border-dashed border-ink-50/25 p-4 md:m-6; }
 @utility home-signal {
   @apply rounded-2xl border border-ink-50/15 bg-ink-50/[0.04] p-5;
-  /* YL-043h: three narrow cards on a tablet. A name and its two labels that do not fit in one row stood out of the card
-     and made the page wider than the window (German 37 px at 768 px): there the labels go below. YL-043k: the same on the
-     smallest phones, below 360 px (German 16 px at 320 px). */
-  @media (width < 22.5rem), (width >= 48rem) and (width < 64rem) {
-    & > div,
-    & > div > span { flex-wrap: wrap; }
-  }
+  /* YL-043h, YL-043k: a name and its two labels that do not fit in one row stood out of the card and made the page wider
+     than the window: then the labels go below. YL-088: at every width, because larger letters do the same on any phone. */
+  & > div,
+  & > div > span { flex-wrap: wrap; }
+}
+/* YL-088, here and not in Footer.tsx: every byte of the class names is in the HTML of each page, and the home page is at its limit. */
+@utility break-any { overflow-wrap: anywhere; }
+/* Two columns, and one when the letters are so large that a word no longer fits into half the width. From 768 px three
+   columns that give way before the page slides sideways. */
+@utility footer-links {
+  @apply grid min-w-0 grid-cols-[repeat(auto-fit,minmax(max(7rem,50%-1.25rem),1fr))] gap-x-10 gap-y-10 text-[14px] md:grid-cols-[repeat(3,fit-content(100%))] md:gap-x-[64px] md:[overflow-wrap:anywhere];
+  & ul { gap: 0; }
+  & li { line-height: 2rem; }
 }
 
 :root {
@@ -943,6 +949,8 @@ html[lang="hi"] { --font-sans: "Nirmala UI", "Kohinoor Devanagari", "Devanagari 
 html[lang="ko"] { --font-sans: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", sans-serif; --font-display: var(--font-sans); --font-grotesk: var(--font-sans); }
 html[lang="zh-Hans"] { --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; --font-display: var(--font-sans); --font-grotesk: var(--font-sans); }
 html:is([lang="hi"], [lang="ko"], [lang="zh-Hans"]) :is(h1,h2,h3,p,label,button,summary,select) { letter-spacing: normal; }
+/* YL-088: Arabic and Hindi letters reach further up and down than the tight lines of the large titles leave room for. */
+html:is([lang="ar"], [lang="hi"]) :is(h1[class], h2[class*="leading-[1.0"]) { line-height: 1.3; }
 :root { --yula-exp-accent: #d9b9ff; --yula-danger: #e89db2; --yula-control-line: #777777; }
 :root[data-theme="light"] { --yula-exp-accent: #643399; --yula-danger: #9a2747; --yula-control-line: #7a7067; }
 @media (prefers-color-scheme: light) {
@@ -1219,6 +1227,9 @@ body:not(:has([data-yula-experience="true"])) main h1 {
   html[lang="ko"] body:not(:has([data-yula-experience="true"])) main h1 { word-break: keep-all; }
 }
 main :is(h2, h3, p, li, a, dt, dd) { overflow-wrap: break-word; }
+/* YL-088: `break-word` does not make the narrowest width of a card smaller: with letters twice as large the longest word of
+   a home card made a phone's page slide sideways. */
+@media (width < 48rem) { .home-section, .home-section * { overflow-wrap: anywhere; } }
 
 /* Footer wordmark draws each glyph outline when first seen. */
 .footer-wordmark text {
