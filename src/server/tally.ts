@@ -30,6 +30,12 @@ function notPaused(): void {
   if (Date.now() < pausedUntil) throw new NoPlaceError();
 }
 
+/** The driver or Node says that the connection did not come, was closed or gave no answer in time. */
+function nobodyAnswered(error: unknown): boolean {
+  const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown };
+  return (typeof code === "string" && /^E[A-Z]+$/.test(code)) || (typeof message === "string" && /timeout|timed out|connection|refused/i.test(message));
+}
+
 /** Runs `work` with the login of the counts, a few at a time. NoPlaceError: every place or connection is taken. */
 export async function count<T>(work: (pool: Pool) => Promise<T>): Promise<T> {
   notPaused();
@@ -41,9 +47,9 @@ export async function count<T>(work: (pool: Pool) => Promise<T>): Promise<T> {
   } catch (error) {
     if (error instanceof NoPlaceError) throw error;
     const state = sqlState(error);
-    // 53300: the login, or the whole database, has no connection left. No state: nobody answered in time. 28, 08, 57P: not let in,
-    // cut off, shutting down. Other servers count too; this one steps back, so that it does not knock with every visit.
-    if (!state || /^(53300|28|08|57P)/.test(state)) pausedUntil = Date.now() + PAUSE_MS;
+    // 53300: the login, or the whole database, has no connection left. 28, 08, 57P: not let in, cut off, shutting down.
+    // Other servers count too; this one steps back, so that it does not knock with every visit.
+    if (nobodyAnswered(error) || /^(53300|28|08|57P)/.test(state ?? "")) pausedUntil = Date.now() + PAUSE_MS;
     if (state === "53300") throw new NoPlaceError();
     throw error;
   }

@@ -37,8 +37,11 @@ it.each([
   for (const role of ["intake", "mail"] as const) expect(validateDatabaseRoleConfiguration(role).ready, role).toBe(true);
 });
 
-it.each([undefined, "28P01", "08006", "57P01"])("a login or connection that fails (%s) is told, and then this server asks nothing for two seconds", async (code) => {
-  await expect(count(async () => { throw Object.assign(new Error("made up"), { code }); })).rejects.toThrow("made up");
+it.each([
+  ["timeout exceeded when trying to connect", undefined], ["Query read timeout", undefined], ["Connection terminated unexpectedly", undefined],
+  ["made up", "ECONNREFUSED"], ["made up", "EPIPE"], ["made up", "28P01"], ["made up", "08006"], ["made up", "57P01"],
+])("a login or connection that fails (%s, %s) is told, and then this server asks nothing for two seconds", async (message, code) => {
+  await expect(count(async () => { throw Object.assign(new Error(message), { code }); })).rejects.toThrow(message);
   await expect(count(async () => "counted")).rejects.toBeInstanceOf(NoPlaceError);
 });
 
@@ -47,6 +50,7 @@ it("when the database has no connection left, this server asks nothing for two s
   const work = vi.fn(async () => "counted");
   const fails = (code: string) => count(async () => { throw Object.assign(new Error("made up"), { code }); });
   await expect(fails("57014")).rejects.toThrow("made up");
+  await expect(count(async () => { throw new Error("made up"); })).rejects.toThrow("made up");
   expect(await count(work)).toBe("counted");
   await expect(fails("53300")).rejects.toBeInstanceOf(NoPlaceError);
   vi.setSystemTime(Date.now() + 1_999);
