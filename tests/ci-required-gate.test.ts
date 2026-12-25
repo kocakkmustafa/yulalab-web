@@ -628,7 +628,7 @@ describe("job time limits (YL-081b)", () => {
 
   it("the README times are the numbers of the table (five main runs, web-checks-2026-12-22.md; estimates for the split jobs)", () => {
     const measured: Record<string, number> = {
-      "production-mode": 5.6, "unit-shard": 6.5, unit: 1.5, "production-e2e": 5.5, "w8-regression": 9.3, lighthouse: 6.1, "leads-open-e2e": 4.9, "candidate-e2e": 9.0, "measurement-e2e": 5.0, "worker-boundary": 12.0, "worker-size": 0.5, "mobile-e2e": 5.6,
+      "production-mode": 5.6, "unit-shard": 6.5, unit: 1.5, "production-e2e": 5.5, "w8-regression": 9.3, lighthouse: 6.1, "leads-open-e2e": 4.9, "candidate-e2e": 9.0, "measurement-e2e": 5.0, "engines-e2e": 5.0, "worker-boundary": 12.0, "worker-size": 0.5, "mobile-e2e": 5.6,
       "w8-unit": 0.5, "osv-scanner": 0.5, gitleaks: 0.5, "production-e2e-gate": 0.5, "w8-regression-gate": 0.5, "build-and-test": 0.5, "deploy-gate": 0.5,
     };
     for (const [id, time] of Object.entries(measured)) expect(tableOf.get(id)?.time, id).toBe(time);
@@ -837,7 +837,9 @@ describe("the unit tests have their own job (YL-081)", () => {
   });
 
   it("measurement-e2e builds with both switches on and runs the choice in a browser; every other job leaves them off (YL-079)", () => {
-    const { "measurement-e2e": on, ...others } = jobs;
+    // engines-e2e (YL-088) has both switches on too and a test of its own below.
+    const on = jobs["measurement-e2e"];
+    const others = Object.entries(jobs).filter(([id]) => id !== "measurement-e2e" && id !== "engines-e2e");
     expect(on.env).toMatchObject({ NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1", NEXT_PUBLIC_FIELD_SPEED_ENABLED: "1" });
     expect(String((on.env as Record<string, string>).YULA_BUILD_SHA)).toContain("github.sha"); // without it the build measures nothing
     expect(stepsOf(on).map((st) => String(st.run ?? "")).join("\n")).toContain("playwright test --project=measurement-on ");
@@ -848,6 +850,19 @@ describe("the unit tests have their own job (YL-081)", () => {
     for (const key of ["needs", "if", "continue-on-error"]) expect(Object.keys(on)).not.toContain(key); // the required gate waits for it
     expect(jobBlock("measurement-e2e")).not.toMatch(/continue-on-error/);
     expect(JSON.stringify(others)).not.toMatch(/NEXT_PUBLIC_(?:(?:ATTRIBUTION|FIELD_SPEED)_ENABLED|JOURNEY_)/);
+  });
+
+  it("engines-e2e runs the visitor's paths once in WebKit and once in Firefox, each with its own report (YL-088)", () => {
+    const job = jobs["engines-e2e"];
+    expect(job.strategy).toEqual({ "fail-fast": false, matrix: { engine: ["webkit", "firefox"] } });
+    expect(job.env).toMatchObject({ LEADS_ENABLED: "1", NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1", NEXT_PUBLIC_FIELD_SPEED_ENABLED: "1" });
+    expect(JSON.stringify(job)).not.toMatch(/NEXT_PUBLIC_JOURNEY_|continue-on-error|secrets\./);
+    const runs = stepsOf(job).map((st) => String(st.run ?? ""));
+    expect(runs).toContain("bash .github/ci/install-chromium.sh ${{ matrix.engine }}");
+    expect(runs.filter((r) => r.startsWith("pnpm exec playwright test"))).toEqual([
+      "pnpm exec playwright test --config .github/ci/engines.playwright.config.ts --project='${{ matrix.engine }}-*' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure",
+    ]);
+    expect(runs.join("\n")).toContain("--expect 1 playwright-report engines-${{ matrix.engine }}-results.json");
   });
 
   it("mobile-e2e runs as two shards, each with its own report that is checked", () => {
@@ -869,7 +884,7 @@ describe("a slow package server costs a bounded time (YL-081f)", () => {
   const script = path.resolve(import.meta.dirname, "../.github/ci/install-chromium.sh");
   const MIRRORS = "http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\nhttps://archive.ubuntu.com/ubuntu/\tpriority:2\n";
 
-  it("the six browser jobs call the script and none calls playwright install itself", () => {
+  it("the six Chromium jobs call the script and none calls playwright install itself", () => {
     const browserJobs = Object.entries(jobs).filter(([, job]) => stepsOf(job).some((st) => st.run === INSTALL));
     expect(browserJobs.map(([id]) => id).sort()).toEqual(["candidate-e2e", "leads-open-e2e", "measurement-e2e", "mobile-e2e", "production-e2e", "w8-regression"]);
     expect(Object.values(jobs).flatMap(stepsOf).filter((st) => String(st.run ?? "").includes("playwright install"))).toEqual([]);
@@ -890,14 +905,14 @@ shift 3
     "apt-get": `exit "\${APT_EXIT:-0}"`,
     pgrep: `exit 1`,
   };
-  const run = (env: Record<string, string> = {}, mirrorList: string | null = MIRRORS) => {
+  const run = (env: Record<string, string> = {}, mirrorList: string | null = MIRRORS, engine: string[] = []) => {
     const dir = mkdtempSync(path.join(tmpdir(), "chromium-"));
     mkdirSync(path.join(dir, "bin"));
     for (const [name, body] of Object.entries(fakes)) writeFileSync(path.join(dir, "bin", name), `#!/usr/bin/env bash\n${body}\n`, { mode: 0o755 });
     const mirrors = path.join(dir, "apt-mirrors.txt");
     if (mirrorList !== null) writeFileSync(mirrors, mirrorList);
     writeFileSync(path.join(dir, "log"), "");
-    const r = spawnSync("bash", [script], {
+    const r = spawnSync("bash", [script, ...engine], {
       encoding: "utf8",
       env: { ...process.env, PATH: `${path.join(dir, "bin")}:${process.env.PATH}`, APT_MIRRORS: mirrors, LOG: path.join(dir, "log"), ...env },
     });
@@ -914,6 +929,15 @@ shift 3
     expect(r.calls).toContain("pnpm exec playwright install chromium\n");
     expect(r.calls.trim().split("\n").at(-1)).toBe(NORMAL);
     expect(r.mirrors).toBe(MIRRORS);
+  }, 30000);
+
+  it("another engine by its name gets the same steps, an unknown name installs nothing (YL-088)", () => {
+    const r = run({}, MIRRORS, ["webkit"]);
+    expect(r.status).toBe(0);
+    expect(r.calls).toContain("install-deps --dry-run webkit\n");
+    expect(r.calls.trim().split("\n").at(-1)).toBe(NORMAL.replace("chromium", "webkit"));
+    expect(r.calls).not.toContain("chromium");
+    expect(run({}, MIRRORS, ["webkit; true"])).toMatchObject({ status: 2, calls: "" });
   }, 30000);
 
   it("a slow or failing first server: the azure line goes, then the unchanged command", () => {
