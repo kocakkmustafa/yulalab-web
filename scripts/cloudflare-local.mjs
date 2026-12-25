@@ -17,6 +17,16 @@ const ENTRY_FILES = ["cloudflare-worker.mjs", "cloudflare-ready-files.mjs", "clo
  * Copies the finished build to `dir`, with the page cache a deploy would fill; returns the copy's `.open-next`.
  * Without `entry` the copy starts as a deploy would: with the `main` of the committed profile.
  */
+/**
+ * The committed profile without its guard (which refuses exactly this) and with the entry under test. Its name is no Worker of
+ * ours, so a copy left behind could never replace one. YL-092: wrangler wants a database on this computer for each Hyperdrive
+ * binding, or it does not start; it gets a port where nothing listens.
+ */
+export const localConfig = (committed, entry) => ({
+  ...committed, name: "local-check-only", $schema: undefined, build: undefined, main: entry ?? committed.main,
+  ...(committed.hyperdrive ? { hyperdrive: committed.hyperdrive.map((b) => ({ ...b, localConnectionString: "postgres://local:local@127.0.0.1:1/local" })) } : {}),
+});
+
 export function copyBuild(dir, { entry, cache = true, profile = "preview" } = {}) {
   const out = path.join(dir, ".open-next");
   mkdirSync(dir, { recursive: true });
@@ -24,10 +34,7 @@ export function copyBuild(dir, { entry, cache = true, profile = "preview" } = {}
   if (cp.status !== 0) throw new Error(`copy failed: ${cp.stderr}`);
   if (cache) cpSync(path.join(out, "cache"), path.join(out, "assets/cdn-cgi/_next_cache"), { recursive: true });
   for (const f of ENTRY_FILES) cpSync(path.join(root, "scripts", f), path.join(dir, "scripts", f));
-  const committed = readProfile(root, profile);
-  // The committed profile without its guard (which refuses exactly this) and with the entry under test.
-  // Its name is no Worker of ours, so a copy left behind could never replace one.
-  writeFileSync(path.join(dir, "wrangler.json"), JSON.stringify({ ...committed, name: "local-check-only", $schema: undefined, build: undefined, main: entry ?? committed.main }));
+  writeFileSync(path.join(dir, "wrangler.json"), JSON.stringify(localConfig(readProfile(root, profile), entry)));
   return out;
 }
 

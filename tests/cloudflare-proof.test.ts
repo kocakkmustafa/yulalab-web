@@ -2,8 +2,8 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { CANDIDATE_VARS } from "../scripts/cloudflare-profile.mjs";
-import { foreignNames, judgeBuilt, judgeNames, judgeSearch, pressProblem, publishers, SECRET_NAMES, onlyUnsigned } from "../scripts/cloudflare-proof.mjs";
+import { CANDIDATE_VARS, DATABASE_BINDINGS, DEMO_FLAGS } from "../scripts/cloudflare-profile.mjs";
+import { foreignNames, judgeBuilt, judgeNames, judgeSearch, namesOfFile, pressProblem, publishers, SECRET_NAMES, onlyUnsigned } from "../scripts/cloudflare-proof.mjs";
 
 // YL-031b: the judgements of the proof command. The proof itself runs on a finished build:
 // node scripts/cloudflare-proof.mjs preview | production
@@ -43,6 +43,20 @@ describe("judgeSearch", () => {
 });
 
 describe("judgeNames", () => {
+  it("knows the two ways to the database in the production build, only with their line in the file, and never in the preview", () => {
+    const file = ["ASSETS", ...DEMO_FLAGS];
+    const both = [...file, ...DATABASE_BINDINGS];
+    expect(judgeNames("production", both, both)).toEqual([]);
+    expect(judgeNames("production", both, file)).toEqual(DATABASE_BINDINGS.map((n: string) => `${n} is in the Worker but not in the profile file`).sort());
+    expect(judgeNames("preview", both, both)).toEqual(DATABASE_BINDINGS.map((n: string) => `${n} is not on the list of open settings`).sort());
+    const purge = [...both, "YULA_PURGE_HYPERDRIVE"];
+    expect(judgeNames("production", purge, purge)).toEqual(["YULA_PURGE_HYPERDRIVE is not on the list of open settings"]);
+  });
+  it("reads the names of the file from its settings and its ways to the database", () => {
+    expect(namesOfFile({ vars: { A: "1" }, hyperdrive: [{ binding: "B", id: "x" }] })).toEqual(["ASSETS", "A", "B"]);
+    expect(namesOfFile({ vars: { A: "1" } })).toEqual(["ASSETS", "A"]);
+  });
+
   const file = ["ASSETS", "BRAAVOLABS_DEMO_ENABLED", "LIFEOS_DEMO_ENABLED", "OSTINATO_DEMO_ENABLED"];
   it("takes what the profile file says, also with every open setting of the day in it", () => {
     expect(judgeNames("preview", file, file)).toEqual([]);
