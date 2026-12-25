@@ -47,7 +47,7 @@ function fixture(steps: Step[], connectWait?: () => Promise<void>, pipeline?: bo
     },
   };
 }
-const begin: Step = { sql: "BEGIN; SET LOCAL statement_timeout = 1000" };
+const begin: Step = { sql: "BEGIN; SET LOCAL statement_timeout = 1000; SET LOCAL idle_in_transaction_session_timeout = 5000" };
 const lock: Step = { sql: /^SELECT pg_advisory_xact_lock/ };
 const duplicate = /^SELECT id FROM leads WHERE \(dedupe_key = \$1 OR .*\)\) AND product_slug IS NOT DISTINCT FROM \$6::text ORDER BY created_at DESC LIMIT 1$/;
 const admission: Step = {

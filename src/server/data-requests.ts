@@ -13,7 +13,6 @@ import {
   takenRequests,
 } from "@/server/mail-admission";
 import { MAIL_LEAVING } from "@/server/leads";
-import { refusedByDatabase } from "@/server/error-report";
 import { INTAKE_ANSWER_TIMEOUT_MS } from "@/server/db";
 import { beginWithin, together } from "@/server/together";
 import {
@@ -144,6 +143,8 @@ export async function createDataRequest(
   const db = await pool.connect();
   let poisoned = false;
   let storing = false;
+  /** What the database said to the COMMIT: "COMMIT", or "ROLLBACK" when it had refused something before. */
+  let ended: string | undefined;
   try {
     // YL-092: every form waits for the lock, so the time under it counts for all of them. What needs no lock is asked
     // before it, then everything the lock protects in one trip with it, then the rows and the COMMIT in one trip.
@@ -271,16 +272,21 @@ export async function createDataRequest(
       () => db.query("SAVEPOINT place_only"), takePlace,
       () => db.query(`${only("place_only", !!open)}; SAVEPOINT new_request`), storeRequest,
       () => db.query(only("new_request", !open)),
-      () => { storing = true; return db.query("COMMIT"); },
-    ]);
+      () => { storing = true; return db.query("COMMIT").then((answer) => { ended = answer.command; }); },
+    ]).catch((error: unknown) => {
+      // In one trip the savepoints also heal a refusal of the row they take back anyway. Then the COMMIT stores all that
+      // was to be stored, and the person must not hear that it failed.
+      if (ended !== "COMMIT") throw error;
+    });
     // The HTTP route never exposes a token. The open request's own one keeps the contract for internal
     // callers while the durable effect remains exactly-once (not for an open request that still has the first form of the token).
     const openKey = open?.verification_token_key_id ? keyring.byId.get(open.verification_token_key_id) : undefined;
     const answer = deriveDataRequestToken(open?.id ?? requestId, normalizedEmail, openKey?.secret ?? key.secret);
     return !open && admission === "deferred" ? { token: answer, deferred: true } : { token: answer };
   } catch (error) {
-    // A refusal of the database itself is known; without one the answer to the COMMIT is missing, and no ROLLBACK brings it back.
-    if (storing && !refusedByDatabase(error)) {
+    // Only the answer to the COMMIT says how it ended. An error in its place, whatever its code (a pooler has codes of its own),
+    // leaves it unknown, and no ROLLBACK brings it back.
+    if (storing && ended !== "ROLLBACK") {
       poisoned = true;
       throw new DataRequestCommitUncertainError();
     }

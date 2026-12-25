@@ -8,9 +8,13 @@ export type Asking = Pick<PoolClient, "query"> & { readonly pipeline?: boolean }
 
 /**
  * YL-092: BEGIN with the time a form waits for one answer, told to the database too: it ends a question nobody waits for any
- * more, also one that waits for a lock, and the connection is free. SET LOCAL ends with the transaction; one message, no trip more.
+ * more, also one that waits for a lock, and the connection is free. A form that falls silent between two questions is ended after
+ * SILENT_MS, longer than a form waits for any answer: with the lock of all forms in its hand it would stop them all. A COMMIT
+ * under way is not cut off by either. SET LOCAL ends with the transaction; one message, no trip more.
  */
-export const beginWithin = (ms: number) => `BEGIN; SET LOCAL statement_timeout = ${ms}`;
+const SILENT_MS = 5_000;
+export const beginWithin = (ms: number) =>
+  `BEGIN; SET LOCAL statement_timeout = ${ms}; SET LOCAL idle_in_transaction_session_timeout = ${SILENT_MS}`;
 
 /**
  * YL-092: asks these questions in their order, in one trip to the database where the connection can do that, otherwise one

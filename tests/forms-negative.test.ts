@@ -78,7 +78,7 @@ const ALTCHA_KEY = "test-only-altcha-key-FORMS-0123456789abcdef-0123456789";
 const SURFACE_LIST: Surface[] = ["leads", "dsr"];
 
 /** The first words of both forms: the database gets the limit too. */
-const BEGIN: Record<Surface, string> = { leads: "BEGIN; SET LOCAL statement_timeout = 1000", dsr: "BEGIN; SET LOCAL statement_timeout = 3000" };
+const BEGIN: Record<Surface, string> = { leads: "BEGIN; SET LOCAL statement_timeout = 1000; SET LOCAL idle_in_transaction_session_timeout = 5000", dsr: "BEGIN; SET LOCAL statement_timeout = 3000; SET LOCAL idle_in_transaction_session_timeout = 5000" };
 const begins = (text: string) => Object.values(BEGIN).includes(text);
 
 /** A connection whose every statement after BEGIN fails with a driver error that quotes the row. */

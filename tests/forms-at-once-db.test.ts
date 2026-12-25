@@ -12,6 +12,7 @@ import {
   DATA_REQUEST_DAILY_ROW_CAP, DATA_REQUEST_DEFERRED_QUEUE_CAP, DATA_REQUEST_MAIL_LIMIT, LEAD_DAILY_ROW_CAP, LEAD_INSTANT_LIMIT,
 } from "@/server/mail-admission";
 import { MAIL_QUOTA_ENV as E } from "@/server/mail-quota";
+import { beginWithin } from "@/server/together";
 
 /**
  * YL-092: what the lock of all forms protects. Each rule with one place left and eight real senders at the same moment, each
@@ -49,7 +50,7 @@ beforeAll(async () => {
     pools[String(pipeline)].on("connect", (client) => {
       const query = client.query.bind(client) as (...args: unknown[]) => unknown;
       client.query = ((text: unknown, ...rest: unknown[]) => query(
-        typeof text === "string" ? text.replace(/^(BEGIN; SET LOCAL statement_timeout = )(\d+)$/, (_, words: string, ms: string) => words + Number(ms) * SLOWER) : text, ...rest,
+        typeof text === "string" ? text.replace(/(?<=^BEGIN; .*_timeout = )\d+/g, (ms) => String(Number(ms) * SLOWER)) : text, ...rest,
       )) as typeof client.query;
     });
   }
@@ -260,6 +261,42 @@ describe.each([["in one trip", "true"], ["one after the other", "false"]])("eigh
       expect(released).toEqual([true, true]); // Neither connection serves another form.
       expect([await count("data_requests"), await count("leads")]).toEqual([1, 1]);
     } finally { client.release(); }
+  });
+
+  it.each([["58000"], ["XX000"], ["57014"]])("an error %s in place of the answer to the COMMIT is not taken for a refusal", async (code) => {
+    const client = await pools[key].connect();
+    const late = { connect: async () => ({
+      pipeline: key === "true", release: () => {},
+      query: async (...args: unknown[]) => { const answer = await (client.query as (...all: unknown[]) => Promise<unknown>)(...args); if (args[0] === "COMMIT") throw Object.assign(new Error("made up"), { code }); return answer; },
+    }) } as unknown as Pool;
+    try {
+      await expect(createDataRequest(late, request(1), { now: NOW })).rejects.toMatchObject({ name: "DataRequestCommitUncertainError" });
+      await expect(createLead(late, lead(1), { now: NOW })).rejects.toMatchObject({ name: "LeadCommitUncertainError" });
+      expect([await count("data_requests"), await count("leads")]).toEqual([1, 1]);
+    } finally { client.release(); }
+  });
+
+  it.each([["the place alone, new address", "NEW.payload_json ? 'repeated'", false], ["the request, address with an open one", "NOT NEW.payload_json ? 'repeated'", true]])(
+    "what the person hears is what is stored when the database refuses %s", async (_what, refused, open) => {
+      if (open) await createDataRequest(pools[key], request(1), { now: NOW });
+      const before = [await count("data_requests"), await count("event_outbox")];
+      await admin.query(`CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'made up' USING ERRCODE = '40P01'; END $$;
+        CREATE TRIGGER refuse BEFORE INSERT ON event_outbox FOR EACH ROW WHEN (${refused}) EXECUTE FUNCTION refuse()`);
+      try {
+        const heard = await createDataRequest(pools[key], request(1), { now: NOW }).then(() => "stored", (error: { code?: string }) => error.code);
+        const more = [await count("data_requests") - before[0], await count("event_outbox") - before[1]];
+        // In one trip the savepoint heals it and everything meant to stay is there; one after the other nothing is sent any more.
+        expect([heard, ...more]).toEqual(key === "true" ? ["stored", open ? 0 : 1, 1] : ["40P01", 0, 0]);
+      } finally { await admin.query("DROP TRIGGER refuse ON event_outbox; DROP FUNCTION refuse()"); }
+      expect((await requests()).got).toHaveLength(SENDERS);
+    });
+
+  it("a form that falls silent with the lock in its hand is ended by the database", async () => {
+    const client = await admin.connect(); // not one of the eight the senders need
+    client.on("error", () => {});
+    await client.query(beginWithin(1_000).replace(/(?<=idle_in_transaction_session_timeout = )\d+/, "5"));
+    await client.query("SELECT pg_advisory_xact_lock(hashtextextended('yulalab:mail-admission:global', 0))").catch(() => {});
+    try { expect((await messages()).got).toHaveLength(SENDERS); } finally { client.release(true); }
   });
 
   it("a row the database refuses leaves nothing behind, and the connection serves the next form", async () => {

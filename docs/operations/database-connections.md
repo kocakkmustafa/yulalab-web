@@ -82,8 +82,10 @@ The lock is held for about one way to the database and back, not for one per que
 (`pipeline`, on for the role `intake`); on the Worker all that is written in one turn leaves as one piece (`sendTogether` in `db.ts`).
 
 - A question cannot use an answer of the same trip.
-- If the database refuses a row, it turns the `COMMIT` sent with it into a `ROLLBACK`: nothing is stored. If the connection breaks
-  before the answer, nobody knows, and the form says so.
+- If the database refuses a row, it turns the `COMMIT` sent with it into a `ROLLBACK`: nothing is stored, unless a savepoint between
+  them healed the refusal. So a data request goes by the answer to the `COMMIT` alone. If that answer is missing or an error,
+  nobody knows, and the form says so.
+- A form that falls silent while it holds the lock is ended by the database after 5 s (`beginWithin`).
 - What the lock protects is held by `tests/forms-at-once-db.test.ts`: read nothing before the lock that decides about a place.
 
 **Through Hyperdrive each question waits for the last one.** Cloudflare's documents do not say whether several at once pass (read

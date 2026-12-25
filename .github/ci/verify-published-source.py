@@ -176,8 +176,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     # (b36dc467… → 20234a92…, `shasum -a 256`); not a founder approval.
     "tests/experience-locale-content.test.tsx": "20234a9225832411abaeedca67be6eeaee55da4f9c305516b79752b6e1f4b7f1",
     # YL-092 (2026-12-25, Yulalab item brief): a message asks in three trips instead of one question after the other; the same
-    # checks on the new statements, and one more for an answer that never comes (cedd7a69… → cd241a47…; then the opening words with the time limit for the database, exactly compared → 337ffd5a…, `shasum -a 256`); not a founder approval.
-    "tests/leads-contract.test.ts": "337ffd5a4f83ae8e2f5b58ad094cad068aa87df52c294401091b1c5938f6814c",
+    # checks on the new statements, and one more for an answer that never comes (cedd7a69… → cd241a47…; then the opening words with the time limit for the database, exactly compared → 337ffd5a…; then the time after which the database ends a silent form → 0fb0c6b1…, `shasum -a 256`); not a founder approval.
+    "tests/leads-contract.test.ts": "0fb0c6b1e9dec43c74d7c94ea5142dfd806df8c5a2d349f91bd2f5a5e705f38a",
     # YL-066 (2026-12-22, Yulalab item brief): form in 14 languages with the switch on, today's pages with it off (`shasum -a 256`).
     # YL-104 (2026-12-25): the first sentence and the description name the form only while the page shows it, 14 languages; nothing taken out (10589778… → 0e8098af…, `shasum -a 256`).
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (0e8098af… → 87c9687d…, `shasum -a 256`).
