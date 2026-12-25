@@ -7,7 +7,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDriver } from "../scripts/ops/load/driver";
 import { refuseSettingsFiles, startSite, walled } from "../scripts/ops/load/stand";
-import { allowedTarget, ForbiddenTargetError, inspectorSocket, TEST_TARGETS } from "../scripts/ops/load/target";
+import { allowedTarget, ForbiddenTargetError, inspectorSocket, TEST_TARGETS, trialAddress } from "../scripts/ops/load/target";
 
 /** YL-076: the load tool can only ever reach this computer. No request leaves the machine in this file. */
 const FOLDER = path.resolve(import.meta.dirname, "../scripts/ops/load");
@@ -42,6 +42,28 @@ describe("target", () => {
     expect(TEST_TARGETS).toEqual([]);
   });
 
+  const TRIAL = "yulalab-web-load.somebody.workers.dev";
+  /** The site, its preview and the Links page, each under every name it has, and single versions of a Worker. */
+  const OURS = [
+    "yulalab.com", "www.yulalab.com", "links.yulalab.com", "yulalab.netlify.app", "yulalab-web.somebody.workers.dev", "yulalab-web-preview.somebody.workers.dev",
+    "yulalab-links.somebody.workers.dev", "abc123-yulalab-web-load.somebody.workers.dev", "abc123-yulalab-web-preview.somebody.workers.dev",
+    "yulalab-web-load-2.somebody.workers.dev", "a.yulalab-web-load.somebody.workers.dev", "yulalab-web-load.workers.dev", "yulalab-web-load.a.somebody.workers.dev",
+    "yulalab-web-load.somebody.workers.dev.", "yulalab-web-load.somebody.workers.dev.yulalab.com",
+  ];
+  it.each(OURS)("under workers.dev only the trial's own Worker, never %s, even when a branch names it", (host) => {
+    expect(() => allowedTarget(`https://${host}`, [host])).toThrow(ForbiddenTargetError);
+    expect(() => trialAddress([host])).toThrow(ForbiddenTargetError);
+    expect(() => trialAddress([TRIAL, host])).toThrow(ForbiddenTargetError);
+  });
+
+  it("a trial needs exactly one name, the one of its Worker, and here there is none", () => {
+    expect(trialAddress([TRIAL])).toBe(`https://${TRIAL}`);
+    expect(() => trialAddress()).toThrow(/holds 0 names/);
+    for (const named of [[], [TRIAL, TRIAL], ["load.example.test"], ["127.0.0.1"], [`${TRIAL}:8443`], [`${TRIAL}/x`], [`x@${TRIAL}`]]) expect(() => trialAddress(named)).toThrow(ForbiddenTargetError);
+    expect(() => allowedTarget(`https://${TRIAL}`)).toThrow(ForbiddenTargetError); // Its name alone opens nothing.
+    expect(() => allowedTarget(`http://${TRIAL}`, [TRIAL])).toThrow(ForbiddenTargetError);
+  });
+
   it("asks the inspector of its own Worker on this computer, whatever address the inspector names", () => {
     expect(inspectorSocket(9229, "ws://127.0.0.1:9229/core:user:site")).toBe("ws://127.0.0.1:9229/core:user:site");
     for (const said of ["ws://example.com/ws", "wss://yulalab.com:443/ws", "x:@example.com", "x:@example.com/ws", "x://example.com//example.com/ws", "ws://a//example.com/ws", "x:.example.com", "x:1@example.com:80/"]) {
@@ -60,6 +82,9 @@ describe("target", () => {
     expect(sources["stand.ts"]).toContain("const address = `http://127.0.0.1:${port}`");
     expect(sources["run.ts"]).toContain('options: { out: { type: "string" }, scale: { type: "string", default: "1" } }');
     expect(sources["run.ts"]).toContain("createDriver(site.address,");
+    expect(sources["trial.ts"]).toContain('options: { out: { type: "string" } } });');
+    expect(sources["trial.ts"]).toContain("const address = trialAddress();");
+    expect(sources["trial.ts"].match(/createDriver\(/g)).toHaveLength(1);
     // A socket of the browser's kind is a way out as well: one, to the inspector of the run's own Worker, on this computer.
     const all = Object.values(sources).join("\n");
     expect(all.match(/\bnew WebSocket\b/g)).toHaveLength(1);
