@@ -68,7 +68,7 @@ if (!ON) {
         await expect(page.locator("main")).toHaveCount(1);
         await expect(page.locator("header").first()).toBeVisible();
         await expect(page.locator("footer").first()).toBeVisible();
-        await expect(page.locator("nav").first()).toBeVisible();
+        await expect(page.locator("nav:not(#read-here)").first()).toBeVisible(); // not the line for other languages, hidden here
         const list = page.getByTestId("lab-demos").getByRole("list");
         await expect(list.getByRole("listitem")).toHaveCount(3);
         const live = page.getByTestId("lab-demo-live");

@@ -6,8 +6,8 @@ import { settled } from "./helpers/settled";
 
 /** YL-105 (W5): the content pages in the new look, on a build with NEXT_PUBLIC_JOURNEY_PAGES=1 (project `journey-on`). */
 const PAGES = [
-  "/tr/notes", `/tr/notes/${articleNotes[0].slug}`, "/tr/terms", "/tr/privacy", "/tr/privacy/lifeos", "/tr/privacy/braavolabs", "/tr/privacy/burunfarki", "/tr/privacy/motion",
-  "/tr/delete-account/lifeos", "/tr/delete-account/motion", "/tr/accessibility",
+  "/notes", `/notes/${articleNotes[0].slug}`, "/terms", "/privacy", "/privacy/lifeos", "/privacy/braavolabs", "/privacy/burunfarki", "/privacy/motion",
+  "/delete-account/lifeos", "/delete-account/motion", "/accessibility",
 ];
 /** What sticks out of the window, with the words it belongs to. */
 const wide = (page: Page) => page.evaluate(() => {
