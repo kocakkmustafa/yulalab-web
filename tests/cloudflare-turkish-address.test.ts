@@ -36,7 +36,7 @@ const temp = () => mkdtempSync(path.join(tmpdir(), "cf-tr-own-"));
 
 function build() {
   const app = writeTurkishPages(temp());
-  for (const url of TURKISH_GROUPS.products) writeTurkishPage(app, url);
+  for (const url of [...TURKISH_GROUPS.products, ...TURKISH_GROUPS.contact]) writeTurkishPage(app, url);
   const pages = others.flatMap((l) => turkishAddresses(ALL).map((url) => ({ url: `/${l}${url}` })));
   return { app, options: { pages, isPlain: plainPrerender } };
 }
@@ -50,6 +50,8 @@ describe("the switch", () => {
       "/projects/gravita", "/projects/jablab", "/projects/lifeos", "/projects/lissom", "/projects/ostinato", "/support", "/terms",
     ]);
     expect(turkishAddresses()).not.toContain("/");
+    expect(turkishAddresses()).not.toContain("/contact"); // YL-091: built, waits for the founder's yes
+    expect(TURKISH_GROUPS.contact).toEqual(["/contact"]);
     expect(turkishAddresses([])).toEqual([]);
   });
 
