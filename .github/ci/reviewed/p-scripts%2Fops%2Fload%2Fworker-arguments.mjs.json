@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/load/worker-arguments.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "61512747b4e00803c1b4405ca7b7502ac888716220a7f9a88424cdc08b0f753e",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-092: forms on the Worker (questions in one piece, a connection we end is not lost), rehearsal in parts, joined with batch 120; read by two independent sessions"
+}
