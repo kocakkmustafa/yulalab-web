@@ -49,7 +49,7 @@ const SMALL: Scenario = {
   writesAfterSeconds: 0, expected: { accepted: 7, refused: 0 },
 };
 const run = (more: Partial<Parameters<typeof runTrial>[0]> = {}) =>
-  runTrial({ address, database: open(), scenario: SMALL, read: calm, run: "trial1", settleMs: 50, ...more });
+  runTrial({ address, database: open(), scenario: SMALL, read: calm, run: "trial1", settleMs: 50, way: ["/", "/privacy"], ...more });
 const EMPTY = "TRUNCATE leads, lead_consents, event_outbox, data_requests, request_gate_buckets CASCADE";
 
 async function answer(request: Request): Promise<Response> {
@@ -73,7 +73,8 @@ beforeAll(async () => {
   database = await openRoleDatabase(PREFIX);
   other = await openRoleDatabase(OTHER);
   await database.admin.query(`DROP ROLE IF EXISTS ${READER}`);
-  await database.admin.query(`CREATE ROLE ${READER} LOGIN BYPASSRLS NOSUPERUSER NOCREATEDB NOCREATEROLE`);
+  // As db/operations/access-backup.sql makes it.
+  await database.admin.query(`CREATE ROLE ${READER} LOGIN NOSUPERUSER BYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION NOINHERIT CONNECTION LIMIT 2; ALTER ROLE ${READER} SET default_transaction_read_only = 'on'`);
   for (const [prefix, { admin }] of [[PREFIX, database], [OTHER, other]] as const) {
     await admin.query(`COMMENT ON DATABASE ${prefix}_db IS '${TRIAL_MARK}'`);
     await admin.query(`GRANT USAGE ON SCHEMA ${prefix} TO ${READER}; GRANT SELECT ON ALL TABLES IN SCHEMA ${prefix} TO ${READER}`);
@@ -260,6 +261,21 @@ describe("refused before the first form", () => {
   });
 });
 
+it("the text a person empties it with between two rounds does so, and does nothing to a database without the mark", async () => {
+  const doc = readFileSync(path.resolve(import.meta.dirname, "../docs/operations/load-scenarios.md"), "utf8");
+  const text = /```sql\n( *BEGIN;[\s\S]*?COMMIT;)/.exec(doc)![1].replaceAll("<owner>", database.role.owner).replaceAll("<s>", PREFIX);
+  const people = async () => (await database.admin.query("SELECT count(*)::int AS n FROM leads")).rows[0].n as number;
+  await run();
+  expect(await people()).toBe(5);
+  await database.admin.query(`COMMENT ON DATABASE ${PREFIX}_db IS NULL`);
+  await expect(database.admin.query(text)).rejects.toThrow(/not the database of a trial/);
+  await database.admin.query("ROLLBACK");
+  expect(await people()).toBe(5);
+  await database.admin.query(`COMMENT ON DATABASE ${PREFIX}_db IS '${TRIAL_MARK}'`);
+  await database.admin.query(text);
+  await open().requireEmpty();
+}, 60_000);
+
 describe("after the first two forms", () => {
   it("a Worker that writes into another database gets nothing more", async () => {
     await expect(run({ database: open(OTHER) })).rejects.toThrow(/writes into another one/);
@@ -407,6 +423,7 @@ describe("the verdict of a trial", () => {
     ["a row of a stranger", (_, own) => { own.leftovers.strangers = 1; }],
     ["another table with rows", (_, own) => { own.leftovers.otherTables = ["request_gate_buckets"]; }],
     ["a mail that was tried", (_, own) => { own.leftovers.mailsTried = 1; }],
+    ["a Worker that does not say which commit it is", (_, own) => { own.commit = null; }],
     ["a first message that is gone at the end", (_, own) => { own.probe.found = 1; }],
   ])("%s is red", (_, spoil) => {
     const [raw, own] = [good(), trial()];
@@ -420,5 +437,28 @@ describe("the verdict of a trial", () => {
     const busy = good();
     busy.machine!.before = { ...calm(), load: 12 };
     expect(judgeTrial(TRIAL, busy, trial()).verdict).toBe("not judged");
+  });
+});
+
+describe("the trial's Worker", () => {
+  const place = { hyperdrive: "0123456789abcdef".repeat(2), database: "load", schema: "site", intakeRole: "site_intake" };
+  const committed = { name: "yulalab-web", main: "scripts/cloudflare-worker.mjs", build: { command: "guard" }, routes: ["yulalab.com/*"], workers_dev: false, triggers: { crons: ["* * * * *"] }, services: [], vars: { NEXT_PUBLIC_JOURNEY_PAGES: "1", LIFEOS_DEMO_ENABLED: "1", MAIL_CRON_SECRET: "x", YULA_COUNT: "x" } };
+  const region = "aws:eu-central-1";
+
+  it("carries its own name, one access without a password, no route, no timer, no guard, no way to send a mail", () => {
+    const made = trialConfig(committed, { ...place, region }, { SENDGRID_API_KEY: "load-test-not-a-key", LOAD_PROVIDER_URL: "http://127.0.0.1:1" });
+    expect(Object.keys(made).sort()).toEqual(["hyperdrive", "main", "name", "placement", "preview_urls", "vars", "workers_dev"]);
+    expect(made).toMatchObject({ name: "yulalab-web-load", workers_dev: true, preview_urls: false, placement: { region }, hyperdrive: [{ binding: "YULA_INTAKE_HYPERDRIVE", id: place.hyperdrive }] });
+    expect(made.vars).toMatchObject({ LEADS_ENABLED: "1", REQUEST_GATE_ENABLED: "0", ALTCHA_ENABLED: "0", NEXT_PUBLIC_JOURNEY_PAGES: "1", LIFEOS_DEMO_ENABLED: "1", YULA_INTAKE_DATABASE_URL: "postgres://site_intake@hyperdrive.invalid/load" });
+    expect(Object.keys(made.vars!).filter((name) => /CRON|MAIL_DATABASE|PURGE|TALLY|COUNT|LOAD_/.test(name))).toEqual([]);
+  });
+
+  it("keeps the committed place, asks for one when there is none, and takes no other form of a value", () => {
+    expect(trialConfig({ ...committed, placement: { region } }, place, {}).placement).toEqual({ region });
+    expect(() => trialConfig({ ...committed, placement: { region } }, { ...place, region }, {})).toThrow(/leave --region out/);
+    expect(() => trialConfig(committed, place, {})).toThrow(/--region is needed/);
+    for (const wrong of [{ hyperdrive: "postgres://a:b@c/d" }, { database: "load?host=x" }, { schema: 'a"b' }, { intakeRole: "a:b" }, { region: "smart" }]) {
+      expect(() => trialConfig(committed, { ...place, region, ...wrong }, {})).toThrow();
+    }
   });
 });

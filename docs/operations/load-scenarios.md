@@ -12,16 +12,17 @@ tool such as k6 or autocannon would be a new dependency and would still leave th
 | File | Does |
 |---|---|
 | `scenarios.ts` | start, steps, rate, length, limits, what is counted, when to stop |
-| `target.ts` | refuses every address but this computer |
+| `target.ts` | refuses every address but this computer, and for a trial on the host every Worker but the trial's own |
 | `stand.ts`, `local-only.cjs` | throwaway PostgreSQL with all migrations and the real roles, the two pretended mail senders of the [opening rehearsal](opening-rehearsal.md), a wire to the database that can be slowed or cut, the built site in a process that cannot leave the computer |
 | `driver.ts` | visitors, reads, submissions; one line per request |
 | `evaluate.ts` | the verdict from a raw report: no clock, no file, no network |
 | `run.ts` | one scenario from start to report |
 | `compare.ts` | one scenario against two builds on one computer, in turns, and the rule for "slower" |
+| `trial.ts`, `trial-database.ts`, `trial-worker.ts` | `mixed` against a Worker on the host; its database, only read; its folder, ready for a person to deploy (["On the host"](#on-the-host)) |
 
 **It cannot reach a wrong target.** The command has no option for an address: it starts the site itself and speaks only to
 a port that process says it holds. The driver takes `http` on this computer; another address would need its exact name in
-`TEST_TARGETS` (empty), and our own site and the providers are refused even there. The site's process cannot open a
+`TEST_TARGETS` (empty), and our own site, its preview, the Links page and the providers are refused even there. The site's process cannot open a
 connection to another computer, and the addresses of both mail senders are answered by the pretended ones. The sender is the one of the build (`src/data/mail-provider-switch.ts`); both are set up, and a run in which the other one is asked is red. An attempt to leave stops the
 run. It takes no settings from the shell or from a file; next to an `.env` file it does not start.
 
@@ -166,12 +167,84 @@ mail, what happens in a failure. It does not show the limits of the later host: 
 parallel requests, connections to a database in another place, the network, the cache in front of the pages, the plan's
 quotas. The visitors fetch pages, scripts and styles, not pictures, fonts or the pages a browser fetches ahead. **These stay open for YL-039.**
 
-Before the same scenarios may run against a test environment on the host:
+## On the host
 
-1. the forms and their mails as they go live (YL-066, YL-068), database roles and accesses (YL-071), limits per visitor (YL-072);
-2. an environment of its own, with its own empty database and the pretended mail provider; never the live site;
-3. its exact name in `TEST_TARGETS`, reviewed like any other change, and the faults rebuilt there: the wire and the
-   provider of this tool work on one computer only;
-4. a yes to the cost. Reckoned from the rates, all scenarios together ask for about 150,000 pages and reads, plus the
-   scripts and styles each visitor fetches once; the reports of a run give the exact count. What that costs depends on the
-   plan of that day. An extended quota for the test proves nothing about the free plan.
+`trial.ts` runs `mixed` against a Worker that a person has deployed for it, with an empty database of its own, and gives the verdict with the limits of
+today: what was accepted is in the database, what was refused is not, nothing is there twice, the times hold. `tests/load-trial-db.test.ts` plays it on one
+computer with the site's real form handlers, one test for each guard. **Never tried: the real host and a real Hyperdrive.**
+
+**What it refuses, before the first form is sent:**
+
+| Refused | How |
+|---|---|
+| any Worker but `yulalab-web-load.<account>.workers.dev`: the site, its preview, their single versions, the Links page | the one name in `TEST_TARGETS`, exactly one; it stands there only on a branch that never goes to main |
+| a database that was not made for this | the mark `yulalab load trial: made-up people only, will be deleted`, written on it by a person; without it nothing else is asked |
+| a database with a row of anybody, with a table of somebody else, or without our tables | every table is counted, at the start and again right before the first form. Only the ledgers of the migrations and the one row of the mail lease may be there |
+| a login that may change anything | rights, ownership and memberships are read; the backup access is the right one |
+| a login that does not see every row | an error, not "empty" |
+
+Then one message and one data request go out. Both must be found, alone, in the database that is read: a Worker bound to another database gets these two
+and nothing more. At the end every row that is not of this run, every other table with a row and every mail that was tried is red.
+
+**It never changes the database.** Every question runs in a transaction the server holds to reading. It empties, drops and migrates nothing: a person does.
+
+**The address of the database** comes from `LOAD_TRIAL_DATABASE_URL` at the run. There is no option for it. It is not printed, an error of the database is
+given on as name and code only, and it is taken out of every report before the report is written. Behind the question mark only `sslmode=require`, `verify-ca` or
+`verify-full` is taken; the certificate is checked in any case. An authority of the provider's own: `NODE_EXTRA_CA_CERTS=<its file>` in front of the command.
+
+### What is different from the day
+
+- All visitors come from one computer, and the host says so. The limit of 30 a minute for one address stays on in the site, so all of them together open at
+  most six unknown links a minute; the other reads are the health answer and the confirmation page. Nobody solves a proof of work, and the counter of
+  requests in the database is off.
+- The way from this computer to the host is inside every time.
+- No mail leaves and no mail run comes: the Worker has no login for mails and no secret for the run. Memory and times of single statements are not seen.
+
+### The steps
+
+Every round needs an empty database: three rounds in one would be more than the 120 messages the site takes in a day.
+
+1. **Database.** A new one, in the region of the Worker, with these steps of [`empty-target-accesses.md`](empty-target-accesses.md): `roles`, `tables`,
+   `plan-access`, `password-plan`, `state`, `rights`, `password-form`, `role-paths`, `rights-with-paths`, `backup-access`, `password-backup`,
+   `rights-with-paths-and-backup`. Not `completion-key` and not `first-row`: both leave a row. Then the mark, as the admin:
+
+   ```sql
+   COMMENT ON DATABASE <name> IS 'yulalab load trial: made-up people only, will be deleted';
+   ```
+
+2. **Hyperdrive.** One configuration for the form login, as in [`database-connections.md`](database-connections.md), "Through Hyperdrive": caching off,
+   `verify-full`, limit 15.
+3. **Build** of the commit to be judged, in a clean checkout without an `.env` file. The build has to know its commit, or the round is red.
+
+   ```bash
+   export YULA_BUILD_SHA="$(git rev-parse HEAD)" NEXT_PUBLIC_W8_EXPERIENCE=1 NEXT_PUBLIC_JOURNEY_PAGES=1
+   pnpm exec opennextjs-cloudflare build
+   node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --root-pages
+   node scripts/cloudflare-late-server.mjs split production
+   pnpm exec tsx scripts/ops/load/trial-worker.ts <new folder> --hyperdrive <id> --database <name> --schema <name> --intake-role <name> --region aws:eu-central-1
+   ```
+
+   `--region` only while the production profile names no place; the command says so. The folder holds no secret.
+   Look before the deploy: `pnpm exec wrangler deploy --dry-run --config <new folder>/wrangler.json`.
+4. **Deploy**, by a person: the same command without `--dry-run`. The host name it prints goes into `TEST_TARGETS`.
+5. **Is it empty?** `pnpm exec tsx scripts/ops/load/trial.ts empty` says `EMPTY: ...`.
+6. **One round**, on a quiet computer: `pnpm exec tsx scripts/ops/load/trial.ts --out <directory outside the repository>`. It says `passed`, `failed` or
+   `not judged`, the way to the database, and the file. `not judged`: the computer was busy; repeat it with an empty database.
+7. **Empty it for the next round**, as the admin, by hand. The first line refuses a database without the mark:
+
+   ```sql
+   BEGIN;
+   DO $$ BEGIN IF shobj_description((SELECT oid FROM pg_database WHERE datname = current_database()), 'pg_database') IS DISTINCT FROM 'yulalab load trial: made-up people only, will be deleted' THEN RAISE EXCEPTION 'not the database of a trial, nothing changed'; END IF; END $$;
+   GRANT <owner> TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
+   SET LOCAL ROLE <owner>;
+   TRUNCATE <s>.leads, <s>.lead_consents, <s>.event_outbox, <s>.data_requests;
+   RESET ROLE;
+   REVOKE <owner> FROM CURRENT_USER;
+   COMMIT;
+   ```
+
+   Then step 5 again: it decides whether the database is empty, not this text.
+8. **Take away** the Worker, then the Hyperdrive configuration, then the database, and look that each is gone.
+
+The faults are not rebuilt there: the wire and the pretended provider of this tool work on one computer only. A yes to the cost comes first; a round asks
+for about 36,000 pages and reads, plus the scripts and styles each visitor fetches once.

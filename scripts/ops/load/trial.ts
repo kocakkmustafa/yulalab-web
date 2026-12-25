@@ -52,6 +52,7 @@ export function judgeTrial(scenario: Scenario, raw: RawReport, trial: TrialRepor
     ["rows of the forms that this run did not send", 0, trial?.leftovers.strangers], ["other tables with rows", 0, trial?.leftovers.otherTables.length],
     ["mails that left or were tried", 0, trial?.leftovers.mailsTried],
   ] as const).map(([name, limit, measured]) => ({ name, limit: String(limit), measured: String(measured ?? "missing"), ok: measured === limit }));
+  own.push({ name: "the commit the Worker was built from", limit: "named", measured: trial?.commit ?? "missing", ok: Boolean(trial?.commit) });
   return { verdict: own.some((check) => !check.ok) ? "failed" : verdict, checks: [...checks, ...own], why };
 }
 
