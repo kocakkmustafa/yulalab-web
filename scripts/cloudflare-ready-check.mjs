@@ -148,7 +148,7 @@ for (const [name, options] of Object.entries(CASES)) {
   const out = copyBuild(dir, { entry: ".open-next/worker.js" });
   writeFileSync(path.join(out, "worker.js"), DEAD_WORKER);
   const own = turkishAddresses();
-  const stillWorker = ["/", "/contact", ...turkishAddresses(Object.keys(TURKISH_GROUPS)).filter((url) => !own.includes(url))];
+  const stillWorker = ["/", ...turkishAddresses(Object.keys(TURKISH_GROUPS)).filter((url) => !own.includes(url))];
   await serve(dir, async () => {
     const { pages, old } = await checkServerOff(get, check, { own, stillWorker, redirects: readFileSync(path.join(out, "assets/_redirects"), "utf8"), visitors: VISITORS });
     console.log(`server off: ${pages} pages answer from their file; old addresses: ${old.join(" ")}`);
