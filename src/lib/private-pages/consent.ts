@@ -79,7 +79,7 @@ function script(locale: string, endpoint: string | null): string {
   }
   function fill(template, key, value) { return template.split("{" + key + "}").join(value); }
   function formatDate(value) {
-    try { return new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" }).format(new Date(value)); }
+    try { return new Intl.DateTimeFormat(locale, { numberingSystem: "latn", dateStyle: "long", timeStyle: "short" }).format(new Date(value)); }
     catch { return String(value).slice(0, 10); }
   }
   // "" when the day is missing or unreadable: then no day is shown at all.
