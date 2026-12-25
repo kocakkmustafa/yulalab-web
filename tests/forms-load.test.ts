@@ -157,24 +157,28 @@ async function drive(total: number, concurrency: number, job: (i: number) => Pro
   return samples;
 }
 
-/** The emptiest question to the same database, again and again beside the measurement. */
-function askBeside(): () => Promise<{ n: number; p50Ms: number; p95Ms: number }> {
+/** The emptiest question to the same database, again and again beside the measurement. It is only reported: one that fails is counted, never thrown. */
+function askBeside(): () => Promise<{ n: number; failed: number; p50Ms: number; p95Ms: number }> {
   let on = true;
+  let failed = 0;
   const took: number[] = [];
   const asking = (async () => {
     while (on) {
       const at = performance.now();
-      await pool.query("SELECT 1");
-      took.push(performance.now() - at);
+      try {
+        await pool.query("SELECT 1");
+        took.push(performance.now() - at);
+      } catch {
+        failed += 1;
+      }
       await new Promise((resolve) => { setTimeout(resolve, 10); });
     }
   })();
-  asking.catch(() => undefined); // said when it is asked for
   return async () => {
     on = false;
     await asking;
     const tenth = (p: number) => Math.round(percentile(took, p) * 10) / 10;
-    return { n: took.length, p50Ms: tenth(50), p95Ms: tenth(95) };
+    return { n: took.length, failed, p50Ms: tenth(50), p95Ms: tenth(95) };
   };
 }
 
