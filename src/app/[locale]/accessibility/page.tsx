@@ -1,6 +1,6 @@
 import { contentPage } from "@/components/journey/content";
 import { LinkedHeading } from "@/components/journey/LinkedHeading";
-import { localeAlternates } from "@/i18n/locales";
+import { localeAlternates, localePath } from "@/i18n/locales";
 import { text } from "@/lib/localized";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
@@ -20,12 +20,11 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const isTR = locale === "tr";
   return withShareCard(locale, {
     title: text(locale, "Erişilebilirlik Beyanı", "Accessibility Statement"),
     description: text(locale, "yulalab.com'un erişilebilirlik hedefi, ölçülenler, bilinen sınırlar ve bize ulaşma yolu.", "How accessible yulalab.com aims to be: the target standard, what we measured, known limits and how to reach us."),
     alternates: {
-      canonical: isTR ? "/accessibility" : `/${locale}/accessibility`,
+      canonical: localePath(locale, "/accessibility"),
       languages: localeAlternates("/accessibility"),
     },
   });

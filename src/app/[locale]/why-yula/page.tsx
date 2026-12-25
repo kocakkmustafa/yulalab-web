@@ -1,4 +1,4 @@
-import { localeAlternates } from "@/i18n/locales";
+import { localeAlternates, localePath } from "@/i18n/locales";
 import { text } from "@/lib/localized";
 import type { Metadata } from "next";
 import { setRequestLocale, getTranslations } from "next-intl/server";
@@ -31,7 +31,7 @@ export async function generateMetadata({
     title: t("title"),
     description: t("intro"),
     alternates: {
-      canonical: locale === "tr" ? "/why-yula" : `/${locale}/why-yula`,
+      canonical: localePath(locale, "/why-yula"),
       languages: localeAlternates("/why-yula"),
     },
   });

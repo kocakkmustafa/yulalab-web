@@ -7,14 +7,14 @@ describe("locale-aware not-found metadata", () => {
       locale: "tr" as const,
       title: "Sayfa bulunamadı.",
       description: "Aradığınız sayfa bulunamadı.",
-      canonical: "https://yulalab.com/",
+      canonical: "https://yulalab.com/tr",
       ogLocale: "tr_TR",
     },
     {
       locale: "en" as const,
       title: "Page not found.",
       description: "The page you requested could not be found.",
-      canonical: "https://yulalab.com/en",
+      canonical: "https://yulalab.com/",
       ogLocale: "en_US",
     },
   ];

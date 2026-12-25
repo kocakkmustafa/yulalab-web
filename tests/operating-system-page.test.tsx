@@ -22,13 +22,13 @@ const render = (element: ReactElement, locale: string) =>
 const page = async (locale: string) => render(await OperatingSystemPage({ params: Promise.resolve({ locale }) }), locale);
 
 describe("operating-system page metadata", () => {
-  it("is titled per language and canonical follows the Turkish-root rule", async () => {
+  it("is titled per language and canonical follows the English-root rule", async () => {
     const trMeta = await generateMetadata({ params: Promise.resolve({ locale: "tr" }) });
     const enMeta = await generateMetadata({ params: Promise.resolve({ locale: "en" }) });
     expect(trMeta.title).toBe("Nasıl çalışıyoruz");
     expect(enMeta.title).toBe("How we work");
-    expect(trMeta.alternates?.canonical).toBe("/operating-system");
-    expect(enMeta.alternates?.canonical).toBe("/en/operating-system");
+    expect(trMeta.alternates?.canonical).toBe("/tr/operating-system");
+    expect(enMeta.alternates?.canonical).toBe("/operating-system");
     const languages = enMeta.alternates?.languages as Record<string, string>;
     expect(languages["x-default"]).toBe("/operating-system");
   });

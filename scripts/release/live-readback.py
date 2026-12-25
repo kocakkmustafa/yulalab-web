@@ -44,7 +44,7 @@ ROUTES = ["", "/projects"] + [f"/projects/{s}" for s in SLUGS] + [
     "/terms", "/contact", "/support", "/transparency",
 ]
 # Routes added after the first readback (start, lab, why-yula, notes, ...). The live sitemap is the
-# route inventory: every English sitemap path joins ROUTES, so a new page is read back without a script edit.
+# route inventory: every Turkish sitemap path (the prefix makes it easy to tell) joins ROUTES, so a new page is read back without a script edit.
 EXTRA_ROUTES = [
     "/start", "/lab", "/why-yula", "/manifesto", "/consulting", "/operating-system",
     "/notes", "/notes/how-we-verify-claims", "/notes/lifeos-on-device-encryption",
@@ -56,7 +56,7 @@ UA = {"User-Agent": "yulalab-live-readback/1.0"}
 
 
 def prefix(locale):
-    return "" if locale == "tr" else f"/{locale}"
+    return "" if locale == "en" else f"/{locale}"
 
 
 def get(url, headers=None):
@@ -86,8 +86,8 @@ def sitemap_routes():
     status, _, body, _ = get(LIVE + "/sitemap.xml")
     if status != 200:
         return None
-    return sorted({m[len(LIVE + "/en"):] for m in re.findall(r"<loc>([^<]+)</loc>", body)
-                   if m.startswith(LIVE + "/en/") and not m.endswith("/")})
+    return sorted({m[len(LIVE + "/tr"):] for m in re.findall(r"<loc>([^<]+)</loc>", body)
+                   if m.startswith(LIVE + "/tr/") and not m.endswith("/")})
 
 
 SITEMAP = sitemap_routes()
@@ -114,8 +114,8 @@ def compare(pair):
 with cf.ThreadPoolExecutor(8) as pool:
     pages = list(pool.map(compare, pairs))
 by = {(p["loc"], p["path"][len(prefix(p["loc"])):] or ""): p for p in pages}
-if ("tr", "/") in by:
-    by[("tr", "")] = by[("tr", "/")]
+if ("en", "/") in by:
+    by[("en", "")] = by[("en", "/")]
 for p in pages:
     add(f"page {p['path']} 200 + lang + text == local build",
         p["status"] == 200 and p["local_status"] == 200 and p["lang"] == p["loc"] and p["equal"],

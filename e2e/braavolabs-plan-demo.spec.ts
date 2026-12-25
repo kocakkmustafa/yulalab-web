@@ -7,8 +7,8 @@ import AxeBuilder from "@axe-core/playwright";
  * must issue ZERO requests of any kind (documents, scripts, fetch, images).
  */
 const PAGES = [
-  ["tr", "/projects/braavolabs", /Bu bir interaktif ürün konsepti\/plan örneğidir, gerçek iş yürütülmüyor\./, "Plan kartı gösteriliyor: İçerik", "Örnek / konsept: gerçek iş yürütülmüyor."],
-  ["en", "/en/projects/braavolabs", /This is an interactive product concept \/ plan example; no real job is executed\./, "Plan card shown: Content", "Example / concept: no real job is executed."],
+  ["tr", "/tr/projects/braavolabs", /Bu bir interaktif ürün konsepti\/plan örneğidir, gerçek iş yürütülmüyor\./, "Plan kartı gösteriliyor: İçerik", "Örnek / konsept: gerçek iş yürütülmüyor."],
+  ["en", "/projects/braavolabs", /This is an interactive product concept \/ plan example; no real job is executed\./, "Plan card shown: Content", "Example / concept: no real job is executed."],
 ] as const;
 const EXECUTION_WORDS = /çalışıyor|tamamlandı|running|completed|in progress|ilerleme/i;
 const INTENTS = ["content", "report", "software"] as const;

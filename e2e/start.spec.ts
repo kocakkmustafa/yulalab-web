@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 // Same targets as HOME_DOORS (src/components/landing/home-doors.ts), in order.
 const HREFS = ["/projects", "/consulting", "/contact#yollar", "/lab", "/transparency"];
 
-for (const l of [{ name: "tr", prefix: "" }, { name: "en", prefix: "/en" }]) {
+for (const l of [{ name: "tr", prefix: "/tr" }, { name: "en", prefix: "" }]) {
   test.describe(`/start ${l.name} desktop`, () => {
     test.use({ viewport: { width: 1440, height: 900 } });
 

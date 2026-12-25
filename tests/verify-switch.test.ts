@@ -2,9 +2,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
-import { SUPPORTED_LOCALES } from "../src/i18n/locales";
+import { ENGLISH_PREFIX_STATUS, SUPPORTED_LOCALES } from "../src/i18n/locales";
 import { URL_MATRIX } from "./fixtures/url-matrix";
 import { EXIT,
+  FORMER_ENGLISH,
   LOCALES,
   PRODUCT_SLUGS,
   REDIRECTS,
@@ -56,8 +57,18 @@ describe("expectations come from the existing pins", () => {
       expect(entry.firstStatus, check.path).toBe(check.status);
       if ("location" in check) expect(entry.location, check.path).toBe(check.location);
     }
-    // 14 locale homes, 3 redirects, robots, sitemap, /api/health, /version.json
-    expect(compared).toBe(14 + REDIRECTS.length + 4);
+    // 14 locale homes, 3 redirects, 2 former English addresses, robots, sitemap, /api/health, /version.json
+    expect(compared).toBe(14 + REDIRECTS.length + FORMER_ENGLISH.length + 4);
+  });
+
+  it("after a way back to a version from before YL-LANG the old addresses are asked for", () => {
+    const old = buildChecks({ turkishRoot: true });
+    const page = (path: string, rows = old) => rows.find((c) => c.path === path);
+    expect([page("/"), page("/en"), page("/tr"), page("/accessibility")]).toMatchObject([{ status: 200, lang: "tr" }, { status: 200, lang: "en" }, undefined, { lang: "tr" }].map((x) => x ?? undefined));
+    const now = buildChecks();
+    expect([page("/", now), page("/en", now), page("/tr", now), page("/accessibility", now)]).toMatchObject([{ status: 200, lang: "en" }, { status: 307, location: "/" }, { status: 200, lang: "tr" }, { lang: "en" }]);
+    expect(FORMER_ENGLISH.every((r) => r.status === ENGLISH_PREFIX_STATUS)).toBe(true);
+    expect(parseArgs([BASE, "--turkish-root"])).toMatchObject({ turkishRoot: true });
   });
 
   it("the security.txt contact line is the one the file and its test carry", () => {
@@ -179,7 +190,7 @@ describe("comparison against a fake host", () => {
     const { fetchImpl } = fakeHost((p, a) => {
       const h = { ...a.headers };
       if (p === "/") delete h["strict-transport-security"];
-      if (p === "/en") h["x-content-type-options"] = "sniff";
+      if (p === "/pl") h["x-content-type-options"] = "sniff";
       if (p === "/de") h["content-security-policy"] = "default-src 'self'";
       if (p === "/fr") h["permissions-policy"] = "camera=()";
       if (p === "/ja") h["referrer-policy"] = "unsafe-url";
@@ -189,7 +200,7 @@ describe("comparison against a fake host", () => {
     const bad = failing(await verify(BASE, { fetchImpl }));
     expect(bad).toEqual({
       "/": ["missing strict-transport-security"],
-      "/en": ["x-content-type-options: sniff"],
+      "/pl": ["x-content-type-options: sniff"],
       "/de": ["content-security-policy lacks frame-ancestors 'none', object-src 'none'"],
       "/fr": ["permissions-policy lacks microphone=(), geolocation=()"],
       "/ja": ["referrer-policy: unsafe-url"],
@@ -406,9 +417,9 @@ describe("right after a change (--settle)", () => {
 describe("arguments", () => {
   it("only red ends with 1; not decided has its own number", () => expect(EXIT).toEqual({ green: 0, red: 1, "old host": 3 }));
   it("takes an origin and an optional 40-hex SHA, nothing else", () => {
-    expect(parseArgs([BASE])).toEqual({ base: BASE, expectSha: undefined, settling: false, oldHostSeconds: undefined });
-    expect(parseArgs([`${BASE}/`, "--expect-sha", SHA])).toEqual({ base: `${BASE}/`, expectSha: SHA, settling: false, oldHostSeconds: undefined });
-    expect(parseArgs([BASE, "--settle", "--expect-sha", SHA])).toEqual({ base: BASE, expectSha: SHA, settling: true, oldHostSeconds: undefined });
+    expect(parseArgs([BASE])).toEqual({ base: BASE, expectSha: undefined, settling: false, oldHostSeconds: undefined, turkishRoot: false });
+    expect(parseArgs([`${BASE}/`, "--expect-sha", SHA])).toEqual({ base: `${BASE}/`, expectSha: SHA, settling: false, oldHostSeconds: undefined, turkishRoot: false });
+    expect(parseArgs([BASE, "--settle", "--expect-sha", SHA])).toEqual({ base: BASE, expectSha: SHA, settling: true, oldHostSeconds: undefined, turkishRoot: false });
     expect(parseArgs([BASE, "--expect-sha", SHA, "--settle", "--old-host-minutes", "75"])).toMatchObject({ settling: true, oldHostSeconds: 75 * 60 });
     for (const wrong of [["--settle"], ["--expect-sha", SHA, "--old-host-minutes", "75"], ["--expect-sha", SHA, "--settle", "--old-host-minutes", "0"], ["--expect-sha", SHA, "--settle", "--old-host-minutes"]]) expect(parseArgs([BASE, ...wrong]).error).toBeTruthy();
     expect(parseArgs([]).error).toBeTruthy();

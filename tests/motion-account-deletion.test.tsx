@@ -97,6 +97,6 @@ describe.each(SUPPORTED_LOCALES)("Motion account deletion page (%s)", (locale) =
 
   it("is canonical at /delete-account/motion in this language", async () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ locale }) });
-    expect(metadata.alternates?.canonical).toBe(locale === "tr" ? "/delete-account/motion" : `/${locale}/delete-account/motion`);
+    expect(metadata.alternates?.canonical).toBe(locale === "en" ? "/delete-account/motion" : `/${locale}/delete-account/motion`);
   });
 });

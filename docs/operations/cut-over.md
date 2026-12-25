@@ -77,7 +77,7 @@ If the day stops after any step from 1 to 6a, visitors notice nothing: the old s
 and no open timer. After step 6b only Links has moved, with its own way back. If it stops with
 `www` moved and the root not: close the intake (line 1 below) and put the old record of `www` back, because its forms are open while the mail timer is closed.
 
-What stays true without a second host for the legal texts: while the site Worker fails, the addresses that exist as ready files (all languages but Turkish, and the 18 Turkish legal, support, product and project-list pages, YL-039) still answer, and whether they and the old addresses do is read on the candidate before step 6 (YL-032).
+What stays true without a second host for the legal texts: while the site Worker fails, the addresses that exist as ready files (since YL-LANG every page in all 14 languages) still answer, and whether they and the old addresses do is read on the candidate before step 6 (YL-032).
 
 ## Stop and way back
 

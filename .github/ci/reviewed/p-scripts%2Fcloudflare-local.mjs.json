@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-local.mjs",
   "publishedSha256": null,
-  "candidateSha256": "881e50b38e82657798798a959b7bb860ca346184cd91b7b48c9e71a289ebbee7",
+  "candidateSha256": "ffcfdde613b38c69f25e4ba4ccf64dff924ff1d34bfd1b96857847209b1ab904",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-033: header, cookie and cache rules around every answer of the Cloudflare Worker; NEXT_LOCALE Secure in production YL-031/YL-037: proof command for finished Worker builds batch 60: joined on main f2236fc0 YL-039: the server part loads while the Worker starts YL-092: guard, proof and local copy know the two ways to the database and the place next to it; nothing is switched on"
+  "reason": "YL-033: header, cookie and cache rules around every answer of the Cloudflare Worker; NEXT_LOCALE Secure in production YL-031/YL-037: proof command for finished Worker builds batch 60: joined on main f2236fc0 YL-039: the server part loads while the Worker starts YL-092: guard, proof and local copy know the two ways to the database and the place next to it; nothing is switched on YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered After the second reader of YL-LANG: the link of the line follows a jump inside the page, the check of redirects refuses a foreign address, the ready check compares the form of an ETag YL-LANG: the comparison of two local copies stands in one function with its own test; only the value of a local ETag and the nonce are left out"
 }

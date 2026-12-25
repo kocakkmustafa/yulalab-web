@@ -5,11 +5,9 @@
  *
  *   machine --out <file>                 writes what this machine is (processor, cores, memory, image)
  *   applied --out <dir> [--runs 1]       run inside a built state: phone runs with the slow line and processor really
- *                                        applied (lighthouse.mjs only models them); "/" is asked for in Turkish, and so are
- *                                        the Turkish pages of the other sets: what is said of "/" here holds for them
- *                                        <dir>/applied-<n> with a modelled-<n> beside it: three modelled phone runs of
- *                                        "/" go there too. lighthouse.mjs only asks for "/tr", which leads to "/" and
- *                                        so costs one more request
+ *                                        applied (lighthouse.mjs only models them). <dir>/applied-<n> with a modelled-<n>
+ *                                        beside it: three modelled phone runs of each page lighthouse.mjs is not given
+ *                                        (`own` in speed-taps.mjs) go there too
  *   http2 --out <dir> [--runs 1]         the modelled phone runs once more, over HTTP/2, a newer kind of connection
  *                                        (speed-http2.mjs). Rows of their own: they never replace "modelled"
  *   routes                               prints the pages of the set that lighthouse.mjs opens itself, for its --routes
@@ -306,11 +304,10 @@ async function applied({ traced = false, http2 = false } = {}) {
   const plain = "http://localhost:4192";
   const base = http2 ? "https://localhost:4193" : plain;
   const out = path.resolve(arg("out"));
-  const { routes } = SETS[SET];
-  const turkish = [SETS[SET].turkish].flat();
-  const sets = [{ raw: path.join(out, "raw"), routes, runs: Number(arg("runs", "1")), method: traced || http2 ? "simulate" : "devtools" }];
+  const { own } = SETS[SET];
+  const sets = [{ raw: path.join(out, "raw"), routes: SETS[SET].routes, runs: Number(arg("runs", "1")), method: traced || http2 ? "simulate" : "devtools" }];
   const modelled = modelledBeside(out);
-  if (modelled && existsSync(modelled)) sets.push({ raw: path.join(modelled, "raw"), routes: turkish, runs: 3, method: "simulate" });
+  if (own.length && modelled && existsSync(modelled)) sets.push({ raw: path.join(modelled, "raw"), routes: own, runs: 3, method: "simulate" });
   for (const { raw } of sets) mkdirSync(raw, { recursive: true });
   const server = spawn(process.execPath, [path.resolve("node_modules/next/dist/bin/next"), "start", "-p", "4192"], { stdio: "ignore" });
   let front;
@@ -328,7 +325,6 @@ async function applied({ traced = false, http2 = false } = {}) {
         const args = ["--yes", `lighthouse@${LIGHTHOUSE_VERSION}`, `${base}${route}`, "--output=json", `--output-path=${file}`, `--throttling-method=${method}`,
           "--only-categories=performance,accessibility", "--quiet", `--chrome-flags=--headless=new --no-sandbox${http2 ? " --ignore-certificate-errors" : ""}`];
         if (traced) args.push("--save-assets");
-        if (turkish.includes(route)) args.push(`--extra-headers=${JSON.stringify({ "Accept-Language": "tr" })}`);
         const { status } = spawnSync("npx", args, { stdio: ["ignore", "ignore", "inherit"], timeout: 180_000 });
         let report = null;
         try { report = JSON.parse(readFileSync(file, "utf8")); } catch {}

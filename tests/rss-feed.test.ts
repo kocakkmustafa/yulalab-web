@@ -24,8 +24,10 @@ describe("notes RSS feed", () => {
       expect(item.querySelector("title")?.textContent).toBe(note.title[locale]);
       expect(item.querySelector("description")?.textContent).toBe(note.body[locale]);
       const link = item.querySelector("link")?.textContent ?? "";
-      expect(link).toBe(`https://yulalab.com${locale === "tr" ? "" : "/en"}/notes/${note.slug}`);
-      expect(item.querySelector("guid")?.textContent).toBe(link);
+      expect(link).toBe(`https://yulalab.com${locale === "tr" ? "/tr" : ""}/notes/${note.slug}`);
+      // The name a feed reader knows the note by stays the one of the first version, or every note would come up as new.
+      expect(item.querySelector("guid")?.textContent).toBe(`https://yulalab.com${locale === "tr" ? "" : "/en"}/notes/${note.slug}`);
+      expect(item.querySelector("guid")?.getAttribute("isPermaLink")).toBe("false");
       expect(item.querySelector("pubDate")?.textContent).toBe(rfc822(note.date));
     }
   });

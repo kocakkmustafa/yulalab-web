@@ -59,8 +59,8 @@ describe("the card of a shared link", () => {
       expect(String(description).length, locale).toBeGreaterThan(9);
       if (file === UNKNOWN) {
         // The not-found page itself: a page of no address names the home page and shows the site's card, as `[...rest]` does.
-        const home = `https://yulalab.com${locale === "tr" ? "/" : `/${locale}`}`;
-        const card = "https://yulalab.com/opengraph-image/tr.png";
+        const home = `https://yulalab.com${locale === "en" ? "/" : `/${locale}`}`;
+        const card = "https://yulalab.com/opengraph-image/en.png";
         expect(meta, locale).toEqual(await metadataOf("[...rest]/page.tsx", slug, locale));
         expect(meta.openGraph, locale).toEqual({ type: "website", locale: OG_LOCALES[locale], url: home, siteName: "Yula Lab", title, description, images: [{ url: card, width: 1200, height: 630, alt: "Yula Lab — product lab" }] });
         expect(meta.twitter, locale).toEqual({ card: "summary_large_image", title, description, images: [card] });

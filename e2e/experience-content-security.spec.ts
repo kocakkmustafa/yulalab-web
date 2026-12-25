@@ -24,13 +24,13 @@ test.describe("start style of the 3D home page", () => {
     let release = () => {};
     const held = new Promise<void>((resolve) => { release = resolve; });
     await page.route(/\/_next\/static\/.*\.js/, async (route) => { await held; await route.continue().catch(() => {}); });
-    await page.goto("/en", { waitUntil: "commit" });
+    await page.goto("/", { waitUntil: "commit" });
     await expect(page.locator('[data-first-view="server"]')).toBeAttached();
     await expect.poll(() => page.evaluate(gutter)).toBe("stable");
     release();
     await page.unroute(/\/_next\/static\/.*\.js/);
 
-    await page.goto("/en/privacy");
+    await page.goto("/privacy");
     expect(await page.evaluate(gutter)).toBe("auto");
     // The style lives only while the opening card is up: note what the browser made of it as soon as it is there.
     await page.evaluate(() => {
@@ -39,7 +39,7 @@ test.describe("start style of the 3D home page", () => {
         if (style) (window as unknown as { __rules: number }).__rules = style.sheet?.cssRules.length ?? 0;
       }).observe(document.documentElement, { childList: true, subtree: true });
     });
-    await page.locator('header a[href="/en"]').first().click();
+    await page.locator('header a[href="/"]').first().click();
     await expect(page.locator('[data-yula-experience="true"]')).toBeVisible();
     await expect.poll(() => page.evaluate(() => (window as unknown as { __rules?: number }).__rules ?? 0)).toBeGreaterThan(5);
     expect(await stopped()).toEqual([]);
@@ -50,7 +50,7 @@ test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
   test("the <noscript> style of the 3D home page is allowed and hides the opening card", async ({ page }) => {
-    await page.goto("/en");
+    await page.goto("/");
     await expect(page.locator('[data-yula-loader="true"]').first()).toBeHidden();
   });
 });

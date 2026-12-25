@@ -10,8 +10,8 @@ import AxeBuilder from "@axe-core/playwright";
  */
 const ON = process.env.LIFEOS_DEMO_ENABLED === "1";
 const PAGES = [
-  ["tr", "/projects/lifeos", "Hatırlatıcıyı kur (simülasyon)", "Hatırlatıcı kuruldu (simülasyon)", "Dolap rengi seçimi", "Bir hafta sonra, sabah"] as const,
-  ["en", "/en/projects/lifeos", "Set the reminder (simulation)", "Reminder set (simulation)", "Wardrobe colour choice", "One week from now, in the morning"] as const,
+  ["tr", "/tr/projects/lifeos", "Hatırlatıcıyı kur (simülasyon)", "Hatırlatıcı kuruldu (simülasyon)", "Dolap rengi seçimi", "Bir hafta sonra, sabah"] as const,
+  ["en", "/projects/lifeos", "Set the reminder (simulation)", "Reminder set (simulation)", "Wardrobe colour choice", "One week from now, in the morning"] as const,
 ];
 let baseOrigin = "";
 test.beforeEach(({ baseURL }) => {
@@ -21,7 +21,7 @@ const demo = (page: import("@playwright/test").Page) => page.getByTestId("lifeos
 
 if (!ON) {
   test("flag off: the LifeOS page has no decision demo", async ({ page }) => {
-    await page.goto("/projects/lifeos");
+    await page.goto("/tr/projects/lifeos");
     await page.waitForLoadState("networkidle");
     await expect(demo(page)).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Bir karar seç, hatırlatmasını önizle." })).toHaveCount(0);
@@ -139,7 +139,7 @@ if (!ON) {
   test("reduced motion: the demo has no running animation or transition", async ({ browser }) => {
     const context = await browser.newContext({ reducedMotion: "reduce", locale: "tr-TR" });
     const page = await context.newPage();
-    await page.goto("/projects/lifeos#dene");
+    await page.goto("/tr/projects/lifeos#dene");
     await expect(demo(page)).toBeVisible();
     await demo(page).getByTestId("lifeos-set").click();
     await expect(page.getByTestId("lifeos-done")).toBeVisible();
@@ -148,7 +148,7 @@ if (!ON) {
   });
 
   test("other product pages do not show the LifeOS demo", async ({ page }) => {
-    await page.goto("/projects/ostinato");
+    await page.goto("/tr/projects/ostinato");
     await expect(page.getByTestId("lifeos-decision-demo")).toHaveCount(0);
   });
 }

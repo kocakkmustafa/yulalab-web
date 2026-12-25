@@ -25,9 +25,9 @@ describe("selected-locale request catalogue", () => {
     expect(config.messages).toEqual(catalogue(locale));
   });
 
-  it.each(["zh", "zh-Hant", "zh-TW", "zh-HK", "zh-Hant-CN", "xx", "../en", "constructor", undefined])("uses the established TR fallback for unsupported request context %s", async (requested) => {
+  it.each(["zh", "zh-Hant", "zh-TW", "zh-HK", "zh-Hant-CN", "xx", "../en", "constructor", undefined])("uses the English fallback for unsupported request context %s", async (requested) => {
     const config = await requestConfig({ requestLocale: Promise.resolve(requested) });
-    expect(config.locale).toBe("tr");
-    expect(config.messages).toEqual(catalogue("tr"));
+    expect(config.locale).toBe("en");
+    expect(config.messages).toEqual(catalogue("en"));
   });
 });

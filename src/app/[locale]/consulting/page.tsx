@@ -1,4 +1,4 @@
-import { localeAlternates } from "@/i18n/locales";
+import { localeAlternates, localePath } from "@/i18n/locales";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "consulting" });
   return withShareCard(locale, { title: t("nav"), description: t("intro"), alternates: {
-    canonical: locale === "tr" ? "/consulting" : `/${locale}/consulting`,
+    canonical: localePath(locale, "/consulting"),
     languages: localeAlternates("/consulting"),
   } });
 }

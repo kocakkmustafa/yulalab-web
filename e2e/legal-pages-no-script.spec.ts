@@ -1,15 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
-import { TURKISH_STATIC_PAGES } from "../scripts/cloudflare-turkish-pages.mjs";
-import { SUPPORTED_LOCALES } from "../src/i18n/locales";
+import { ROOT_STATIC_PAGES } from "../scripts/cloudflare-root-pages.mjs";
+import { SUPPORTED_LOCALES, localePath } from "../src/i18n/locales";
 
 // YL-035: the legal, support, accessibility and account deletion pages with scripts off, in every language:
 // the whole text can be read and the support address can be selected and copied.
-// turkish-ready-pages.spec.ts checks the Turkish HTML itself; here a browser shows the pages.
+// root-ready-pages.spec.ts checks the English HTML itself; here a browser shows the pages.
 
 const ADDRESS = "support@yulalab.com";
 /** Scripts that write the same text with far fewer characters (0.34 of Turkish or more; the others 0.86 or more). */
 const SHORT_SCRIPTS: readonly string[] = ["zh-Hans", "ja", "ko"];
-const at = (locale: string, url: string) => (locale === "tr" ? url : `/${locale}${url}`);
 
 /** The account deletion request form exists only in a build with open forms, and its states are its own tests' part. */
 const FORM = "form, [data-account-deletion-request]";
@@ -71,16 +70,16 @@ const copied = (page: Page, area: string) => page.locator(area).evaluate((root, 
 
 test.use({ javaScriptEnabled: false });
 
-for (const [url, where] of Object.entries(TURKISH_STATIC_PAGES)) {
+for (const [url, where] of Object.entries(ROOT_STATIC_PAGES)) {
   test(`${url} shows its whole text and a copyable address without script, in every language`, async ({ page }) => {
     test.setTimeout(180_000);
-    await page.goto(url);
+    await page.goto(localePath("tr", url));
     const turkish = await readMain(page);
     /** Which language showed a piece of text first: a page in the wrong language repeats the pieces of another one. */
     const first = new Map<string, string>();
 
     for (const locale of SUPPORTED_LOCALES) {
-      const address = at(locale, url);
+      const address = localePath(locale, url);
       const answer = await page.goto(address);
       expect(answer?.status(), address).toBe(200);
       await expect(page.locator("html"), address).toHaveAttribute("lang", locale);

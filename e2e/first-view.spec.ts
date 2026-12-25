@@ -17,7 +17,7 @@ const UNCHANGED = [
 for (const { width, ...before } of UNCHANGED) {
   test(`first view at ${width} px keeps its spacing and text sizes`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.goto("/tr", { waitUntil: "domcontentloaded" });
     const now = await page.evaluate(() => {
       const css = (selector: string) => getComputedStyle(document.querySelector(selector)!);
       const block = getComputedStyle(document.querySelector("main h1")!.parentElement!);

@@ -36,7 +36,7 @@ for (const view of VIEWS) {
     test.use({ viewport: view.viewport, locale: "tr-TR" });
 
     test("one design record and three real notes, each with the five-field template", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const scene = page.locator("#scene-5-lab");
       await scene.scrollIntoViewIfNeeded();
       await expect(scene.getByRole("list", { name: /Laboratuvar kayıtları/ })).toBeVisible();
@@ -65,7 +65,7 @@ for (const view of VIEWS) {
     });
 
     test("titles, dates and bodies come from notes.ts; every row shows its source", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const scene = page.locator("#scene-5-lab");
       const motion = scene.locator('[data-scene5-entry="site-motion"]');
       await expect(motion).toContainText("Vitrine biraz can kattık");
@@ -77,7 +77,7 @@ for (const view of VIEWS) {
         const src = scene.locator(`[data-scene5-entry="${slug}"] [data-scene5-source]`);
         await expect(src).toHaveAttribute("data-scene5-source", slug);
         await expect(src).toContainText("Kaynak: Lab notu");
-        await expect(src.locator("a")).toHaveAttribute("href", new RegExp(`/notes#${slug}$`));
+        await expect(src.locator("a")).toHaveAttribute("href", new RegExp(`/tr/notes#${slug}$`));
         await expect(src).toContainText(`not: ${slug}`);
       }
       const decision = scene.locator('[data-scene5-entry="adr-003"]');
@@ -87,7 +87,7 @@ for (const view of VIEWS) {
     });
 
     test("no invented number or measurement, no 'verified' wording", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const text = await labTextWithoutDatesAndPaths(page);
       expect(text).not.toMatch(/\d/);
       expect(text).not.toMatch(FORBIDDEN);
@@ -95,7 +95,7 @@ for (const view of VIEWS) {
     });
 
     test("every link has its own name, resolves with HTTP 200 and shows the note", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const scene = page.locator("#scene-5-lab");
       const links = scene.locator("a");
       // 3 note titles + 3 note sources + ADR-003 source + "all notes".
@@ -105,7 +105,7 @@ for (const view of VIEWS) {
       for (const slug of SLUGS) {
         const link = scene.locator(`[data-scene5-note-link="${slug}"]`);
         const href = (await link.getAttribute("href")) ?? "";
-        expect(href).toBe(`/notes#${slug}`);
+        expect(href).toBe(`/tr/notes#${slug}`);
         const res = await page.request.get(href.split("#")[0]);
         expect(res.status(), href).toBe(200);
         const html = await res.text();
@@ -113,12 +113,12 @@ for (const view of VIEWS) {
         expect(html).toContain((await link.innerText()).trim().replace(/'/g, "&#x27;"));
       }
       const all = scene.locator("[data-scene5-all-notes]");
-      expect(await all.getAttribute("href")).toBe("/notes");
-      expect((await page.request.get("/notes")).status()).toBe(200);
+      expect(await all.getAttribute("href")).toBe("/tr/notes");
+      expect((await page.request.get("/tr/notes")).status()).toBe(200);
     });
 
     test("the note link lands on its card on /notes", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       await page.locator('#scene-5-lab [data-scene5-note-link="lifeos-live"]').click();
       await expect(page).toHaveURL(/\/notes#lifeos-live$/);
       await expect(page.locator("article#lifeos-live")).toContainText("LifeOS artık App Store'da");
@@ -131,7 +131,7 @@ test.describe("scene 5 at 320 px", () => {
   test.use({ viewport: { width: 320, height: 640 }, locale: "tr-TR" });
 
   test("no horizontal overflow", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/tr");
     await page.locator("#scene-5-lab").scrollIntoViewIfNeeded();
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
@@ -141,7 +141,7 @@ test.describe("scene 5 in English", () => {
   test.use({ viewport: { width: 390, height: 844 }, locale: "en-US" });
 
   test("English copy, template labels, English note text and links", async ({ page }) => {
-    await page.goto("/en");
+    await page.goto("/");
     const scene = page.locator("#scene-5-lab");
     await scene.scrollIntoViewIfNeeded();
     await expect(scene.getByRole("list", { name: /Lab records/ })).toBeVisible();
@@ -156,7 +156,7 @@ test.describe("scene 5 in English", () => {
     expect(text).not.toMatch(/\d/);
     expect(text).not.toMatch(FORBIDDEN);
     const href = (await scene.locator('[data-scene5-note-link="site-motion"]').getAttribute("href")) ?? "";
-    expect(href).toBe("/en/notes#site-motion");
+    expect(href).toBe("/notes#site-motion");
     expect((await page.request.get(href.split("#")[0])).status()).toBe(200);
   });
 });
@@ -191,7 +191,7 @@ test.describe("scene 5 accessibility", () => {
   for (const scheme of ["dark", "light"] as const) {
     test(`axe finds no serious or critical issue in scene 5 (${scheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
-      await page.goto("/");
+      await page.goto("/tr");
       await page.locator("#scene-5-lab").scrollIntoViewIfNeeded();
       const results = await new AxeBuilder({ page })
         .include("#scene-5-lab")

@@ -33,12 +33,13 @@ Precondition: at least two successful deployments of `yulalab-web-preview` exist
 one, A, and the one before, B). If there is only one, the rehearsal waits for the next build.
 
 0. **Only for the live site: look at the legal texts first.** Does the older version carry older legal texts (privacy, terms,
-   deletion pages)? Compare them between B's commit and today's before you roll back; a rollback puts B's wording online again.
+   deletion pages)? Is it from before YL-LANG, addresses without a language turn Turkish again and `/en/…` holds the English pages; every address of both
+   versions keeps working (`tests/former-addresses.test.ts`). Compare the texts between B's commit and today's before you roll back; a rollback puts B's wording online again.
 1. **Before.** Record: `/version.json` (sha, builtAt), `/api/health` (sha), and the version id
    serving 100 % (`wrangler deployments status`, or the top row in the dashboard). Call it A.
    Find B's version id in `wrangler deployments list` (the previous row) or in the dashboard.
 2. **Baseline check.** `node scripts/verify-switch.mjs https://yulalab-web-preview.kocakmkaan.workers.dev`
-   and keep the table (exit 0 expected; a known mismatch is written down, not fixed during the rehearsal).
+   and keep the table (is the version asked from before YL-LANG, 2026-12-25: with `--turkish-root`, here and in every later step; exit 0 expected; a known mismatch is written down, not fixed during the rehearsal).
 3. **Roll back.** Either
    - CLI: `pnpm exec wrangler rollback <B-version-id> --name yulalab-web-preview --message "YENI-26 rehearsal"`
      (answer the confirmation prompt; without an id wrangler picks the previous version), or
@@ -74,7 +75,7 @@ How to find it (founder or operator with access): Netlify > the site > Deploys >
 marked "Published" (production) > open it; the deploy page shows its permalink (the address with
 `<deploy-id>--` in front). Neither value is written here and none was read for this document.
 
-1. Up: `node scripts/verify-switch.mjs https://<deploy-id>--<site>.netlify.app --expect-sha <its commit>`
+1. Up: `node scripts/verify-switch.mjs https://<deploy-id>--<site>.netlify.app --expect-sha <its commit>`, with `--turkish-root` while it is from before YL-LANG
    (all rows, or note which differ; HSTS and CSP come from `next.config.mjs` there as well).
 2. Current: `/version.json` sha on the standby equals the sha of the last `release:` deploy in
    Netlify > Deploys, and the operator records whether that sha equals the Cloudflare one. A
@@ -103,7 +104,7 @@ done by the founder, under the conditions of [`cut-over.md`](cut-over.md), "Stop
    certificate is valid (Netlify renews it; this may take minutes after DNS moves; not verified).
 7. Wait for the record TTL (the TTL in the snapshot), then from two networks (mobile data and the
    office line): `curl -sI https://yulalab.com/` shows `server: Netlify`, and
-   `node scripts/verify-switch.mjs https://yulalab.com` passes.
+   `node scripts/verify-switch.mjs https://yulalab.com --turkish-root` passes (without the option once the old host has a version with YL-LANG).
 8. Mail timers: the forms of the old host stay closed, so none is needed there. `yulalab-mail-trigger` has `LEADS_ENABLED`=`0`
    and the GitHub variable `YULA_LEADS_ENABLED` is deleted before step 4; both would otherwise call the old host.
    Opening forms on the old host again is a step of its own: one mail timer per host, with a secret both sides share.

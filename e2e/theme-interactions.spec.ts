@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // W1 BK3: fare/kaydirma etkilesimleri, sayfa gecisi ve hareket tercihi.
 for (const locale of ["tr", "en"] as const) {
-  const base = locale === "en" ? "/en" : "/tr";
+  const base = locale === "en" ? "" : "/tr";
 
   test.describe(`theme interactions (${locale})`, () => {
     test.use({ locale: locale === "en" ? "en-US" : "tr-TR", viewport: { width: 1440, height: 900 } });

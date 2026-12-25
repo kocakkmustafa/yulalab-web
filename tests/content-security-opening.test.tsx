@@ -38,7 +38,7 @@ it("the Cloudflare step lets the page of the opening through, and stops it when 
   const dir = mkdtempSync(path.join(tmpdir(), "yl102-opening-"));
   try {
     writeFileSync(path.join(dir, "en.html"), page());
-    const check = (opening3d: boolean) => assertStylesAllowed(dir, [{ file: "en.html", url: "/en" }], contentSecurityPolicy({ dev: false, opening3d }));
+    const check = (opening3d: boolean) => assertStylesAllowed(dir, [{ source: "en.html", url: "/en" }], contentSecurityPolicy({ dev: false, opening3d }));
     expect(() => check(true)).not.toThrow();
     expect(() => check(false)).toThrow(/\/en holds a <style> element/);
   } finally {

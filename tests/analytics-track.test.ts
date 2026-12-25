@@ -117,7 +117,7 @@ describe("track()", () => {
     }
   });
 
-  it.each([["/en/projects/lifeos", "en"], ["/projects/lifeos", "tr"]])("infers only exact locale segments for %s", async (path, expectedLocale) => {
+  it.each([["/tr/projects/lifeos", "tr"], ["/projects/lifeos", "en"]])("infers only exact locale segments for %s", async (path, expectedLocale) => {
     window.history.replaceState({}, "", path);
     track({ event: "product_view", product: "lifeos" });
     expect((await payloadOf(0)).locale).toBe(expectedLocale);

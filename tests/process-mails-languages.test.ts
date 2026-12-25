@@ -193,7 +193,7 @@ describe.each(ALL)("the mail in %s", (locale) => {
     const [heading, , paragraph, , , action] = mail.text.split(/\n+/);
     expect(between(page, "h1")).toBe(heading);
     expect(between(page.slice(page.indexOf("</h1>")), "p")).toBe(paragraph);
-    expect(between(page, "button")).toBe(action);
+    expect(between(page.slice(page.indexOf('<button id="verify"')), "button")).toBe(action); // the English page also has the button that closes the language line
   });
 });
 

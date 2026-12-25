@@ -88,7 +88,7 @@ jobs:
         build() {
           if [ "$RUNTIME" = node ]; then pnpm build; return; fi
           pnpm exec opennextjs-cloudflare build
-          node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --turkish-pages
+          node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --root-pages
           node scripts/cloudflare-late-server.mjs split production
         }
         open="$(tool build)"; closed="$(tool build resting)"

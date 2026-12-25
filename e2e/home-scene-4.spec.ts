@@ -31,7 +31,7 @@ for (const view of [
     test.use({ viewport: view.viewport, locale: "tr-TR" });
 
     test("four principles, each with a current cell and a planned cell", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const scene = page.locator(SCENE);
       await scene.scrollIntoViewIfNeeded();
       const items = scene.locator("[data-scene4-principle]");
@@ -48,7 +48,7 @@ for (const view of [
     });
 
     test("every current-capability row quotes its product record and shows the record status", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const scene = page.locator(SCENE);
       await expect(scene.locator('[data-scene4-badge="capability"]')).toHaveCount(3);
       await expect(scene.locator('[data-scene4-badge="capability"]').first()).toHaveText("Mevcut yetenek");
@@ -71,7 +71,7 @@ for (const view of [
     });
 
     test("no number, no 'verified' wording, no shared model or database claim", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/tr");
       const text = await page.locator(`${SCENE} [data-scene4-body]`).innerText();
       expect(text).not.toMatch(/\d/);
       expect(text).not.toMatch(FORBIDDEN);
@@ -86,11 +86,11 @@ test.describe("scene 4 links are live", () => {
   test.use({ viewport: { width: 1440, height: 900 }, locale: "tr-TR" });
 
   test("/operating-system answers 200 with its page and the link navigates there", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/tr");
     const link = page.locator(`${SCENE} [data-scene4-link="operating-system"]`);
     await expect(link).toHaveCount(1);
     const href = await link.getAttribute("href");
-    expect(href).toBe("/operating-system");
+    expect(href).toBe("/tr/operating-system");
     const res = await page.request.get(href!);
     expect(res.status()).toBe(200);
     expect(await res.text()).toContain("Nasıl çalışıyoruz");
@@ -101,13 +101,13 @@ test.describe("scene 4 links are live", () => {
   });
 
   test("with the Studio flag off (default), /studio is not linked and /transparency replaces it", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/tr");
     const scene = page.locator(SCENE);
     await expect(scene.locator('[data-scene4-link="studio"]')).toHaveCount(0);
     const link = scene.locator('[data-scene4-link="transparency"]');
     await expect(link).toHaveCount(1);
-    expect(await link.getAttribute("href")).toBe("/transparency");
-    const res = await page.request.get("/transparency");
+    expect(await link.getAttribute("href")).toBe("/tr/transparency");
+    const res = await page.request.get("/tr/transparency");
     expect(res.status()).toBe(200);
     expect(await res.text()).toContain("Kara kutu değil");
     await link.scrollIntoViewIfNeeded();
@@ -121,7 +121,7 @@ test.describe("scene 4 at 320 px", () => {
   test.use({ viewport: { width: 320, height: 640 }, locale: "tr-TR" });
 
   test("no horizontal overflow", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/tr");
     await page.locator(SCENE).scrollIntoViewIfNeeded();
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
@@ -131,7 +131,7 @@ test.describe("scene 4 in English", () => {
   test.use({ viewport: { width: 390, height: 844 }, locale: "en-US" });
 
   test("English copy, four principles, record sentences in English", async ({ page }) => {
-    await page.goto("/en");
+    await page.goto("/");
     const scene = page.locator(SCENE);
     await scene.scrollIntoViewIfNeeded();
     await expect(scene.locator("[data-scene4-principle]")).toHaveCount(4);
@@ -183,7 +183,7 @@ test.describe("scene 4 accessibility", () => {
   for (const scheme of ["dark", "light"] as const) {
     test(`axe finds no serious or critical issue in scene 4 (${scheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
-      await page.goto("/");
+      await page.goto("/tr");
       await page.locator(SCENE).scrollIntoViewIfNeeded();
       const results = await new AxeBuilder({ page })
         .include(SCENE)

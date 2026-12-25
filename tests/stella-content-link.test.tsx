@@ -30,8 +30,8 @@ function lifeosHref(locale: string): string | null {
 
 describe("StellaContent LifeOS link", () => {
   it.each([
-    ["tr", "/projects/lifeos"],
-    ["en", "/en/projects/lifeos"],
+    ["tr", "/tr/projects/lifeos"],
+    ["en", "/projects/lifeos"],
     ["de", "/de/projects/lifeos"],
     ["ar", "/ar/projects/lifeos"],
   ])("%s: the address carries the language once", (locale, expected) => {

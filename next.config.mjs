@@ -8,14 +8,18 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const isDev = process.env.NODE_ENV === "development";
 // Exact public UI locales only. Capability pages own a nonce policy, while
 // unrelated and unsupported paths continue to receive the general policy.
+// The former English address goes straight to its target. Temporary, like ENGLISH_PREFIX_STATUS (src/i18n/locales.ts).
+const fromEnglish = (source, destination) => ({ source: `/en${source}`, destination, permanent: false });
 const verificationLocales = ["tr", "en", "es-419", "pt-BR", "de", "fr", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"];
+// Kept in step with src/i18n (tests/static-contract.test.ts): English is the language of an address without one.
+const prefixedLocales = verificationLocales.filter((locale) => locale !== "en");
 
 // YENI-32-B / YENI-32 remainder: `Cross-Origin-Resource-Policy: same-origin` goes on every path
-// (pages in every locale including the unprefixed Turkish ones, API answers, 404s) EXCEPT the static
+// (pages in every locale including the unprefixed English ones, API answers, 404s) EXCEPT the static
 // files below, so social previews, e-mail clients and other sites keep embedding them. One rule with
 // a negative lookahead instead of a list of page routes: scripts/cloudflare-static-config.mjs turns
 // it into one `/*` rule plus one `! Cross-Origin-Resource-Policy` rule per exception, which keeps
-// `_headers` far under its 100-rule limit (the old per-locale list left Turkish pages out).
+// `_headers` far under its 100-rule limit (the old per-locale list left the unprefixed pages out).
 // Every file under public/ must fall under one of these exceptions (tests/headers.test.ts walks it).
 // `rss` (the per-locale feeds /rss/<locale>) is excluded like /rss.xml: feeds are read, not embedded,
 // and both stay as they were before.
@@ -193,23 +197,25 @@ const nextConfig = {
   async redirects() {
     return [
       { source: "/projects/burunfarki", destination: "/projects", permanent: true },
+      fromEnglish("/projects/burunfarki", "/projects"),
       {
-        source: `/:locale(${verificationLocales.join("|")})/projects/burunfarki`,
+        source: `/:locale(${prefixedLocales.join("|")})/projects/burunfarki`,
         destination: "/:locale/projects",
         permanent: true,
       },
       // WEB-083: the Ostinato privacy page lives at /privacy/motion (the
       // store-registered URL). /privacy/ostinato is the product name people
-      // guess; permanent redirect (308) in every locale, TR unprefixed.
+      // guess; permanent redirect (308) in every locale, English unprefixed.
       { source: "/privacy/ostinato", destination: "/privacy/motion", permanent: true },
+      fromEnglish("/privacy/ostinato", "/privacy/motion"),
       {
-        source: `/:locale(${verificationLocales.join("|")})/privacy/ostinato`,
+        source: `/:locale(${prefixedLocales.join("|")})/privacy/ostinato`,
         destination: "/:locale/privacy/motion",
         permanent: true,
       },
       // WEB-010: Braavolabs account deletion lives on www.braavolabs.com (the
       // store-registered address). No yulalab.com page exists; the old path
-      // answers a permanent redirect (308) to it in every locale, TR unprefixed.
+      // answers a permanent redirect (308) to it in every locale, English unprefixed.
       {
         source: "/delete-account/braavolabs",
         destination: "https://www.braavolabs.com/legal/account-deletion",
@@ -223,11 +229,12 @@ const nextConfig = {
       // WEB-034: the case-study pages were removed while no case is publishable
       // (the gate in src/lib/case-studies.ts stays for a later return). The
       // list and every detail path answer a TEMPORARY redirect (307, not 308:
-      // the pages may come back) to the Lab hub, in every locale, TR unprefixed.
+      // the pages may come back) to the Lab hub, in every locale, English unprefixed.
       { source: "/case-studies/:path*", destination: "/lab", permanent: false },
+      fromEnglish("/case-studies/:path*", "/lab"),
       // WEB-180-D: social cards are static files written at build time. The two
       // former runtime addresses answer a permanent redirect (308) to them.
-      { source: "/opengraph-image", destination: "/opengraph-image/tr.png", permanent: true },
+      { source: "/opengraph-image", destination: "/opengraph-image/en.png", permanent: true },
       // One static rule per project: Cloudflare `_redirects` has no mid-path placeholder here.
       ...["braavolabs", "choreia", "gravita", "jablab", "lifeos", "lissom", "ostinato"].map((slug) => ({
         source: `/projects/${slug}/opengraph-image`,
@@ -235,7 +242,7 @@ const nextConfig = {
         permanent: true,
       })),
       {
-        source: `/:locale(${verificationLocales.join("|")})/case-studies/:path*`,
+        source: `/:locale(${prefixedLocales.join("|")})/case-studies/:path*`,
         destination: "/:locale/lab",
         permanent: false,
       },

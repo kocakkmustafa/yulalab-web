@@ -131,12 +131,11 @@ describe("speed comparison", () => {
   it("expects exactly the pages the two tools measure, and refuses any other", () => {
     const own = readFileSync(path.join(ROOT, "scripts/lighthouse.mjs"), "utf8");
     const list = (name: string) => new RegExp(`arg\\("${name}", "([^"]+)"\\)`).exec(own)![1].split(",");
-    // "/" on the phone comes from this script; everything else is the list of lighthouse.mjs.
-    expect(PAGES.modelled).toEqual([{ preset: "mobile", asked: "/" }, ...["mobile", "desktop"].flatMap((preset) => list("routes").map((asked) => ({ preset, asked })))]);
+    expect(PAGES.modelled).toEqual(["mobile", "desktop"].flatMap((preset) => list("routes").map((asked) => ({ preset, asked }))));
     expect(modelledBeside("/tmp/speed/new/applied-2")).toBe("/tmp/speed/new/modelled-2");
     expect(modelledBeside("/tmp/speed/new/other")).toBeNull();
     expect(list("presets")).toEqual(["mobile", "desktop"]);
-    expect(PAGES.applied.map((p: { asked: string }) => p.asked)).toEqual(["/", "/tr", "/en", "/en/lab"]);
+    expect(PAGES.applied.map((p: { asked: string }) => p.asked)).toEqual(["/", "/tr", "/lab"]);
     expect(PAGES.http2).toEqual(PAGES.applied);
     expect(PAGES.taps).toEqual(SCENARIOS.map((s) => ({ preset: "mobile", asked: s.asked })));
     expect(() => compare(runs("new", [1]).map((r) => ({ ...r, asked: "/de" })), { old: machine, new: machine }, { modelled: 1 })).toThrow("page not on the list");
@@ -294,18 +293,18 @@ describe("speed comparison", () => {
       expect(good.stdout.match(/\| LCP ms \|[^\n]*\| for comparison: over \|/g)).toHaveLength(3);
       expect(good.stdout.match(/^\| \S+ \| met, not sure \| 2400 ms \| 2400 ms \|$/gm)).toHaveLength(3);
       // One page over the limit over HTTP/2: red, although every run is there.
-      write("new/http2-1/raw/enprojects-mobile-1.json", report({ page: "/en/projects", lcp: 2501 }));
+      write("new/http2-1/raw/trprojects-mobile-1.json", report({ page: "/tr/projects", lcp: 2501 }));
       const over = run("projects");
       expect(over.status).toBe(1);
-      expect(over.stdout).toContain("**NOT MET OR NOT DECIDED** (new state): http2 mobile /en/projects: LCP ms <= 2500");
+      expect(over.stdout).toContain("**NOT MET OR NOT DECIDED** (new state): http2 mobile /tr/projects: LCP ms <= 2500");
       expect(over.stdout).not.toMatch(/INCOMPLETE|NOT COMPARABLE/);
-      write("new/http2-1/raw/enprojects-mobile-1.json", report({ page: "/en/projects", lcp: 2400 }));
+      write("new/http2-1/raw/trprojects-mobile-1.json", report({ page: "/tr/projects", lcp: 2400 }));
       // Nobody asked for HTTP/2: no run is missing, and still the run is red.
       for (const side of ["old", "new"]) renameSync(path.join(dir, side, "http2-1"), path.join(dir, side, "aside"));
       const undecided = run("projects", "0");
       for (const side of ["old", "new"]) renameSync(path.join(dir, side, "aside"), path.join(dir, side, "http2-1"));
       expect(undecided.status).toBe(1);
-      expect(undecided.stdout).toContain("/en/projects: first view not decided");
+      expect(undecided.stdout).toContain("/tr/projects: first view not decided");
       expect(undecided.stdout).not.toMatch(/INCOMPLETE|NOT COMPARABLE/);
       expect(run("projects").status).toBe(0);
       expect(JSON.parse(readFileSync(path.join(dir, "comparison.json"), "utf8")).firstViews).toHaveLength(3);
@@ -322,25 +321,25 @@ describe("speed comparison", () => {
       for (const state of ["old", "new"]) {
         write(`${state}/machine.json`, machine);
         for (const { preset, asked } of PAGES.modelled) {
-          for (const set of ["modelled-1", "modelled-2"]) write(`${state}/${set}/raw/${asked.replaceAll("/", "")}-${preset}-1.json`, report({ page: asked, device: preset }));
+          for (const set of ["modelled-1", "modelled-2"]) write(`${state}/${set}/raw/${asked.replaceAll("/", "") || "root"}-${preset}-1.json`, report({ page: asked, device: preset }));
         }
         for (const { asked } of PAGES.applied) write(`${state}/applied-1/raw/${asked.replaceAll("/", "") || "root"}-mobile-1.json`, report({ page: asked }));
         for (const { asked } of PAGES.http2) write(`${state}/http2-1/raw/${asked.replaceAll("/", "") || "root"}-mobile-1.json`, report({ page: asked, lcp: 1500 }));
         for (const { asked } of PAGES.taps) write(`${state}/taps-1/raw/${asked.replaceAll("/", "") || "root"}.json`, { asked, shown: asked, inp: 40, actions: [] });
-        write(`${state}/traced-1/raw/en-mobile-1.json`, report({ page: "/en", lcp: 9999 }));
-        write(`${state}/modelled-2/raw/en-mobile-2-failed.json`, { runtimeError: { code: "NO_NAVSTART" } });
-        write(`${state}/modelled-1/raw/en-mobile-warmup.json`, report({ page: "/en" }));
+        write(`${state}/traced-1/raw/tr-mobile-1.json`, report({ page: "/tr", lcp: 9999 }));
+        write(`${state}/modelled-2/raw/tr-mobile-2-failed.json`, { runtimeError: { code: "NO_NAVSTART" } });
+        write(`${state}/modelled-1/raw/tr-mobile-warmup.json`, report({ page: "/tr" }));
         write(`${state}/modelled-2/results.json`, {});
       }
-      expect(loadReports(dir)).toHaveLength(44 + 2 * PAGES.taps.length);
+      expect(loadReports(dir)).toHaveLength(36 + 2 * PAGES.taps.length);
       expect(run().status).toBe(0);
       expect(readFileSync(path.join(dir, "comparison.md"), "utf8")).toContain("| applied | mobile | / | LCP ms |");
       // The rows over HTTP/2 stand beside the modelled ones and change none of them.
-      expect(readFileSync(path.join(dir, "comparison.md"), "utf8")).toMatch(/\| modelled \| mobile \| \/en \| LCP ms \| 2000 [^\n]*\n(?:[^\n]*\n)*\| http2 \| mobile \| \/en \| LCP ms \| 1500 /);
-      for (const state of ["old", "new"]) rmSync(path.join(dir, state, "applied-1/raw/enlab-mobile-1.json"));
+      expect(readFileSync(path.join(dir, "comparison.md"), "utf8")).toMatch(/\| modelled \| mobile \| \/tr \| LCP ms \| 2000 [^\n]*\n(?:[^\n]*\n)*\| http2 \| mobile \| \/tr \| LCP ms \| 1500 /);
+      for (const state of ["old", "new"]) rmSync(path.join(dir, state, "applied-1/raw/lab-mobile-1.json"));
       const short = run();
       expect(short.status).toBe(1);
-      expect(short.stdout).toContain("**INCOMPLETE**: applied mobile /en/lab old: 0 of 1 runs; applied mobile /en/lab new: 0 of 1 runs");
+      expect(short.stdout).toContain("**INCOMPLETE**: applied mobile /lab old: 0 of 1 runs; applied mobile /lab new: 0 of 1 runs");
       expect(JSON.parse(readFileSync(path.join(dir, "comparison.json"), "utf8")).missing).toHaveLength(2);
     });
   });
@@ -588,24 +587,24 @@ describe("speed-taps.mjs", () => {
   });
 
   it("measures the product list in three languages, and touches the list itself, not only the header (YL-104)", () => {
-    const wanted = ["/projects", "/en/projects", "/hi/projects"];
+    const wanted = ["/projects", "/tr/projects", "/hi/projects"];
     const { modelled, applied, http2: over, taps } = pagesOf("projects");
     for (const rows of [modelled, applied, over, taps]) expect(rows).toEqual(wanted.map((asked) => ({ preset: "mobile", asked })));
-    expect([SETS.projects.turkish, ...SETS.projects.listed]).toEqual(wanted);
+    expect([...SETS.projects.own, ...SETS.projects.listed]).toEqual(wanted);
     for (const { steps } of SETS.projects.scenarios) expect(steps.map((s) => s.name)).toEqual(["tap during loading", "open the menu", "change the language", "open a product"]);
     expect(pagesOf("site")).toEqual(PAGES);
   });
 
   it("measures the page of every product and the contact page, in Turkish and English, each once (YL-085)", () => {
     const parts = Object.entries(SETS).filter(([name]) => name.startsWith("products-"));
-    const wanted = [...getProjectSlugs().map((slug) => `/projects/${slug}`), "/contact"].flatMap((page) => [page, `/en${page}`]);
+    const wanted = [...getProjectSlugs().map((slug) => `/projects/${slug}`), "/contact"].flatMap((page) => [page, `/tr${page}`]);
     expect(parts.flatMap(([, set]) => set.routes).sort()).toEqual(wanted.sort());
     for (const [name, set] of parts) {
       // Some 92 seconds per page, state and round (run of 2026-12-24): eleven rounds have to end within the 195 minutes of a job.
       expect((set.routes.length * 2 * 11 * 92) / 60).toBeLessThan(195);
-      // lighthouse.mjs cannot ask in Turkish, so it gets only the pages with a language in their address.
-      expect(set.listed.every((page: string) => page.startsWith("/en/"))).toBe(true);
-      expect([set.turkish, set.listed].flat()).toEqual(set.routes);
+      // lighthouse.mjs gets the pages with a language in their address, speed-compare.mjs asks for the others: each once.
+      expect(set.listed.every((page: string) => page.startsWith("/tr/"))).toBe(true);
+      expect([...set.own, ...set.listed]).toEqual(set.routes);
       for (const rows of Object.values(pagesOf(name))) expect(rows).toEqual(set.routes.map((asked: string) => ({ preset: "mobile", asked })));
       expect(spawnSync(process.execPath, [TOOL, "routes"], { encoding: "utf8", env: { ...process.env, SPEED_SET: name } }).stdout.trim()).toBe(set.listed.join(","));
       for (const { asked, steps } of set.scenarios) {

@@ -103,12 +103,12 @@ describe("opening-rehearsal.yml", () => {
     }
   });
 
-  const OF_WORKER = ["pnpm exec opennextjs-cloudflare build", "node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --turkish-pages", "node scripts/cloudflare-late-server.mjs split production"];
+  const OF_WORKER = ["pnpm exec opennextjs-cloudflare build", "node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --root-pages", "node scripts/cloudflare-late-server.mjs split production"];
   it("makes the Worker with the three commands of the production build", () => {
     const profile = readFileSync(path.resolve(import.meta.dirname, "../scripts/cloudflare-profile.mjs"), "utf8");
     const made = profile.slice(profile.indexOf('"opennextjs-cloudflare", "build"'));
     expect(profile).toContain('"opennextjs-cloudflare", "build"');
-    for (const part of ["--out", ".open-next/assets", "--static-pages", ".next/server/app", "--turkish-pages", "scripts/cloudflare-late-server.mjs", "split", "production"]) expect(made).toContain(`"${part}"`);
+    for (const part of ["--out", ".open-next/assets", "--static-pages", ".next/server/app", "--root-pages", "scripts/cloudflare-late-server.mjs", "split", "production"]) expect(made).toContain(`"${part}"`);
   });
 
   const KINDS = [

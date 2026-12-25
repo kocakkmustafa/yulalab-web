@@ -46,7 +46,7 @@ for (const locale of ["tr", "en"] as const) {
       [0.72, "experience-manifesto"], [0.8, "experience-vision"],
       [0.9, "experience-values"], [0.98, "experience-closing"],
     ] as const) {
-      const root = await openJourney(page, locale === "en" ? "/en" : "/");
+      const root = await openJourney(page, locale === "en" ? "/" : "/tr");
       await scrollTimeline(page, progress);
       if (progress === GRAVITA_CENTRE) await expect(root).toHaveAttribute("data-active-product", "gravita");
       else await expect(root).toHaveAttribute("data-stage", target.replace("experience-", "").replace("manifesto", "mission"));
@@ -67,7 +67,7 @@ for (const locale of ["tr", "en"] as const) {
 
   test(`enlarged journey menu remains reachable on a short touch screen (${locale})`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 568, height: 320 });
-    await page.goto(locale === "en" ? "/en" : "/");
+    await page.goto(locale === "en" ? "/" : "/tr");
     await expect(page.locator(ROOT)).toHaveAttribute("data-loader-visible", "false");
     const summary = page.locator('[data-experience-static] header summary');
     await summary.tap();
@@ -97,7 +97,7 @@ for (const viewport of [{ width: 390, height: 667 }, { width: 1440, height: 900 
       test.setTimeout(180_000);
       const errors: string[] = [];
       page.on("pageerror", error => errors.push(error.message));
-      const root = await openJourney(page, "/en");
+      const root = await openJourney(page, "/");
       const origin = await page.evaluate(() => performance.timeOrigin);
       const evidence = [];
       for (const [index, slug] of PRODUCTS.entries()) {
@@ -106,7 +106,7 @@ for (const viewport of [{ width: 390, height: 667 }, { width: 1440, height: 900 
         const panel = page.locator(`article[data-product="${slug}"][data-active="true"]`);
         await expect(panel).toBeVisible();
         const action = panel.locator('a');
-        await expect(action).toHaveAttribute("href", `/en/projects/${slug}`);
+        await expect(action).toHaveAttribute("href", `/projects/${slug}`);
         const preview = panel.getByRole("button", { name: "Enlarge screen" });
         if (await preview.count()) {
           await preview.tap();
@@ -124,7 +124,7 @@ for (const viewport of [{ width: 390, height: 667 }, { width: 1440, height: 900 
         await testInfo.attach(`product-${slug}`, { body: await page.screenshot(), contentType: "image/png" });
         const before = await page.evaluate(() => scrollY);
         await action.tap();
-        await expect(page).toHaveURL(new RegExp(`/en/projects/${slug}$`));
+        await expect(page).toHaveURL(new RegExp(`:\\d+/projects/${slug}$`));
         await expect(page.locator("html")).toHaveAttribute("lang", "en");
         await expect(page.locator("main h1")).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -143,7 +143,7 @@ for (const viewport of [{ width: 390, height: 667 }, { width: 1440, height: 900 
 test("English touch scrolling survives compact layouts", { tag: "@hardware-webgl" }, async ({ page }, testInfo) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 390, height: 667 });
-  const root = await openJourney(page, "/en");
+  const root = await openJourney(page, "/");
   const swipe = async (x: number, from: number, to: number) => {
     const session = await page.context().newCDPSession(page);
     try {
@@ -183,18 +183,18 @@ test("English touch scrolling survives compact layouts", { tag: "@hardware-webgl
 test("English project Back and Forward retain the same journey document", { tag: "@hardware-webgl" }, async ({ page }, testInfo) => {
   test.setTimeout(60_000);
   await page.setViewportSize({width:390,height:667});
-  const root = await openJourney(page, "/en");
+  const root = await openJourney(page, "/");
   const origin = await page.evaluate(() => performance.timeOrigin);
   await scrollTimeline(page, 0.47875);
   await expect(root).toHaveAttribute("data-active-product", "choreia");
   const before = await page.evaluate(() => scrollY);
   await page.locator('article[data-product="choreia"][data-active="true"] a').tap();
-  await expect(page).toHaveURL(/\/en\/projects\/choreia$/);
+  await expect(page).toHaveURL(/:\d+\/projects\/choreia$/);
   await page.goBack();
   await expect(root).toHaveAttribute("data-active-product", "choreia");
   await expect.poll(() => page.evaluate(value => Math.abs(scrollY-value), before)).toBeLessThan(3);
   await page.goForward();
-  await expect(page).toHaveURL(/\/en\/projects\/choreia$/);
+  await expect(page).toHaveURL(/:\d+\/projects\/choreia$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await page.goBack();
   await expect(root).toHaveAttribute("data-active-product", "choreia");

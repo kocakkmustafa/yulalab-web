@@ -213,7 +213,7 @@ test.describe("keyboard: open, use and leave the menus", () => {
     const steps = process.platform !== "darwin";
     await page.setViewportSize(DESKTOP);
     await prepare(page);
-    await page.goto("/en/privacy");
+    await page.goto("/privacy");
     await settle(page);
     const select = page.locator("header select").first();
     await select.focus();
@@ -224,7 +224,7 @@ test.describe("keyboard: open, use and leave the menus", () => {
       await page.keyboard.press("ArrowUp");
       await expect(select).toHaveValue("en");
       await page.keyboard.press("ArrowDown");
-      expect(new URL(page.url()).pathname, "only looking").toBe("/en/privacy");
+      expect(new URL(page.url()).pathname, "only looking").toBe("/privacy");
       await page.keyboard.press("Enter");
       await expect(page.locator("html")).toHaveAttribute("lang", chosen);
     } else {

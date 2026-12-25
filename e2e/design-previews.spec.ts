@@ -15,7 +15,7 @@ for (const [locale, slug, count, label] of CASES) {
     await page.setViewportSize({ width: 390, height: 844 });
     const api: string[] = [];
     page.on("request", (r) => { if (new URL(r.url()).pathname.startsWith("/api")) api.push(r.url()); });
-    await page.goto(locale === "tr" ? `/projects/${slug}` : `/${locale}/projects/${slug}`);
+    await page.goto(locale === "tr" ? `/tr/projects/${slug}` : `/${locale}/projects/${slug}`);
     // Below 1024px the screen item is a collapsed <details>; open it like a reader would.
     const details = page.locator("details#ekran");
     if (await details.count()) await details.locator("summary").click();

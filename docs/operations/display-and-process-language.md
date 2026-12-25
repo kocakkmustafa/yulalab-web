@@ -41,7 +41,7 @@ Every stored `locale` of a lead or data request is a process language. Old rows 
 | Verification mail | `mail-render.ts`, `templateFor` | in its own language | English; with our own text switched on, the page language where we have a text | no | announced by `langNotice` while the switch is off; every mail: `process-mails.md` |
 | Stored value unknown | `resolveRecipient` in `mail.ts` | - | - | **yes** | no mail; for staff the mail monitor stays red (503 while `blocked` > 0) without the cause, until the purge removes the row |
 | Link in the mail | `dataRequestVerificationUrl` | `/tr/...` or `/en/...` | `/en/...`; in our own text the language of the mail | **yes** | from the provider's template an English page, although the page exists in 14 languages; from our own text the page in the language of the mail |
-| Turkish link opened | `/tr/...`, then a redirect that sets the language | Turkish page | - | no | YL-067 a; before, a browser set to German showed the German page. It still does when the browser refuses cookies: the redirect keeps the language in one |
+| Turkish link opened | `/tr/...` is the page itself (YL-LANG) | Turkish page | - | no | in every browser, with or without cookies; `/en/...` leads to the address without a language, which is English |
 | Confirmation page | `data-request/verify/route.ts` | 14 languages | 14 languages | - | not narrowed; a wrong prefix is a 404 |
 | Completion of a request | `POST /api/data-request/complete` | no mail, no language | - | - | nothing is sent to the person today |
 | Staff notice of a data request | `data_request_staff_notice` | off by default; `tr`, names the page language (staff-notice.md) | - | - | - |

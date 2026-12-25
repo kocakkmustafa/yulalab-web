@@ -1,4 +1,4 @@
-import { localeAlternates } from "@/i18n/locales";
+import { localeAlternates, localePath } from "@/i18n/locales";
 import { motionPublishedSentence } from "@/data/motion-store-names";
 import { accountName } from "@/lib/legal-text";
 import { localized, text } from "@/lib/localized";
@@ -22,12 +22,11 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const isTR = locale === "tr";
   return withShareCard(locale, {
     title: text(locale, "Destek", "Support"),
     description: text(locale, "Braavolabs, Burun Farkı, LifeOS ve Motion uygulamaları için destek ve sıkça sorulan sorular.", "Support and FAQ for Braavolabs, Burun Farkı, LifeOS, and the Motion apps."),
     alternates: {
-      canonical: isTR ? "/support" : `/${locale}/support`,
+      canonical: localePath(locale, "/support"),
       languages: localeAlternates("/support"),
     },
   });

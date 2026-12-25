@@ -1,6 +1,6 @@
 // YL-092: on a real build, the two private pages from their files and, in a second copy, from Next. Used by
 // cloudflare-ready-check.mjs; `ask` is its HTTP client, so a test can give answers of its own.
-import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
+import { localePath, SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 import { PRIVATE_PAGES } from "./cloudflare-private-answer.mjs";
 import { PRIVATE_CALL } from "./cloudflare-private-pages.mjs";
 
@@ -11,7 +11,7 @@ const VISITORS = {
 };
 /** Asked by a script of Next, by another method, or with conditions: [headers, method, body]. */
 const OTHER = [[{}, "HEAD"], [{}, "POST", `token=${TOKEN}`], [{}, "OPTIONS"], [{}, "PUT", "x"], [{ rsc: "1" }], [{ rsc: "1", "next-router-prefetch": "1" }], [{ "next-action": "x" }, "POST", "x"], [{ "if-none-match": "*", range: "bytes=0-1" }]];
-const spellings = (page) => [`${page}/`, `${page}/?token=${TOKEN}`, `/tr${page}`, `/tr${page}?token=${TOKEN}`, `/EN${page}`, `/sv${page}`, `/${page}`, `/de/${page}`, `/${page.slice(1).replace("/", "%2F")}`, page.replace(/(.)$/, (c) => `%${c.charCodeAt(0).toString(16)}`), `${page}/x`, page.toUpperCase()];
+const spellings = (page) => [`${page}/`, `${page}/?token=${TOKEN}`, `/en${page}`, `/en${page}?token=${TOKEN}`, `/TR${page}`, `/sv${page}`, `/${page}`, `/de/${page}`, `/${page.slice(1).replace("/", "%2F")}`, page.replace(/(.)$/, (c) => `%${c.charCodeAt(0).toString(16)}`), `${page}/x`, page.toUpperCase()];
 
 /** worker.js as it is with the switch off: Next answers. */
 export function withoutReadyPages(worker) {
@@ -24,7 +24,7 @@ export async function askPrivate(ask) {
   const answers = new Map();
   for (const page of Object.keys(PRIVATE_PAGES)) {
     for (const locale of SUPPORTED_LOCALES) {
-      const url = locale === "tr" ? page : `/${locale}${page}`;
+      const url = localePath(locale, page);
       for (const [visitor, headers] of Object.entries(VISITORS)) for (const tail of ["", `?token=${TOKEN}`]) answers.set(`${visitor} · ${url}${tail}`, await ask(`${url}${tail}`, headers));
     }
     for (const url of [page, `/de${page}`]) for (const [headers, method = "GET", body] of OTHER) answers.set(`${method} ${JSON.stringify(headers)} · ${url}`, await ask(url, headers, method, body));
@@ -55,10 +55,11 @@ export function comparePrivate(before, now, check) {
     check(!/sha256-/.test(old.headers["content-security-policy"] ?? ""), `${name}: the old way was not the old way`);
     if (/script-src 'sha256-/.test(r.headers["content-security-policy"] ?? "")) fromFile += 1;
   }
-  // A visitor who names no language gets the file of every address.
-  for (const page of Object.keys(PRIVATE_PAGES)) for (const locale of SUPPORTED_LOCALES) {
-    const url = locale === "tr" ? page : `/${locale}${page}`;
-    check(/script-src 'sha256-/.test(now.get(`no cookie · ${url}`)?.headers["content-security-policy"] ?? ""), `${url}: not answered from its file`);
+  // Every visitor gets the file of the address, whatever the browser speaks or the cookie says, and nothing is saved.
+  for (const page of Object.keys(PRIVATE_PAGES)) for (const locale of SUPPORTED_LOCALES) for (const visitor of Object.keys(VISITORS)) {
+    const url = localePath(locale, page);
+    const { headers = {}, body = "" } = now.get(`${visitor} · ${url}`) ?? {};
+    check(/script-src 'sha256-/.test(headers["content-security-policy"] ?? "") && body.includes(`<html lang="${locale}"`) && !headers["set-cookie"], `${visitor} · ${url}: not answered from its file, in another language, or a cookie is set`);
   }
   return fromFile;
 }

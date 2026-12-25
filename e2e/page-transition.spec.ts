@@ -38,9 +38,9 @@ async function expectBuiltOnce(page: Page) {
 }
 
 async function toContact(page: Page) {
-  const link = page.locator('[data-site-footer="true"] a[href="/en/contact"]:visible').first();
+  const link = page.locator('[data-site-footer="true"] a[href="/contact"]:visible').first();
   await link.scrollIntoViewIfNeeded();
-  await watchBuilds(page, "/en/contact");
+  await watchBuilds(page, "/contact");
   await link.click({ noWaitAfter: true });
 }
 
@@ -49,7 +49,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     test.use({ contextOptions: { reducedMotion } });
 
     test("an inner link builds the new page once", async ({ page }) => {
-      await page.goto("/en/projects", { waitUntil: "networkidle" });
+      await page.goto("/projects", { waitUntil: "networkidle" });
       await toContact(page);
       await expectBuiltOnce(page);
       await expect(page.locator("#main-content")).toBeFocused();
@@ -58,10 +58,10 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 }
 
 test("Back builds the earlier page once", async ({ page }) => {
-  await page.goto("/en/projects", { waitUntil: "networkidle" });
+  await page.goto("/projects", { waitUntil: "networkidle" });
   await toContact(page);
   await expectBuiltOnce(page);
-  await watchBuilds(page, "/en/projects");
+  await watchBuilds(page, "/projects");
   await page.goBack();
   await expectBuiltOnce(page);
 });

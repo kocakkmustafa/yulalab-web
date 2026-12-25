@@ -8,6 +8,7 @@ import { track } from "@/lib/analytics/client";
 import { isProcessLocale } from "@/i18n/process-locale";
 import { leadLanguages, submitLead } from "@/lib/forms/lead-submission";
 import { useAltchaProof } from "@/lib/forms/use-altcha-proof";
+import { localePath } from "@/i18n/locales";
 import type { Locale } from "@/i18n/routing";
 
 const INTENTS = ["product", "studio", "partnership", "press", "privacy"] as const;
@@ -323,7 +324,7 @@ export function LeadForm({
         <input type="checkbox" name="consent" {...check("consent")} required className="mt-1 focusable" disabled={state.kind === "sending"} />
         <span>
           {t("consent", { version: locale === "ar" ? LTR(CURRENT_NOTICE_VERSION) : CURRENT_NOTICE_VERSION })}{" "}
-          <a className="underline focusable" href={locale === "tr" ? "/privacy" : `/${locale}/privacy`}>
+          <a className="underline focusable" href={localePath(locale, "/privacy")}>
             {t("consentLink")}
           </a>
         </span>

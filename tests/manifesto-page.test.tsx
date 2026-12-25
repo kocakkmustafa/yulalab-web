@@ -32,10 +32,12 @@ const render = (element: ReactElement, locale: "en" | "tr") =>
 const escaped = (value: string) => renderToStaticMarkup(<>{value}</>);
 
 describe("manifesto page metadata", () => {
-  it("keeps the Turkish root address and prefixes every other locale", async () => {
+  it("keeps the English root address and prefixes every other locale", async () => {
     const trMeta = await generateMetadata({ params: Promise.resolve({ locale: "tr" }) });
     const deMeta = await generateMetadata({ params: Promise.resolve({ locale: "de" }) });
-    expect(trMeta.alternates?.canonical).toBe("/manifesto");
+    const enMeta = await generateMetadata({ params: Promise.resolve({ locale: "en" }) });
+    expect(enMeta.alternates?.canonical).toBe("/manifesto");
+    expect(trMeta.alternates?.canonical).toBe("/tr/manifesto");
     expect(deMeta.alternates?.canonical).toBe("/de/manifesto");
   });
 
@@ -44,8 +46,8 @@ describe("manifesto page metadata", () => {
     expect(meta.title).toBe("manifesto.title");
     expect(meta.description).toBe("manifesto.intro");
     const languages = meta.alternates?.languages as Record<string, string>;
-    expect(languages.tr).toBe("/manifesto");
-    expect(languages.en).toBe("/en/manifesto");
+    expect(languages.tr).toBe("/tr/manifesto");
+    expect(languages.en).toBe("/manifesto");
     expect(languages["x-default"]).toBe("/manifesto");
   });
 });

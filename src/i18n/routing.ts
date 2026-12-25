@@ -1,5 +1,5 @@
 import { defineRouting } from "next-intl/routing";
-import { SUPPORTED_LOCALES } from "./locales";
+import { DEFAULT_LOCALE, SAVED_LANGUAGE_SECONDS, SUPPORTED_LOCALES } from "./locales";
 
 /**
  * YL-033: NEXT_LOCALE travels over https only in a production build. Absent (never `false`) elsewhere:
@@ -9,9 +9,11 @@ export const LOCALE_COOKIE_SECURE = process.env.NODE_ENV === "production" ? { se
 
 export const routing = defineRouting({
   locales: SUPPORTED_LOCALES,
-  defaultLocale: "tr",
+  defaultLocale: DEFAULT_LOCALE,
   localePrefix: "as-needed",
-  localeCookie: LOCALE_COOKIE_SECURE,
+  // The address alone decides the language; the saved choice is read by the page itself.
+  localeDetection: false,
+  localeCookie: { ...LOCALE_COOKIE_SECURE, ...(SAVED_LANGUAGE_SECONDS === null ? {} : { maxAge: SAVED_LANGUAGE_SECONDS }) },
 });
 
 export type Locale = (typeof routing.locales)[number];

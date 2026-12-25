@@ -8,7 +8,7 @@ import { test, expect } from "@playwright/test";
 const SLUGS = ["braavolabs", "lifeos", "gravita", "lissom", "jablab", "ostinato", "choreia"];
 const SENTENCE = /Sermaye ya da yatırım sağlamıyoruz|We do not provide capital or investment/;
 
-for (const [locale, prefix] of [["tr", ""], ["en", "/en"]] as const) {
+for (const [locale, prefix] of [["tr", "/tr"], ["en", ""]] as const) {
   test(`/lab renders with written empty state and no console errors (${locale})`, async ({ page }) => {
     const errors: string[] = [];
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -53,6 +53,6 @@ test("the capital / outside-client sentence is absent from other pages", async (
 test("/lab is in the sitemap for every locale", async ({ request }) => {
   const xml = await (await request.get("/sitemap.xml")).text();
   expect(xml).toContain("https://yulalab.com/lab");
-  expect(xml).toContain("https://yulalab.com/en/lab");
+  expect(xml).toContain("https://yulalab.com/tr/lab");
   expect(xml).toContain("https://yulalab.com/zh-Hans/lab");
 });

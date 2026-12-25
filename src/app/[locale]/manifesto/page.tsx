@@ -1,5 +1,5 @@
 import { localized } from "@/lib/localized";
-import { localeAlternates } from "@/i18n/locales";
+import { localeAlternates, localePath } from "@/i18n/locales";
 import type { Metadata } from "next";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { useLocale, useTranslations } from "next-intl";
@@ -24,7 +24,7 @@ export async function generateMetadata({
     title: t("title"),
     description: t("intro"),
     alternates: {
-      canonical: locale === "tr" ? "/manifesto" : `/${locale}/manifesto`,
+      canonical: localePath(locale, "/manifesto"),
       languages: localeAlternates("/manifesto"),
     },
   });

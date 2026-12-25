@@ -9,11 +9,13 @@
     "yulalab.com": {
       "finalHost": "yulalab.com",
       "lang": null,
+      "rootLang": "tr",
       "title": ""
     },
     "braavolabs.com": {
       "finalHost": "www.braavolabs.com",
       "lang": "en",
+      "rootLang": null,
       "title": "Braavolabs"
     }
   },

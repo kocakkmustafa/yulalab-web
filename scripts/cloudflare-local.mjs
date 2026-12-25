@@ -11,7 +11,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const PORT = 3352;
 
 // The profile's own entry (YL-032) and what it imports; they lie outside `.open-next`.
-const ENTRY_FILES = ["cloudflare-worker.mjs", "cloudflare-ready-files.mjs", "cloudflare-start.mjs", "cloudflare-turkish-pages.mjs"];
+const ENTRY_FILES = ["cloudflare-worker.mjs", "cloudflare-ready-files.mjs", "cloudflare-start.mjs", "cloudflare-root-pages.mjs"];
 
 /**
  * Copies the finished build to `dir`, with the page cache a deploy would fill; returns the copy's `.open-next`.
@@ -48,6 +48,26 @@ export const get = (url, headers = {}, method = "GET", body = undefined) => new 
     });
   }).on("error", reject).end(body);
 });
+
+/**
+ * `/_next/data/<build>/en/x.json` leads to `/x` as `/en/x` does; Next then names the target in `x-nextjs-redirect` instead of
+ * `Location`. It may repeat what the visitor sent (a token in the query) only as a redirect, and only to exactly this address.
+ */
+export function isOwnDataRedirect(url, status, target) {
+  const [, page, query] = /^\/_next\/data\/[^/]+\/en(\/[^/\\?][^?]*)\.json(\?.*)?$/.exec(url) ?? [];
+  return (status === 307 || status === 308) && page !== undefined && target === page + (query ?? "");
+}
+
+const told = ({ status, headers, body }) => {
+  const own = "cf-cache-status" in headers && headers.etag ? { ...headers, etag: headers.etag.replace(/[0-9a-f]{32}/, "of this copy") } : headers;
+  return JSON.stringify([status, own, body]).replace(/nonce(-|=\\+")[\w+/=-]+/g, "nonce");
+};
+/**
+ * Whether two copies of one build give the same answer: status, every header, every character of the page. Left out are the
+ * nonce, new in every answer, and the value of an ETag of the asset layer, which it makes locally from path and time of the
+ * file; that there is one and its form are compared. The ETag of any other answer is compared whole.
+ */
+export const sameAnswer = (a, b) => told(a) === told(b);
 
 export async function serve(dir, run) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLOUDFLARE|CF|WRANGLER)_/.test(k)));

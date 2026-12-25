@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-server-off.mjs",
   "publishedSha256": null,
-  "candidateSha256": "24aa10cf3137b03172f0265de07c87f3755bdd131a61fa3389e42d7060e8d183",
+  "candidateSha256": "1123ccb6fd3ad608de6c459a03239e771944e99e3c86357193d3c2aea34d8095",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-039: the two deletion pages stay files when the forms open; proof with the server off"
+  "reason": "YL-039: the two deletion pages stay files when the forms open; proof with the server off YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered"
 }

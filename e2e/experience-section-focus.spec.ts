@@ -20,7 +20,7 @@ for (const locale of ["tr", "ar"] as const) {
     test(`a menu choice moves the keyboard focus to its section (${locale}, motion ${motion})`, { tag: linear ? [] : "@hardware-webgl" }, async ({ page }) => {
       test.setTimeout(120_000);
       await page.emulateMedia({ reducedMotion: motion });
-      await page.goto(locale === "tr" ? "/" : "/ar");
+      await page.goto(locale === "tr" ? "/tr" : "/ar");
       const root = page.locator(ROOT);
       await expect(root).toHaveAttribute("data-experience-mounted", "true");
       await expect(root).toHaveAttribute("data-loader-visible", "false", { timeout: 45_000 });
@@ -59,7 +59,7 @@ for (const [motion, width] of [["no-preference", 1280], ["no-preference", 390], 
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height: 844 });
     await page.emulateMedia({ reducedMotion: motion });
-    await page.goto("/en");
+    await page.goto("/");
     const root = page.locator(ROOT);
     await expect(root).toHaveAttribute("data-loader-visible", "false", { timeout: 45_000 });
     test.skip(!linear && await root.getAttribute("data-experience-fallback") === "true", "The 3D journey requires a hardware renderer.");
@@ -79,7 +79,7 @@ for (const [motion, width] of [["no-preference", 1280], ["no-preference", 390], 
     }
     if (phone) await menu.locator("summary").click();
     await menu.locator('a[href$="/consulting"]').click();
-    await expect(page).toHaveURL(/\/en\/consulting$/);
+    await expect(page).toHaveURL(/:\d+\/consulting$/);
     await expect(page.locator("main h1")).toBeInViewport();
     await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(0);
   });

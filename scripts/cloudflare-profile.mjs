@@ -13,10 +13,10 @@ import { WRAPPED_WORKER } from "./cloudflare-answer-rules.mjs";
 import { LATE_SETTINGS, lateServerProblems, NEW_MODULES_SINCE } from "./cloudflare-late-server.mjs";
 import { PRIVATE_FROM_FILE, privatePageProblems } from "./cloudflare-private-pages.mjs";
 import { STATIC_ANSWERS } from "./cloudflare-static-answers.mjs";
-import { turkishAddressProblems } from "./cloudflare-turkish-address.mjs";
-import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
+import { rootAddressProblems } from "./cloudflare-root-address.mjs";
+import { READY_DIR, ROOT_STATIC_PAGES } from "./cloudflare-root-pages.mjs";
 import { UNKNOWN_FROM_FILE, unknownAddressProblems } from "./cloudflare-unknown-address.mjs";
-import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 // The two files import each other: neither may use a name of the other before both are read, only inside functions.
 import { checkSigned } from "./ops/release-list.mjs";
 
@@ -206,7 +206,7 @@ export function checkArtifact(profile, root, head) {
   const dir = path.join(root, ".open-next");
   const next = path.join(dir, "server-functions/default/.next");
   const need = [path.join(next, "required-server-files.json"), path.join(next, "routes-manifest.json"),
-    path.join(next, "BUILD_ID"), path.join(dir, "assets/_headers"), path.join(dir, "assets/en.html"),
+    path.join(next, "BUILD_ID"), path.join(dir, "assets/_headers"), path.join(dir, "assets/index.html"),
     path.join(dir, "cloudflare/next-env.mjs"), path.join(dir, "worker.js"), path.join(dir, "site-worker.js"),
     path.join(dir, "answer-rules.mjs")];
   const missing = need.filter((f) => !existsSync(f)).map((f) => path.relative(root, f));
@@ -244,26 +244,26 @@ export function checkArtifact(profile, root, head) {
   if (answers.length) out.push(`build: no ready file for ${answers.join(", ")}, so the Worker would answer (YL-039)`);
   const untyped = STATIC_ANSWERS.filter((url) => !headersFile.includes(`\n${url}\n  Content-Type: `));
   if (untyped.length) out.push(`build: _headers gives ${untyped.join(", ")} no type, so the file would get one from its name (YL-039)`);
-  // YL-032: at its own address a Turkish file answers before the language choice. Only the switch of YL-039 allows it.
+  // YL-039: a file at an address without a language must be the English page the Worker has, letter for letter.
   const cache = path.join(dir, "cache", buildId.trim());
   const all = existsSync(cache) ? readdirSync(cache, { recursive: true }) : [];
   const cached = (url) => {
     const [file, ...more] = all.filter((f) => f.endsWith(`/$${url}.cache`)).map((f) => path.join(cache, f));
     return file && !more.length ? JSON.parse(readFileSync(file, "utf8")).html : null;
   };
-  out.push(...turkishAddressProblems(path.join(dir, "assets"), (url) => cached(`/tr${url}`)));
+  out.push(...rootAddressProblems(path.join(dir, "assets"), (url) => cached(`/${DEFAULT_LOCALE}${url === "/" ? "" : url}`)));
   out.push(...unknownAddressProblems(dir, cached, { locales: SUPPORTED_LOCALES, on: UNKNOWN_FROM_FILE[profile] }));
   // The entry scripts/cloudflare-worker.mjs (required by checkConfig) needs one file per listed page: without it a
   // failing page has nothing to fall back on. Nothing else may lie in that folder.
   const ready = path.join(dir, "assets", READY_DIR);
-  const wanted = Object.keys(TURKISH_STATIC_PAGES).map((url) => `${url.slice(1)}.html`);
+  const wanted = Object.keys(ROOT_STATIC_PAGES).map((url) => `${url.slice(1)}.html`);
   const found = existsSync(ready)
     ? readdirSync(ready, { recursive: true, withFileTypes: true }).filter((e) => !e.isDirectory()).map((e) => path.relative(ready, path.join(e.parentPath, e.name)))
     : [];
   const lacking = wanted.filter((f) => !found.includes(f));
-  if (lacking.length) out.push(`build: Turkish ready files are missing: ${lacking.join(", ")} (YL-032)`);
+  if (lacking.length) out.push(`build: ready files are missing: ${lacking.join(", ")} (YL-032)`);
   const unlisted = found.filter((f) => !wanted.includes(f));
-  if (unlisted.length) out.push(`build: the Turkish ready folder holds files that are not on the list: ${unlisted.join(", ")} (YL-032)`);
+  if (unlisted.length) out.push(`build: the ready folder holds files that are not on the list: ${unlisted.join(", ")} (YL-032)`);
   if (profile === "preview") {
     if (!/"X-Robots-Tag": "noindex/.test(worker) || !configHeaders.some((h) => h.source === "/:path*" && /noindex/.test(h.value))) out.push("build: Worker pages carry no noindex header");
     if (!/^\/\*\n {2}X-Robots-Tag: noindex, nofollow$/m.test(headersFile)) out.push("build: static files carry no noindex header");
@@ -362,7 +362,7 @@ export function buildProduction(root, { copy = false } = {}) {
   clearBuildOutput(root);
   for (const command of [
     ["pnpm", "exec", "opennextjs-cloudflare", "build", "--config", PROFILES.production.file],
-    [process.execPath, "scripts/cloudflare-static-config.mjs", "--out", ".open-next/assets", "--static-pages", ".next/server/app", "--turkish-pages"],
+    [process.execPath, "scripts/cloudflare-static-config.mjs", "--out", ".open-next/assets", "--static-pages", ".next/server/app", "--root-pages"],
     [process.execPath, "scripts/cloudflare-late-server.mjs", "split", "production"],
   ]) {
     const r = spawnSync(command[0], command.slice(1), { cwd: root, env, stdio: "inherit" });

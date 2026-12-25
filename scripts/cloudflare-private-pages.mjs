@@ -3,12 +3,13 @@
 // job: another letter, and the browser does not run it. The text is the one of the two routes (src/lib/private-pages).
 //
 // The files are answered by the Worker, in front of Next (cloudflare-private-answer.mjs), and not by the asset layer:
-// so status, headers, cookie and language order stay as they are for every method, spelling and parameter.
+// so status and headers stay as they are for every method, spelling and parameter.
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import path from "node:path";
 import { MOTION_CONSENT_ENDPOINT } from "../src/data/motion-consent-config.ts";
+import { DEFAULT_LOCALE } from "../src/i18n/locales.ts";
 import { PRIVATE_DIR, PRIVATE_PAGES } from "./cloudflare-private-answer.mjs";
 
 /** THE SWITCH, per profile. false = as before: Next answers. Changed only by a reviewed change, never by an environment variable. */
@@ -42,7 +43,7 @@ async function pageSources() {
 }
 
 /**
- * Every ready private page: [{ name: "verify/tr", html, headers }].
+ * Every ready private page: [{ name: "verify/en", html, headers }].
  * @param {readonly string[]} locales
  * @returns {Promise<{ name: string, html: string, headers: Record<string, string> }[]>}
  */
@@ -95,12 +96,13 @@ export function privatePageProblems(dir, { locales, on }) {
   } catch {
     out.push("build: the headers of the ready private pages cannot be read (YL-092)");
   }
+  // The English page also holds the saved choice and the line to another language (src/i18n/language-line.ts).
   const right = (name) => {
     const own = headers[name] ?? {};
     const html = read(`assets/${PRIVATE_DIR}/${name}.html`);
     const [, script, style, connect] = POLICY.exec(own["content-security-policy"] ?? "") ?? [];
     try {
-      return script?.split(" ").length === 2 && !style.includes(" ") && script === fingerprints(html, "script") && style === fingerprints(html, "style") && connect === (name.startsWith("verify/") ? "'self'" : MOTION_CONSENT_ENDPOINT ?? "'none'")
+      return script?.split(" ").length === (name.endsWith(`/${DEFAULT_LOCALE}`) ? 4 : 2) && !style.includes(" ") && script === fingerprints(html, "script") && style === fingerprints(html, "style") && connect === (name.startsWith("verify/") ? "'self'" : MOTION_CONSENT_ENDPOINT ?? "'none'")
         && /\bno-store\b/.test(own["cache-control"]) && own["referrer-policy"] === "no-referrer" && own["x-robots-tag"] === "noindex, nofollow, noarchive"
         && html.includes(`<html lang="${name.split("/")[1]}"`) && html.includes("location.hash");
     } catch {

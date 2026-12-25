@@ -185,7 +185,7 @@ describe("build-time card set (WEB-180-D)", () => {
 
   it("the two former runtime addresses answer a permanent redirect to the static files", async () => {
     const redirects = await config.redirects!();
-    expect(redirects).toContainEqual({ source: "/opengraph-image", destination: "/opengraph-image/tr.png", permanent: true });
+    expect(redirects).toContainEqual({ source: "/opengraph-image", destination: "/opengraph-image/en.png", permanent: true });
     // One static rule per project, kept equal to the project data.
     for (const slug of getProjectSlugs()) {
       expect(redirects).toContainEqual({ source: `/projects/${slug}/opengraph-image`, destination: `/og/projects/${slug}.png`, permanent: true });
@@ -202,24 +202,25 @@ describe("build-time card set (WEB-180-D)", () => {
     }
   });
 
-  it.each(["tr", "en", "ja"] as const)("the global 404 page (%s request) points og:image and twitter:image straight at the static Turkish card, not the 308 address (WEB-200, WEB-226)", async (locale) => {
+  it.each(["tr", "en", "ja"] as const)("the global 404 page (%s request) points og:image and twitter:image straight at the static English card, not the 308 address (WEB-200, WEB-226)", async (locale) => {
     requestLocale.value = locale;
     const { generateMetadata } = await import("@/app/global-not-found");
     const metadata = await generateMetadata();
-    const card = "https://yulalab.com/opengraph-image/tr.png";
-    expect(card).toBe(`https://yulalab.com${ogImagePath("tr")}`);
+    const card = "https://yulalab.com/opengraph-image/en.png";
+    expect(card).toBe(`https://yulalab.com${ogImagePath("en")}`);
     expect(metadata.openGraph?.images).toEqual([{ url: card, width: 1200, height: 630, alt: "Yula Lab" }]);
     expect(metadata.twitter?.images).toEqual([card]);
-    expect(localeCardFiles()).toContain(ogImagePath("tr").slice(1));
+    expect(localeCardFiles()).toContain(ogImagePath("en").slice(1));
   });
 });
 
 describe("social card addresses", () => {
-  it("gives every language (Turkish included) its own dotted static path", () => {
+  it("gives every language (English included) its own dotted static path, and an unknown one the English card", () => {
     expect(ogImagePath("tr")).toBe("/opengraph-image/tr.png");
+    expect(ogImagePath("en")).toBe("/opengraph-image/en.png");
     expect(ogImagePath("zh-Hans")).toBe("/opengraph-image/zh-Hans.png");
     expect(ogImagePath("es-419")).toBe("/opengraph-image/es-419.png");
-    expect(ogImagePath("xx")).toBe("/opengraph-image/tr.png");
+    expect(ogImagePath("xx")).toBe("/opengraph-image/en.png");
   });
 
   it("wires each page's og:image and twitter:image to its own language, and the notes page to the feed", () => {

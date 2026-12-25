@@ -85,10 +85,10 @@ describe("redirects stay on our own origin (YL-SEC-01)", () => {
   }, 120_000);
 
   it.each([
-    "/tr/%09/evil%2eexample", "/tr/%0A/evil%2eexample", "/TR/%0d/evil%2eexample", "/tr%2F%09%2Fevil%2eexample",
-    "/tr/%2e%2F%2Fevil%2eexample", "/tr/%252e%2F%2Fevil%2eexample", "/tr/x%2F%2e%2e%2F%2Fevil%2eexample",
-    "/EN/%2e%2e%2F%2Fevil%2eexample", "/zh-cn/%2e%2e%2F%2Fevil%2eexample", "/tr/%2509/evil%2eexample",
-    "/tr/%2e%2F%2Fuser@evil%2eexample?x=1", "/tr/%00/a", "/EN/a%7Fb", "/tr/a%255Cb", "/tr/a%25C2%2585b",
+    "/en/%09/evil%2eexample", "/en/%0A/evil%2eexample", "/EN/%0d/evil%2eexample", "/en%2F%09%2Fevil%2eexample",
+    "/en/%2e%2F%2Fevil%2eexample", "/en/%252e%2F%2Fevil%2eexample", "/en/x%2F%2e%2e%2F%2Fevil%2eexample",
+    "/EN/%2e%2e%2F%2Fevil%2eexample", "/zh-cn/%2e%2e%2F%2Fevil%2eexample", "/en/%2509/evil%2eexample",
+    "/en/%2e%2F%2Fuser@evil%2eexample?x=1", "/en/%00/a", "/EN/a%7Fb", "/en/a%255Cb", "/en/a%25C2%2585b",
   ])("answers 400 without a target or cookie: %s", (path) => {
     const res = call(path)!;
     expect(res.status).toBe(400);
@@ -96,61 +96,62 @@ describe("redirects stay on our own origin (YL-SEC-01)", () => {
     expect(res.headers.get("set-cookie")).toBeNull();
   });
 
-  it("refuses control characters and backslashes in next-intl's own redirect", () => {
-    expect(call("/%09/evil%2eexample", { "accept-language": "en" })!.status).toBe(400);
-    expect(call("/a%5Cb", { "accept-language": "en" })!.status).toBe(400);
+  it("a language in the address, or none, is served in place: control characters and backslashes lead nowhere", () => {
+    // These two were redirects of the library to the visitor's language; with the address alone deciding there is none.
+    for (const path of ["/%09/evil%2eexample", "/a%5Cb", "/tr/%09/evil%2eexample", "/tr/%00/a", "/de/a%255Cb", "/tr//evil%2eexample"]) {
+      const res = call(path, { "accept-language": "de", cookie: "NEXT_LOCALE=de" })!;
+      expect(res.headers.get("location"), path).toBeNull();
+      expect(new URL(res.headers.get("x-middleware-rewrite") ?? ORIGIN).origin, path).toBe(ORIGIN);
+    }
   });
 
   it("does not send a visitor to a host from x-forwarded-host", () => {
-    const foreign = { "accept-language": "en", "x-forwarded-host": "evil.example" };
-    expect(call("/faq?a=1", foreign)!.headers.get("location")).toBe(`${ORIGIN}/en/faq?a=1`);
+    const foreign = { "accept-language": "de", "x-forwarded-host": "evil.example" };
+    expect(call("/en/faq?a=1", foreign)!.headers.get("location")).toBe(`${ORIGIN}/faq?a=1`);
+    expect(call("/faq?a=1", foreign)!.headers.get("location")).toBeNull();
     // Nor to another scheme on our own host.
     for (const scheme of ["http", "ftp"]) {
       const headers = { ...foreign, host: "yulalab.com", "x-forwarded-host": "yulalab.com", "x-forwarded-proto": scheme };
-      expect(call("/faq", headers)!.headers.get("location")).toBe(`${ORIGIN}/en/faq`);
+      expect(call("/en/faq", headers)!.headers.get("location")).toBe(`${ORIGIN}/faq`);
+      expect(call("/faq", headers)!.headers.get("location")).toBeNull();
     }
-    // `next start` knows itself as localhost: the name the visitor asked for is kept, also behind TLS.
-    for (const scheme of ["http", "https"]) {
-      const host = "127.0.0.1:4189";
-      const headers = { "accept-language": "en", host, "x-forwarded-host": host, "x-forwarded-proto": scheme };
-      const res = middleware(new NextRequest("http://localhost:4189/faq", { headers }));
-      expect(res.headers.get("location")).toBe(`${scheme}://${host}/en/faq`);
-    }
+    // `next start` knows itself as localhost: Next sends the target of our own redirect without that name (`opened` above).
+    const host = "127.0.0.1:4189";
+    const res = middleware(new NextRequest("http://localhost:4189/en/faq", { headers: { host, "x-forwarded-host": host } }));
+    expect(res.headers.get("location")).toBe("http://localhost:4189/faq");
   });
 
   it("passes next-intl's other answers through, without the language list every page has in its HTML (YL-041)", () => {
     const res = call("/privacy?a=1", { "accept-language": "tr" })!;
-    expect(res.headers.get("x-middleware-rewrite")).toBe(`${ORIGIN}/tr/privacy?a=1`);
-    expect(res.headers.get("x-middleware-request-x-next-intl-locale")).toBe("tr");
+    expect(res.headers.get("x-middleware-rewrite")).toBe(`${ORIGIN}/en/privacy?a=1`);
+    expect(res.headers.get("x-middleware-request-x-next-intl-locale")).toBe("en");
     expect(res.headers.has("link")).toBe(false);
   });
 
-  it("keeps ordinary redirects, queries and cookies", () => {
+  it("keeps ordinary redirects and queries, and touches no cookie", () => {
     for (const prefix of PREFIXES.filter(Boolean)) {
       const locale = SUPPORTED_LOCALES.find((l) => l.toLowerCase() === prefix.toLowerCase()) ?? "zh-Hans";
       const res = call(`/${prefix}/projects/lifeos?a=1&b=%2F%2Fx`)!;
-      if (prefix === locale && locale !== "tr") {
+      if (prefix === locale && locale !== "en") {
         expect(res.headers.get("location")).toBeNull();
         continue;
       }
-      const path = `${locale === "tr" ? "" : `/${locale}`}/projects/lifeos?a=1&b=%2F%2Fx`;
+      const path = `${locale === "en" ? "" : `/${locale}`}/projects/lifeos?a=1&b=%2F%2Fx`;
       expect(res.status).toBe(307);
       expect(res.headers.get("location")).toBe(`${ORIGIN}${path}`);
-      expect(res.headers.get("set-cookie")).toContain(`NEXT_LOCALE=${locale}`);
+      expect(res.headers.get("set-cookie")).toBeNull();
     }
     for (const [from, to] of [
-      ["/tr", "/"], ["/TR/", "/"], ["/EN", "/en"], ["/tr/%C3%A7ay%20a", "/%C3%A7ay%20a"], ["/tr/a@b:c", "/a@b:c"],
-      ["/tr/data-request/verify", "/data-request/verify"], ["/DE/motion/consent", "/de/motion/consent"],
+      ["/en", "/"], ["/EN/", "/"], ["/TR", "/tr"], ["/en/%C3%A7ay%20a", "/%C3%A7ay%20a"], ["/en/a@b:c", "/a@b:c"],
+      ["/en/data-request/verify", "/data-request/verify"], ["/DE/motion/consent", "/de/motion/consent"],
     ]) {
       expect(call(from)!.headers.get("location"), from).toBe(`${ORIGIN}${to}`);
     }
-    const german = call("/faq?a=1", { "accept-language": "de" })!;
-    expect(german.status).toBe(307);
-    expect(german.headers.get("location")).toBe(`${ORIGIN}/de/faq?a=1`);
-    // The library's own cookie survives (here it replaces an unknown value).
-    const outdated = call("/faq", { "accept-language": "de", cookie: "NEXT_LOCALE=zz" })!;
-    expect(outdated.headers.get("location")).toBe(`${ORIGIN}/de/faq`);
-    expect(outdated.headers.get("set-cookie")).toContain("NEXT_LOCALE=de");
+    // Neither the browser's language nor a saved one, known or not, moves anybody or writes a cookie.
+    for (const cookie of ["", "NEXT_LOCALE=de", "NEXT_LOCALE=zz"]) {
+      const german = call("/faq?a=1", { "accept-language": "de", ...(cookie ? { cookie } : {}) })!;
+      expect([german.headers.get("location"), german.headers.get("set-cookie")], cookie).toEqual([null, null]);
+    }
   });
 
   it("sends the links alias only to the fixed hub", () => {

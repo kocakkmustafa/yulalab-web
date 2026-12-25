@@ -13,7 +13,7 @@ whose version of the workflow is wanted.
 - `rounds`: 1 to 11, default 11. Fewer are for looking for a cause; a judgement needs 11.
 - `journey_pages`: `0` (default) or `1`. With `1` the product list is measured instead of the usual pages, and the look is the
   only difference: both sides are `new_commit`, "old" built with `NEXT_PUBLIC_JOURNEY_PAGES` 0, "new" with 1. The scroll scene
-  and the 3D opening stay off, `old_commit` is not used. Pages: `/projects` in Turkish, `/en/projects`, `/hi/projects`, phone.
+  and the 3D opening stay off, `old_commit` is not used. Pages: `/projects` (English), `/tr/projects`, `/hi/projects`, phone.
   Taps: one while the page loads, menu, language, and the name of the first product. The table names the switches found in
   both builds, and the run is red when a build did not take its switch. Its artifact is `speed-product-list`. It is
   judged like every other run.
@@ -23,7 +23,7 @@ whose version of the workflow is wanted.
   in the page, because both states are built with it. `journey_pages` stays 0; both together are refused. The pages do not
   fit into one job, so four jobs take four each (artifacts `speed-products-1` to `speed-products-4`):
 
-  | Part | Pages, each also under `/en` |
+  | Part | Pages, each also under `/tr` |
   |---|---|
   | 1 | `/projects/lifeos`, `/projects/ostinato` |
   | 2 | `/projects/braavolabs`, `/projects/gravita` |
@@ -68,15 +68,15 @@ The usual pages; with `journey_pages` 1 or `page_set` `products` the same tools 
 
 | Name in the table | Tool | Pages |
 |---|---|---|
-| modelled | `scripts/lighthouse.mjs` unchanged, up to eleven times per state with its three runs each, 33 values | its own list, phone and desktop; `/` in Turkish on the phone comes from `scripts/speed-compare.mjs`, same settings |
-| http2 | the modelled phone once more per round, through `scripts/speed-http2.mjs`, which speaks HTTP/2 to the browser | `/` in Turkish, `/tr`, `/en`, `/en/lab`, phone |
-| applied | the same Lighthouse version with the slow line and processor really applied, one value per round, 11 values | `/` in Turkish, `/tr`, `/en`, `/en/lab`, phone |
-| taps | `scripts/speed-taps.mjs`: real touches and keys in Chrome, processor four times slower, one visit per page and round | `/` (a tap while the page loads, menu open and closed), `/en/lab` (menu), `/contact` (tap and type in the name field), `/projects` (menu, language) |
+| modelled | `scripts/lighthouse.mjs` unchanged, up to eleven times per state with its three runs each, 33 values | its own list, phone and desktop: `/`, `/tr`, `/lab` |
+| http2 | the modelled phone once more per round, through `scripts/speed-http2.mjs`, which speaks HTTP/2 to the browser | `/`, `/tr`, `/lab`, phone |
+| applied | the same Lighthouse version with the slow line and processor really applied, one value per round, 11 values | `/`, `/tr`, `/lab`, phone |
+| taps | `scripts/speed-taps.mjs`: real touches and keys in Chrome, processor four times slower, one visit per page and round | `/` (a tap while the page loads, menu open and closed), `/lab` (menu), `/contact` (tap and type in the name field), `/projects` (menu, language) |
 
 After 195 minutes no new round starts, and the comparison counts the rounds that ended. The first round also keeps the
 browser's recordings of one phone run per page (`traced-1`), to look into a surprise; they are not part of the numbers.
 
-`/tr` leads to `/`, so its time holds one more request; that is why `/` has its own rows. In the run of 2026-12-22 that request cost about 180 ms modelled and 530 ms applied. Both tools come from the new commit
+Until YL-LANG (2026-12-25) `/` was the Turkish page, `/tr` led to it and English lay under `/en`. A run between a commit from before and one from after compares other pages under the same address: do not judge `/`, `/tr` or `/lab` by it. Both tools come from the new commit
 and measure both states; `tool.txt` shows whether the old state held the same `lighthouse.mjs`.
 
 ## Read the result
@@ -149,5 +149,5 @@ pointed at the texts in the page instead of repeating them; a text put there by 
 the wrong place, so this was not done.
 
 ## `/tr`
-`/tr` only leads on to `/`. The visitor's browser asks twice, which cost about 150 to 180 ms modelled and 530 to 550 ms applied
-in the runs so far. The goal can be held for it, but only with that much to spare on `/`. It stays in the measurement.
+Until YL-LANG `/tr` only led on to `/`: the browser asked twice, which cost about 150 to 180 ms modelled and 530 to 550 ms applied.
+Now it is the Turkish home page itself, a file like the others, and the second request is gone. Not measured yet.

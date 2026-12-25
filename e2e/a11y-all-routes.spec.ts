@@ -15,10 +15,10 @@ type Locale = (typeof LOCALES)[number];
 
 function localeOf(pathname: string): Locale | undefined {
   const first = pathname.split("/")[1] ?? "";
-  if (first === "en" || first === "ar") return first;
-  // tr is the unprefixed canonical locale; any other supported prefix is out of scope.
+  if (first === "tr" || first === "ar") return first;
+  // en is the unprefixed canonical locale; any other supported prefix is out of scope.
   if ((SUPPORTED_LOCALES as readonly string[]).includes(first)) return undefined;
-  return "tr";
+  return "en";
 }
 
 async function sitemapPaths(request: APIRequestContext): Promise<Record<Locale, string[]>> {

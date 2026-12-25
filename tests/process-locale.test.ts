@@ -127,14 +127,8 @@ describe("no place maps on its own", () => {
     /\?\?\s*"(?:tr|en)"/, /\blocale:\s*"(?:tr|en)"/, /\bcase\s+"(?:tr|en)"/,
   ].map((rule) => rule.source).join("|"), "g");
   const KNOWN: Record<string, number> = {
-    // Not a process language: the event column before 0006, page addresses, display text, option labels.
-    "src/app/[locale]/consulting/page.tsx": 1,
-    "src/app/[locale]/contact/page.tsx": 1,
-    "src/app/[locale]/delete-account/lifeos/page.tsx": 1,
-    "src/app/[locale]/delete-account/motion/page.tsx": 1,
-    "src/app/[locale]/studio/page.tsx": 2,
+    // Not a process language: the event column before 0006, display text, option labels.
     "src/app/api/events/route.ts": 2,
-    "src/components/contact/LeadForm.tsx": 1,
     "src/components/legal/WhatChanged.tsx": 3,
     "src/lib/studio.ts": 2,
   };

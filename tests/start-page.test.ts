@@ -60,11 +60,12 @@ describe("/start doors page (WEB-UX-05g)", () => {
   it("is in the sitemap for every language and the router does not mistake it for a locale", () => {
     const urls = sitemap().map((e) => e.url);
     for (const locale of SUPPORTED_LOCALES) {
-      expect(urls).toContain(`https://yulalab.com${locale === "tr" ? "" : "/" + locale}/start`);
+      expect(urls).toContain(`https://yulalab.com${locale === "en" ? "" : "/" + locale}/start`);
     }
-    for (const p of ["/start", "/en/start", "/pt-BR/start"]) {
+    for (const p of ["/start", "/tr/start", "/pt-BR/start"]) {
       expect(middleware(new NextRequest(`https://yulalab.com${p}`)).status).toBe(209);
     }
+    expect(middleware(new NextRequest("https://yulalab.com/en/start")).headers.get("location")).toBe("https://yulalab.com/start");
   });
 
   it("links /start without prefetching it: the footer Link opts out and the doors page uses plain anchors", () => {

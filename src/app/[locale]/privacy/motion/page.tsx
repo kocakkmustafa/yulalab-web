@@ -1,6 +1,6 @@
 import { contentPage } from "@/components/journey/content";
 import { LinkedHeading } from "@/components/journey/LinkedHeading";
-import { localeAlternates, type Locale } from "@/i18n/locales";
+import { localeAlternates, type Locale, localePath } from "@/i18n/locales";
 import { MOTION_STORE_NAMES, motionPublishedSentence } from "@/data/motion-store-names";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
@@ -24,12 +24,11 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const isTR = locale === "tr";
   return withShareCard(locale, {
     title: text(locale, "Gizlilik · Motion uygulamaları", "Privacy · Motion apps"),
     description: text(locale, "Motion ailesinin gizlilik bilgileri ve uygulama/sürüm kapsamı: Choreia, Lissom, Gravita, JabLab ve Ostinato.", "Privacy information and app/version scope for the Motion family: Choreia, Lissom, Gravita, JabLab and Ostinato."),
     alternates: {
-      canonical: isTR ? "/privacy/motion" : `/${locale}/privacy/motion`,
+      canonical: localePath(locale, "/privacy/motion"),
       languages: localeAlternates("/privacy/motion"),
     },
   });

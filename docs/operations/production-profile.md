@@ -24,7 +24,7 @@ and `--dry-run`; a refusal stops the command. The guard reads the built files, n
 
 Production is refused when:
 - the 3D opening is off in the build (`NEXT_PUBLIC_W8_EXPERIENCE`);
-- the build carries noindex in its site-wide headers or on the two sampled home pages (`/`, `/en`), or its `robots.txt` (the file and the copy in the page cache) closes the site or names another host;
+- the build carries noindex in its site-wide headers or on the two sampled home pages (`/`, `/tr`), or its `robots.txt` (the file and the copy in the page cache) closes the site or names another host;
 - `robots.txt`, the sitemap, a feed or `/version.json` is not in the asset folder, so the Worker would have to answer it (YL-039);
 - the checkout is not clean, its commit is not on main's own line (local `origin/main`), or the build is of another commit;
 - a `.env*` or `.dev.vars*` file lies next to the build, its values are already inside the Worker, or another

@@ -13,7 +13,7 @@ import { LEGAL_VERSIONS, type LegalDocKey } from "@/data/legal-versions";
 import { LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, LEGAL_RECIPIENT_NAMES, type LegalCompanies, type LegalRecipients } from "@/data/legal-recipients";
 import { LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, type LegalStep, type LegalSteps } from "@/data/legal-steps";
 import { TERMS_NOTICE_DAYS, type TermsStart } from "@/data/terms-starts";
-import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
+import { localeAlternates, localePath, SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { SESSION_STORAGE_KEY, UTM_STORAGE_KEY } from "@/lib/analytics/client";
 import { LEGAL_TEXT, LEGAL_WORDING, legalDayProblems, legalTextProblems, reworded, type LegalPage, type LegalText, type ParagraphId } from "@/lib/legal-text";
 import { text as publishedText } from "@/lib/localized";
@@ -192,12 +192,22 @@ describe("off", () => {
    * renewal: delete the fixture, then run once with WRITE_LEGAL_FIXTURE=1.
    */
   it("the words of the published pages are the pinned ones", async () => {
+    // The hash also holds the page's own addresses, and these moved with YL-LANG while no word did. So they are put back to
+    // the ones of the day the words were pinned (Turkish without a language, English under /en); the hashes stay untouched.
+    const former = (locale: string, page: string) => (locale === "tr" ? page : `/${locale}${page}`);
+    const pinnedAddresses = (html: string, locale: Locale) => {
+      const page = /"alternates":\{"canonical":"(?:\/tr|\/(?!en\/)[a-z]{2}(?:-[A-Za-z0-9]+)?(?=\/))?(\/[a-z/-]+)"/.exec(html)![1];
+      const now = `"alternates":${JSON.stringify({ canonical: localePath(locale, page), languages: localeAlternates(page) })}`;
+      expect(html.split(now), `${locale}${page}`).toHaveLength(2);
+      const languages = { ...Object.fromEntries(SUPPORTED_LOCALES.map((l) => [l, former(l, page)])), "x-default": page };
+      return html.replace(now, `"alternates":${JSON.stringify({ canonical: former(locale, page), languages })}`);
+    };
     const fixture = path.join(root, "tests/fixtures/legal-pages-text.json");
     switchOff();
     const now = await render(PINNED);
     const seen = Object.fromEntries(PINNED.map((name) => [name, Object.fromEntries(SUPPORTED_LOCALES.map((locale) => [
       locale,
-      createHash("sha256").update(now[name][locale].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()).digest("hex"),
+      createHash("sha256").update(pinnedAddresses(now[name][locale], locale).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()).digest("hex"),
     ]))]));
     if (process.env.WRITE_LEGAL_FIXTURE === "1" && !existsSync(fixture)) writeFileSync(fixture, `${JSON.stringify(seen, null, 2)}\n`);
     expect(seen).toEqual(JSON.parse(readFileSync(fixture, "utf8")));

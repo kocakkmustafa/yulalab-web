@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/opengraph-image/paths.ts",
   "publishedSha256": null,
-  "candidateSha256": "329ecd11d4f99509a9b1188928a6cb4a430f13ea0b99c09b33e75087a1d4741d",
+  "candidateSha256": "91348d06a94a02461b37ff1788841b52cc5aa02e7da5848bc1a1dbeee9642557",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-025c: new 14-language social card (OG) and notes RSS route sources; candidate-only, no publication assertion. WEB-067 1b: origin/main 4b8d6bc (#155 + earlier main) content changes re-hashed into receipt parts WEB-180-D: OG cards built at build time by scripts/build/og-cards.tsx, runtime OG routes removed"
+  "reason": "WEB-025c: new 14-language social card (OG) and notes RSS route sources; candidate-only, no publication assertion. WEB-067 1b: origin/main 4b8d6bc (#155 + earlier main) content changes re-hashed into receipt parts WEB-180-D: OG cards built at build time by scripts/build/og-cards.tsx, runtime OG routes removed YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered"
 }

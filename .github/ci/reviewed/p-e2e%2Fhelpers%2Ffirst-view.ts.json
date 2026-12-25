@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "e2e/helpers/first-view.ts",
   "publishedSha256": null,
-  "candidateSha256": "7e0d7c186c4f0aaaae144caca015f7ad79c135c7cf906eabc291765ac4bf0d9a",
+  "candidateSha256": "5549cd9f5e45bc47550f171961477ee05f9721c3dee18979a575241556fefdc9",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-041a: new Playwright specs and helpers for the first view (title and primary link, request list before paint) YL-041a: first-view specs after the independent review (title and link tests split, ancestor opacity, phone context) YL-041d (2026-12-22, founder decision of 12:34): title and main link visible from the first paint on a phone, 3D on and off; known-red marks removed, tests added; two independent reviews"
+  "reason": "YL-041a: new Playwright specs and helpers for the first view (title and primary link, request list before paint) YL-041a: first-view specs after the independent review (title and link tests split, ancestor opacity, phone context) YL-041d (2026-12-22, founder decision of 12:34): title and main link visible from the first paint on a phone, 3D on and off; known-red marks removed, tests added; two independent reviews YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered"
 }

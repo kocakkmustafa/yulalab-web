@@ -156,7 +156,7 @@ describe("cf:* scripts", () => {
     expect(steps[1]).toMatch(/--out \.open-next\/assets/);
     expect(steps[1]).toMatch(/--preview/);
     expect(steps[1]).toMatch(/--static-pages \.next\/server\/app(\s|$)/);
-    expect(steps[1]).toMatch(/--turkish-pages(\s|$)/);
+    expect(steps[1]).toMatch(/--root-pages(\s|$)/);
     expect(steps[2]).toBe("node scripts/cloudflare-late-server.mjs split preview"); // YL-093
     expect(s).not.toMatch(/;|\|\||\|/);
   });

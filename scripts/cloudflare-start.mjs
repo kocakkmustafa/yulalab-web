@@ -4,7 +4,7 @@
 
 /**
  * Not awaited by the entry on purpose. A server part that fails or never finishes loading must not stop the
- * Worker from starting: the ready Turkish files (YL-032) and the redirects still have to answer then. The
+ * Worker from starting: the ready files (YL-032) and the redirects still have to answer then. The
  * request that needs the server part fails then, as without this step; a failed load is never tried again.
  * `prepare` is OpenNext's own runWithCloudflareRequestContext: the server part takes Request, fetch and the
  * settings as it finds them while loading, so they have to be in place before.

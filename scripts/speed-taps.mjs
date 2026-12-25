@@ -89,7 +89,7 @@ export const SCENARIOS = [
       openMenu, closeMenu,
     ],
   },
-  { asked: "/en/lab", steps: [openMenu, closeMenu] },
+  { asked: "/lab", steps: [openMenu, closeMenu] },
   {
     asked: "/contact",
     steps: [
@@ -109,7 +109,7 @@ const openProduct = {
     await page.waitForFunction(() => location.pathname.endsWith("/projects/lifeos"));
   },
 };
-const LIST_SCENARIOS = ["/projects", "/en/projects", "/hi/projects"].map((asked) => ({
+const LIST_SCENARIOS = ["/projects", "/tr/projects", "/hi/projects"].map((asked) => ({
   asked,
   steps: [SCENARIOS[0].steps[0], openMenu, changeLanguage, openProduct],
 }));
@@ -124,25 +124,25 @@ const openSection = {
 };
 const PRODUCT_STEPS = [SCENARIOS[0].steps[0], openMenu, closeMenu, openSection];
 const CONTACT_STEPS = SCENARIOS.find((s) => s.asked === "/contact").steps;
-/** Every page in Turkish and in English. Four pages fill a job of the workflow; a new product needs a place here (tests/speed-compare.test.ts). */
+/** Every page in English and in Turkish. Four pages fill a job of the workflow; a new product needs a place here (tests/speed-compare.test.ts). */
 const PRODUCT_PARTS = [
   ["/projects/lifeos", "/projects/ostinato"],
   ["/projects/braavolabs", "/projects/gravita"],
   ["/projects/lissom", "/projects/jablab"],
   ["/projects/choreia", "/contact"],
 ];
-const PRODUCT_SETS = Object.fromEntries(PRODUCT_PARTS.map((turkish, i) => {
-  const listed = turkish.map((page) => `/en${page}`);
-  const routes = [...turkish, ...listed];
+const PRODUCT_SETS = Object.fromEntries(PRODUCT_PARTS.map((own, i) => {
+  const listed = own.map((page) => `/tr${page}`);
+  const routes = [...own, ...listed];
   const scenarios = routes.map((asked) => ({ asked, steps: asked.endsWith("/contact") ? CONTACT_STEPS : PRODUCT_STEPS }));
-  return [`products-${i + 1}`, { turkish, listed, routes, desktop: false, scenarios, recorded: "product" }];
+  return [`products-${i + 1}`, { own, listed, routes, desktop: false, scenarios, recorded: "product" }];
 }));
 
-/** What is measured. `turkish` (one page or several) is asked for in Turkish and by speed-compare.mjs, `listed` are the pages lighthouse.mjs opens itself. */
+/** What is measured. `own`: the addresses speed-compare.mjs asks for on the modelled line; `listed`: the pages lighthouse.mjs opens itself, for the usual set the list it has. */
 export const SETS = {
   ...PRODUCT_SETS,
-  site: { turkish: "/", listed: ["/tr", "/en", "/en/lab"], routes: ["/", "/tr", "/en", "/en/lab"], desktop: true, scenarios: SCENARIOS, recorded: "home" },
-  projects: { turkish: "/projects", listed: ["/en/projects", "/hi/projects"], routes: ["/projects", "/en/projects", "/hi/projects"], desktop: false, scenarios: LIST_SCENARIOS, recorded: "projects" },
+  site: { own: [], listed: ["/", "/tr", "/lab"], routes: ["/", "/tr", "/lab"], desktop: true, scenarios: SCENARIOS, recorded: "home" },
+  projects: { own: ["/projects"], listed: ["/tr/projects", "/hi/projects"], routes: ["/projects", "/tr/projects", "/hi/projects"], desktop: false, scenarios: LIST_SCENARIOS, recorded: "projects" },
 };
 export const SET = process.env.SPEED_SET || "site";
 if (!Object.hasOwn(SETS, SET)) throw new Error(`SPEED_SET: one of ${Object.keys(SETS).join(", ")}`);
@@ -220,7 +220,7 @@ function longFrames() {
 }
 
 async function visit(browser, devices, { asked, steps }) {
-  const context = await browser.newContext({ ...devices["Pixel 7"], locale: "tr-TR" });
+  const context = await browser.newContext({ ...devices["Pixel 7"], locale: "en-US" });
   const actions = [];
   const counter = interactionCounter();
   const counted = [];

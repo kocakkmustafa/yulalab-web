@@ -9,7 +9,7 @@ function countFor(locale: "tr" | "en" | "ar"): number {
   return sitemap().filter((entry) => {
     const first = new URL(entry.url).pathname.split("/")[1] ?? "";
     const prefixed = (SUPPORTED_LOCALES as readonly string[]).includes(first);
-    return locale === "tr" ? !prefixed : first === locale;
+    return locale === "en" ? !prefixed : first === locale;
   }).length;
 }
 

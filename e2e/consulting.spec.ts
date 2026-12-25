@@ -15,8 +15,8 @@ import AxeBuilder from "@axe-core/playwright";
 const leadsOpen = process.env.LEADS_ENABLED === "1";
 
 for (const [locale, prefix, title, action] of [
-  ["tr", "", "Yapay zekâyı işinizde faydaya dönüştürün.", "Projenizi konuşalım"],
-  ["en", "/en", "Make AI useful in your business.", "Discuss your project"],
+  ["tr", "/tr", "Yapay zekâyı işinizde faydaya dönüştürün.", "Projenizi konuşalım"],
+  ["en", "", "Make AI useful in your business.", "Discuss your project"],
 ] as const) {
   for (const width of [320, 390, 1440]) {
     test(`${locale} consulting flow at ${width}px`, async ({ page }) => {
@@ -62,10 +62,10 @@ for (const [locale, prefix, title, action] of [
 }
 
 for (const [prefix, menuName, consultingName, title] of [
-  ["", "Menü", "AI danışmanlığı", "Yapay zekâyı işinizde faydaya dönüştürün."],
-  ["/en", "Menu", "AI consulting", "Make AI useful in your business."],
+  ["/tr", "Menü", "AI danışmanlığı", "Yapay zekâyı işinizde faydaya dönüştürün."],
+  ["", "Menu", "AI consulting", "Make AI useful in your business."],
 ] as const) {
-  test(`preserved modal navigates to consulting (${prefix || 'tr'})`, async ({ page }) => {
+  test(`preserved modal navigates to consulting (${prefix || 'en'})`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`${prefix}/contact`);
@@ -105,7 +105,7 @@ for (const [prefix, menuName, consultingName, title] of [
 if (leadsOpen) {
   test.describe("consulting lead form (open)", () => {
     test("shows the form without a topic selector and keeps mailto", async ({ page }) => {
-      await page.goto("/consulting");
+      await page.goto("/tr/consulting");
       await expect(page.locator("[data-consulting-lead-form] form")).toBeVisible();
       await expect(page.locator("[data-consulting-lead-form]").getByRole("combobox")).toHaveCount(0);
       await expect(page.locator("[data-consulting-email]")).toHaveAttribute("href", /^mailto:yula@yulalab\.com\?subject=/);
@@ -131,7 +131,7 @@ if (leadsOpen) {
         body = route.request().postDataJSON();
         await route.fulfill({ status: 201, json: { receiptId: "cons-1" } });
       });
-      await page.goto("/consulting");
+      await page.goto("/tr/consulting");
       await page.getByLabel("Ad", { exact: true }).fill("Ada Test");
       await page.getByLabel("E-posta", { exact: true }).fill("ada@example.com");
       await page.getByLabel("Mesaj", { exact: true }).fill("Danışmanlık görüşmesi istiyorum.");

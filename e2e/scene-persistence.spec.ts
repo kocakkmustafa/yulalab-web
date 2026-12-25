@@ -30,7 +30,7 @@ test("one renderer survives journey → product → legal → history", { tag: "
   await page.setViewportSize({ width: 1440, height: 900 });
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
-  await page.goto("/en");
+  await page.goto("/");
   const root = page.locator(ROOT);
   await expect(root).toHaveAttribute("data-loader-visible", "false", { timeout: 30_000 });
   test.skip(await root.getAttribute("data-experience-fallback") === "true", "Persistent scene requires hardware WebGL.");
@@ -51,15 +51,15 @@ test("one renderer survives journey → product → legal → history", { tag: "
   const action = page.locator(`article[data-product="${slug}"][data-active="true"] a`).first();
   await expect(action).toBeVisible();
   await action.click();
-  await expect(page).toHaveURL(new RegExp(`/en/projects/${slug}$`));
+  await expect(page).toHaveURL(new RegExp(`:\\d+/projects/${slug}$`));
   await expect(page.locator("main h1")).toBeVisible();
   await expect(page.locator(HOST)).toHaveAttribute("data-scene-tone", "page");
   // The camera travels back to the backdrop pose instead of cutting.
   await expect(page.locator(HOST)).toHaveAttribute("data-scene-progress", "0.000", { timeout: 5_000 });
   expect(await sameCanvas(page)).toBe(true);
 
-  await page.locator('[data-site-footer="true"] a[href="/en/privacy"]').first().click();
-  await expect(page).toHaveURL(/\/en\/privacy$/);
+  await page.locator('[data-site-footer="true"] a[href="/privacy"]').first().click();
+  await expect(page).toHaveURL(/:\d+\/privacy$/);
   await expect(page.locator(HOST)).toHaveAttribute("data-scene-tone", "quiet");
   expect(await sameCanvas(page)).toBe(true);
 
@@ -73,7 +73,7 @@ test("one renderer survives journey → product → legal → history", { tag: "
 });
 
 test("a visit that starts on a legal page never loads the renderer", async ({ page }) => {
-  await page.goto("/en/privacy");
+  await page.goto("/privacy");
   await page.waitForLoadState("load");
   await page.waitForTimeout(2_500);
   await page.mouse.wheel(0, 400);
@@ -87,7 +87,7 @@ test("a phone starting on a content page waits for the first gesture", { tag: "@
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "tr-TR" });
   const page = await context.newPage();
   try {
-    await page.goto("/en/projects/lifeos");
+    await page.goto("/projects/lifeos");
     await page.waitForLoadState("load");
     await page.waitForTimeout(2_500);
     await expect(page.locator("canvas")).toHaveCount(0);
@@ -104,7 +104,7 @@ test("reduced motion keeps every page on the painted ground", async ({ browser }
   const context = await browser.newContext({ reducedMotion: "reduce", locale: "tr-TR" });
   const page = await context.newPage();
   try {
-    await page.goto("/en/projects/lifeos");
+    await page.goto("/projects/lifeos");
     await page.waitForLoadState("load");
     await page.waitForTimeout(2_500);
     await page.mouse.wheel(0, 400);
