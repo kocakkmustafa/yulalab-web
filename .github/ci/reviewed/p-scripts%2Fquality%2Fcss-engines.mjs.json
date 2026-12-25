@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/quality/css-engines.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "4a4b66e462c60bb96e436aa73c3a2c7fb0ec03746bf8d571d95bcfc46515aab9",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-088: no blur that only Safari draws; the built stylesheets are checked for properties that reach one engine only"
+}
