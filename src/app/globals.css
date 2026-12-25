@@ -199,6 +199,10 @@ html.lenis body {
 
 /* ---------------------------------------------------------------------
    Glass surface — the panels that carry section copy.
+   No blur (YL-088): the build kept only Safari's spelling of it, so Safari
+   alone drew it, up to eight at once; everyone else saw the plain wash.
+   A blur is written once, without -webkit-: the build adds that spelling
+   itself (scripts/quality/css-engines.mjs reads the built files).
    --------------------------------------------------------------------- */
 .glass {
   position: relative;
@@ -213,8 +217,6 @@ html.lenis body {
       rgba(255, 255, 255, 0.06) 100%
     ),
     rgba(10, 10, 11, 0.66);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 16px;
   box-shadow:
@@ -228,10 +230,7 @@ html.lenis body {
 /* Pointer sheen.
    A pseudo-element rather than a rewritten background-image: the position
    comes in through --mx/--my custom properties, so a pointer move only
-   changes two numbers and repaints one compositable layer. Rewriting
-   `background-image` on a backdrop-filtered box (which is what the source
-   design did) forces the blur to re-resolve on every mouse event — the
-   jank that approach is known for. */
+   changes two numbers and repaints one compositable layer. */
 .glass::before {
   content: "";
   position: absolute;
@@ -271,9 +270,8 @@ html.lenis body {
 /* ---------------------------------------------------------------------
    Ambient ground.
 
-   backdrop-filter can only blur what is behind it — against flat #0A0A0B
-   the panels read as plain rectangles, not glass. This gives the page a
-   soft, very low-contrast field so the blur has something to resolve.
+   Against flat #0A0A0B the panels read as plain rectangles, not glass.
+   This gives the page a soft, very low-contrast field to shine through.
    Static and painted once: no animation, no scroll listener, no cost.
    --------------------------------------------------------------------- */
 .ambient {
@@ -747,8 +745,6 @@ body:not(:has([data-yula-experience="true"])) {
   background: rgb(var(--yula-page-rgb) / .5);
   border-radius: 3px;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 [data-site-header="true"] > div { max-width: none; height: 120px; padding-inline: clamp(24px, 3.5vw, 50px); }
 [data-site-header="true"] > div > a > .logo-mark { display: none; }
@@ -1037,16 +1033,10 @@ html:is([lang="ar"], [lang="hi"]) :is(h1[class], h2[class*="leading-[1.0"]) { li
   transform: translateY(-100%);
 }
 
-/* Mobile menu: frosted panel, links arrive one after another, a dash marks
+/* Mobile menu: links arrive one after another, a dash marks
    the current page and grows under the finger/pointer. */
 [data-site-mobile-panel="true"] {
   background: rgb(var(--yula-ink-850) / 0.82);
-  backdrop-filter: blur(22px) saturate(1.2);
-  -webkit-backdrop-filter: blur(22px) saturate(1.2);
-}
-.mm-overlay {
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
 }
 .mm-item {
   display: flex;
@@ -1287,14 +1277,12 @@ main :is(h2, h3, p, li, a, dt, dd) { overflow-wrap: break-word; }
 }
 
 /* ---------------------------------------------------------------------
-   Glass fallback (WEB-UX-05g, design G5). Appended only: the glass rules
-   above are unchanged, so browsers that support backdrop-filter with the
-   default settings render exactly as before.
+   Glass fallback (WEB-UX-05g, design G5).
 
    Two glass definitions exist on purpose (see docs/yula-execution/
-   glass-surfaces.md): the first `.glass` (16px radius, blur 22px) is the
-   base; the later `.glass` (3px radius, blur 12px, page-rgb wash) is the
-   site skin and wins the cascade for background/blur/radius.
+   glass-surfaces.md): the first `.glass` (16px radius) is the base; the
+   later `.glass` (3px radius, page-rgb wash) is the site skin and wins the
+   cascade for background/radius.
 
    When the browser cannot blur, or the visitor asks for reduced
    transparency, glass becomes a flat opaque surface from an existing token
@@ -1304,8 +1292,6 @@ main :is(h2, h3, p, li, a, dt, dd) { overflow-wrap: break-word; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass {
     background: rgb(var(--yula-ink-850));
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
   .glass-accent {
     background: color-mix(in srgb, var(--accent, rgb(var(--yula-ink-850))) 11%, rgb(var(--yula-ink-850)));
@@ -1314,8 +1300,6 @@ main :is(h2, h3, p, li, a, dt, dd) { overflow-wrap: break-word; }
 @media (prefers-reduced-transparency: reduce) {
   .glass {
     background: rgb(var(--yula-ink-850));
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
   .glass-accent {
     background: color-mix(in srgb, var(--accent, rgb(var(--yula-ink-850))) 11%, rgb(var(--yula-ink-850)));
