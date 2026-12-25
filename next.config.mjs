@@ -8,11 +8,11 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const isDev = process.env.NODE_ENV === "development";
 // Exact public UI locales only. Capability pages own a nonce policy, while
 // unrelated and unsupported paths continue to receive the general policy.
-// Kept in step with src/i18n (tests/static-contract.test.ts): English is the language of an address without one.
-const prefixedLocales = ["tr", "es-419", "pt-BR", "de", "fr", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"];
 // The former English address goes straight to its target. Temporary, like ENGLISH_PREFIX_STATUS (src/i18n/locales.ts).
 const fromEnglish = (source, destination) => ({ source: `/en${source}`, destination, permanent: false });
 const verificationLocales = ["tr", "en", "es-419", "pt-BR", "de", "fr", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"];
+// Kept in step with src/i18n (tests/static-contract.test.ts): English is the language of an address without one.
+const prefixedLocales = verificationLocales.filter((locale) => locale !== "en");
 
 // YENI-32-B / YENI-32 remainder: `Cross-Origin-Resource-Policy: same-origin` goes on every path
 // (pages in every locale including the unprefixed English ones, API answers, 404s) EXCEPT the static

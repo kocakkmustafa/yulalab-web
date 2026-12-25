@@ -45,6 +45,34 @@ test("a German browser: English page, nobody moved, the line leads to the same p
   });
 });
 
+test("English has one address: whoever chose Turkish gets Turkish there, also from the former English address", async ({ browser }) => {
+  await visit(browser, { locale: "tr-TR" }, async (page) => {
+    await choose(page, "tr");
+    await page.goto("/en/privacy?a=1#contact");
+    await expect(page).toHaveURL(`${ORIGIN}/tr/privacy?a=1#contact`);
+  });
+  await visit(browser, { locale: "tr-TR" }, async (page) => {
+    await page.goto("/en/privacy");
+    await expect(line(page)).toBeVisible();
+    expect(page.url()).toBe(`${ORIGIN}/privacy`);
+  });
+});
+
+test("the menu takes the line and its room at the end of the page away", async ({ browser }) => {
+  await visit(browser, { locale: "de-DE", viewport: { width: 1440, height: 900 } }, async (page) => {
+    const room = () => page.evaluate(() => getComputedStyle(document.documentElement).paddingBottom);
+    await page.goto("/terms");
+    await expect(line(page)).toBeVisible();
+    expect(await room()).toBe("64px");
+    const menu = page.locator("header select").first();
+    await expect(menu).toBeEnabled();
+    await menu.selectOption("ko");
+    await expect(page).toHaveURL(`${ORIGIN}/ko/terms`);
+    await expect(line(page)).toHaveCount(0);
+    expect(await room()).toBe("0px");
+  });
+});
+
 test("a saved choice: only our own languages, never on an address that names one", async ({ browser }) => {
   await visit(browser, { locale: "de-DE" }, async (page) => {
     await choose(page, "tr");

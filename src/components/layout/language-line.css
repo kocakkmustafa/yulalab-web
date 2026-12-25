@@ -1,0 +1,10 @@
+/* The line in the visitor's language (LanguageLine.tsx): room for it at the end of the page, as long as it is there. */
+html:has(#read-here:not([hidden])) {
+  padding-bottom: 64px;
+  scroll-padding-bottom: 64px;
+}
+
+/* The question about counting lies over it: until that is answered nobody can reach the line by keyboard unseen. */
+html:has([data-measurement-panel]) #read-here {
+  display: none;
+}

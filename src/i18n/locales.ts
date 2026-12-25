@@ -27,15 +27,6 @@ export function normalizeLocale(value: unknown): Locale | undefined {
   return undefined;
 }
 
-/** Prevent best-fit negotiation from silently turning unsupported Chinese scripts/regions into Simplified. */
-export function filterUnsupportedChineseLanguages(header: string | null): string | null {
-  if (header === null) return null;
-  return header.split(",").filter((entry) => {
-    const language = entry.trim().split(";", 1)[0];
-    return !/^zh(?:-|$)/i.test(language) || normalizeLocale(language) === "zh-Hans";
-  }).join(",");
-}
-
 /** THE RULE: an address without a language shows this one. `src/i18n/routing.ts` and everything else read it from here (that file imports this one). */
 export const DEFAULT_LOCALE = "en" satisfies Locale;
 

@@ -57,6 +57,20 @@ test("before the answer: nothing stored, nothing sent, and the page can be used"
   expect(await stopped()).toEqual([]);
 });
 
+test("the line in the visitor's language waits for the answer, then comes; nobody reaches it unseen", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, locale: "de-DE" });
+  const page = await context.newPage();
+  const line = page.locator("#read-here");
+  await page.goto("/");
+  await expect(panel(page)).toBeVisible();
+  await expect(line).toBeHidden();
+  await panel(page).getByRole("button", { name: en.noBoth, exact: true }).click();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(line).toBeVisible();
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingBottom)).toBe("64px");
+  await context.close();
+});
+
 test("this build can measure at all, or the checks for silence below would say nothing", async ({ request }) => {
   expect(await (await request.get("/")).text()).toContain("/api/field-speed");
 });

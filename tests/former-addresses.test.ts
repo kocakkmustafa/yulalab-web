@@ -107,6 +107,7 @@ describe("every former address goes on working", () => {
       }
       expect(walk("now", page), page).toMatchObject({ url: page, language: "en", steps: 0 });
     }
+    // What the server does. Whoever chose another language is then taken to it by the page (e2e/language-line.spec.ts).
     for (const { from, to } of OWN_REDIRECTS) {
       for (const locale of SUPPORTED_LOCALES) {
         expect(walk("now", `/${locale}${from}`), `/${locale}${from}`).toMatchObject({ url: localePath(locale, to), language: locale, steps: 1 });

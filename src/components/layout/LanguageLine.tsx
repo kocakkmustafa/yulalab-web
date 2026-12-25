@@ -1,4 +1,5 @@
 import { LINE_ID, LINE_SCRIPT, SAVED_LANGUAGE_SCRIPT } from "@/i18n/language-line";
+import "./language-line.css";
 
 // Filled in by the script before the first paint; React leaves what it finds there.
 const AS_FOUND = { __html: "" };
@@ -10,7 +11,7 @@ export function SavedLanguage() {
 
 /**
  * One quiet line for a visitor whose browser speaks another of our languages (src/i18n/language-line.ts), only on pages
- * without a language in the address. Over the lower edge, under the question about counting (MeasurementChoice.tsx).
+ * without a language in the address. Over the lower edge; it waits while the question about counting is open (MeasurementChoice.tsx).
  */
 export function LanguageLine() {
   return (

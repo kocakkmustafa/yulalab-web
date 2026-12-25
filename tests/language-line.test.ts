@@ -11,9 +11,10 @@ function visit(script: string, path: string, { cookie = "", languages = [] as st
   const at = new URL(path, "https://yulalab.com");
   const moves: string[] = [];
   const cookies: string[] = [];
+  const jar = { cookie };
   const fake = new Proxy(document, {
     get: (d, key) => {
-      if (key === "cookie") return cookie;
+      if (key === "cookie") return jar.cookie;
       const value = Reflect.get(d, key, d);
       return typeof value === "function" ? value.bind(d) : value;
     },
@@ -21,14 +22,14 @@ function visit(script: string, path: string, { cookie = "", languages = [] as st
   });
   const location = { origin: at.origin, protocol: at.protocol, pathname: at.pathname, search: at.search, hash: at.hash, replace: (to: string) => void moves.push(to) };
   new Function("document", "location", "navigator", script)(fake, location, { languages });
-  return { moves, cookies, location };
+  return { moves, cookies, location, jar };
 }
 
 const root = document.documentElement;
 beforeEach(() => {
   vi.useFakeTimers();
   root.removeAttribute("style");
-  document.body.innerHTML = `<nav id="${LINE_ID}" hidden><a></a><button type="button">×</button></nav><main tabindex="-1"></main>`;
+  document.body.innerHTML = `<nav id="${LINE_ID}" hidden><a></a><button type="button">×</button></nav><main></main>`;
 });
 const line = () => document.getElementById(LINE_ID)!;
 const link = () => line().querySelector("a")!;
@@ -87,6 +88,8 @@ describe("the quiet line", () => {
     const cases: [string[], string | null][] = [
       [["tr-TR", "en"], "tr"], [["nl", "de-AT"], "de"], [["es-ES"], "es-419"], [["pt-PT"], "pt-BR"], [["zh-CN"], "zh-Hans"], [["zh-Hans-SG"], "zh-Hans"],
       [["zh-TW", "ja"], "ja"], [["zh-Hant-CN"], null], [["zh"], null], [["yue-Hant-HK"], null], [["zh-HK", "en", "de"], null],
+      // From locale-contract.test.ts, where the server still read these lists.
+      [["zh-TW", "zh-Hant", "en-GB", "tr"], null], [["zh-HK", "zh-MO", "zh"], null], [["zh-CN", "zh-Hans", "zh-SG", "en"], "zh-Hans"], [["tr-TR", "en-US", "fr-FR"], "tr"],
       [["en-US", "tr"], null], [["nl-NL"], null], [["*"], null], [[], null],
     ];
     for (const [languages, l] of cases) {
@@ -117,6 +120,18 @@ describe("the quiet line", () => {
     expect(cookies[1]).toBe("NEXT_LOCALE=en; Path=/; SameSite=Lax; Secure");
     expect(line().hidden).toBe(true);
     expect(document.activeElement).toBe(document.querySelector("main"));
+  });
+
+  it("is gone when 'back' brings the page as it was left and a language was chosen meanwhile", () => {
+    const { jar } = see(["de"]);
+    const back = (persisted: boolean) => window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
+    back(true);
+    expect(line().hidden).toBe(false);
+    jar.cookie = "NEXT_LOCALE=de";
+    back(false);
+    expect(line().hidden).toBe(false);
+    back(true);
+    expect(line().hidden).toBe(true);
   });
 
   it("the link follows a move inside the site", () => {
