@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/load/compare.ts",
   "publishedSha256": null,
-  "candidateSha256": "3389d067e59f159318a6fad964d0e858a51c227ac26ead32702a24e8c4115649",
+  "candidateSha256": "e4bfef84482cc3c538deb394dae57bd90b30fb62f790b34bfd0e02f2d6bfac24",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-092 (2026-12-25): the load tool compares an old and a new commit in turns on one machine by a rule written down before; a site that does not start is waited for by time alone and named with the step it stood at"
+  "reason": "YL-092 (2026-12-25): the load tool compares an old and a new commit in turns on one machine by a rule written down before; a site that does not start is waited for by time alone and named with the step it stood at YL-092 (2026-12-25): the load tool compares an old and a new commit in turns on one machine by a rule written down before; a shortened run is never a judgement"
 }
