@@ -184,6 +184,12 @@ describe("data-request token derivation", () => {
       expect(openDataRequestLink(link, early, env(changed))).toBeNull();
     });
 
+    it("a previous key that is only half set stops no link of the current one, and calls no other link wrong", () => {
+      const half = env({ DATA_REQUEST_TOKEN_PREVIOUS_KEY_ID: "k0" });
+      expect(openDataRequestLink(link, early, half)).toBe(token);
+      expect(() => openDataRequestLink(sealDataRequestLink(token, queueEnd, SECRET_B), early, half)).toThrow(DataRequestTokenConfigurationError);
+    });
+
     it("without a safe key nobody is told that a link is wrong", () => {
       expect(() => openDataRequestLink(link, early, env({ DATA_REQUEST_TOKEN_CURRENT_SECRET: "short" }))).toThrow(DataRequestTokenConfigurationError);
       expect(() => sealDataRequestLink(token, queueEnd, "short")).toThrow(DataRequestTokenConfigurationError);

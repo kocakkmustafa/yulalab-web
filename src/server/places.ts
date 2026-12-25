@@ -6,8 +6,8 @@
  */
 export type Kind = "links" | "counts";
 const PLACES: Readonly<Record<Kind, number>> = { links: 4, counts: 4 };
-/** Longer than any holder may take (connection 5 s, answer 3 s, goodbye 1 s): the place of a request the runtime ended itself is free again then. */
-export const HELD_AT_MOST_MS = 10_000;
+/** Longer than a holder takes (connection 5 s, its check 3 s, up to three answers of 3 s, goodbye 1 s): the place of a request the runtime ended itself is free again then. */
+export const HELD_AT_MOST_MS = 20_000;
 const LOOK_AGAIN_MS = 25;
 
 const held: Record<Kind, Map<symbol, number>> = { links: new Map(), counts: new Map() };

@@ -39,6 +39,8 @@ is open or closed against the plan, a missing header.
 2. `pnpm exec wrangler rollback <id> --name yulalab-web --message "wrong deploy, back to <id>"`. Never without an id.
 3. The version comes back with its own code and its own settings, not with today's: do step 1 of B now. A secret that was changed since
    does not show there: the founder enters today's value again in the panel; one that had leaked must be refused afterwards (card [Key leaked](key-leaked.md), T1).
+   A link in a verification mail is sealed with the key of the site (`DATA_REQUEST_TOKEN_...`): with an older key it answers "could not verify" until today's is entered.
+   A version older than YL-092 takes no such link at all: with the forms open, do not go back behind it, but take the newest version after it.
 4. In the same hour take the bad change back in the repository: `git revert <bad sha>` on a branch of its own, then a pull request. The next
    deploy would bring it again. The site need not be deployed for it.
 

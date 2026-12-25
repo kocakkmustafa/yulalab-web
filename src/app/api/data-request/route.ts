@@ -42,8 +42,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 2_048;
-/** The page behind the link waits 15 s for the answer. */
-const LINK_WAIT_MS = 5_000;
+/** The page behind the link waits 15 s for the answer; a slow database may need 12 of them. */
+const LINK_WAIT_MS = 3_000;
 const TYPES: readonly DataRequestType[] = ["access", "delete", "correct"];
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const ALLOWED_FIELDS = new Set(["email", "requestType", "locale", "displayLocale", "token", "altcha", "product"]);

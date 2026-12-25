@@ -130,7 +130,7 @@ possible only while a switch is on. A browser inside another app has its own coo
 Way back: switch off, new build. The rows go by themselves after 30 days.
 
 Answers: 202 stored, 204 no yes, or a browser signal (or schema not there yet), 400/408/413 not the agreed message, 403
-other site, 404 off, 429 too many, 503 no storage.
+other site, 404 off, 429 too many, 503 no storage or no free place for a second ([`database-connections.md`](database-connections.md)).
 
 ## Report
 
@@ -161,7 +161,7 @@ of day: `tests/visit-count-db.test.ts`; the function, the real roles and the scr
 
 ## Limits of the numbers
 
-- Too low: visitors who did not say yes or who block, lost messages, and more than 30 messages a minute from one connection (a
+- Too low: visitors who did not say yes or who block, lost messages, messages in a crowd that found no free place (503, not in the log), and more than 30 messages a minute from one connection (a
   large office or mobile network can share one).
 - Too high: robots, link previews and monitoring that run the page like a browser; only those that say so
   (`navigator.webdriver`) are left out, and a page the browser opened in advance counts only when it is shown. Speed

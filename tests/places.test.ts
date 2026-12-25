@@ -67,7 +67,7 @@ describe("places", () => {
     await expect(places.inPlace("links", 0, async () => "in")).resolves.toBe("in");
   });
 
-  it("a place whose holder never comes back is free again after ten seconds, and a late holder frees only its own", async () => {
+  it("a place whose holder never comes back is free again after twenty seconds, and a late holder frees only its own", async () => {
     vi.useFakeTimers();
     const lost = Array.from({ length: 4 }, held);
     const running = lost.map(({ work }) => places.inPlace("links", 0, work));

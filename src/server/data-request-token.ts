@@ -164,15 +164,23 @@ export function sealDataRequestLink(token: string, queueExpiresAt: Date, secret:
   return `${token}${end}${seal(token, end, secret)}`;
 }
 
-/** The token in a link of ours that has not ended, or null: then the answer is "not confirmed", without the database. Throws without a safe keyring. */
+/**
+ * The token in a link of ours that has not ended, or null: then the answer is "not confirmed", without the database. Each key counts by
+ * itself, so a half-set previous one stops no link of the current one; a link of none throws while a key is not set safely, because it may be one of that key.
+ */
 export function openDataRequestLink(link: string, now: Date, env: NodeJS.ProcessEnv = process.env): string | null {
   const parts = LINK_PATTERN.exec(link);
   if (!parts) return null;
   const [, token, end, given] = parts;
+  const sealedWith = (secret: string) => timingSafeEqual(Buffer.from(seal(token, end, secret), "ascii"), Buffer.from(given, "ascii"));
   let ours = false;
-  for (const { secret } of dataRequestTokenKeyring(env).byId.values()) {
-    if (timingSafeEqual(Buffer.from(seal(token, end, secret), "ascii"), Buffer.from(given, "ascii"))) ours = true;
+  try {
+    const current = readKey(DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV, env);
+    ours = !!current && sealedWith(current.secret);
+  } catch {
+    // Told below, if no other key knows the link.
   }
+  ours ||= [...dataRequestTokenKeyring(env).byId.values()].some(({ secret }) => sealedWith(secret));
   return ours && Number.parseInt(end, 16) * 1000 > now.getTime() ? token : null;
 }
 
