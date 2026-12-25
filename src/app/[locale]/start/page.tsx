@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { localeAlternates } from "@/i18n/locales";
+import { localeAlternates, localePath } from "@/i18n/locales";
 import { GatesPage } from "@/components/landing/GatesPage";
 import type { Locale } from "@/lib/types";
 import { withShareCard } from "@/lib/share-card";
@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t("metaTitle"),
     description: t("lede"),
     alternates: {
-      canonical: locale === "tr" ? "/start" : `/${locale}/start`,
+      canonical: localePath(locale, "/start"),
       languages: localeAlternates("/start"),
     },
   });

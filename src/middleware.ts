@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import createMiddleware from "next-intl/middleware";
-import { LOCALE_COOKIE_SECURE, routing } from "@/i18n/routing";
-import { filterUnsupportedChineseLanguages, normalizeLocale, type Locale } from "@/i18n/locales";
-import { endsInEnglish, withoutTraditionalChinese } from "@/i18n/linked-language";
+import { ENGLISH_PREFIX_STATUS, routing } from "@/i18n/routing";
+import { DEFAULT_LOCALE, localePath, normalizeLocale } from "@/i18n/locales";
 import { hasUnsafeCharacters, ownOriginTarget } from "@/lib/own-origin-redirect";
 
-const intl = createMiddleware(routing);
+// The address alone decides, so nothing is saved here either: the language menu and the line on the page save a choice.
+const intl = createMiddleware({ ...routing, localeCookie: false });
 
 // next-intl's locale middleware should not run on Next.js metadata-file
 // routes (opengraph-image, twitter-image, icon, etc.). Those live at fixed
@@ -30,14 +30,10 @@ function isMetadataRoute(pathname: string): boolean {
   );
 }
 
-function canonicalRedirect(req: NextRequest, pathname: string, locale: Locale) {
+function canonicalRedirect(req: NextRequest, pathname: string, status = 307) {
   const destination = ownOriginTarget(req.url, pathname);
   if (!destination) return new NextResponse(null, { status: 400 });
-  const response = NextResponse.redirect(destination);
-  // Explicit locale paths take precedence over a previous cookie or the
-  // browser language, including after TR's as-needed prefix is removed.
-  response.cookies.set("NEXT_LOCALE", locale, { path: "/", sameSite: "lax", ...LOCALE_COOKIE_SECURE });
-  return response;
+  return NextResponse.redirect(destination, status);
 }
 
 /**
@@ -61,14 +57,6 @@ function routeLocale(req: NextRequest, decoded: string) {
   return response;
 }
 
-/** Only for the language choice, so without the body: a body can be read once, and the original keeps it. */
-function withLanguages(req: NextRequest, languages: string | null) {
-  const headers = new Headers(req.headers);
-  if (languages) headers.set("accept-language", languages);
-  else headers.delete("accept-language");
-  return new NextRequest(req.url, { method: req.method, headers });
-}
-
 export default function middleware(req: NextRequest) {
   const pathname = req.nextUrl.pathname;
   let decoded: string;
@@ -78,7 +66,7 @@ export default function middleware(req: NextRequest) {
     return new NextResponse(null, { status: 400 });
   }
 
-  // Netlify can forward next-intl's internal /tr rewrite before evaluating
+  // Netlify can forward next-intl's internal rewrite of the default language before evaluating
   // Next config redirects. Resolve this external alias before locale routing
   // so /links cannot become an unknown localized page. Never forward query
   // values: the destination is the fixed public hub, not a caller's returnTo.
@@ -95,28 +83,22 @@ export default function middleware(req: NextRequest) {
   // so the generic policy cannot mask the route's random nonce policy.
   // The Motion parental-consent page is the same kind of capability document.
   const capability = /^\/(?:([^/]+)\/)?(data-request\/verify|motion\/consent)\/?$/.exec(decoded);
-  const capabilityLocale = capability?.[1] ? normalizeLocale(capability[1]) : "tr";
+  const capabilityLocale = capability?.[1] ? normalizeLocale(capability[1]) : DEFAULT_LOCALE;
   if (capability && capabilityLocale) {
-    const canonical = capabilityLocale === "tr"
-      ? `/${capability[2]}`
-      : `/${capabilityLocale}/${capability[2]}`;
-    if (pathname !== canonical) {
-      return canonicalRedirect(req, canonical, capabilityLocale);
-    }
+    const canonical = localePath(capabilityLocale, `/${capability[2]}`);
+    if (pathname !== canonical) return canonicalRedirect(req, canonical);
   }
 
   // Canonicalize explicit locale aliases here only. A config redirect would run
-  // again after Netlify forwards next-intl's internal /tr rewrite to Next.
+  // again after Netlify forwards next-intl's internal rewrite of the default language to Next.
   const firstSegment = decoded.split("/")[1];
   const normalizedLocale = normalizeLocale(firstSegment);
-  if (normalizedLocale && (firstSegment !== normalizedLocale || normalizedLocale === "tr")) {
+  if (normalizedLocale && (firstSegment !== normalizedLocale || normalizedLocale === DEFAULT_LOCALE)) {
     const remainder = decoded.slice(firstSegment.length + 1) || "/";
-    const canonical = normalizedLocale === "tr" ? remainder : `/${normalizedLocale}${remainder === "/" ? "" : remainder}`;
-    const decodedCanonical = remainder;
-    if (/^\/[\\/]/.test(decodedCanonical) || decodedCanonical.includes("\\")) {
+    if (/^\/[\\/]/.test(remainder) || remainder.includes("\\")) {
       return new NextResponse(null, { status: 400 });
     }
-    return canonicalRedirect(req, canonical, normalizedLocale);
+    return canonicalRedirect(req, localePath(normalizedLocale, remainder), normalizedLocale === DEFAULT_LOCALE ? ENGLISH_PREFIX_STATUS : 307);
   }
 
   if (isMetadataRoute(req.nextUrl.pathname)) {
@@ -139,23 +121,7 @@ export default function middleware(req: NextRequest) {
     return new NextResponse(null, { status: 404 });
   }
 
-  const languageHeader = req.headers.get("accept-language");
-  const supportedLanguages = withoutTraditionalChinese(decoded, filterUnsupportedChineseLanguages(languageHeader));
-  // Keep ordinary language negotiation and the locale cookie. A Traditional
-  // Chinese preference must not be best-fit matched to Simplified Chinese.
-  const response = routeLocale(
-    supportedLanguages === languageHeader ? req : withLanguages(req, supportedLanguages),
-    decoded,
-  );
-  // No redirect: the visitor would stay on the default language. On pages that apps, stores and mails link to,
-  // English comes before it when the browser asks for none of our languages (YL-027). The cookie still wins.
-  if (
-    response.headers.has("location") ||
-    !endsInEnglish(decoded, languageHeader, supportedLanguages, req.headers.get("sec-fetch-site"))
-  ) {
-    return response;
-  }
-  return routeLocale(withLanguages(req, "en"), decoded);
+  return routeLocale(req, decoded);
 }
 
 export const config = {

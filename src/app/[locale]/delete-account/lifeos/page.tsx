@@ -1,6 +1,6 @@
 import { contentPage } from "@/components/journey/content";
 import { LinkedHeading } from "@/components/journey/LinkedHeading";
-import { localeAlternates } from "@/i18n/locales";
+import { localeAlternates, localePath } from "@/i18n/locales";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -24,12 +24,11 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const isTR = locale === "tr";
   return withShareCard(locale, {
     title: text(locale, "LifeOS hesap ve veri silme", "LifeOS account and data deletion"),
     description: text(locale, "LifeOS hesabınızı ve ilişkili verilerinizi uygulama içinden veya uygulamaya erişmeden nasıl sileceğinizi öğrenin.", "Learn how to request deletion of your LifeOS account and associated data, in the app or without access to it."),
     alternates: {
-      canonical: isTR ? "/delete-account/lifeos" : `/${locale}/delete-account/lifeos`,
+      canonical: localePath(locale, "/delete-account/lifeos"),
       languages: localeAlternates("/delete-account/lifeos"),
     },
   });

@@ -1,4 +1,4 @@
-import { localeAlternates } from "@/i18n/locales";
+import { localeAlternates, localePath } from "@/i18n/locales";
 import { isProcessLocale } from "@/i18n/process-locale";
 import { supportsLeadIntake } from "@/lib/forms/lead-submission";
 import type { Metadata } from "next";
@@ -29,7 +29,7 @@ export async function generateMetadata({
     title: t("eyebrow"),
     description: t("intro"),
     alternates: {
-      canonical: locale === "tr" ? "/contact" : `/${locale}/contact`,
+      canonical: localePath(locale, "/contact"),
       languages: localeAlternates("/contact"),
     },
   });

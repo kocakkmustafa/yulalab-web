@@ -36,13 +36,14 @@ export function filterUnsupportedChineseLanguages(header: string | null): string
   }).join(",");
 }
 
+/** THE RULE: an address without a language shows this one. `src/i18n/routing.ts` and everything else read it from here (that file imports this one). */
+export const DEFAULT_LOCALE: Locale = "en";
+
 export function localePath(locale: string, path = "/"): string {
-  const canonical = normalizeLocale(locale) ?? "tr";
-  const prefix = canonical === "tr" ? "" : `/${canonical}`;
+  const canonical = normalizeLocale(locale) ?? DEFAULT_LOCALE;
+  const prefix = canonical === DEFAULT_LOCALE ? "" : `/${canonical}`;
   return `${prefix}${path === "/" ? "" : path}` || "/";
 }
-/** Must equal `routing.defaultLocale` (tests/hreflang-x-default.test.ts checks it); not imported to avoid a cycle. */
-export const DEFAULT_LOCALE: Locale = "tr";
 /**
  * hreflang map for a page: every supported locale plus `x-default` (WEB-090), pointing at the default
  * locale's URL exactly as the sitemap does (`src/app/sitemap.ts`), so the page and the sitemap agree.

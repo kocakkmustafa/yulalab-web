@@ -1,6 +1,6 @@
 import { contentPage } from "@/components/journey/content";
 import { LinkedHeading } from "@/components/journey/LinkedHeading";
-import { localeAlternates, type Locale } from "@/i18n/locales";
+import { localeAlternates, type Locale, localePath } from "@/i18n/locales";
 import { MOTION_STORE_NAMES, motionPublishedSentence } from "@/data/motion-store-names";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -27,12 +27,11 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const isTR = locale === "tr";
   return withShareCard(locale, {
     title: accountName(locale, text(locale, "Motion hesap ve veri silme", "Motion account and data deletion")),
     description: accountName(locale, text(locale, "Choreia, Lissom, Gravita, JabLab ve Ostinato'nun ortak Motion hesabını ve verilerini uygulama içinden ya da uygulamaya erişmeden nasıl sileceğinizi öğrenin.", "How to delete the shared Motion account and its data for Choreia, Lissom, Gravita, JabLab and Ostinato, in the app or without access to it.")),
     alternates: {
-      canonical: isTR ? "/delete-account/motion" : `/${locale}/delete-account/motion`,
+      canonical: localePath(locale, "/delete-account/motion"),
       languages: localeAlternates("/delete-account/motion"),
     },
   });

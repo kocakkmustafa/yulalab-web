@@ -1,5 +1,5 @@
 import { localized } from "@/lib/localized";
-import { localeAlternates } from "@/i18n/locales";
+import { localeAlternates, localePath } from "@/i18n/locales";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
@@ -37,7 +37,7 @@ export async function generateMetadata({
       localized(project.tagline, lang),
     ]),
     alternates: {
-      canonical: locale === "tr" ? `/projects/${slug}` : `/${locale}/projects/${slug}`,
+      canonical: localePath(locale, `/projects/${slug}`),
       languages: localeAlternates(`/projects/${slug}`),
     },
   }, {

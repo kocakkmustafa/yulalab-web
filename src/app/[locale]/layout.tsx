@@ -14,7 +14,7 @@ import { FontPreload } from "@/components/layout/FontPreload";
 import { InlineScript } from "@/components/common/InlineScript";
 import { StructuredData } from "@/components/common/StructuredData";
 import { routing } from "@/i18n/routing";
-import { localeAlternates, OG_LOCALES } from "@/i18n/locales";
+import { localeAlternates, OG_LOCALES, localePath } from "@/i18n/locales";
 import { ogImagePath } from "@/app/opengraph-image/paths";
 import { siteOrigin } from "@/lib/site-origin";
 import { previewRobots } from "@/lib/preview-robots";
@@ -86,7 +86,7 @@ export async function generateMetadata({
       images: [ogImagePath(locale)],
     },
     alternates: {
-      canonical: locale === "tr" ? "/" : `/${locale}`,
+      canonical: localePath(locale),
       languages: localeAlternates(),
     },
     icons: {
