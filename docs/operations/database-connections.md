@@ -36,6 +36,14 @@ A direct connection from a Worker needs a server certificate of a public authori
 Supabase signs with an authority of its own, and its direct address answers on IPv6 only. For that provider the way
 is Hyperdrive, which takes the authority's certificate as an upload and keeps a shared pool in front of the database.
 
+## Where the Worker runs
+
+`"placement": { "region": "<cloud>:<region of the database>" }` in the Worker's configuration lets it run next to the database. It counts for
+requests that run code; ready pages and files still come from the place nearest to the visitor. Cloudflare on Hyperdrive: "Each query adds
+round-trip latency: 20-30ms from a distant region, or 1-3ms when placed nearby" (read 2026-12-25). It belongs into the same change as the ids of Hyperdrive.
+`checkConfig` accepts it in the production file only, in exactly this form (`aws`, `gcp` or `azure`); whether the region is that of the database is compared by a person.
+`cloudflare-proof.mjs production` knows the names of the two ways to the database once this file holds them.
+
 ## Through Hyperdrive: prepared, switched off
 
 Off means: no binding in `wrangler.production.jsonc`, and the role's address is an ordinary one. To switch it on:
