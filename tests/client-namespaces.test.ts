@@ -138,16 +138,19 @@ describe("client messages per page", () => {
   });
 
   it("the opening's loader is the only client file on `experience`, and reads only its skip button's text", () => {
-    const readersOf = (ns: string) => walk(SRC).filter((f) => readFileSync(f, "utf8").includes(`useTranslations("${ns}")`)).map((f) => path.relative(SRC, f));
+    const readersOf = (ns: string) => walk(SRC).filter((f) => new RegExp(`useTranslations\\(\\s*["']${ns}["']`).test(readFileSync(f, "utf8"))).map((f) => path.relative(SRC, f));
     expect(readersOf("home")).toEqual([path.join("components", "layout", "Header.tsx")]); // the other broad handle
     expect(readersOf("experience")).toEqual([path.join("components", "experience", "ExperienceLoader.tsx")]);
     const text = readFileSync(path.join(SRC, readersOf("experience")[0]), "utf8");
     expect([...text.matchAll(/\bt(?:\.\w+)?\(([^)]*)\)/g)].map((m) => m[1])).toEqual(['"loaderSkip"']);
+    expect(SHELL_MESSAGE_PATHS.filter((p) => p.startsWith("experience"))).toEqual(["experience.loaderSkip"]);
   });
 
   it("of `header` and `home` the shell sends exactly the texts the browser reads", () => {
-    const readers = [...clientReachable()].filter((f) => readFileSync(f, "utf8").includes('useTranslations("header")'));
+    const handles = (f: string) => [...readFileSync(f, "utf8").matchAll(/(?:(\w+) = )?useTranslations\(\s*["']header["']/g)].map((m) => m[1]);
+    const readers = [...clientReachable()].filter((f) => handles(f).length > 0);
     expect(readers.map((f) => path.basename(f)).sort()).toEqual(["ExperienceOverlay.tsx", "Header.tsx", "LocaleSwitcher.tsx", "StaticExperience.tsx"]);
+    expect(new Set(readers.flatMap(handles)), "the search below follows the name `t` only").toEqual(new Set(["t"]));
     const calls = readers.flatMap((f) => [...readFileSync(f, "utf8").matchAll(/\bt(?:\.\w+)?\(([^)]*)\)/g)].map((m) => m[1]));
     const named = calls.filter((c) => /^"\w+"$/.test(c)).map((c) => JSON.parse(c) as string);
     // Any other way to name a text has to be added here by hand, with its texts.

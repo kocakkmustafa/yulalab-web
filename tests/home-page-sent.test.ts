@@ -21,7 +21,8 @@ describe("fields the home page does not send to the opening", () => {
 
   it("or belong to development pictures, and the page sends no picture", () => {
     const ui = left("type UnreadUi =");
-    expect(ui).toHaveLength(7);
+    // By name: `closeImage` and `developmentView` belong to a dialog that is always there, so they must be sent.
+    expect([...ui].sort()).toEqual(["completeScreen", "datedBuild", "developmentPreview", "enlargeScreen", "firstStartDevelopmentView", "firstStartPreview", "inAppDevelopmentView"]);
     // Read only beside a picture; a page that sends one again has to send these words too.
     expect(ui.filter((field) => !reads(field))).toEqual([]);
     expect(page.match(/\bscreenshots:.*/g)).toEqual(["screenshots: [],"]);
