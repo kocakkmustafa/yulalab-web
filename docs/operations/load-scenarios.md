@@ -115,7 +115,7 @@ new minus old of the same round. A difference counts from 20 % of the old state'
 |---|---|
 | `not slower` | for every figure the median difference does not count, and it counts in at most a third of the rounds |
 | `slower` | for one figure the median difference counts, and the new commit was behind in every round but at most one of five |
-| `machine too slow to judge` | the rounds do not agree; a run was stopped or left no time, or the tool itself was late; the old commit's 95th percentile is over twice its limit; or the empty machine was over 15 % faster before the runs of one commit than of the other |
+| `machine too slow to judge` | the rounds do not agree; a run was stopped, shortened with `--scale` or left no time, or the tool itself was late; the old commit's 95th percentile is over twice its limit; or the empty machine was over 15 % faster before the runs of one commit than of the other |
 | `wrong` | the new commit lost, doubled or left out something, whatever its times are |
 
 Only `not slower` is green. The limits above stay what they are and are shown for every run; a comparison does not replace them.
