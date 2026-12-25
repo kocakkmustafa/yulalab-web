@@ -1,6 +1,6 @@
 import "./helpers/sender-sendgrid";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { Pool } from "pg";
+import { Client, Pool } from "pg";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { solveChallenge } from "altcha-lib";
@@ -393,6 +393,27 @@ describe("submitting", () => {
     ]);
     if (key) expect(JSON.stringify(spy.mock.calls)).not.toContain(key);
     expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(0);
+  });
+
+  it("does not call a request refused when the line broke after the rows were sent: it may be stored", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const altcha = await proofFor();
+    const query = Client.prototype.query as (...args: unknown[]) => unknown;
+    let sent = false;
+    vi.spyOn(Client.prototype, "query").mockImplementation(function (this: Client, ...args: unknown[]) {
+      const answer = query.apply(this, args);
+      if (String(args[0]).includes("INSERT INTO data_requests")) sent = true;
+      if (sent && args[0] === "COMMIT") {
+        sent = false;
+        const { stream } = (this as unknown as { connection: { stream: { end(): void; destroy(): void } } }).connection;
+        setImmediate(() => stream.destroy());
+      }
+      return answer;
+    } as never);
+    const res = await post({ email: "broken-line@example.com", requestType: "delete", altcha });
+    expect(res.status).toBe(503);
+    // src/lib/forms/deletion-request.ts: not among the definite refusals, so the form says that it cannot confirm it.
+    await expect(res.json()).resolves.toEqual({ error: "storage_unavailable", contact: "support@yulalab.com" });
   });
 
   it("answers 503, not 403, and keeps the proof unspent when the ledger is unreachable", async () => {

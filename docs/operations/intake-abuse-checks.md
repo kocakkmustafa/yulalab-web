@@ -46,13 +46,14 @@ work for each submission) and the quota. Adding a rule would be a product decisi
 
 ## When a check itself is down
 
-Nothing is accepted in any of these cases.
+Nothing is accepted in any of these cases, except where the row says that the outcome is unknown.
 
 | What is down | Contact, consulting, studio | Data request |
 |---|---|---|
 | ALTCHA key missing or too short | 503 `challenge_unavailable`; nothing stored, and the form says so | 503 `temporarily_unavailable` with the address |
 | Challenge cannot be fetched or solved in the browser | posts without a proof, 403 with the address; the next try asks for a new one | same |
 | Database, use-once ledger or quota counter | 503 `storage_unavailable`; the form says the outcome is unknown and keeps the text | 503 `temporarily_unavailable` with the address |
+| The answer to the COMMIT is missing | 503 `storage_unavailable`; it may be stored, the form says so and keeps the text | 503 `storage_unavailable` with the address; it may be stored |
 | Clock unreadable | proof and quota refuse, 503 | same |
 | Switch holds an unknown value | closed, see "Switch values" | same |
 | Clock wrong by more than the proof allows (5 minutes ahead, 1 minute back) | 403 with the address | same |

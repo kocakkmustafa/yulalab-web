@@ -4,6 +4,7 @@ import {
   createLead, dedupeKey, receiptIdFor, LEAD_DB_TIMEOUT_MS,
   LEAD_TRANSACTION_BUDGET_MS, type LeadInput,
 } from "@/server/leads";
+import { together } from "@/server/together";
 
 const NOW = new Date("2026-10-20T00:05:00Z");
 const LEAD_ID = "00000000-0000-4000-8000-000000000001";
@@ -19,7 +20,7 @@ type Step = {
   error?: Error;
   wait?: () => Promise<{ rows: Record<string, unknown>[]; rowCount: number }>;
 };
-function fixture(steps: Step[], connectWait?: () => Promise<void>) {
+function fixture(steps: Step[], connectWait?: () => Promise<void>, pipeline?: boolean) {
   let cursor = 0;
   const query = vi.fn(async (text: string, values: unknown[] = []) => {
     const sql = text.replace(/\s+/g, " ").trim();
@@ -35,7 +36,7 @@ function fixture(steps: Step[], connectWait?: () => Promise<void>) {
   const release = vi.fn();
   const pool = { connect: vi.fn(async () => {
     if (connectWait) await connectWait();
-    return { query, release };
+    return { query, release, pipeline };
   }) };
   return {
     pool: pool as unknown as Parameters<typeof createLead>[0], query, release, connect: pool.connect,
@@ -54,13 +55,12 @@ const admission: Step = {
   rows: [{ leads_window: 0, instant_window: 0, pending_instant: 0 }],
 };
 const commit: Step = { sql: "COMMIT" };
+// The lead, the notice that was read and one job, the note to our own inbox, in one statement. No receipt mail (WEB-059 P4).
+const insertLead = /^WITH lead AS \( INSERT INTO leads .* ON CONFLICT \(dedupe_key\) DO NOTHING RETURNING id \), consent AS \( INSERT INTO lead_consents .* FROM lead \), note AS \( INSERT INTO event_outbox (?!.*INSERT).*'lead_internal_route'.* FROM lead \) SELECT id FROM lead$/;
 
 function newLeadTransaction(): Step[] {
   return [begin, lock, { sql: duplicate }, admission,
-    { sql: /^INSERT INTO leads /, rows: [{ id: LEAD_ID }] },
-    { sql: /^INSERT INTO lead_consents /, rowCount: 1 },
-    // One job per lead: the note to our own inbox. No receipt mail (WEB-059 P4).
-    { sql: /^INSERT INTO event_outbox .*'lead_internal_route'/, rowCount: 1 }, commit];
+    { sql: insertLead, rows: [{ id: LEAD_ID }] }, commit];
 }
 
 function deferred<T>() {
@@ -123,30 +123,29 @@ describe("lead product-scope contract, real module with scripted I/O", () => {
     const s = fixture([begin, lock, {
       sql: duplicate, inspect(values) { expect(values[5]).toBe("braavolabs"); },
     }, admission, {
-      sql: /^INSERT INTO leads /, rows: [{ id: LEAD_ID }], inspect(values) {
+      sql: insertLead, rows: [{ id: LEAD_ID }], inspect(values) {
         expect(values[4]).toBe("braavolabs"); expect(values[7]).toBe(dedupeKey(other, NOW));
       },
-    }, { sql: /^INSERT INTO lead_consents /, rowCount: 1 },
-    { sql: /^INSERT INTO event_outbox .*'lead_internal_route'/, rowCount: 1 }, commit]);
+    }, commit]);
     expect(await createLead(s.pool, other, { now: NOW })).toEqual({ receiptId: receiptIdFor(LEAD_ID) });
     s.consumed();
   });
 
   it("checks product scope when returning a uniqueness-race receipt", async () => {
     const s = fixture([begin, lock, { sql: duplicate }, admission,
-      { sql: /^INSERT INTO leads /, rowCount: 0 }, {
+      { sql: insertLead, rowCount: 0 }, commit, {
         sql: "SELECT id FROM leads WHERE dedupe_key = $1 AND product_slug IS NOT DISTINCT FROM $2::text",
         rows: [{ id: LEAD_ID }], inspect(values) {
           expect(values).toEqual([dedupeKey(input, NOW), "lifeos"]);
         },
-      }, commit]);
+      }]);
     expect(await createLead(s.pool, input, { now: NOW })).toEqual({ receiptId: receiptIdFor(LEAD_ID) });
     s.consumed();
   });
 
   it("rolls back rather than acknowledging an unavailable conflict record", async () => {
     const s = fixture([begin, lock, { sql: duplicate }, admission,
-      { sql: /^INSERT INTO leads /, rowCount: 0 },
+      { sql: insertLead, rowCount: 0 }, commit,
       { sql: "SELECT id FROM leads WHERE dedupe_key = $1 AND product_slug IS NOT DISTINCT FROM $2::text" },
       { sql: "ROLLBACK" }]);
     await expect(createLead(s.pool, input, { now: NOW })).rejects.toThrow("lead dedupe record is unavailable");
@@ -238,9 +237,9 @@ describe("bounded lead transaction product correctness simulation, actual module
       () => new Promise((resolve) => setTimeout(resolve, 100)));
     const started = performance.now();
     const run = createLead(s.pool, input, { now: NOW });
-    await vi.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(700);
     expect(await run).toEqual({ receiptId: receiptIdFor(LEAD_ID) });
-    expect(performance.now() - started).toBe(1_000);
+    expect(performance.now() - started).toBe(700);
     s.consumed();
     expect(s.query.mock.calls.at(-1)?.[0]).toBe("COMMIT");
     expect(vi.getTimerCount()).toBe(0);
@@ -249,14 +248,11 @@ describe("bounded lead transaction product correctness simulation, actual module
   it("bounds the whole transaction below the client deadline when each hop is individually timely", async () => {
     expect(LEAD_TRANSACTION_BUDGET_MS).toBe(10_000);
     expect(LEAD_TRANSACTION_BUDGET_MS).toBeLessThan(15_000);
-    // WEB-059 P4: a lead is now 8 statements (no receipt row) + the connect.
-    // Nine hops of 990 ms end at 8 910 ms: still inside the 9 000 ms work
-    // deadline, so the slowest all-timely run now COMMITs and returns its
-    // receipt instead of overrunning. (Before P4 it was ten hops, 9 900 ms, and
-    // the COMMIT came back uncertain; that outcome is still covered below by
-    // the lost-COMMIT and late-settled-error cases.)
+    // YL-092: a lead is 6 statements, one after the other at worst, + the connect.
+    // Seven hops of 990 ms end at 6 930 ms, inside the 9 000 ms work deadline:
+    // the slowest all-timely run COMMITs and returns its receipt.
     const steps = newLeadTransaction();
-    expect(steps).toHaveLength(8);
+    expect(steps).toHaveLength(6);
     const s = fixture(steps.map((step) => delayed(step, 990)),
       () => new Promise((resolve) => setTimeout(resolve, 990)));
     const started = performance.now();
@@ -266,7 +262,7 @@ describe("bounded lead transaction product correctness simulation, actual module
     expect(performance.now() - started).toBe(9_000);
     s.consumed();
     expect(s.query.mock.calls.at(-1)?.[0]).toBe("COMMIT");
-    expect(s.query).toHaveBeenCalledTimes(8);
+    expect(s.query).toHaveBeenCalledTimes(6);
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -314,7 +310,7 @@ describe("bounded lead transaction product correctness simulation, actual module
 
   it("uses reserved tail time for rollback after an ordinary late settled error", async () => {
     const steps = newLeadTransaction().slice(0, -1).map((step) => delayed(step, 990));
-    steps[steps.length - 1] = { sql: /^INSERT INTO event_outbox .*'lead_internal_route'/, wait: async () => {
+    steps[steps.length - 1] = { sql: insertLead, wait: async () => {
       await new Promise<void>((resolve) => setTimeout(resolve, 990));
       throw new Error("synthetic late settled SQL error");
     } };
@@ -329,5 +325,63 @@ describe("bounded lead transaction product correctness simulation, actual module
     expect(s.query.mock.calls.at(-1)?.[0]).toBe("ROLLBACK");
     expect(s.query.mock.calls.some(([sql]) => sql === "COMMIT")).toBe(false);
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("a message on a connection that takes several questions in one trip (YL-092)", () => {
+  const refusedBy = (code: string) => Object.assign(new Error("synthetic refusal"), { code });
+
+  it("asks everything the lock protects together with the lock, and sends the COMMIT together with the rows", async () => {
+    const gates = Array.from({ length: 3 }, () => deferred<void>());
+    const trip = [0, 1, 1, 1, 2, 2];
+    const steps = newLeadTransaction().map((step, index): Step => ({ ...step, wait: async () => {
+      await gates[trip[index]].promise;
+      return { rows: step.rows ?? [], rowCount: step.rows?.length ?? 0 };
+    } }));
+    const s = fixture(steps, undefined, true);
+    const run = createLead(s.pool, input, { now: NOW });
+    for (const [index, asked] of [1, 4, 6].entries()) {
+      await vi.waitFor(() => expect(s.query).toHaveBeenCalledTimes(asked));
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      expect(s.query).toHaveBeenCalledTimes(asked); // Not one more before the answers.
+      gates[index].resolve();
+    }
+    expect(await run).toEqual({ receiptId: receiptIdFor(LEAD_ID) });
+    s.consumed();
+  });
+
+  it("answers a message it knows with its receipt, also when the day is full", async () => {
+    const full = { ...admission, rows: [{ leads_window: 120, instant_window: 0, pending_instant: 0 }] };
+    const s = fixture([begin, lock, { sql: duplicate, rows: [{ id: LEAD_ID }] }, full, commit], undefined, true);
+    expect(await createLead(s.pool, input, { now: NOW })).toEqual({ receiptId: receiptIdFor(LEAD_ID) });
+    s.consumed();
+  });
+
+  it("knows that nothing is stored when the database refuses the row, although the COMMIT was sent with it", async () => {
+    const steps = newLeadTransaction();
+    steps[4] = { sql: insertLead, error: refusedBy("23514") };
+    const s = fixture([...steps, { sql: "ROLLBACK" }], undefined, true);
+    await expect(createLead(s.pool, input, { now: NOW })).rejects.toMatchObject({ code: "23514" });
+    s.consumed();
+  });
+
+  it("does not know it when the connection broke instead", async () => {
+    const steps = newLeadTransaction();
+    steps[4] = { sql: insertLead, error: new Error("synthetic lost connection") };
+    const s = fixture(steps, undefined, true);
+    await expect(createLead(s.pool, input, { now: NOW })).rejects.toMatchObject({ name: "LeadCommitUncertainError" });
+    s.consumed(true);
+  });
+
+  it("gives the first error of a trip, and only when every question of it is answered", async () => {
+    const [slow, fast] = [deferred<void>(), deferred<void>()];
+    let ended = false;
+    const trip = together({ pipeline: true }, [() => slow.promise, () => fast.promise]).finally(() => { ended = true; });
+    const failed = expect(trip).rejects.toThrow("the cause");
+    fast.reject(new Error("what followed from it"));
+    await settleMicrotasks();
+    expect(ended).toBe(false);
+    slow.reject(new Error("the cause"));
+    await failed;
   });
 });

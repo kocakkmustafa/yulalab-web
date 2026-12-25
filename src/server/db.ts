@@ -216,21 +216,45 @@ function proveFirst(role: DatabaseRole, schema: string, address: string) {
 /**
  * YL-092: pg sends one question as five messages and holds them together with `cork`, which the socket of the Workers
  * runtime does not have. Each then leaves alone, and on many ways the second waits for the receipt of the first (Nagle and
- * delayed acknowledgement, 40 ms): for every question, also while the lock is held that all forms wait for. So the socket
- * gets the two words pg asks for. A socket of Node has them and stays as it is.
+ * delayed acknowledgement, 40 ms): for every question, also while the lock is held that all forms wait for. So here all that
+ * is written in one turn leaves as one piece: a whole question, and the several of one trip (together.ts) too. What waits for
+ * its own going out (the goodbye, the closing) takes along what was held. A socket of Node stays as it is.
  */
-type Socket = { write(data: Uint8Array, ...rest: unknown[]): unknown; cork?: () => void; uncork?: () => void };
+type Socket = { destroyed?: boolean; cork?: () => void; write(data: Uint8Array, ...rest: unknown[]): unknown };
 function sendTogether(client: PoolClient): void {
   const socket = (client as unknown as { connection?: { stream?: Socket } }).connection?.stream;
   if (!socket || socket.cork) return;
   const write = socket.write.bind(socket);
-  let held: Uint8Array[] | null = null;
-  socket.write = (data, ...rest) => (held ? held.push(data) > 0 : write(data, ...rest));
-  socket.cork = () => { held ??= []; };
-  socket.uncork = () => {
-    const all = held;
-    held = null;
-    if (all?.length) write(Buffer.concat(all));
+  let held: Uint8Array[] = [];
+  const leaving = () => {
+    const all = socket.destroyed ? [] : held; // Nobody waits for the answers any more.
+    held = [];
+    return all;
+  };
+  socket.write = (data, ...rest) => {
+    if (rest.length) return write(Buffer.concat([...leaving(), data]), ...rest);
+    if (held.push(data) === 1) {
+      setTimeout(() => {
+        const all = leaving();
+        if (all.length) write(Buffer.concat(all));
+      }, 0);
+    }
+    return true;
+  };
+}
+
+/**
+ * YL-092: a connection that is thrown away while questions are open. With `pipeline` pg would wait for all their answers and
+ * only then say goodbye; until then a form that gave up can hold the lock of all forms. So the line is cut, as pg does without it.
+ */
+type Piped = { pipeline?: boolean; _getActiveQuery(): unknown; _sentQueryQueue: unknown[]; connection: { stream: { destroy(): void } }; end(...args: unknown[]): unknown };
+function cutWhenThrownAway(client: PoolClient): void {
+  const piped = client as unknown as Piped;
+  if (!piped.pipeline) return;
+  const end = piped.end.bind(piped);
+  piped.end = (...args) => {
+    if (piped._getActiveQuery() || piped._sentQueryQueue.length) piped.connection.stream.destroy();
+    return end(...args);
   };
 }
 
@@ -241,7 +265,12 @@ function makePool(role: DatabaseRole, schema: string, url: string, PoolOfPackage
     max: 1,
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 5_000,
-    ...(role === "intake" ? { query_timeout: INTAKE_ANSWER_TIMEOUT_MS } : {}),
+    ...(role === "intake" ? {
+      query_timeout: INTAKE_ANSWER_TIMEOUT_MS,
+      // YL-092: several questions in one trip (together.ts). Cloudflare's documents do not say whether Hyperdrive passes them
+      // on so; until that is tried, each question waits for the last one there.
+      pipeline: !hyperdrive,
+    } : {}),
     // Managed Postgres (Neon/Supabase/RDS) terminates plaintext; local
     // development does not speak TLS at all. Decided by the URL rather
     // than by NODE_ENV so a production-pointing local run still uses TLS.
@@ -271,6 +300,7 @@ function makePool(role: DatabaseRole, schema: string, url: string, PoolOfPackage
   // it tells the pool.
   pool.on("connect", (client) => {
     sendTogether(client);
+    cutWhenThrownAway(client);
     client.prependListener("error", () => { if ((client as { _ending?: boolean })._ending) endedByUs.add(client); });
   });
   return pool;

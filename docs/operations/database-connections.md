@@ -36,6 +36,36 @@ A direct connection from a Worker needs a server certificate of a public authori
 Supabase signs with an authority of its own, and its direct address answers on IPv6 only. For that provider the way
 is Hyperdrive, which takes the authority's certificate as an upload and keeps a shared pool in front of the database.
 
+## Several questions in one trip
+
+All forms share one lock, because the places of a day are counted over all senders. While one form holds it the others wait, so
+the time under it counts for each of them. A form therefore asks in three trips (`src/server/together.ts`):
+
+1. `BEGIN` and what needs no lock: which columns and tables exist.
+2. The lock, and in the same trip all that is read under it. PostgreSQL answers in order and each question sees what is stored
+   at its own start, so nothing is read before the lock is there.
+3. The rows and the `COMMIT`.
+
+The lock is held for about one way to the database and back, not for one per question. `pg` can send several questions without waiting
+(`pipeline`, on for the role `intake`); on the Worker all that is written in one turn leaves as one piece (`sendTogether` in `db.ts`).
+
+- A question cannot use an answer of the same trip.
+- If the database refuses a row, it turns the `COMMIT` sent with it into a `ROLLBACK`: nothing is stored. If the connection breaks
+  before the answer, nobody knows, and the form says so.
+- What the lock protects is held by `tests/forms-at-once-db.test.ts`: read nothing before the lock that decides about a place.
+
+**Through Hyperdrive each question waits for the last one.** Cloudflare's documents do not say whether several at once pass (read
+2026-12-25). It is to be tried on the candidate with its real configuration; if it passes, `pipeline: !hyperdrive` in `makePool` becomes
+`pipeline: true`. Until then the Worker has to run close to the database.
+
+## Where the Worker runs
+
+`"placement": { "region": "<cloud>:<region of the database>" }` in the Worker's configuration lets it run next to the database. It counts for
+requests that run code; ready pages and files still come from the place nearest to the visitor. Cloudflare on Hyperdrive: "Each query adds
+round-trip latency: 20-30ms from a distant region, or 1-3ms when placed nearby" (read 2026-12-25). It belongs into the same change as the ids of Hyperdrive.
+`checkConfig` accepts it in the production file only, in exactly this form (`aws`, `gcp` or `azure`); whether the region is that of the database is compared by a person.
+`cloudflare-proof.mjs production` knows the names of the two ways to the database once this file holds them.
+
 ## Through Hyperdrive: prepared, switched off
 
 Off means: no binding in `wrangler.production.jsonc`, and the role's address is an ordinary one. To switch it on:

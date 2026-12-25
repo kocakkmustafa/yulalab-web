@@ -533,8 +533,9 @@ describe("database bindings", () => {
   const mail = { binding: "YULA_MAIL_HYPERDRIVE", id: "b".repeat(32) };
   const problems = (hyperdrive: unknown) => checkConfig("production", { ...production, hyperdrive });
 
-  it("are in neither file, and only the production file may get them", () => {
-    expect("hyperdrive" in production || "hyperdrive" in readProfile(root, "preview")).toBe(false);
+  it("only the production file may get them; the committed file is judged as it is, with or without", () => {
+    expect(checkConfig("production", production)).toEqual([]);
+    expect("hyperdrive" in readProfile(root, "preview")).toBe(false);
     expect(problems([intake, mail])).toEqual([]);
     expect(checkConfig("preview", { ...readProfile(root, "preview"), hyperdrive: [intake, mail] })).toEqual([expect.stringMatching(/"hyperdrive" is not allowed/)]);
   });
@@ -551,6 +552,36 @@ describe("database bindings", () => {
     ["an empty list", []],
   ])("refuse %s", (_name, value) => {
     expect(problems(value)).toEqual([expect.stringMatching(/"hyperdrive" must be exactly/)]);
+  });
+});
+
+// YL-092: with the way through Hyperdrive the Worker has to run next to the database; the line comes with the ids.
+describe("the place next to the database", () => {
+  const production = readProfile(root, "production");
+
+  it("only the production file may name it", () => {
+    expect("placement" in readProfile(root, "preview")).toBe(false);
+    for (const region of ["aws:eu-central-1", "gcp:europe-west3", "azure:westeurope"]) {
+      expect(checkConfig("production", { ...production, placement: { region } }), region).toEqual([]);
+    }
+    expect(checkConfig("preview", { ...readProfile(root, "preview"), placement: { region: "aws:eu-central-1" } }))
+      .toEqual([expect.stringMatching(/"placement" is not allowed/)]);
+  });
+
+  it.each<[string, unknown]>([
+    ["Cloudflare's own choice", { mode: "smart" }],
+    ["a region without its cloud", { region: "eu-central-1" }],
+    ["an address of a host", { host: "db.example.test:5432" }],
+    ["a region and something else", { region: "aws:eu-central-1", mode: "targeted" }],
+    ["a region with a space", { region: "aws:eu central 1" }],
+    ["a list", [{ region: "aws:eu-central-1" }]],
+    ["a list in place of the region", { region: ["aws:eu-central-1"] }],
+    ["a region that is no text", { region: { toString: "x" } }],
+    ["a number", { region: 1 }],
+    ["no region", {}],
+    ["nothing", null],
+  ])("refuses %s", (_name, placement) => {
+    expect(checkConfig("production", { ...production, placement })).toEqual([expect.stringMatching(/"placement" must be exactly/)]);
   });
 });
 
