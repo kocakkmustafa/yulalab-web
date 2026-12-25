@@ -17,6 +17,17 @@ import { storeLinksOf } from "@/lib/store-slots";
 import { PRODUCT_ORDER, SCENE_PRODUCT_ORDER } from "@/lib/product-index";
 import type { Locale, ProductLifecycle } from "@/lib/types";
 
+// YL-LANG3: what the opening's types name and no file of it reads is not sent: it would only make the page larger. The last
+// seven belong to development pictures, and the opening gets none (K1 below). tests/home-page-sent.test.ts guards both.
+type UnreadUi =
+  | "datedBuild" | "completeScreen" | "firstStartPreview" | "developmentPreview" | "enlargeScreen"
+  | "firstStartDevelopmentView" | "inAppDevelopmentView";
+type SentProduct = Omit<ExperienceProduct, "updatedAt">;
+type SentCopy = Omit<ExperienceCopy, "portfolio" | "ui"> & {
+  portfolio: Omit<ExperienceCopy["portfolio"], "liveAction" | "researchAction" | "productCounter">;
+  ui: Omit<ExperienceCopy["ui"], UnreadUi>;
+};
+
 // WEB-180-F: fully static (SSG), no ISR. The flag-on W8 path still reads `now` at
 // render; that is a separate W8 change.
 
@@ -91,7 +102,7 @@ export default async function LandingPage({
   };
 
   const now = new Date();
-  const experienceProducts: ExperienceProduct[] = sceneProjects.map((project) => {
+  const experienceProducts: SentProduct[] = sceneProjects.map((project) => {
     const record = registryBySlug.get(project.slug);
     if (!record) {
       throw new Error(`Missing public registry record for homepage product: ${project.slug}`);
@@ -140,7 +151,6 @@ export default async function LandingPage({
       // Claim prose and every provenance field travel as one indivisible
       // record so the client cannot display a figure without its caveat.
       claims: toExperienceClaims(record, locale, now),
-      updatedAt: record.updatedAt,
     };
   });
 
@@ -152,7 +162,7 @@ export default async function LandingPage({
     { live: 0, beta: 0, research: 0, archived: 0 },
   );
 
-  const copy: ExperienceCopy = {
+  const copy: SentCopy = {
     locale,
     instruments: {
       top: t("instruments.top"),
@@ -206,10 +216,7 @@ export default async function LandingPage({
     },
     portfolio: {
       kicker: t("portfolio.kicker"),
-      liveAction: t("portfolio.liveAction"),
-      researchAction: t("portfolio.researchAction"),
       noPublicBuild: tStatus("research"),
-      productCounter: t("portfolio.productCounter"),
       allProjects: t("portfolio.allProjects"),
     },
     proof: {
@@ -264,14 +271,7 @@ export default async function LandingPage({
       glyphHelp: text(locale, "Sürükle veya ok tuşlarını kullan. Home veya Escape ile sıfırla.", "Drag or use the arrow keys. Press Home or Escape to reset."),
       developmentView: text(locale, "Geliştirme görünümü", "Development view"),
       closeImage: text(locale, "Görüntüyü kapat", "Close image"),
-      datedBuild: text(locale, "Tarihli geliştirme sürümü", "Dated development build"),
-      completeScreen: text(locale, "Tam geliştirme ekranı", "Complete development screen"),
-      firstStartPreview: text(locale, "İlk başlangıç önizlemesi", "First-start preview"),
-      developmentPreview: text(locale, "Geliştirme önizlemesi", "Development preview"),
-      enlargeScreen: text(locale, "Ekranı büyüt", "Enlarge screen"),
       previewNote: text(locale, "Ürün kimlikleri ve tarihli geliştirme görünümleri", "Product identities and dated development views"),
-      firstStartDevelopmentView: text(locale, "İlk başlangıç geliştirme görünümü", "First-start development view"),
-      inAppDevelopmentView: text(locale, "Uygulama içi geliştirme görünümü", "In-app development view"),
     },
   };
 
@@ -283,7 +283,7 @@ export default async function LandingPage({
     return (
       <>
         <TrackView event="home_view" />
-        <YulaExperience products={experienceProducts} copy={copy} />
+        <YulaExperience products={experienceProducts as ExperienceProduct[]} copy={copy as ExperienceCopy} />
         <PageWithout3d />
         {/* YL-041: a part of its own. A tap on the opening before React has taken over the page makes React take over what is
             tapped at once; without this line that was the whole page. Activity, not Suspense: Suspense moves large markup. */}
