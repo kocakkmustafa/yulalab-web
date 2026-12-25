@@ -63,7 +63,7 @@ beforeEach(() => {
   writePrivatePages(path.join(dir, ".open-next"), path.join(dir, ".open-next/assets"), PRIVATE, SUPPORTED_LOCALES);
   write(".open-next/site-worker.js", "export default {};\n");
   writeSampleServer(dir);
-  writeUnknownBuild(path.join(dir, ".open-next"), "<html></html>");
+  writeUnknownBuild(path.join(dir, ".open-next"), "<html><head><title>x</title></head><body></body></html>");
   write(".open-next/answer-rules.mjs", readFileSync(path.join(root, "scripts/cloudflare-answer-rules.mjs"), "utf8"));
   write(".open-next/cloudflare/next-env.mjs", "export const production = {};\n");
   symlinkSync("worker.js", path.join(dir, ".open-next/link"));
@@ -219,6 +219,8 @@ describe("the signature", () => {
       mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
       copyFileSync(path.join(root, f), path.join(dir, f));
     }
+    // The guard compares the ready not-found pages, and their words come from the texts of the site.
+    cpSync(path.join(root, "messages"), path.join(dir, "messages"), { recursive: true });
     rmSync(path.join(dir, "node_modules"), { recursive: true });
     symlinkSync(path.join(root, "node_modules"), path.join(dir, "node_modules"));
     copyFileSync(path.join(root, "pnpm-lock.yaml"), path.join(dir, "pnpm-lock.yaml"));

@@ -1,14 +1,18 @@
+import { createRequire } from "node:module";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { listUnknownPages, linkHeader, pagesWithoutRoute, SOURCE_PAGE, UNKNOWN_FROM_FILE, unknownAddressProblems, writeUnknownPages } from "../scripts/cloudflare-unknown-address.mjs";
+import { hasPlainText, listUnknownPages, linkHeader, pagesWithoutRoute, SOURCE_PAGE, UNKNOWN_FROM_FILE, unknownAddressProblems, withPlainText, writeUnknownPages } from "../scripts/cloudflare-unknown-address.mjs";
 import { CATCH_ALL, UNKNOWN_DIR, unknownAnswer, unknownLanguage } from "../scripts/cloudflare-unknown-answer.mjs";
-import { SUPPORTED_LOCALES } from "../src/i18n/locales";
+import { localePath, SUPPORTED_LOCALES } from "../src/i18n/locales";
 import { writeNextBuild, writeUnknownBuild } from "./helpers/unknown-pages";
 
 // YL-091: an address that belongs to no page is answered from a ready file. The same on a real build, compared answer
 // by answer with the old way: scripts/cloudflare-ready-check.mjs.
+
+// jsdom brings no types of its own.
+const { JSDOM } = createRequire(import.meta.url)("jsdom") as { JSDOM: new (html: string) => { window: { document: Document } } };
 
 const UNKNOWN = JSON.stringify([{ route: CATCH_ALL, type: "app" }]);
 const ask = (url: string, { method = "GET", routes = UNKNOWN, ...headers }: Record<string, string> = {}) =>
@@ -122,7 +126,25 @@ describe("the build", () => {
     rmSync(path.join(app, "de", `${SOURCE_PAGE}.html`));
     writeFileSync(path.join(app, "en", `${SOURCE_PAGE}.meta`), "{}");
     writeFileSync(path.join(app, "ar", `${SOURCE_PAGE}.html`), "<html></html>");
-    expect(() => listUnknownPages(app, SUPPORTED_LOCALES)).toThrow(/(?=[\s\S]*de: the build has no)(?=[\s\S]*en: the not-found page answers 200)(?=[\s\S]*ar: the not-found page is open)/);
+    writeFileSync(path.join(app, "ja", `${SOURCE_PAGE}.html`), '<html><head><meta name="robots" content="noindex"/></head></html>');
+    expect(() => listUnknownPages(app, SUPPORTED_LOCALES)).toThrow(/(?=[\s\S]*de: the build has no)(?=[\s\S]*en: the not-found page answers 200)(?=[\s\S]*ar: the not-found page is open)(?=[\s\S]*ja: the not-found page has no place for its text)/);
+  });
+
+  it.each(SUPPORTED_LOCALES)("says the language, the heading and the way home without JavaScript: %s", (locale) => {
+    const { notFound, common } = JSON.parse(readFileSync(path.join(process.cwd(), "messages", `${locale}.json`), "utf8"));
+    const row = JSON.stringify([1, ':HL["/a.css","style"]\n:HL["/b.css","style"]\n']);
+    const next = `<!DOCTYPE html><html id="__next_error__"><head><title>Yula Lab</title></head><body><div hidden=""></div><script>self.__next_f.push(${row})</script></body></html>`;
+    // As a browser without JavaScript reads it.
+    const plain = new JSDOM(withPlainText(next, locale)).window.document;
+    expect([plain.documentElement.lang, plain.documentElement.dir, plain.documentElement.id, plain.title]).toEqual([locale, locale === "ar" ? "rtl" : "ltr", "__next_error__", `${notFound.title} · Yula Lab`]);
+    expect([...plain.querySelectorAll("noscript h1")].map((h) => h.textContent)).toEqual([notFound.title]);
+    expect([...plain.querySelectorAll("noscript a")].map((a) => [a.textContent, a.getAttribute("href")])).toEqual([[common.home, localePath(locale)]]);
+    expect([...plain.querySelectorAll("noscript link")].map((l) => l.getAttribute("href"))).toEqual(["/a.css", "/b.css"]);
+    expect(hasPlainText(withPlainText(next, locale), locale)).toBe(true);
+    // A page of Next that looks different one day is refused, not sent without its text.
+    for (const odd of [next, withPlainText(next.replace(/<title>.*<\/title>/, ""), locale), withPlainText(next.replace("<body>", ""), locale), withPlainText(next.replace("</head>", "<title>two</title></head>"), locale), withPlainText("", locale)]) expect(hasPlainText(odd, locale)).toBe(false);
+    // Nothing of the page Next made is lost: its script draws the page as before.
+    expect(withPlainText(next, locale).endsWith(next.slice(next.indexOf('<div hidden=""')))).toBe(true);
   });
 
   it("puts the answer in front of the site, once, and loads the site only when it must answer", async () => {
@@ -133,7 +155,7 @@ describe("the build", () => {
     writeFileSync(source, "<html>v2</html>");
     writeUnknownPages(dir, path.join(dir, "assets"), SUPPORTED_LOCALES.map((locale) => ({ locale, source })));
     expect(readFileSync(path.join(server, "next-handler.mjs"), "utf8")).toContain("yl091");
-    expect(readFileSync(path.join(dir, "assets", UNKNOWN_DIR, "tr.html"), "utf8")).toBe("<html>v2</html>");
+    expect(readFileSync(path.join(dir, "assets", UNKNOWN_DIR, "tr.html"), "utf8")).toBe(withPlainText("<html>v2</html>", "tr"));
     const { handler } = await import(/* @vite-ignore */ path.join(server, "handler.mjs"));
     const env = { name: "e", ASSETS: { fetch: async () => new Response("file") } };
     const loaded = () => (globalThis as { yl091?: number }).yl091;
@@ -145,7 +167,7 @@ describe("the build", () => {
 });
 
 describe("the deploy guard", () => {
-  const html = "<html>404</html>";
+  const html = "<html><head><title>x</title></head><body>404</body></html>";
   const problems = (on = true, page: (url: string) => string | null = () => html) => unknownAddressProblems(dir, page, { locales: SUPPORTED_LOCALES, on });
   beforeEach(() => writeUnknownBuild(dir, html));
 
@@ -167,6 +189,10 @@ describe("the deploy guard", () => {
     rmSync(path.join(dir, "assets", UNKNOWN_DIR, "sv.html"));
     rmSync(path.join(dir, "assets", UNKNOWN_DIR, "de.html"));
     expect(problems()).toEqual([expect.stringMatching(/not exactly one per language/)]);
+    writeUnknownBuild(dir, html);
+    // The page without its plain text is not the file.
+    writeFileSync(path.join(dir, "assets", UNKNOWN_DIR, "fr.html"), html);
+    expect(problems()).toEqual([expect.stringMatching(/not the one of this build: fr /)]);
     writeUnknownBuild(dir, html);
     expect(problems(true, (url) => (url === `/de/${SOURCE_PAGE}` ? "other" : html))).toEqual([expect.stringMatching(/not the one of this build: de /)]);
     expect(problems(true, () => null)).toEqual([expect.stringMatching(/not the one of this build/)]);
