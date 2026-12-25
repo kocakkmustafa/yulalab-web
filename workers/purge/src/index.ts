@@ -21,11 +21,11 @@ export type PurgeEnv = Partial<Record<(typeof NAMES)[number], string>> & { YULA_
 
 export type PurgeOutcome = "purge_disabled" | number;
 
-export async function runPurge({ YULA_PURGE_HYPERDRIVE: binding, ...env }: PurgeEnv, route: typeof GET = GET): Promise<PurgeOutcome> {
+export async function runPurge(env: PurgeEnv, route: typeof GET = GET): Promise<PurgeOutcome> {
   if (!purgeEnabled(env)) return "purge_disabled";
   // The site's modules read process.env. Only the three names above are handed over.
   // Off the ordinary way only when the address says so; a wrong database behind it stops the run before any step.
-  const values = { ...env, YULA_PURGE_DATABASE_URL: await purgeAddress(env.YULA_PURGE_DATABASE_URL, env.YULA_DATABASE_SCHEMA, binding) };
+  const values = { ...env, YULA_PURGE_DATABASE_URL: await purgeAddress(env.YULA_PURGE_DATABASE_URL, env.YULA_DATABASE_SCHEMA, env.YULA_PURGE_HYPERDRIVE) };
   for (const name of NAMES) {
     if (values[name]) process.env[name] = values[name];
     else delete process.env[name];
