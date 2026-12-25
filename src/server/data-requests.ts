@@ -11,7 +11,7 @@ import {
   raiseAlert,
 } from "@/server/mail-admission";
 import { MAIL_LEAVING } from "@/server/leads";
-import { sqlState } from "@/server/error-report";
+import { refusedByDatabase } from "@/server/error-report";
 import { together } from "@/server/together";
 import {
   deriveDataRequestToken,
@@ -272,7 +272,7 @@ export async function createDataRequest(
     return !open && admission === "deferred" ? { token: answer, deferred: true } : { token: answer };
   } catch (error) {
     // A refusal of the database itself is known; without one the answer to the COMMIT is missing, and no ROLLBACK brings it back.
-    if (storing && sqlState(error) === null) {
+    if (storing && !refusedByDatabase(error)) {
       poisoned = true;
       throw new DataRequestCommitUncertainError();
     }

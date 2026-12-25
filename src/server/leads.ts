@@ -11,7 +11,7 @@ import {
   raiseAlert,
   StorageCapExceededError,
 } from "@/server/mail-admission";
-import { errorName, sqlState } from "@/server/error-report";
+import { errorName, refusedByDatabase, sqlState } from "@/server/error-report";
 import { type Asking, together } from "@/server/together";
 
 /**
@@ -377,7 +377,7 @@ export async function createLead(
         ...(display ? [display] : []),
       ],
     ).catch((error: unknown) => {
-      refused = sqlState(error) !== null;
+      refused = refusedByDatabase(error);
       throw error;
     });
     const [inserted] = await together(db, [store, () => db.query("COMMIT")]);

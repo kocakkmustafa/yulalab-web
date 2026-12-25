@@ -219,13 +219,13 @@ describe.each([["in one trip", "true"], ["one after the other", "false"]])("eigh
     } finally { await admin.query("ALTER TABLE not_yet RENAME TO mail_quota_hours; ALTER TABLE event_outbox RENAME COLUMN not_yet TO send_started_at"); }
   });
 
-  it("says that it does not know when the answer to the COMMIT comes too late", async () => {
+  it.each([["comes too late", undefined], ["is lost with the connection", "57P01"], ["is lost behind a pooler", "08006"]])("says that it does not know when the answer to the COMMIT %s", async (_how, code) => {
     const client = await pools[key].connect();
     const query = client.query.bind(client) as (...args: unknown[]) => Promise<unknown>;
     const released: unknown[] = [];
     const late = { connect: async () => ({
       pipeline: key === "true", release: (error?: unknown) => { released.push(error); },
-      query: async (...args: unknown[]) => { const answer = await query(...args); if (args[0] === "COMMIT") throw new Error("Query read timeout"); return answer; },
+      query: async (...args: unknown[]) => { const answer = await query(...args); if (args[0] === "COMMIT") throw Object.assign(new Error("Query read timeout"), code ? { code } : {}); return answer; },
     }) } as unknown as Pool;
     try {
       await expect(createDataRequest(late, request(1), { now: NOW })).rejects.toMatchObject({ name: "DataRequestCommitUncertainError" });

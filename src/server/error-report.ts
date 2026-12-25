@@ -80,6 +80,15 @@ export function sqlState(error: unknown): string | null {
   return typeof code === "string" && /^(?=.*\d)[0-9A-Z]{5}$/.test(code) ? code : null;
 }
 
+/**
+ * The database said no to a transaction whose COMMIT may already be on its way. Its other codes only say that the connection
+ * ended there (08, 57P) or that the outcome is not known (40003): then nobody knows, and that is what the visitor is told.
+ */
+export function refusedByDatabase(error: unknown): boolean {
+  const code = sqlState(error);
+  return code !== null && !/^(08|57P|40003)/.test(code);
+}
+
 export function classifyError(error: unknown): ErrorClass {
   if (error instanceof ControlError) return "control";
   const name = errorName(error);
