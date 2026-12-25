@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/together.ts",
   "publishedSha256": null,
-  "candidateSha256": "ffd127585a5909c13593e782bbc1588132110e3c529e3e3b2350fc77dc22943e",
+  "candidateSha256": "57fe979c8f137e42cba563beb4444b4115fc7dc504e5dd3c261311c0b6d289c3",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-092 (2026-12-25): forms ask in three trips and hold the lock of all forms for one; an answer that never came is called unknown; a mail run asks again about its lease"
+  "reason": "YL-092 (2026-12-25): forms ask in three trips and hold the lock of all forms for one; an answer that never came is called unknown; a mail run asks again about its lease YL-092: the database ends the question of a form nobody waits for any more"
 }
