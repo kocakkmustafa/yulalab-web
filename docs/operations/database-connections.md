@@ -88,7 +88,8 @@ The lock is held for about one way to the database and back, not for one per que
 
 **Through Hyperdrive each question waits for the last one.** Cloudflare's documents do not say whether several at once pass (read
 2026-12-25). It is to be tried on the candidate with its real configuration; if it passes, `pipeline: !hyperdrive` in `makePool` becomes
-`pipeline: true`. Until then the Worker has to run close to the database.
+`pipeline: true`. Until then the Worker has to run close to the database, and each question under the lock counts: a message asks 5
+there, the lock and the `COMMIT` included, a data request 10. `tests/forms-at-once-db.test.ts` holds both numbers.
 
 ## Where the Worker runs
 

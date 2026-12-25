@@ -177,11 +177,11 @@ describe("the form, sent by a stranger for an address", () => {
     // One mail row each, and the second is made from the row of the request: all were written.
     expect(fresh.written).toEqual([1, 1]);
     const last = (place: string, request: string) => [
-      "SAVEPOINT place_only", storing[0], `${place} SAVEPOINT place_only`, "SAVEPOINT new_request", storing[1], `${request} SAVEPOINT new_request`, "COMMIT",
+      "SAVEPOINT place_only", storing[0], `${place} SAVEPOINT place_only; SAVEPOINT new_request`, storing[1], `${request} SAVEPOINT new_request`, "COMMIT",
     ];
-    expect(fresh.asked.slice(-7)).toEqual(last("ROLLBACK TO", "RELEASE"));
+    expect(fresh.asked.slice(-6)).toEqual(last("ROLLBACK TO", "RELEASE"));
     // Only the words that keep the one and take back the other differ; they stand in the same places.
-    const kept = { ...fresh, asked: [...fresh.asked.slice(0, -7), ...last("RELEASE", "ROLLBACK TO")] };
+    const kept = { ...fresh, asked: [...fresh.asked.slice(0, -6), ...last("RELEASE", "ROLLBACK TO")] };
     expect(await form(server, "second@example.test", lost)).toEqual(kept);
     for (const kind of ["queued", "sent", "verified", "completed", "expired"] as const) {
       await request(kind, { email: `${kind}@example.test` });

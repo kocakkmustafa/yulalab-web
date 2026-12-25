@@ -146,20 +146,16 @@ export async function createDataRequest(
   let storing = false;
   try {
     // YL-092: every form waits for the lock, so the time under it counts for all of them. What needs no lock is asked
-    // before it, then everything the locks protect in one trip with them, then the rows and the COMMIT in one trip.
+    // before it, then everything the lock protects in one trip with it, then the rows and the COMMIT in one trip.
     const [, display, hourly] = await together(db, [
       () => db.query(beginWithin(INTAKE_ANSWER_TIMEOUT_MS)),
       () => storableDisplayLocale(db, "data_requests", input.displayLocale),
       () => quotaTables(db),
     ]);
 
-    // These locks are transaction-scoped and live in PostgreSQL, so separate
-    // pools, processes and serverless instances share one decision. Always
-    // take global before recipient: a stable order prevents cross-recipient
-    // deadlocks while the global counter is checked.
-    const lockRecipient = () => db.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
-      `yulalab:data-request:recipient:${normalizedEmail}:${input.requestType}`,
-    ]);
+    // The lock of all forms (lockMailAdmission) is transaction-scoped and lives in PostgreSQL, so separate pools, processes
+    // and serverless instances share one decision, also about one address: a lock per address could only be taken by the
+    // form that holds this one, and where each question waits for the last it cost all others a trip more (YL-092).
 
     // CAPACITY does not look at the address (WEB-059 P4b review O-2): at a
     // ceiling everyone gets the same refusal, so an answer cannot tell a caller
@@ -201,8 +197,8 @@ export async function createDataRequest(
         LIMIT 1`,
       [normalizedEmail, input.requestType, now, DATA_REQUEST_RECIPIENT_COOLDOWN_HOURS, input.product ?? null],
     );
-    const [, , admission, capacity, existing] = await together(db, [
-      () => lockMailAdmission(db), lockRecipient,
+    const [, admission, capacity, existing] = await together(db, [
+      () => lockMailAdmission(db),
       () => admitDataRequest(db, now, { hourly, raise: async () => { alert = true; } }), countHour, findOpen,
     ]);
     const full = admission === "refused" || admission === "quota_full";
@@ -269,11 +265,12 @@ export async function createDataRequest(
        SELECT 'data_request_verification', id, $${payload}::jsonb, created_at FROM request`,
       values,
     );
-    const only = (name: string, stays: boolean) => () => db.query(`${stays ? "RELEASE" : "ROLLBACK TO"} SAVEPOINT ${name}`);
+    const only = (name: string, stays: boolean) => `${stays ? "RELEASE" : "ROLLBACK TO"} SAVEPOINT ${name}`;
     await together(db, [
       ...raise,
-      () => db.query("SAVEPOINT place_only"), takePlace, only("place_only", !!open),
-      () => db.query("SAVEPOINT new_request"), storeRequest, only("new_request", !open),
+      () => db.query("SAVEPOINT place_only"), takePlace,
+      () => db.query(`${only("place_only", !!open)}; SAVEPOINT new_request`), storeRequest,
+      () => db.query(only("new_request", !open)),
       () => { storing = true; return db.query("COMMIT"); },
     ]);
     // The HTTP route never exposes a token. The open request's own one keeps the contract for internal

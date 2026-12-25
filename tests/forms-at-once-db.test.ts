@@ -210,6 +210,25 @@ describe.each([["in one trip", "true"], ["one after the other", "false"]])("eigh
     expect([await count("data_requests"), await count(VERIFICATIONS), await count(REPEATED)]).toEqual([1, SENDERS, SENDERS - 1]);
   });
 
+  it("asks few questions while it holds the lock: where each waits for the last, all other forms wait for each of them", async () => {
+    const client = await pools[key].connect();
+    const asked: string[] = [];
+    const watched = { connect: async () => ({
+      pipeline: key === "true", release: () => {},
+      query: (...args: unknown[]) => { asked.push(String(args[0])); return (client.query as (...all: unknown[]) => unknown)(...args); },
+    }) } as unknown as Pool;
+    const held = async (send: () => Promise<unknown>) => {
+      asked.length = 0;
+      await send();
+      return asked.slice(asked.findIndex((text) => text.includes("pg_advisory_xact_lock")), asked.indexOf("COMMIT") + 1).length;
+    };
+    try {
+      expect(await held(() => createLead(watched, lead(1), { now: NOW }))).toBe(5);
+      expect(await held(() => createDataRequest(watched, request(1), { now: NOW }))).toBe(10);
+      expect(await held(() => createDataRequest(watched, request(1), { now: NOW }))).toBe(10); // sent again: the same work
+    } finally { client.release(); }
+  });
+
   it("messages and requests do not block each other", async () => {
     const { got, refused } = await atOnce<unknown>(pools[key], (sender) => sender % 2
       ? createLead(pools[key], lead(sender), { now: NOW }) : createDataRequest(pools[key], request(sender), { now: NOW }));

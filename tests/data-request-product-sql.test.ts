@@ -149,8 +149,10 @@ describe("createDataRequest: the INSERT names `product` only when the request ha
       const client = {
         query: async (text: string, values: unknown[] = []) => {
           calls.push({ sql: text, values });
-          if (/^SAVEPOINT /.test(text)) saved = store.length;
-          if (/^ROLLBACK TO SAVEPOINT /.test(text)) store.length = saved;
+          for (const word of text.split("; ")) {
+            if (/^SAVEPOINT /.test(word)) saved = store.length;
+            if (/^ROLLBACK TO SAVEPOINT /.test(word)) store.length = saved;
+          }
           if (/requests_window/.test(text)) {
             return { rows: [{ requests_window: 0, pending_request: 0, waiting_deferred: 0, dead_requests: 0 }] };
           }
