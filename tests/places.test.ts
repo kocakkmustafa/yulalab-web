@@ -52,6 +52,82 @@ describe("places", () => {
     await Promise.all(running);
   });
 
+  it("who came first comes in first, and nobody who comes later is faster", async () => {
+    vi.useFakeTimers();
+    const holders = Array.from({ length: 4 }, held);
+    const running = holders.map(({ work }) => places.inPlace("links", 0, work));
+    const order: number[] = [];
+    const all: Promise<unknown>[] = [];
+    for (let i = 0; i < 6; i += 1) {
+      all.push(places.inPlace("links", 3_000, async () => { order.push(i); await new Promise((resolve) => setTimeout(resolve, 40)); }));
+      await vi.advanceTimersByTimeAsync(7); // Each looks at a moment of its own.
+    }
+    holders[0].end();
+    // The place is free, and still somebody new does not get it before those who wait.
+    await expect(places.inPlace("links", 0, async () => "in")).rejects.toBeInstanceOf(places.NoPlaceError);
+    await vi.advanceTimersByTimeAsync(2_000);
+    await Promise.all(all);
+    expect(order).toEqual([0, 1, 2, 3, 4, 5]);
+    holders.forEach(({ end }) => end());
+    await Promise.all(running);
+  });
+
+  it("who waits and is ended by the runtime holds nobody up for longer than a quarter of a second", async () => {
+    vi.useFakeTimers();
+    const holders = Array.from({ length: 4 }, held);
+    const running = holders.map(({ work }) => places.inPlace("links", 0, work));
+    const gone = vi.fn(async () => undefined);
+    void places.inPlace("links", 3_000, gone);
+    vi.clearAllTimers(); // It never looks again.
+    const next = vi.fn(async () => "in");
+    const waiting = places.inPlace("links", 3_000, next);
+    holders[0].end();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(next).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(100);
+    await expect(waiting).resolves.toBe("in");
+    expect(gone).not.toHaveBeenCalled();
+    holders.forEach(({ end }) => end());
+    await Promise.all(running);
+  });
+
+  it("a look costs a few steps, however many wait", async () => {
+    vi.useFakeTimers(); // Nobody looks a second time before the counting is over.
+    const holders = Array.from({ length: 4 }, held);
+    const running = holders.map(({ work }) => places.inPlace("links", 0, work));
+    const all: Promise<unknown>[] = [];
+    /** The steps through any list while `n` more come, each with one look. */
+    const stepsOf = (n: number) => {
+      let steps = 0;
+      const each = Map.prototype[Symbol.iterator];
+      Map.prototype[Symbol.iterator] = function (this: Map<unknown, unknown>) {
+        const entries = each.call(this);
+        const next = entries.next.bind(entries);
+        entries.next = () => { steps += 1; return next(); };
+        return entries;
+      };
+      try {
+        for (let i = 0; i < n; i += 1) all.push(places.inPlace("links", 50, async () => undefined).catch((error: Error) => error.name));
+      } finally {
+        Map.prototype[Symbol.iterator] = each;
+      }
+      return steps;
+    };
+    const full = stepsOf(300);
+    holders[0].end();
+    await running[0];
+    const oneFree = stepsOf(300);
+    // Up to five through the holders, one or two through who waits. Through the whole list it would be 45,000 and more.
+    for (const steps of [full, oneFree]) {
+      expect(steps).toBeGreaterThanOrEqual(300);
+      expect(steps).toBeLessThanOrEqual(300 * 8);
+    }
+    await vi.advanceTimersByTimeAsync(100);
+    await Promise.all(all);
+    holders.forEach(({ end }) => end());
+    await Promise.all(running);
+  });
+
   it("who finds none in time is told so, and the work never began", async () => {
     const holders = Array.from({ length: 2 }, held);
     const running = holders.map(({ work }) => places.inPlace("counts", 0, work));

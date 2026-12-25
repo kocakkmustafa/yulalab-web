@@ -13,7 +13,7 @@ name: Load and failure scenarios of one commit (manual, read-only)
 # "passed" turns the run red. Limits of the host and of the network can only be seen on the preview.
 #
 # With an old_commit one scenario runs against both commits on this one machine instead, in turns, at least three rounds, the
-# order changed from round to round. The tool of the new commit measures both. scripts/ops/load/compare.ts holds the rule and
+# order changed from round to round. The tool of the new commit measures both; the old one gets it after its build. scripts/ops/load/compare.ts holds the rule and
 # says "not slower", "slower", "machine too slow to judge" or "wrong"; only the first is green.
 #
 # Manual trigger only, no secret, read-only. It builds and measures; it publishes nothing.
@@ -99,14 +99,12 @@ jobs:
         persist-credentials: false
         ref: ${{ inputs.old_commit }}
         path: old
-    - name: Put the old commit beside the new one, with the tool of the new one
+    - name: Put the old commit beside the new one
       if: ${{ inputs.old_commit != '' }}
       run: |
         set -euo pipefail
         # Not inside the new checkout: its build would read the old files too.
         mv old "$RUNNER_TEMP/old"
-        rm -r "$RUNNER_TEMP/old/scripts/ops/load"
-        cp -R scripts/ops/load "$RUNNER_TEMP/old/scripts/ops/load"
     - name: Set up pinned pnpm
       uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
       with:
@@ -143,6 +141,13 @@ jobs:
         }
         build
         if [ -n "$OLD_COMMIT" ]; then cd "$RUNNER_TEMP/old"; build; fi
+    - name: Give the old commit the tool of the new one
+      if: ${{ inputs.old_commit != '' }}
+      run: |
+        set -euo pipefail
+        # After the build: its type check reads every file, and the old commit need not know what the new tool names.
+        rm -r "$RUNNER_TEMP/old/scripts/ops/load"
+        cp -R scripts/ops/load "$RUNNER_TEMP/old/scripts/ops/load"
     - name: Run the scenarios without a way out
       run: |
         set -euo pipefail

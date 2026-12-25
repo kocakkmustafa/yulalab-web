@@ -68,6 +68,9 @@ describe("new against old", () => {
     expect(says([...good.slice(0, -1), { ...good[5], raw: null, verdict: null }]).why).toContain("round 3, new: no report");
     expect(says([...good.slice(0, -1), run(3, "new", {}, { stopped: "free memory 40 %" })]).why).toContain("round 3, new: stopped, free memory 40 %");
     expect(says([...good.slice(0, -1), run(3, "new", {}, { lag: 51 })]).why).toContain("round 3, new: the tool itself was late");
+    const short = run(3, "new");
+    short.raw!.scale = 0.2;
+    expect(says([...good.slice(0, -1), short])).toMatchObject({ outcome: "machine too slow to judge", why: ["round 3, new: a rehearsal, not the whole scenario"] });
     expect(says(good.slice(0, 4), 2).why).toEqual(["a judgement needs three rounds"]);
     expect(compareRuns(good, {}, 3).why).toEqual(["the scenario has no limit for a time"]);
   });

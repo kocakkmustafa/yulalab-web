@@ -51,13 +51,14 @@ A form is sent with a proof of work, a run of ours with a secret. Three requests
 | a counted visit, a speed value | the visitor's yes, the closed list, 30 a minute for an address | 1 s, both share the places | 503, not counted; the visitor sees nothing |
 | a delivery message of the mail provider | its size, and its signature | 1 s | 503, the provider sends it again |
 
-A link holds its token, its end and a seal made with the key of the row (`sealDataRequestLink` in `data-request-token.ts`). What is not sealed with our current
+A link holds its token, its end and a seal made with the key of the row (`sealDataRequestLink` in `data-request-seal.ts`). What is not sealed with our current
 or previous key, or is past its end, is answered "not confirmed" without the database, in the words an unknown one gets. The row alone still decides about a sealed one.
 
 - The end in the link is 25 hours after the last moment at which the mail could leave. The 24 hours a person has are counted in the row.
 - The previous key stays in place until no mail waits with it **and** 24 hours have passed since the last one left. A leaked key goes at once: card
   [Key leaked](cards/key-leaked.md).
 - A version of the site older than this one neither makes nor takes such a link. Once a link is mailed, do not go back behind it.
+- Who waits comes in in the order of coming. Without that order one visitor could be overtaken until the time was up, while the database was fast.
 - Places are counted in one server; Cloudflare may run several, and all share the limit of the login. The number for the whole site is therefore the limit of the
   login: 8 connections for `tally` (`prepare-empty-target.sql`; `0027` refuses more than 10), or the limit of its Hyperdrive configuration. When it is reached a visit
   is not counted, and that server leaves the database alone for 2 seconds. How several servers full of made-up visits meet the forms: `tests/tally-servers-db.test.ts`.
