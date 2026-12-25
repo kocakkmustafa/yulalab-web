@@ -17,23 +17,34 @@ export async function holdScripts(page: Page) {
   return { release: () => release(), again };
 }
 
-const LIST = "select:has(option[value=hi])";
-/** The list of the header with its label around it. */
-const box = (page: Page) => page.locator(`label:has(${LIST})`).first();
-const place = (page: Page) => box(page).evaluate((label) => {
-  const { x, y, width, height } = label.getBoundingClientRect();
-  return { x, y, width, height };
-});
-async function open(page: Page, address: string) {
-  const scripts = await holdScripts(page);
-  await page.goto(address, { waitUntil: "commit" });
-  const list = page.locator(LIST).first();
-  await expect(list).toBeVisible();
-  return { scripts, list };
-}
+/**
+ * `address` is a Turkish page that shows the list on a wide window, inside `scope`: the page of the 3D opening holds the
+ * header of the other pages too, not shown. `still`: nothing moves behind the list, so that two pictures can be compared.
+ */
+type Place = { name: string; address: string; scope: string; still: boolean };
 
-/** `address` is a Turkish page whose header shows the list on a wide window. */
-export function defineLanguageEarlySuite(name: string, address: string) {
+export function defineLanguageEarlySuite({ name, address, scope, still }: Place) {
+  /** The list with its label around it. */
+  const box = (page: Page) => page.locator(`${scope} label:has(option[value=hi])`).first();
+  const place = (page: Page) => box(page).evaluate((label) => {
+    const { x, y, width, height } = label.getBoundingClientRect();
+    return { x, y, width, height };
+  });
+  async function open(page: Page) {
+    const scripts = await holdScripts(page);
+    await page.goto(address, { waitUntil: "commit" });
+    const list = box(page).locator("select");
+    await expect(list).toBeVisible();
+    // The header slides in once by itself. Not `document.fonts.ready`: in WebKit it waits for the scripts held back.
+    await expect.poll(async () => {
+      const first = await place(page);
+      await page.waitForTimeout(200);
+      const loading = await page.evaluate(() => [...document.fonts].some((font) => font.status === "loading"));
+      return !loading && JSON.stringify(await place(page)) === JSON.stringify(first);
+    }).toBe(true);
+    return { scripts, list };
+  }
+
   test.describe(`a language chosen before the scripts are there: ${name}`, () => {
     test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -41,12 +52,13 @@ export function defineLanguageEarlySuite(name: string, address: string) {
       test.describe(way, () => {
         test.use({ hasTouch: way === "touch" });
         test(`${way}: no choice is taken before, one choice works afterwards`, async ({ page }) => {
-          const { scripts, list } = await open(page, address);
+          const { scripts, list } = await open(page);
           const { x, y, width, height } = await place(page);
           if (way === "mouse") await page.mouse.click(x + width / 2, y + height / 2);
           else if (way === "touch") await page.touchscreen.tap(x + width / 2, y + height / 2);
           else await list.focus();
           await expect.soft(list).not.toBeFocused();
+          await expect.soft(list).toBeDisabled();
           expect.soft(await list.selectOption("de", { timeout: 1_000 }).then(() => "taken", () => "not taken")).toBe("not taken");
           await expect(list).toHaveValue("tr");
 
@@ -66,14 +78,7 @@ export function defineLanguageEarlySuite(name: string, address: string) {
     }
 
     test("it looks the same before and after, nothing moves, and it is spoken as not usable yet", async ({ page, browserName }) => {
-      const { scripts, list } = await open(page, address);
-      // The header slides in once by itself. Not `document.fonts.ready`: in WebKit it waits for the scripts held back.
-      await expect.poll(async () => {
-        const first = await place(page);
-        await page.waitForTimeout(200);
-        const fonts = await page.evaluate(() => [...document.fonts].some((font) => font.status === "loading"));
-        return !fonts && JSON.stringify(await place(page)) === JSON.stringify(first);
-      }).toBe(true);
+      const { scripts, list } = await open(page);
       const look = async () => ({
         place: await place(page),
         style: await box(page).evaluate((label) => [label, ...label.querySelectorAll("span, select")].map((node) => {
@@ -82,21 +87,22 @@ export function defineLanguageEarlySuite(name: string, address: string) {
         })),
       });
       // WebKit of the test tool takes no picture while scripts are held back.
-      const picture = async () => (browserName === "webkit" ? "" : (await box(page).screenshot({ animations: "disabled" })).toString("base64"));
+      const pictures = still && browserName !== "webkit";
+      const picture = async () => (await box(page).screenshot({ animations: "disabled" })).toString("base64");
       const before = await look();
-      const pictureBefore = await picture();
+      const pictureBefore = pictures ? await picture() : "";
       expect(await box(page).ariaSnapshot()).toContain('combobox "Dil" [disabled]');
 
       scripts.release();
       await expect(list).toBeEnabled();
       expect(await look()).toEqual(before);
-      expect((await picture()) === pictureBefore, "same picture").toBe(true);
+      if (pictures) await expect.poll(async () => (await picture()) === pictureBefore, "same picture").toBe(true);
       expect(await box(page).ariaSnapshot()).toContain('combobox "Dil"');
       expect(await box(page).ariaSnapshot()).not.toContain("[disabled]");
     });
 
     test("the focus stays where it was, and the list is the next stop once it is usable", async ({ page }) => {
-      const { scripts, list } = await open(page, address);
+      const { scripts, list } = await open(page);
       // A stop of our own right before the list: which links Tab visits differs between the engines.
       const before = box(page).locator("xpath=..");
       await before.evaluate((node: HTMLElement) => { node.tabIndex = -1; node.focus(); });
@@ -110,7 +116,7 @@ export function defineLanguageEarlySuite(name: string, address: string) {
 
     // Firefox keeps the state of fields over a reload.
     test("loaded again, the list waits for the scripts again", async ({ page }) => {
-      const { scripts, list } = await open(page, address);
+      const { scripts, list } = await open(page);
       scripts.release();
       await expect(list).toBeEnabled();
       scripts.again();

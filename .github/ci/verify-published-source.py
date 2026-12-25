@@ -182,7 +182,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     "tests/locale-pages.test.tsx": "87c9687df991d859afe158989d30d29a02aba811d4556248a3aea9da9ae5f605",
     "tests/locale-routing.test.ts": "da74729a065a1b47f79e426236458b471b25054585a8cd493a07e642f67af1cb",
     # YL-043 (2026-12-23): two new cases, the focus after a language change in the menu drawer; no old case changes (7f02382b… → 6397e2bd…, `shasum -a 256`).
-    "tests/locale-switcher.test.tsx": "6397e2bd7fd361a53cbe19dfdd990b1a47f5759c8ccdd28af2c0917719040b60",
+    # YL-LANG2 (2026-12-25): one new case in two forms, the list takes no choice until the scripts are there; no old case changes (6397e2bd… → cf5d2d2b…, `shasum -a 256`); not a founder approval.
+    "tests/locale-switcher.test.tsx": "cf5d2d2b0e98f81c08dd63411913b8d54fa5ecebec5df238448435fd35219d4f",
     # WEB-178 (independent review 2026-12-13): authorisedForMail added to the budget test's mocked module.
     # WEB-235 (2026-12-16): template ids in the fixture are obviously fake (tests/helpers/fake-template-ids.ts); (1b79d384… → b63bbe13…, `shasum -a 256`).
     # YL-061b (2026-12-21, Orchestration brief YENİ-25 single trigger): the route drains through the consumer lease, so the three scripted route tests expect the lock/unlock step and one busy test is added (b63bbe13… → b03e3b2d…, `shasum -a 256`); not a founder approval.
@@ -933,7 +934,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (849ac90e… → 2944baae…, `shasum -a 256`).
     "tests/locale-routing.test.ts": "2944baaec5692b366c9b023b30df21a0aa2cf573218cd17ab5c718d387eed3f3",
     # YL-043 (2026-12-23): two new cases, the focus after a language change in the menu drawer; no old case changes (7f02382b… → 6397e2bd…, `shasum -a 256`).
-    "tests/locale-switcher.test.tsx": "6397e2bd7fd361a53cbe19dfdd990b1a47f5759c8ccdd28af2c0917719040b60",
+    # YL-LANG2 (2026-12-25): one new case in two forms, the list takes no choice until the scripts are there; no old case changes (6397e2bd… → cf5d2d2b…, `shasum -a 256`); not a founder approval.
+    "tests/locale-switcher.test.tsx": "cf5d2d2b0e98f81c08dd63411913b8d54fa5ecebec5df238448435fd35219d4f",
     # YENİ-32 dar (Yulalab Orchestration kararı, 2026-12-15): yalnız NEXT_LOCALE oturum çerezi cümlesinin testi eklendi; kurucu ya da hukuk onayı DEĞİLDİR (0fc6bebd… → 3a95131c…, `shasum -a 256`).
     # WEB-216 (2026-12-18): Arapça oturum çerezi terimini sabitleyen bir test eklendi (3a95131c… → b6a0208e…, `shasum -a 256`).
     # YL-033 (2026-12-22, item brief "cookies: attributes are right"): the source check follows the Secure attribute of the

@@ -1454,7 +1454,7 @@ jobs:
       shell: bash
       env:
         # YL-081d: slice sizes cut by measured time, not by count
-        PWTEST_SHARD_WEIGHTS: '77:31:63:17:9:15:9:58:49:90'
+        PWTEST_SHARD_WEIGHTS: '78:30:64:17:8:16:9:60:50:92'
         PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/w8-results-shard-${{ matrix.shard }}.json
       run: pnpm exec playwright test --project=w8-regression --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/10
     - name: Shard report exists and is not empty; skipped test files by name (YL-081a)

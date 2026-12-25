@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { defineLanguageEarlySuite, holdScripts } from "./helpers/language-early-suite";
 
-defineLanguageEarlySuite("header", "/tr/projects");
+defineLanguageEarlySuite({ name: "header", address: "/tr/projects", scope: "header", still: true });
 
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });

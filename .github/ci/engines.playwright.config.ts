@@ -24,7 +24,8 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: address, ignoreHTTPSErrors: true, locale: "tr-TR", trace: "retain-on-failure" },
   projects: [
-    { name: "webkit-phone", use: { ...devices["iPhone 15"] } },
+    // The early language list stands on wide windows only: `webkit-desktop` has it.
+    { name: "webkit-phone", grepInvert: /a language chosen before the scripts are there/, use: { ...devices["iPhone 15"] } },
     { name: "webkit-desktop", use: { ...devices["Desktop Safari"], viewport: { width: 1440, height: 900 } } },
     { name: "firefox-desktop", use: { ...devices["Desktop Firefox"], viewport: { width: 1440, height: 900 } } },
   ],

@@ -171,7 +171,7 @@ test("menu, language and theme", async ({ page }) => {
   expect(faults).toEqual([]);
 });
 
-defineLanguageEarlySuite("header", at("tr", "/projects"));
+defineLanguageEarlySuite({ name: "header", address: at("tr", "/projects"), scope: "header", still: true });
 
 test("a link to a section, and Back", async ({ page }) => {
   await page.goto(at("tr", "/projects"));
