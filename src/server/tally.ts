@@ -11,7 +11,7 @@ import { inPlace, NoPlaceError } from "@/server/places";
 
 /** Then the event is not counted, and the answer says so. The visitor never waits for it. */
 const COUNT_WAIT_MS = 1_000;
-/** How long this server leaves the database alone after it said that no connection is free: also a refused one costs it something. */
+/** How long this server leaves the database alone after it could not connect: also a refused one costs it something. */
 const PAUSE_MS = 2_000;
 let pausedUntil = 0;
 let said = "";
@@ -39,10 +39,13 @@ export async function count<T>(work: (pool: Pool) => Promise<T>): Promise<T> {
       return work(await getPool("tally"));
     }));
   } catch (error) {
-    // 53300: the login, or the whole database, has no connection left. Other servers count too; this one steps back.
-    if (sqlState(error) !== "53300") throw error;
-    pausedUntil = Date.now() + PAUSE_MS;
-    throw new NoPlaceError();
+    if (error instanceof NoPlaceError) throw error;
+    const state = sqlState(error);
+    // 53300: the login, or the whole database, has no connection left. No state: nobody answered in time. 28, 08, 57P: not let in,
+    // cut off, shutting down. Other servers count too; this one steps back, so that it does not knock with every visit.
+    if (!state || /^(53300|28|08|57P)/.test(state)) pausedUntil = Date.now() + PAUSE_MS;
+    if (state === "53300") throw new NoPlaceError();
+    throw error;
   }
 }
 

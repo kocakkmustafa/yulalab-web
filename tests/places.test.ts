@@ -53,7 +53,7 @@ describe("places", () => {
   });
 
   it("who finds none in time is told so, and the work never began", async () => {
-    const holders = Array.from({ length: 4 }, held);
+    const holders = Array.from({ length: 2 }, held);
     const running = holders.map(({ work }) => places.inPlace("counts", 0, work));
     const work = vi.fn(async () => undefined);
     await expect(places.inPlace("counts", 60, work)).rejects.toBeInstanceOf(places.NoPlaceError);
@@ -129,7 +129,7 @@ describe("counting", () => {
   it.each([
     ["/api/events", () => import("@/app/api/events/route"), { v: 1, event: "product_view", locale: "tr", page: "/projects/lifeos", product: "lifeos", session: "deadbeef".repeat(4) }],
     ["/api/field-speed", () => import("@/app/api/field-speed/route"), { v: 1, release, device: "phone", page: "home", lcp: 1300, inp: 190, cls: 8 }],
-  ] as const)("%s: four at once; who finds no place is told that nothing was stored, and that is no fault to report", async (address, route, body) => {
+  ] as const)("%s: two at once; who finds no place is told that nothing was stored, and that is no fault to report", async (address, route, body) => {
     for (const [name, value] of Object.entries({
       NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1", NEXT_PUBLIC_FIELD_SPEED_ENABLED: "1", YULA_BUILD_SHA: release, ATTRIBUTION_SECRET: "test-secret-not-a-real-one",
       YULA_DATABASE_SCHEMA: "t_none", YULA_TALLY_DATABASE_URL: "postgres://tally@127.0.0.1:9/x",
@@ -139,13 +139,13 @@ describe("counting", () => {
     let end!: () => void;
     const slow = new Promise<void>((resolve) => { end = resolve; });
     state.query = async () => { await slow; return { rows: [], rowCount: 1 }; };
-    const first = Array.from({ length: 4 }, ask);
-    await vi.waitFor(() => expect(state.pools).toBe(4));
+    const first = Array.from({ length: 2 }, ask);
+    await vi.waitFor(() => expect(state.pools).toBe(2));
     expect(await ask()).toBe(503);
-    expect(state.pools).toBe(4);
+    expect(state.pools).toBe(2);
     expect(console.error).not.toHaveBeenCalled();
     end();
-    expect(await Promise.all(first)).toEqual([202, 202, 202, 202]);
+    expect(await Promise.all(first)).toEqual([202, 202]);
     expect(await ask()).toBe(202);
   });
 });

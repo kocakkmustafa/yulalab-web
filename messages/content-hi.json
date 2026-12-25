@@ -775,5 +775,5 @@
   "Subject: number of building block types": "विषय: बिल्डिंग ब्लॉक के प्रकारों की संख्या",
   "Subject: number of supported AI providers": "विषय: समर्थित AI प्रदाताओं की संख्या",
   "Subject: limit of steps in one run": "विषय: एक रन में चरणों की सीमा",
-  "Subject: encryption of the data on the device": "विषय: डिवाइस पर मौजूद डेटा का एन्क्रिप्शन"
+  "Subject: encryption of the on-device database": "विषय: डिवाइस पर मौजूद डेटाबेस का एन्क्रिप्शन"
 }

@@ -34,6 +34,7 @@ async function main() {
     console.log(`Read ${new Date().toISOString()} · days in Istanbul, the last one is still running`);
     console.log("A visit is one browser tab that did something from the list below on one day. Who only opened the product list, contact, consulting or links start page is in no line.");
     console.log("A day that is missing or small can be a quiet one, one with the count switched off, or one with a failure.");
+    console.log("A visit turned away because too many came at the same moment is in no line and is not shown here.");
     if (lines.length === 0) console.log("no visit stored");
     if (full.size > 0) console.log("On a full day nothing was counted after the minute shown: its numbers end there and are no total of the day.");
     for (const { day, event, product, visits, messages } of lines) {

@@ -141,8 +141,8 @@
       "claims": [
         {
           "id": "lifeos-on-device-encryption",
-          "subjectTr": "Konu: cihazdaki verilerin şifrelenmesi",
-          "subjectEn": "Subject: encryption of the data on the device",
+          "subjectTr": "Konu: cihazdaki veritabanının şifrelenmesi",
+          "subjectEn": "Subject: encryption of the on-device database",
           "claimState": "source_verified",
           "verificationMethod": "source_review",
           "buildOrCommit": "lifeos/app@8e7e10ecaa74 (develop, temiz ağaç, 2026-11-14)",

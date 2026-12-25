@@ -96,10 +96,10 @@ throwaway database of that version, fresh from section 1, and give its values wi
 
 | | Backup | Plan | Count |
 | --- | --- | --- | --- |
-| May | read every row of the site's tables (for `pg_dump`) | see which files are applied and which rights apply | read three views: ten names with ten numbers, the ages of those rows in steps of days, and the page speeds; call `visit_totals()`: visits per day, event and product (no table) |
+| May | read every row of the site's tables (for `pg_dump`) | see which files are applied and which rights apply | read four views: ten names with ten numbers, the ages of those rows in steps of days, the page speeds, and the days on which the count was full; call `visit_totals()`: visits per day, event and product (no table) |
 | May not | change a table | read a row of a person, change a table | read a table, change a table |
 | Connections | 2 | 2 | 2, 10 s per statement |
-| If it leaks | every name, address and message is readable | table and role names | the totals of the three views and of the visits |
+| If it leaks | every name, address and message is readable | table and role names | the totals of the four views and of the visits |
 | Made by | `access-backup.sql` with `--set=backup_role=<r>` | `access-plan.sql` with `--set=plan_role=<r>` | `prepare-empty-target.sql` |
 
 Both files: `psql "$A" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=... --file db/operations/access-....sql`. Run them again after a

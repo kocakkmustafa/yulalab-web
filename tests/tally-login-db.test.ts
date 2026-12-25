@@ -98,10 +98,20 @@ describe("the places of a day", () => {
     expect((await db.admin.query("SELECT sum(stored)::int AS n, count(full_at)::int AS full FROM visit_day_places")).rows).toEqual([{ n: DAY_LIMIT, full: 8 }]);
   });
 
-  it("the first visits of a day come at once: each is counted once", async () => {
-    await Promise.all(Array.from({ length: 200 }, () => visit()));
-    expect((await db.admin.query("SELECT count(*)::int AS rows, sum(stored)::int AS n, max(stored) - min(stored) <= 8 AS even FROM visit_day_places")).rows).toEqual([{ rows: 8, n: 200, even: true }]);
-    expect(await stored()).toBe(200);
+  it("the first visits of a day come at once: each is counted once and none is left out, thirty times", async () => {
+    for (let round = 0; round < 30; round += 1) {
+      await db.admin.query("DELETE FROM attributions; DELETE FROM visit_day_places");
+      const answers = await Promise.all(Array.from({ length: 24 }, () => visit()));
+      expect(answers.filter((n) => n !== 1), `round ${round}`).toEqual([]);
+      expect((await db.admin.query("SELECT count(*)::int AS rows, sum(stored)::int AS n FROM visit_day_places")).rows).toEqual([{ rows: 8, n: 24 }]);
+      expect(await stored()).toBe(24);
+    }
+  });
+
+  it("room for 80 in one single counter: it is found by everybody who waits for it", async () => {
+    await db.admin.query(`INSERT INTO visit_day_places (day, place, stored, full_at) SELECT ${TODAY}, n, CASE n WHEN 5 THEN 2420 ELSE 2500 END, CASE WHEN n <> 5 THEN now() END FROM generate_series(1, 8) n`);
+    const answers = await Promise.all(Array.from({ length: 100 }, () => visit()));
+    expect([answers.filter((n) => n === 1).length, await stored()]).toEqual([80, 80]);
   });
 
   it("eight visits under way do not wait for each other, and a visit that is not stored in the end gives its place back", async () => {
@@ -155,6 +165,12 @@ describe("the places of a day", () => {
     await visit();
     await db.admin.query("DELETE FROM attributions");
     expect(await visit()).toBe(0);
+  });
+
+  it("the login cannot fill the days before: a visit is at most 48 hours old when it is stored", async () => {
+    expect(await visit(new Date(Date.now() - 47 * 3_600_000))).toBe(1);
+    expect(await code(visit(new Date(Date.now() - 49 * 3_600_000)))).toBe("42501");
+    expect(await code(visit(new Date(Date.now() + 16 * 60_000)))).toBe("42501");
   });
 
   it("the counters hold nothing about a visitor", async () => {

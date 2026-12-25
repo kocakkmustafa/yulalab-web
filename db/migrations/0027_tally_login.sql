@@ -106,7 +106,7 @@ BEGIN
                                   content, page_path, target_url, target_category, created_at, purge_at) ON TABLE attributions TO %I', tally_role);
     DROP POLICY IF EXISTS yulalab_tally_insert ON attributions;
     EXECUTE format($policy$CREATE POLICY yulalab_tally_insert ON attributions FOR INSERT TO %I
-                    WITH CHECK (created_at <= now() + interval '15 minutes' AND purge_at <= now() + interval '744 hours')$policy$, tally_role);
+                    WITH CHECK (created_at <= now() + interval '15 minutes' AND created_at >= now() - interval '48 hours' AND purge_at <= now() + interval '744 hours')$policy$, tally_role);
     EXECUTE format('GRANT SELECT, INSERT, UPDATE (hits) ON TABLE field_speed_counts TO %I', tally_role);
     DROP POLICY IF EXISTS yulalab_tally_select ON field_speed_counts;
     DROP POLICY IF EXISTS yulalab_tally_insert ON field_speed_counts;
@@ -152,13 +152,15 @@ DECLARE
     in_place constant integer := day_limit / 8;
     of_day constant date := (NEW.created_at AT TIME ZONE 'Europe/Istanbul')::date;
     mine smallint;
+    counters integer;
+    with_room integer;
 BEGIN
     LOOP
         -- The emptiest counter nobody holds, so that all eight end together.
         SELECT p.place INTO mine FROM %1$I.visit_day_places AS p
          WHERE p.day = of_day AND p.stored < in_place ORDER BY p.stored, p.place LIMIT 1 FOR UPDATE SKIP LOCKED;
         IF mine IS NULL THEN
-            -- Nothing free: the others hold what is left. Wait for them; whoever still finds none has a full day.
+            -- Nothing free: the others hold what is left. Wait for them.
             SELECT p.place INTO mine FROM %1$I.visit_day_places AS p
              WHERE p.day = of_day AND p.stored < in_place ORDER BY p.place LIMIT 1 FOR UPDATE;
         END IF;
@@ -169,12 +171,15 @@ BEGIN
              WHERE p.day = of_day AND p.place = mine;
             RETURN NEW;
         END IF;
-        IF EXISTS (SELECT 1 FROM %1$I.visit_day_places AS p WHERE p.day = of_day) THEN
+        -- One question for both, so with one view of the table: another first visit may have made the counters since the question above.
+        SELECT count(*), count(*) FILTER (WHERE p.stored < in_place) INTO counters, with_room FROM %1$I.visit_day_places AS p WHERE p.day = of_day;
+        IF counters > 0 AND with_room = 0 THEN
             RETURN NULL; -- Full: the visit is not stored, and that is no error.
+        ELSIF counters = 0 THEN
+            -- The first visit of the day.
+            DELETE FROM %1$I.visit_day_places AS p WHERE p.day < (now() AT TIME ZONE 'Europe/Istanbul')::date - 31 AND p.day <> of_day;
+            INSERT INTO %1$I.visit_day_places (day, place) SELECT of_day, n FROM generate_series(1, 8) AS n ON CONFLICT DO NOTHING;
         END IF;
-        -- The first visit of the day.
-        DELETE FROM %1$I.visit_day_places AS p WHERE p.day < (now() AT TIME ZONE 'Europe/Istanbul')::date - 31 AND p.day <> of_day;
-        INSERT INTO %1$I.visit_day_places (day, place) SELECT of_day, n FROM generate_series(1, 8) AS n ON CONFLICT DO NOTHING;
     END LOOP;
 END
 $fn$$create$, target_schema);

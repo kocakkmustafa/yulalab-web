@@ -37,6 +37,11 @@ it.each([
   for (const role of ["intake", "mail"] as const) expect(validateDatabaseRoleConfiguration(role).ready, role).toBe(true);
 });
 
+it.each([undefined, "28P01", "08006", "57P01"])("a login or connection that fails (%s) is told, and then this server asks nothing for two seconds", async (code) => {
+  await expect(count(async () => { throw Object.assign(new Error("made up"), { code }); })).rejects.toThrow("made up");
+  await expect(count(async () => "counted")).rejects.toBeInstanceOf(NoPlaceError);
+});
+
 it("when the database has no connection left, this server asks nothing for two seconds; another fault makes no pause", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   const work = vi.fn(async () => "counted");

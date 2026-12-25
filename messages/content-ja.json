@@ -775,5 +775,5 @@
   "Subject: number of building block types": "テーマ：構成要素の種類の数",
   "Subject: number of supported AI providers": "テーマ：対応するAIプロバイダーの数",
   "Subject: limit of steps in one run": "テーマ：一回の実行でのステップ数の上限",
-  "Subject: encryption of the data on the device": "テーマ：端末内のデータの暗号化"
+  "Subject: encryption of the on-device database": "テーマ：端末内のデータベースの暗号化"
 }

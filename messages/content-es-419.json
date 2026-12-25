@@ -775,5 +775,5 @@
   "Subject: number of building block types": "Tema: cantidad de tipos de bloques",
   "Subject: number of supported AI providers": "Tema: cantidad de proveedores de IA compatibles",
   "Subject: limit of steps in one run": "Tema: límite de pasos en una ejecución",
-  "Subject: encryption of the data on the device": "Tema: cifrado de los datos en el dispositivo"
+  "Subject: encryption of the on-device database": "Tema: cifrado de la base de datos en el dispositivo"
 }

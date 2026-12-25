@@ -43,7 +43,7 @@ is Hyperdrive, which takes the authority's certificate as an upload and keeps a 
 ## Who may use one without a proof
 
 A form is sent with a proof of work, a run of ours with a secret. Three requests have neither, so each kind has places of its own
-(`src/server/places.ts`), four at the same moment in one server, so that one server keeps the rest of its connections for the forms:
+(`src/server/places.ts`), four at the same moment in one server (two for the counts), so that one server keeps the rest of its connections for the forms:
 
 | Request | Before the database | Waits for a place | Finds none |
 |---|---|---|---|

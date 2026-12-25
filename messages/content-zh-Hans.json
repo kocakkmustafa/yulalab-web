@@ -775,5 +775,5 @@
   "Subject: number of building block types": "主题：基础构件类型的数量",
   "Subject: number of supported AI providers": "主题：支持的 AI 提供商数量",
   "Subject: limit of steps in one run": "主题：单次运行的步骤上限",
-  "Subject: encryption of the data on the device": "主题：设备上数据的加密"
+  "Subject: encryption of the on-device database": "主题：设备上数据库的加密"
 }

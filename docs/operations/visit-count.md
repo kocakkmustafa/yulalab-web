@@ -123,7 +123,9 @@ wait for each other, except for a moment at the first row of a day and at the la
 - The counters hold the day, eight numbers and when each was full. Nothing of a visitor. They go when a day begins 32 days later or more, not with the purge.
   Deleting visits gives no place back.
 - The number stands in one place, `day_limit` in `take_visit_place()`. To change it: a new migration that replaces the function.
-- Whoever sends made-up events can fill a day: one address may send 30 a minute to each server. Then the numbers of that day end early; the disk and the forms are safe.
+- Whoever sends made-up events can fill a day: one address may send 30 a minute to each server. Then the numbers of that day end early; the forms are not touched and the visits stay under 20,000 a day,
+  so at most about 620,000 rows in the 31 days they are kept (while the purge runs). The login stores no visit dated more than 48 hours back.
+- Speed values have no such limit: their table stays small (counters of a week), but each value is one write.
 
 ## Switch
 
@@ -133,8 +135,9 @@ wait for each other, except for a moment at the first row of a day and at the la
 1. migration 0006 is there, then `EVENTS_V2_ENABLED=1`. Without it home, forms and every language except Turkish and
    English are left out (204);
 2. migration `0027` is there and its login is on the site as `YULA_TALLY_DATABASE_URL`. A database made before `0027` gets the role first, by its admin:
-   `CREATE ROLE <tally> LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 8;`, `GRANT CONNECT ON DATABASE <d> TO <tally>;`, after the file
-   `\password <tally>`. Without the address 503 `no_counting_login`; there is no way back to the login of the forms;
+   `CREATE ROLE <tally> LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 8;`, `GRANT CONNECT ON DATABASE <d> TO <tally>;`. The file goes in with
+   `db/operations/apply-one-file.sql`, then `\password <tally>`, then `access-backup.sql` once more: without it the backup may not read the new table and stops.
+   On the Worker the login goes through a Hyperdrive configuration of its own, `YULA_TALLY_HYPERDRIVE` ([`database-connections.md`](database-connections.md), "Through Hyperdrive"). Without the address 503 `no_counting_login`; there is no way back to the login of the forms;
 3. `ATTRIBUTION_SECRET` is set (without it 503, nothing stored), the purge is on and one real run was seen;
 4. the privacy text that describes this count is published in all languages;
 5. the variable and `EVENTS_V2_ENABLED` are set to `1` under `vars` in `wrangler.production.jsonc`; the build reads them there;

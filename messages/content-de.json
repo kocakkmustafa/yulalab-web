@@ -775,5 +775,5 @@
   "Subject: number of building block types": "Thema: Anzahl der Bausteintypen",
   "Subject: number of supported AI providers": "Thema: Anzahl der unterstützten KI-Anbieter",
   "Subject: limit of steps in one run": "Thema: Obergrenze der Schritte in einem Lauf",
-  "Subject: encryption of the data on the device": "Thema: Verschlüsselung der Daten auf dem Gerät"
+  "Subject: encryption of the on-device database": "Thema: Verschlüsselung der Datenbank auf dem Gerät"
 }

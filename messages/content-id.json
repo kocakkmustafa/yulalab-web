@@ -775,5 +775,5 @@
   "Subject: number of building block types": "Topik: jumlah tipe blok penyusun",
   "Subject: number of supported AI providers": "Topik: jumlah penyedia AI yang didukung",
   "Subject: limit of steps in one run": "Topik: batas langkah dalam satu kali proses",
-  "Subject: encryption of the data on the device": "Topik: enkripsi data di perangkat"
+  "Subject: encryption of the on-device database": "Topik: enkripsi basis data di perangkat"
 }
