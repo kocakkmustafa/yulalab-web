@@ -91,6 +91,40 @@ describe("places", () => {
     await Promise.all(running);
   });
 
+  it("a look costs a few steps, however many wait", async () => {
+    vi.useFakeTimers();
+    const holders = Array.from({ length: 4 }, held);
+    const running = holders.map(({ work }) => places.inPlace("links", 0, work));
+    let came = 0;
+    const all = Array.from({ length: 1_000 }, () => places.inPlace("links", 200, async () => { came += 1; await new Promise((resolve) => setTimeout(resolve, 100)); }));
+    let steps = 0;
+    const each = Map.prototype[Symbol.iterator];
+    const counted = vi.spyOn(Map.prototype, Symbol.iterator).mockImplementation(function (this: Map<unknown, unknown>) {
+      const entries = each.call(this);
+      const next = entries.next.bind(entries);
+      entries.next = () => { steps += 1; return next(); };
+      return entries;
+    });
+    await vi.advanceTimersByTimeAsync(24);
+    steps = 0;
+    await vi.advanceTimersByTimeAsync(1); // Everybody looks once, no place is free.
+    const full = steps;
+    holders[0].end();
+    await vi.advanceTimersByTimeAsync(24);
+    steps = 0;
+    await vi.advanceTimersByTimeAsync(1); // Once more, one place is free.
+    const one = steps;
+    counted.mockRestore();
+    expect(came).toBe(1);
+    // The four holders and the end of their list, then at most the first who waits and those who came in: 1,000 looks of up to 8 steps.
+    expect(full).toBeGreaterThanOrEqual(1_000);
+    expect(full).toBeLessThanOrEqual(8_000);
+    expect(one).toBeLessThanOrEqual(8_000);
+    holders.forEach(({ end }) => end());
+    await vi.advanceTimersByTimeAsync(400);
+    await Promise.allSettled([...running, ...all]);
+  }, 30_000);
+
   it("who finds none in time is told so, and the work never began", async () => {
     const holders = Array.from({ length: 4 }, held);
     const running = holders.map(({ work }) => places.inPlace("counts", 0, work));
