@@ -9,6 +9,8 @@ import { READ_HERE } from "../src/i18n/language-line";
 const port = Number(process.env.YULA_E2E_PORT ?? "4173");
 const ORIGIN = `http://127.0.0.1:${port}`;
 const line = (page: Page) => page.locator("#read-here");
+/** The script of the line has run and decided; before that a missing line says nothing. */
+const decided = (page: Page) => expect(page.locator("#read-here[data-read]")).toHaveCount(1);
 const close = (page: Page) => line(page).getByRole("button");
 
 async function visit(browser: Browser, options: BrowserContextOptions, look: (page: Page) => Promise<void>) {
@@ -167,6 +169,7 @@ test("by keyboard: both controls are reached and seen, closing it is remembered 
     for (const path of ["/terms", "/privacy"]) {
       await page.goto(path);
       await expect(page.locator("main h1")).toBeVisible();
+      await decided(page);
       await expect(line(page)).toBeHidden();
     }
   });
@@ -252,6 +255,7 @@ test("no line for an English browser, for a language we do not have, and on a pa
     await visit(browser, { locale }, async (page) => {
       await page.goto(path);
       await expect(page.locator("main h1").first()).toBeVisible();
+      if (locale === "nl-NL" || locale === "zh-TW") await decided(page); // the others never ask for the script
       await expect(page.locator("#read-here:visible"), `${locale} ${path}`).toHaveCount(0);
     });
   }

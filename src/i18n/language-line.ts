@@ -48,8 +48,9 @@ export const LINE_SCRIPT = `(()=>{const n=document.getElementById("${LINE_ID}"),
   + `if(c==="zh"?/^zh-(hans(-cn|-sg)?|cn|sg)$/.test(t):o.some(x=>x.split("-")[0]===c)){l=c==="zh"?"zh-Hans":o.find(x=>x.split("-")[0]===c);break}}`
   + `if(!l||b.split("/")[1].toLowerCase()===l.toLowerCase())return;`
   + `const [a,x]=n.children,k=v=>{d.cookie="NEXT_LOCALE="+v+"${KEEP}"+(p.protocol==="https:"?"; Secure":"")},`
-  // After a move inside the site the page is another one: the link follows it before it can be used.
-  + `u=()=>{const h=p.pathname;a.href="/"+l+(h==="/"?"":h)+(h===b?q:p.search+p.hash)};`
+  // The link follows a move inside the site or the page before it can be used. Only what a page took out of its own address
+  // (the token behind a mail link) comes from the start.
+  + `u=()=>{const h=p.pathname;a.href="/"+l+(h==="/"?"":h)+(h===b&&!p.hash?q:p.search+p.hash)};`
   + `u();n.addEventListener("pointerover",u);n.addEventListener("focusin",u);`
   + `a.lang=a.hreflang=n.lang=l;n.dir=l==="ar"?"rtl":"ltr";a.textContent=T[l][0];n.setAttribute("aria-label",T[l][0]);x.setAttribute("aria-label",T[l][1]);`
   + `a.addEventListener("click",()=>k(l));`
@@ -72,6 +73,7 @@ export function privateLanguageLine(locale: Locale, key: string): { head: string
   #${LINE_ID} { position:fixed; inset:auto 0 0; z-index:80; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 24px; border-top:1px solid var(--border); background:var(--panel); }
   #${LINE_ID}[hidden] { display:none; }
   #${LINE_ID} a { margin:0; }
+  #${LINE_ID} :focus-visible { outline-offset:-3px; }
   #${LINE_ID} button { min-width:44px; min-height:44px; margin:0; padding:0; border:0; background:none; color:var(--ink); font-size:1.25rem; }`,
   };
 }

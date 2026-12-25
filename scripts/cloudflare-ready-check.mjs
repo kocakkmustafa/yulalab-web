@@ -74,8 +74,8 @@ function prepare(name, { entry, broken, noCache }) {
 }
 
 // Locally the asset layer makes the ETag of a file from its path and time, so two copies of one build differ in it and in
-// nothing else. Left out for its own answers only; every other header and every character of the page is compared.
-const compared = (r) => Object.fromEntries(Object.entries(r.headers).filter(([k]) => !(k === "etag" && "cf-cache-status" in r.headers)));
+// nothing else. Only the value, only of its own answers: that there is one and its form are compared like everything else.
+const compared = (r) => ("cf-cache-status" in r.headers && r.headers.etag ? { ...r.headers, etag: r.headers.etag.replace(/[0-9a-f]{32}/, "of this copy") } : r.headers);
 const nonce = (r) => JSON.stringify([r.status, compared(r), r.body]).replace(/nonce(-|=\\+")[\w+/=-]+/g, "nonce");
 /** Where two answers part, so that a red row names its cause. */
 const difference = (a, b) => {

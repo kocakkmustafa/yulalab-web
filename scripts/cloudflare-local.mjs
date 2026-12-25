@@ -54,7 +54,7 @@ export const get = (url, headers = {}, method = "GET", body = undefined) => new 
  * `Location`. It may repeat what the visitor sent (a token in the query) only as a redirect, and only to exactly this address.
  */
 export function isOwnDataRedirect(url, status, target) {
-  const [, page, query] = /^\/_next\/data\/[^/]+\/en(\/[^?]+)\.json(\?.*)?$/.exec(url) ?? [];
+  const [, page, query] = /^\/_next\/data\/[^/]+\/en(\/[^/\\?][^?]*)\.json(\?.*)?$/.exec(url) ?? [];
   return (status === 307 || status === 308) && page !== undefined && target === page + (query ?? "");
 }
 

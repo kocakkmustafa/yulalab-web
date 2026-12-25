@@ -33,6 +33,8 @@ describe("the redirect of /_next/data/ (scripts/cloudflare-headers-check.mjs)", 
     ["an answer that is no redirect", url, 200, own],
     ["another redirect status", url, 302, own],
     ["an address outside /_next/data/", "/en/data-request/verify?token=ab", 307, own],
+    ["another site, named in the address asked for", "/_next/data/build/en//evil.example/x.json", 307, "//evil.example/x"],
+    ["the same with a backslash", "/_next/data/build/en/\\evil.example/x.json", 307, "/\\evil.example/x"],
     ["a language that has its own pages", url.replace("/en/", "/tr/"), 307, own],
   ])("is refused: %s", (_name, asked, status, target) => {
     expect(isOwnDataRedirect(asked, status, target)).toBe(false);

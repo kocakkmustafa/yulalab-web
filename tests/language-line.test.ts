@@ -143,4 +143,15 @@ describe("the quiet line", () => {
     line().dispatchEvent(new Event("pointerover"));
     expect(link().getAttribute("href")).toBe("/de");
   });
+
+  it("the link follows a jump inside the page, and keeps what the page took out of its own address", () => {
+    const { location } = see(["de"]);
+    const now = (hash: string) => {
+      Object.assign(location, { hash });
+      line().dispatchEvent(new Event("focusin"));
+      return link().getAttribute("href");
+    };
+    expect(now("#contact")).toBe("/de/terms?a=1#contact");
+    expect(now("")).toBe("/de/terms?a=1#b");
+  });
 });
