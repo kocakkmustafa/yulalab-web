@@ -876,7 +876,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/components/layout/Header.tsx": "3ca177d9bf83a895b081e5e3a2bab860ff47c476cf82977ceb29d6e59014a118",
     # YL-029b (2026-12-22, Yulalab item brief): the stat value is formatted by formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat (same options, same output) (1f044347… → d387b216…, `shasum -a 256`); founder approval it is NOT.
     "src/components/projects/StatCards.tsx": "d387b21605396c0b86731057f29df7349d9c6c0bb4579945c2b1a9738e161a9a",
-    "src/components/theme/ThemeControl.tsx": "f587b1393b2484d5b36d0a8482dd3ce4a4e02b36d9bdb5c412144f20d8bcfc73",
+    # YL-LANG2 (2026-12-25): one attribute, autocomplete="off": the list waits for the scripts again when Firefox loads the page again (f587b139… → 02cf051d…, `shasum -a 256`); not a founder approval.
+    "src/components/theme/ThemeControl.tsx": "02cf051d36b3b02ebebf399d63e8d60e2ff9c798777480850aca91b4cdde2928",
     "src/components/theme/ThemeProvider.tsx": "474ae6ca7838c87ebc1d5693e02e55978aeb5348de31d7b30002755066decb09",
     "src/components/theme/theme-copy.ts": "d614e9655f272a2b0e0fe86f3cf0bd7b001762f3db9c3b1f6e4c8ae581fa7d7c",
     # YENİ-32 dar (Yulalab Orchestration kararı, 2026-12-15): yalnız NEXT_LOCALE oturum çerezi cümlesi 14 dilde eklendi; kurucu ya da hukuk onayı DEĞİLDİR; 14 dilin anadil gözden geçirmesi yapılmadı (94c5753e… → 38cb9e0b…, `shasum -a 256`).

@@ -20,6 +20,7 @@ export function ThemeControl({ compact = false }: { compact?: boolean }) {
           id={id}
           value={theme.preference}
           disabled={!theme.ready}
+          autoComplete="off" // or Firefox brings the usable list back when the page is loaded again
           onChange={(event) => {
             if (isThemePreference(event.target.value)) theme.choose(event.target.value);
           }}

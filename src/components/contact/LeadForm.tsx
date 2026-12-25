@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { CURRENT_NOTICE_VERSION } from "@/lib/consent";
-import { useHydrated } from "@/lib/forms/use-hydrated";
+import { useHydrated, WAITS_AGAIN } from "@/lib/forms/use-hydrated";
 import { track } from "@/lib/analytics/client";
 import { isProcessLocale } from "@/i18n/process-locale";
 import { leadLanguages, submitLead } from "@/lib/forms/lead-submission";
@@ -350,6 +350,7 @@ export function LeadForm({
         type="submit"
         aria-describedby={state.kind === "error" ? `${id}-outcome` : undefined}
         disabled={!hydrated || state.kind === "sending"}
+        {...WAITS_AGAIN}
         // `focusable` takes the text colour, black on the dark page.
         style={{ outlineColor: "var(--yula-focus)" }}
         className="self-start rounded-lg bg-[#C3F400] px-6 py-3 font-medium text-black disabled:opacity-60 focusable"

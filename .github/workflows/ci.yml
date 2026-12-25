@@ -1310,15 +1310,19 @@ jobs:
         retention-days: 7
 
   engines-e2e:
-    # YL-088: the paths a visitor needs, once in WebKit (Safari's engine) and once in Firefox. The open forms and both switches
+    # YL-088: the paths a visitor needs, in WebKit (Safari's engine), phone and computer apart, and in Firefox. The open forms and both switches
     # of the choice are read while building. Localhost only, no database. It reports and does not block: build-and-test does not need it.
-    name: A visitor's paths (${{ matrix.engine }})
+    name: A visitor's paths (${{ matrix.project }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        engine: [webkit, firefox]
+        project: [webkit-phone, webkit-desktop, firefox-desktop]
+        include:
+        - engine: webkit
+        - project: firefox-desktop
+          engine: firefox
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_E2E_PORT: '4320'
@@ -1348,19 +1352,19 @@ jobs:
       run: bash .github/ci/install-chromium.sh ${{ matrix.engine }}
     - name: A visitor's paths e2e
       env:
-        PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/engines-${{ matrix.engine }}-results.json
-      run: pnpm exec playwright test --config .github/ci/engines.playwright.config.ts --project='${{ matrix.engine }}-*' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure
+        PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/engines-${{ matrix.project }}-results.json
+      run: pnpm exec playwright test --config .github/ci/engines.playwright.config.ts --project=${{ matrix.project }} --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure
     - name: Report exists and is not empty
       if: ${{ !cancelled() }}
-      run: python3 -I -B .github/ci/check-reports.py playwright --label "engines e2e ${{ matrix.engine }}" --expect 1 playwright-report engines-${{ matrix.engine }}-results.json
+      run: python3 -I -B .github/ci/check-reports.py playwright --label "engines e2e ${{ matrix.project }}" --expect 1 playwright-report engines-${{ matrix.project }}-results.json
     - name: Upload results
       if: ${{ always() }}
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
-        name: engines-e2e-${{ matrix.engine }}-results
+        name: engines-e2e-${{ matrix.project }}-results
         path: |
           test-results/
-          playwright-report/engines-${{ matrix.engine }}-results.json
+          playwright-report/engines-${{ matrix.project }}-results.json
         if-no-files-found: ignore
         retention-days: 7
 

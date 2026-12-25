@@ -40,8 +40,9 @@ export function defineLanguageEarlySuite({ name, address, scope, still }: Place)
       const first = await place(page);
       await page.waitForTimeout(200);
       const loading = await page.evaluate(() => [...document.fonts].some((font) => font.status === "loading"));
-      return !loading && JSON.stringify(await place(page)) === JSON.stringify(first);
-    }).toBe(true);
+      if (loading) return "fonts are loading";
+      return JSON.stringify(await place(page)) === JSON.stringify(first) ? "still" : "moving";
+    }, { timeout: 30_000 }).toBe("still"); // the first page of a cold Firefox once took more than 5 s
     return { scripts, list };
   }
 

@@ -422,7 +422,7 @@ Ignore lists: an optional `osv-scanner.toml` in the repo root (not present today
 
 ### Job time limits (YL-081b, YL-081, YL-081d)
 
-Rule: `timeout-minutes` is at least twice the highest time, rounded up to 5 minutes, never below 5. A matrix job has one limit, from its slowest shard. No step has its own limit. The test `tests/ci-required-gate.test.ts` ("job time limits") reads this table and fails when a job has no limit, is missing here, differs from `ci.yml`, or is below twice its time. Goal of YL-081: every job under 10 minutes, the longest with at least 2 minutes of room. No limit was raised.
+Rule: `timeout-minutes` is at least twice the highest time, rounded up to 5 minutes, never below 5. A matrix job has one limit, from its slowest shard. No step has its own limit. The test `tests/ci-required-gate.test.ts` ("job time limits") reads this table and fails when a job has no limit, is missing here, differs from `ci.yml`, or is below twice its time. Goal of YL-081: every job under 10 minutes, the longest with at least 2 minutes of room. No limit was raised by it.
 
 Numbers: minutes, from five finished green main runs read job by job (`projects/yulalab/web-checks-2026-12-22.md`, raw data in `scratch/2026-12-22-yl081c/`; runs 51018396336 to 51048835904), for jobs that were not changed. Rows marked "estimate" are jobs YL-081 split; their time is computed from the measured step times and replaced by the real numbers after five main runs on the new layout.
 
@@ -440,7 +440,7 @@ Numbers: minutes, from five finished green main runs read job by job (`projects/
 | `worker-size` | 0.5 | 5 | new | estimate (YL-093): reads one result of `worker-boundary`, no checkout; red when the Worker grew, not part of the required check |
 | `mobile-e2e` (2 shards, slowest) | 5.6 | 20 | 20 | estimate (YL-081d): 202 s of tests per shard plus setup 2.2 (shard 1/2 took 7.3 with count-balanced shards) |
 | `measurement-e2e` | 5.0 | 10 | 10 | estimate: setup and build 2.3; tests measured in run 51317536311: 28 s for `measurement-on`, 15 s for `journey-on` (YL-104); room for about two minutes of YL-105 and YL-106 in `journey-on` |
-| `engines-e2e` (WebKit, Firefox, slowest) | 5.0 | 10 | new | estimate (YL-088), never run before 2026-12-25; its first runs decide; reports, does not block |
+| `engines-e2e` (WebKit phone, WebKit computer, Firefox, slowest) | 7.3 | 15 | 10 | estimate (YL-LANG2): the undivided WebKit job took 6.2, 6.9 and 9.3 (runs 51815765441, 51823319273, 51824799939; the slowest: 3.3 before the tests, 6.0 tests, 0.1 after), so it is cut into its two windows: 3.4 + half of 6.0 + 0.9 for the new cases of the wide window; reports, does not block |
 | `w8-unit` | 0.5 | 5 | 5 | five runs |
 | `osv-scanner`, `gitleaks` | 0.5 | 5 | 5 | five runs (gates, scans and W8 unit at most 0.5) |
 | `production-e2e-gate`, `w8-regression-gate`, `build-and-test`, `deploy-gate` | 0.5 | 5 | 5 | five runs |
@@ -475,7 +475,7 @@ The packages come from Ubuntu with apt's signature check; nothing is cached. The
 
 ## The other two engines (YL-088)
 
-`engines-e2e` runs `.github/ci/engines.e2e.ts` once in WebKit (telephone and desktop) and once in Firefox, with `.github/ci/engines.playwright.config.ts`. The set is small on purpose: every kind of page in four languages, menu, language (also a list touched before the scripts are there), theme, "Back", both forms, the confirmation page and the choice about counting. Everything else stays with Chromium.
+`engines-e2e` runs `.github/ci/engines.e2e.ts` in WebKit (telephone and desktop, a job part each) and in Firefox, with `.github/ci/engines.playwright.config.ts`. The set is small on purpose: every kind of page in four languages, menu, language (also a list touched before the scripts are there), theme, "Back", both forms, the confirmation page and the choice about counting. Everything else stays with Chromium.
 
 - WebKit follows `upgrade-insecure-requests` on 127.0.0.1 too, Chromium and Firefox do not. Over plain http its pages would come without scripts and styles, so `https-front.mjs` puts the build behind HTTPS with a certificate made for that run.
 - WebKit of Playwright is not Safari on an iPhone. The bars of the browser, the keyboard on the screen, VoiceOver and the feel of scrolling need a real device.
