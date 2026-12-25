@@ -109,7 +109,7 @@ export async function startWire(databasePort: number, took?: (kind: "wait" | "qu
     const database = net.connect(databasePort, "127.0.0.1");
     // Each piece goes on at once, as PostgreSQL and pg send theirs (TCP_NODELAY). Without it the second small answer of one trip
     // waits here for the receipt of the first, on Linux up to 40 ms: a time of the tool and not of the site.
-    for (const one of [site, database]) one.setNoDelay(true);
+    if (process.env.LOAD_WIRE !== "held") for (const one of [site, database]) one.setNoDelay(true);
     connections.all += 1;
     connections.most = Math.max(connections.most, connections.now += 1);
     site.once("close", () => { connections.now -= 1; });
@@ -128,7 +128,8 @@ export async function startWire(databasePort: number, took?: (kind: "wait" | "qu
         stuck.add(site);
       }
       if (text.includes("COMMIT")) stored = false;
-      const delay = state.mode === "slow" ? state.delayMs : 0;
+      // Measuring only: the way to the database, there and back; the second wire of a Worker run (`took`) adds none.
+      const delay = state.mode === "slow" ? state.delayMs : took ? 0 : Number(process.env.LOAD_DISTANCE_MS ?? 0);
       ready = ready.then(() => new Promise<void>((resolve) => {
         const pass = () => { if (!database.destroyed) database.write(chunk); resolve(); };
         if (delay) setTimeout(pass, delay);

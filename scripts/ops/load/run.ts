@@ -64,6 +64,7 @@ export async function runScenario(scenario: Scenario, { scale = 1, read = machin
     closers.push(wire.stop);
     const settings = siteSettings({ url: `postgres://127.0.0.1:${wire.port}/t_load_db`, schema: "t_load", role: database.role as Record<"intake" | "mail" | "purge" | "tally", string> }, "");
     const site = await startSite({
+      ...Object.fromEntries(["LOAD_WIRE", "LOAD_ONE_BY_ONE", "LOAD_TURN"].flatMap((name) => (process.env[name] ? [[name, process.env[name]]] : []))),
       ...settings.base, ...boxes.google.settings, ...boxes.sendgrid.settings, // Both senders are set up; only the one of the build may be asked.
       ...(scenario.quotaUsedUp ? settings.quotaUsedUp : scenario.quotaOfDay ? settings.quotaOfDay : {}),
     }, command);

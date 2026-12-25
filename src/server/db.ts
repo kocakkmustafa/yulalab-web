@@ -242,10 +242,12 @@ function sendTogether(client: PoolClient): void {
   socket.write = (data, ...rest) => {
     if (rest.length) return write(Buffer.concat([...leaving(), data]), ...rest);
     if (held.push(data) === 1) {
-      setTimeout(() => {
+      const leave = () => {
         const all = leaving();
         if (all.length) write(Buffer.concat(all));
-      }, 0);
+      };
+      if (process.env.LOAD_TURN === "micro") queueMicrotask(leave); // Measuring only.
+      else setTimeout(leave, 0);
     }
     return true;
   };
@@ -278,7 +280,7 @@ function makePool(role: DatabaseRole, schema: string, url: string, PoolOfPackage
       query_timeout: INTAKE_ANSWER_TIMEOUT_MS,
       // YL-092: several questions in one trip (together.ts). Cloudflare's documents do not say whether Hyperdrive passes them
       // on so; until that is tried, each question waits for the last one there.
-      pipeline: !hyperdrive,
+      pipeline: !hyperdrive && process.env.LOAD_ONE_BY_ONE !== "1", // Measuring only.
     } : {}),
     // Managed Postgres (Neon/Supabase/RDS) terminates plaintext; local
     // development does not speak TLS at all. Decided by the URL rather
