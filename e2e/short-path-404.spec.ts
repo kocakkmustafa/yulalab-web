@@ -64,8 +64,9 @@ test("a lone short path ignores Accept-Language and a saved choice; /en/faq lead
   const first = await request.get("/en/faq", { maxRedirects: 0, headers: { "Accept-Language": "de" } });
   expect(first.status()).toBe(307);
   // The redirect target is pinned whole (root and path), not just its path: it must be the request's own
-  // origin (baseURL) plus /faq, never another host.
-  expect(first.headers()["location"]).toBe(new URL("/faq", baseURL).toString());
+  // origin (baseURL) plus /faq, never another host. `next start` names it without the origin, which means the same.
+  expect(first.headers()["location"]).toBeDefined();
+  expect(new URL(first.headers()["location"], new URL("/en/faq", baseURL)).toString()).toBe(new URL("/faq", baseURL).toString());
 
   const copy = copyFor("de");
   expect(copy.notFound.title.trim().length).toBeGreaterThan(0);

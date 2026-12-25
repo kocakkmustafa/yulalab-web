@@ -545,13 +545,18 @@ test("production locale routing has bounded canonical redirects", async ({ reque
       "/tr/%2e%2F%2Fevil%2eexample",
       "/tr/%252e%2F%2Fevil%2eexample",
       "/en/%09/evil%2eexample",
+      "/en/%0A/evil%2eexample",
+      "/EN/%0D/evil%2eexample",
+      "/en/%252e%2F%2Fevil%2eexample",
       "/en/%2e%2F%2Fevil%2eexample",
       "/EN/%2e%2e%2F%2Fevil%2eexample",
     ]) {
       const response = await request.get(`${origin}${edgePath}`, {
         maxRedirects: 0,
       });
-      if (edgePath.endsWith("evil%2eexample")) expect(response.status(), edgePath).toBe(400);
+      // Refused where a prefix would be taken away or respelled (English, /TR). /tr/ is an address of its own, like /de/:
+      // nothing is built from it, so it is an unknown page, and below: without a redirect.
+      if (edgePath.endsWith("evil%2eexample")) expect(response.status(), edgePath).toBe(edgePath.startsWith("/tr/") ? 404 : 400);
       expect([307, 308, 400, 404]).toContain(response.status());
 
       const rawLocation = response.headers().location;

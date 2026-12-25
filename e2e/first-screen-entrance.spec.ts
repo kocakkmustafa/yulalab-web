@@ -121,7 +121,7 @@ test("route change keeps the page fade, and so does returning to the first page"
   await expect(page.locator("main h1")).toBeVisible();
   await expect(page.locator("main [data-route-entry]").first()).toHaveAttribute("data-route-entry", "initial");
 
-  await page.locator('a[href="/tr/manifesto"]').first().click();
+  await page.locator('a[href="/manifesto"]').first().click();
   await expect(page).toHaveURL(/:\d+\/manifesto$/);
   await expect(page.locator("main [data-route-entry]").first()).toHaveAttribute("data-route-entry", "nav");
   await expect(page.locator(".page-enter").first()).toHaveCSS("animation-name", "pageIn");
@@ -156,7 +156,7 @@ for (const { block, width, silent } of [
     await page.goto("/projects");
     // The script marks the footer once it runs; an earlier click would load a whole new document.
     await expect(page.locator("[data-reveal-state]").first()).toBeAttached();
-    const link = page.locator('main a[href="/tr/projects/ostinato"]').first();
+    const link = page.locator('main a[href="/projects/ostinato"]').first();
     // From the top of the list the new page never moves, so no block passes the observer's zone by chance. The silent case
     // goes the visitor's way: down to the link, and the page comes up again by itself.
     if (silent) await link.click();
