@@ -107,6 +107,9 @@ export async function startWire(databasePort: number, took?: (kind: "wait" | "qu
   const server = net.createServer((site) => {
     if (state.mode === "away") return void site.destroy();
     const database = net.connect(databasePort, "127.0.0.1");
+    // Each piece goes on at once, as PostgreSQL and pg send theirs (TCP_NODELAY). Without it the second small answer of one trip
+    // waits here for the receipt of the first, on Linux up to 40 ms: a time of the tool and not of the site.
+    for (const one of [site, database]) one.setNoDelay(true);
     connections.all += 1;
     connections.most = Math.max(connections.most, connections.now += 1);
     site.once("close", () => { connections.now -= 1; });

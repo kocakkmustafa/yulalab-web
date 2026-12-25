@@ -1,7 +1,7 @@
 import "./helpers/sender-sendgrid";
 import { readFileSync } from "node:fs";
 import http from "node:http";
-import type { AddressInfo } from "node:net";
+import net, { type AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cacheAnswer, createDriver, madeUpAddress, pageFrom } from "../scripts/ops/load/driver";
 import { evaluate, figuresOf, reconcile } from "../scripts/ops/load/evaluate";
@@ -151,6 +151,17 @@ describe("dry run", () => {
     vi.stubEnv("YULA_TALLY_DATABASE_URL", "");
     const closed = await realFetch(`${address}/api/events`, { method: "POST", headers: { "content-type": "application/json", origin: "https://yulalab.com", cookie: "yula_count_visits=yes" }, body: JSON.stringify(visit) });
     expect([closed.status, await closed.json()]).toEqual([503, { stored: false, reason: "no_counting_login" }]);
+  });
+
+  it("the wire holds no piece back, to the database and to the site: a held one would count as time of the site", async () => {
+    const atOnce = vi.spyOn(net.Socket.prototype, "setNoDelay");
+    const site = net.connect(wire.port, "127.0.0.1");
+    try {
+      await expect.poll(() => (atOnce.mock.contexts as net.Socket[]).map((one) => (one.localPort === wire.port ? "to the site" : "to the database")).sort()).toEqual(["to the database", "to the site"]);
+      expect(atOnce.mock.calls).toEqual([[true], [true]]);
+    } finally {
+      site.destroy();
+    }
   });
 
   it("the Worker stage puts its wire before every database address of the stand", () => {
