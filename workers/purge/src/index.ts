@@ -38,9 +38,9 @@ export async function runPurge(env: PurgeEnv, route: typeof GET = GET): Promise<
     // The route has already logged the class of each error; its answer holds counts and step names only. A step without a
     // number found no table: a migration is missing, and what it should delete stays. That is no good run.
     const said = (await answer.json().catch(() => ({}))) as Record<string, unknown>;
-    const missing = answer.status === 200 ? Object.keys(said).filter((step) => said[step] === null) : [];
-    if (missing.length) console.error("purge found no table for:", missing.join(", "));
-    return missing.length ? 503 : answer.status;
+    const missing = answer.status === 200 ? Object.keys(said).filter((step) => /^[A-Za-z]+$/.test(step) && said[step] === null).join(", ") : "";
+    if (missing) console.error("purge found no table for:", missing);
+    return missing ? 503 : answer.status;
   } finally {
     delete process.env.CRON_SECRET;
     // In the Workers runtime `withDatabase` closes the connection of its run; this ends a pool kept outside of it (Node, tests).
