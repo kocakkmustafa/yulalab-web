@@ -1,7 +1,7 @@
+import { createRequire } from "node:module";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { JSDOM } from "jsdom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { hasPlainText, listUnknownPages, linkHeader, pagesWithoutRoute, SOURCE_PAGE, UNKNOWN_FROM_FILE, unknownAddressProblems, withPlainText, writeUnknownPages } from "../scripts/cloudflare-unknown-address.mjs";
 import { CATCH_ALL, UNKNOWN_DIR, unknownAnswer, unknownLanguage } from "../scripts/cloudflare-unknown-answer.mjs";
@@ -10,6 +10,9 @@ import { writeNextBuild, writeUnknownBuild } from "./helpers/unknown-pages";
 
 // YL-091: an address that belongs to no page is answered from a ready file. The same on a real build, compared answer
 // by answer with the old way: scripts/cloudflare-ready-check.mjs.
+
+// jsdom brings no types of its own.
+const { JSDOM } = createRequire(import.meta.url)("jsdom") as { JSDOM: new (html: string) => { window: { document: Document } } };
 
 const UNKNOWN = JSON.stringify([{ route: CATCH_ALL, type: "app" }]);
 const ask = (url: string, { method = "GET", routes = UNKNOWN, ...headers }: Record<string, string> = {}) =>
