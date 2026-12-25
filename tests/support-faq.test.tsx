@@ -9,7 +9,8 @@ import SupportPage from "@/app/[locale]/support/page";
 import { company } from "@/data/company";
 import { helpAnchor, supportHref, supportProductFaq } from "@/data/support-faq";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
-import { localized } from "@/lib/localized";
+import { accountName } from "@/lib/legal-text";
+import { localized, text } from "@/lib/localized";
 import en from "../messages/en.json";
 
 vi.mock("next-intl/server", () => ({ setRequestLocale: vi.fn() }));
@@ -105,9 +106,14 @@ describe.each(SUPPORTED_LOCALES)("%s /support (WEB-038)", (locale) => {
   it("the answer about deleting an account leads to the page of every account it names (YL-090)", async () => {
     const { container } = await show(locale);
     const answer = container.querySelector('[id="general-delete-account"]')!;
-    for (const [name, href] of [["Motion", "/delete-account/motion"], ["LifeOS", "/delete-account/lifeos"], ["Braavolabs", "https://www.braavolabs.com/legal/account-deletion"]]) {
-      expect(answer.textContent, name).toContain(name);
-      expect(answer.querySelector(`a[href="${href}"]`)?.textContent, href).toContain(name);
+    for (const [name, href, tr, en] of [
+      ["Motion", "/delete-account/motion", "Motion hesap ve veri silme", "Motion account and data deletion"],
+      ["LifeOS", "/delete-account/lifeos", "LifeOS hesap ve veri silme", "LifeOS account and data deletion"],
+      ["Braavolabs", "https://www.braavolabs.com/legal/account-deletion", "Braavolabs hesabını silme", "Delete your Braavolabs account"],
+    ]) {
+      const label = text(locale, tr, en);
+      if (locale !== "en") expect(label, `${name}: falls back to English`).not.toBe(en);
+      expect(answer.querySelector(`a[href="${href}"]`)?.textContent, href).toBe(name === "Motion" ? accountName(locale, label) : label);
     }
   });
 

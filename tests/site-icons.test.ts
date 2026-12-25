@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
@@ -8,6 +9,7 @@ vi.mock("next-intl/server", () => ({ setRequestLocale: vi.fn(), getTranslations:
 vi.mock("next/font/google", () => ({ IBM_Plex_Mono: () => ({ variable: "" }) }));
 vi.mock("@/i18n/navigation", () => ({ Link: () => null }));
 import { generateMetadata } from "@/app/[locale]/layout";
+import { drawIcons } from "../scripts/pictures/icons.mjs";
 
 const file = (url: string) => path.resolve(__dirname, "../public", url.slice(1));
 /** Width, height and colour type of a PNG, from its first chunk. */
@@ -34,5 +36,19 @@ describe("icons of the site", () => {
     const [size, offset] = [ico.readUInt32LE(14), ico.readUInt32LE(18)];
     expect(offset + size).toBe(ico.length);
     expect(png(ico.subarray(offset))).toMatchObject({ width: 32, height: 32 });
+  });
+
+  it("shows the mark of today: both files are what the two SVG files give when drawn again", async () => {
+    const own = createRequire(path.resolve(__dirname, "../package.json"));
+    const sharp = createRequire(own.resolve("next/package.json"))("sharp");
+    const points = (bytes: Uint8Array): Promise<Buffer> => sharp(bytes).ensureAlpha().raw().toBuffer();
+    for (const [name, bytes] of Object.entries<Buffer>(await drawIcons())) {
+      const start = name.endsWith(".ico") ? 22 : 0;
+      const [drawn, kept] = [await points(bytes.subarray(start)), await points(readFileSync(file(`/${name}`)).subarray(start))];
+      expect(kept.length, name).toBe(drawn.length);
+      // Another version of the drawing library may round an edge differently; another picture is far away from this.
+      const far = drawn.reduce((sum, value, at) => sum + Math.abs(value - kept[at]), 0) / drawn.length;
+      expect(far, name).toBeLessThan(1);
+    }
   });
 });
