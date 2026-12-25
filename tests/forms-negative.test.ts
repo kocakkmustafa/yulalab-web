@@ -77,9 +77,13 @@ vi.mock("@/server/request-gate", async (importOriginal) => {
 const ALTCHA_KEY = "test-only-altcha-key-FORMS-0123456789abcdef-0123456789";
 const SURFACE_LIST: Surface[] = ["leads", "dsr"];
 
+/** The first words of both forms: the database gets the limit too. */
+const BEGIN: Record<Surface, string> = { leads: "BEGIN; SET LOCAL statement_timeout = 1000", dsr: "BEGIN; SET LOCAL statement_timeout = 3000" };
+const begins = (text: string) => Object.values(BEGIN).includes(text);
+
 /** A connection whose every statement after BEGIN fails with a driver error that quotes the row. */
 function failingClient(
-  failOn: (text: string) => boolean = (t) => t !== "BEGIN" && t !== "ROLLBACK",
+  failOn: (text: string) => boolean = (t) => !begins(t) && t !== "ROLLBACK",
   answer: (text: string) => { rows: unknown[]; rowCount: number } | undefined = () => undefined,
 ): FakeClient {
   return {
@@ -501,7 +505,7 @@ describe.each(SURFACE_LIST)("%s: storage unavailable fails safe", (surface) => {
     expectNoPersonalData(text);
     expectNoPersonalData(logs());
     const sent = client.query.mock.calls.map((c) => String(c[0]));
-    expect(sent[0]).toBe("BEGIN");
+    expect(sent[0]).toBe(BEGIN[surface]);
     expect(sent).toContain("ROLLBACK");
     expect(sent).not.toContain("COMMIT");
     expect(client.release).toHaveBeenCalledTimes(1);
@@ -510,7 +514,7 @@ describe.each(SURFACE_LIST)("%s: storage unavailable fails safe", (surface) => {
   it("a failed ROLLBACK destroys the connection instead of recycling it, and the answer is still the fixed 503", async () => {
     const client = failingClient(() => true); // even ROLLBACK fails
     client.query.mockImplementation(async (text: string) => {
-      if (text === "BEGIN") return { rows: [], rowCount: 0 };
+      if (begins(text)) return { rows: [], rowCount: 0 };
       throw new Error(`${SECRET_ERROR} ${SECRET_NAME}`);
     });
     installPool(async () => client);

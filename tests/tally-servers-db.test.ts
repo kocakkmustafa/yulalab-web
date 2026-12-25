@@ -72,6 +72,18 @@ async function mailedLink(): Promise<string> {
 }
 const connections = async (role: string, more = "") => (await db.admin.query(`SELECT count(*)::int AS n FROM pg_stat_activity WHERE usename = $1 ${more}`, [role])).rows[0].n as number;
 
+/**
+ * What a red result says besides the two numbers: the lines of the site, which these tests mute, and what the connections of the
+ * forms do in the database at that moment. One that works for seconds on a question over empty tables is a slow disk, not the site.
+ */
+async function why(lines: { mock: { calls: unknown[][] } }): Promise<string> {
+  const said = new Map<string, number>();
+  for (const call of lines.mock.calls) said.set(call.map(String).join(" "), (said.get(call.map(String).join(" ")) ?? 0) + 1);
+  const busy = (await db.admin.query(`SELECT concat_ws(' ', count(*), state, wait_event_type || '/' || wait_event, max(round(extract(epoch FROM clock_timestamp() - query_start), 1)) || ' s:', left(regexp_replace(query, '\\s+', ' ', 'g'), 80)) AS line
+    FROM pg_stat_activity WHERE usename = $1 GROUP BY state, wait_event_type, wait_event, left(regexp_replace(query, '\\s+', ' ', 'g'), 80)`, [db.role.intake])).rows as { line: string }[];
+  return ["the site said:", ...[...said].map(([line, n]) => `${n} ${line}`), "the forms in the database:", ...busy.map(({ line }) => line)].join("\n  ");
+}
+
 it("visits from many addresses on six servers hold every connection they can get, and every message, request and link gets through", async () => {
   const lines = vi.spyOn(console, "error").mockImplementation(() => undefined);
   const servers = [];
@@ -80,18 +92,20 @@ it("visits from many addresses on six servers hold every connection they can get
   const holder = await db.admin.connect();
   let crowd: Promise<number>[] = [];
   let forms: Awaited<ReturnType<Awaited<ReturnType<typeof server>>["message"]>>[][];
+  let reason = "";
   try {
     await holder.query("BEGIN; LOCK TABLE visit_day_places IN ACCESS EXCLUSIVE MODE");
     crowd = servers.flatMap(({ visit }) => Array.from({ length: 40 }, visit));
     await vi.waitFor(async () => expect(await connections(db.role.tally, "AND wait_event_type = 'Lock'")).toBe(8), { timeout: 10_000, interval: 5 });
     forms = await Promise.all(servers.map((one, i) => Promise.all([one.message(`a${i}`), one.request(`a${i}`), one.link(links[i])])));
+    reason = await why(lines);
     // Still so: the forms did not wait for the visits to end.
     expect(await connections(db.role.tally)).toBeLessThanOrEqual(8);
   } finally {
     await holder.query("ROLLBACK");
     holder.release();
   }
-  expect(forms.map((three) => three.map(([status]) => status))).toEqual(servers.map(() => [201, 202, 200]));
+  expect(forms.map((three) => three.map(([status]) => status)), reason).toEqual(servers.map(() => [201, 202, 200]));
   expect(forms.map(([, , link]) => link[1])).toEqual(servers.map(() => ({ verified: true })));
 
   const answers = await Promise.all(crowd);
@@ -106,6 +120,32 @@ it("visits from many addresses on six servers hold every connection they can get
   for (const { visit } of servers) await vi.waitFor(async () => expect(await visit()).toBe(202), { timeout: 10_000, interval: 100 });
 });
 
+it("forms that gave up waiting leave the database: a link still gets a connection", async () => {
+  const lines = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const servers = [];
+  for (let i = 0; i < SERVERS; i += 1) servers.push(await server());
+  const token = await mailedLink();
+  // One form does not get on, and all the others wait for it: here the lock is simply held.
+  const holder = await db.admin.connect();
+  try {
+    await holder.query("BEGIN");
+    await holder.query("SELECT pg_advisory_xact_lock(hashtextextended('yulalab:mail-admission:global', 0))");
+    // Two times twelve forms: more than the 20 connections of their login, if those of the first twelve stayed.
+    for (const wave of ["c", "d"]) {
+      const answers = await Promise.all(servers.flatMap((one, i) => [one.message(`${wave}${i}`), one.request(`${wave}${i}`)]));
+      expect(new Set(answers.map(([status]) => status)), await why(lines)).toEqual(new Set([503]));
+    }
+    expect(await servers[0].link(token), await why(lines)).toEqual([200, { verified: true }]);
+    await vi.waitFor(async () => expect(await connections(db.role.intake), await why(lines)).toBe(0), { timeout: 10_000, interval: 50 });
+  } finally {
+    await holder.query("ROLLBACK");
+    holder.release();
+  }
+  // Nothing of a refused form was stored, and the next one gets through.
+  expect((await db.admin.query("SELECT (SELECT count(*)::int FROM leads WHERE message ~ '^made up [cd]') AS messages, (SELECT count(*)::int FROM data_requests WHERE email ~ '^r-[cd]') AS requests")).rows).toEqual([{ messages: 0, requests: 0 }]);
+  expect((await servers[0].message("e"))[0], await why(lines)).toBe(201);
+});
+
 it("without the login for counting, or with a wrong one, only the counting is closed", async () => {
   const lines = vi.spyOn(console, "error").mockImplementation(() => undefined);
   const right = process.env.YULA_TALLY_DATABASE_URL!;
@@ -117,9 +157,9 @@ it("without the login for counting, or with a wrong one, only the counting is cl
     const one = await server();
     expect([await one.visit(), await one.visit()]).toEqual([503, 503]);
     expect(lines.mock.calls).toEqual([["counting is closed, the login for it is not usable:", reason]]); // once, not for each visit
-    expect((await one.message(`b${i}`))[0]).toBe(201);
-    expect((await one.request(`b${i}`))[0]).toBe(202);
-    expect(await one.link(await mailedLink())).toEqual([200, { verified: true }]);
+    const [message, request, link] = [await one.message(`b${i}`), await one.request(`b${i}`), await one.link(await mailedLink())];
+    expect([message[0], request[0]], await why(lines)).toEqual([201, 202]);
+    expect(link, await why(lines)).toEqual([200, { verified: true }]);
   }
   vi.stubEnv("YULA_TALLY_DATABASE_URL", right);
   expect(await (await server()).visit()).toBe(202);

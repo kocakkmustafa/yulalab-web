@@ -175,8 +175,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     # (b36dc467… → 20234a92…, `shasum -a 256`); not a founder approval.
     "tests/experience-locale-content.test.tsx": "20234a9225832411abaeedca67be6eeaee55da4f9c305516b79752b6e1f4b7f1",
     # YL-092 (2026-12-25, Yulalab item brief): a message asks in three trips instead of one question after the other; the same
-    # checks on the new statements, and one more for an answer that never comes (cedd7a69… → cd241a47…, `shasum -a 256`); not a founder approval.
-    "tests/leads-contract.test.ts": "cd241a47a17a1227bb29747f2d7cf622bd66f0b76211da1b80f89c94b95dbcfd",
+    # checks on the new statements, and one more for an answer that never comes (cedd7a69… → cd241a47…; then the opening words with the time limit for the database, exactly compared → 337ffd5a…, `shasum -a 256`); not a founder approval.
+    "tests/leads-contract.test.ts": "337ffd5a4f83ae8e2f5b58ad094cad068aa87df52c294401091b1c5938f6814c",
     # YL-066 (2026-12-22, Yulalab item brief): form in 14 languages with the switch on, today's pages with it off (`shasum -a 256`).
     # YL-104 (2026-12-25): the first sentence and the description name the form only while the page shows it, 14 languages; nothing taken out (10589778… → 0e8098af…, `shasum -a 256`).
     "tests/locale-pages.test.tsx": "0e8098afeda52a5f75dd9da8f6f019e6ac9b168b135d8a3806888c0373987739",

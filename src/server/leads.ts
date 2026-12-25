@@ -12,7 +12,7 @@ import {
   StorageCapExceededError,
 } from "@/server/mail-admission";
 import { errorName, refusedByDatabase, sqlState } from "@/server/error-report";
-import { type Asking, together } from "@/server/together";
+import { type Asking, beginWithin, together } from "@/server/together";
 
 /**
  * Lead capture.
@@ -144,7 +144,7 @@ type Queryable = Pick<PoolClient, "query">;
 /** Just enough of a Pool to be swapped in a test. */
 export type Connectable = { connect: () => Promise<PoolClient> };
 
-/** Application waiting budgets, not proof of remote SQL cancellation. */
+/** Application waiting budgets, not proof of remote SQL cancellation. The database is given the second one too (`beginWithin`). */
 export const LEAD_TRANSACTION_BUDGET_MS = 10_000;
 export const LEAD_DB_TIMEOUT_MS = 1_000;
 
@@ -259,7 +259,7 @@ export async function createLead(
     // YL-092: every form waits for the lock, so the time under it counts for all of them. What needs no lock is asked
     // before it, then everything the lock protects in one trip with it, then the rows and the COMMIT in one trip.
     const [, display, hourly] = await together(db, [
-      () => db.query("BEGIN"),
+      () => db.query(beginWithin(LEAD_DB_TIMEOUT_MS)),
       () => storableDisplayLocale(db, "leads", input.displayLocale),
       () => quotaTables(db),
     ]);

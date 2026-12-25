@@ -423,7 +423,7 @@ describe("the whole transaction runs on ONE dedicated connection", () => {
 
     await createLead(recording, VALID, { now: new Date() });
 
-    expect(seen[0]).toBe("BEGIN");
+    expect(seen[0]).toBe("BEGIN; SET LOCAL statement_timeout = 1000");
     expect(seen[seen.length - 1]).toBe("COMMIT");
     // Every write in between arrived on the same acquired client.
     expect(seen.join(" ").match(/INSERT INTO \w+/g)).toEqual(

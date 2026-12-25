@@ -14,7 +14,8 @@ import {
 } from "@/server/mail-admission";
 import { MAIL_LEAVING } from "@/server/leads";
 import { refusedByDatabase } from "@/server/error-report";
-import { together } from "@/server/together";
+import { INTAKE_ANSWER_TIMEOUT_MS } from "@/server/db";
+import { beginWithin, together } from "@/server/together";
 import {
   deriveDataRequestToken,
   dataRequestTokenKeyring,
@@ -147,7 +148,7 @@ export async function createDataRequest(
     // YL-092: every form waits for the lock, so the time under it counts for all of them. What needs no lock is asked
     // before it, then everything the locks protect in one trip with them, then the rows and the COMMIT in one trip.
     const [, display, hourly] = await together(db, [
-      () => db.query("BEGIN"),
+      () => db.query(beginWithin(INTAKE_ANSWER_TIMEOUT_MS)),
       () => storableDisplayLocale(db, "data_requests", input.displayLocale),
       () => quotaTables(db),
     ]);

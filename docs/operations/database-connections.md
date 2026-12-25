@@ -63,6 +63,8 @@ or previous key, or is past its end, is answered "not confirmed" without the dat
   login: 8 connections for `tally` (`prepare-empty-target.sql`; `0027` refuses more than 10), or the limit of its Hyperdrive configuration. When it is reached a visit
   is not counted, and that server leaves the database alone for 2 seconds. How several servers full of made-up visits meet the forms: `tests/tally-servers-db.test.ts`.
 - The links use the login of the forms, so for them the places hold per server only; what is not sealed by us never gets that far.
+- A form that gave up leaves the database too: `BEGIN` carries the time it waits for one answer (1 s a message, 3 s a data request), and
+  PostgreSQL ends the question then, so the connection is free for the next one.
 
 A new request without proof or secret needs a kind here (`tests/places.test.ts`).
 

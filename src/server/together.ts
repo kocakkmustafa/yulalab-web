@@ -7,6 +7,12 @@ import type { PoolClient } from "pg";
 export type Asking = Pick<PoolClient, "query"> & { readonly pipeline?: boolean };
 
 /**
+ * YL-092: BEGIN with the time a form waits for one answer, told to the database too: it ends a question nobody waits for any
+ * more, also one that waits for a lock, and the connection is free. SET LOCAL ends with the transaction; one message, no trip more.
+ */
+export const beginWithin = (ms: number) => `BEGIN; SET LOCAL statement_timeout = ${ms}`;
+
+/**
  * YL-092: asks these questions in their order, in one trip to the database where the connection can do that, otherwise one
  * after the other. What is asked while the lock of all forms is held costs one way there and back and not one per question.
  *

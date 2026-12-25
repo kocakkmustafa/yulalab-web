@@ -45,6 +45,13 @@ beforeAll(async () => {
   const connectionString = Object.assign(new URL(testDatabaseUrl(SCHEMA)), { username: INTAKE }).toString();
   for (const pipeline of [true, false]) {
     pools[String(pipeline)] = new Pool({ connectionString, max: SENDERS, idleTimeoutMillis: 0, pipeline } as ConstructorParameters<typeof Pool>[0]);
+    // The limit in the database runs slower too, by the same factor.
+    pools[String(pipeline)].on("connect", (client) => {
+      const query = client.query.bind(client) as (...args: unknown[]) => unknown;
+      client.query = ((text: unknown, ...rest: unknown[]) => query(
+        typeof text === "string" ? text.replace(/^(BEGIN; SET LOCAL statement_timeout = )(\d+)$/, (_, words: string, ms: string) => words + Number(ms) * SLOWER) : text, ...rest,
+      )) as typeof client.query;
+    });
   }
 });
 afterAll(async () => {
