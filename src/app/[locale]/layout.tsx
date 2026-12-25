@@ -91,7 +91,7 @@ export async function generateMetadata({
     },
     icons: {
       icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
-      apple: [{ url: "/apple-icon.svg", type: "image/svg+xml" }],
+      apple: [{ url: "/brand/apple-icon.png", type: "image/png", sizes: "180x180" }],
     },
     manifest: "/manifest.webmanifest",
   };
