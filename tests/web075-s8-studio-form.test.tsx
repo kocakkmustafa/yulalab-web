@@ -37,17 +37,26 @@ describe("StudioApplicationForm refusals (WEB-075 slice 8)", () => {
     const view = mount(true);
     const form = view.container.querySelector("form")!;
 
-    // Consent box left unticked: the form is noValidate, so the component must enforce it.
+    // Nothing filled in and the box left unticked (the form is noValidate, so the component must enforce it):
+    // each is named at its field, and the sum is said once, to a screen reader only.
+    const errors = en.studio.form.errors as Record<string, string>;
+    const all = ["name", "email", "budgetBand", "timing", "decisionRole", "problem", "consent"];
     await act(async () => void fireEvent.submit(form));
-    expect(within(form).getByRole("alert").textContent).toBe(en.studio.form.errors.consent);
+    expect(Array.from(form.querySelectorAll("[aria-invalid]"), (e) => e.getAttribute("name"))).toEqual(all);
+    expect(Array.from(form.querySelectorAll("[data-field-error]"), (e) => e.textContent)).toEqual(all.map((name) => errors[name]));
+    expect(document.activeElement?.getAttribute("name")).toBe("name");
+    const sum = within(form).getByRole("alert");
+    expect(Array.from(sum.children, (e) => e.textContent).sort()).toEqual(all.map((name) => errors[name]).sort());
+    expect(sum.className).toBe("sr-only");
 
-    // Consent given but nothing filled in: every missing answer is named.
+    // Consent given but nothing filled in: every missing answer is named, the box is not.
     fireEvent.click(within(form).getByRole("checkbox"));
     await act(async () => void fireEvent.submit(form));
     const alert = within(form).getByRole("alert").textContent ?? "";
     expect(alert).toContain(en.studio.form.errors.name);
     expect(alert).toContain(en.studio.form.errors.email);
     expect(alert).toContain(en.studio.form.errors.problem);
+    expect(alert).not.toContain(en.studio.form.errors.consent);
     expect(fetched).not.toHaveBeenCalled();
   });
 });
