@@ -21,12 +21,32 @@ A step added to the route reaches this Worker with **its** next deploy, not with
 | `YULA_PURGE_ENABLED` | variable, dashboard | exactly `1` = on; anything else = off. Only the founder sets it |
 | `YULA_PURGE_DATABASE_URL` | secret | the deletion role's access, nothing else |
 | `YULA_DATABASE_SCHEMA` | secret (so that it survives a deploy) | schema of the tables |
+| `YULA_PURGE_HYPERDRIVE` | binding, absent | only for the way of the next section |
 
 ## Prepare it (step 5 of [`cut-over.md`](cut-over.md))
 
 1. `pnpm exec wrangler deploy --config workers/purge/wrangler.jsonc`. The output lists the schedule and no address.
 2. Enter `YULA_DATABASE_SCHEMA`. Leave the other two out.
 3. After the next 01:00 UTC its log says `purge skipped: purge disabled`.
+
+## Through Hyperdrive
+
+Only for a provider that signs its database certificate with an authority of its own. A Worker cannot check such a certificate in a direct
+connection, and the check is never switched off: every run would end with 503. `workers/purge/src/hyperdrive.ts` holds the way. Before "Open it":
+
+1. The deletion role has its schema path: step `role-paths` of `scripts/db/new-database.mjs` ([`empty-target-accesses.md`](empty-target-accesses.md)).
+2. The provider's certificate lies at Cloudflare once for the account (`pnpm exec wrangler cert upload certificate-authority --ca-cert <file> --name <name>`; it prints an id). It is a public file.
+3. The founder makes one configuration for the deletion role alone, in Cloudflare's panel, so that the password is typed there and never into a
+   command: direct address, caching off, `verify-full` with that certificate, at most 2 connections (the role's own limit).
+4. By a reviewed change `workers/purge/wrangler.jsonc` gets `"hyperdrive": [{ "binding": "YULA_PURGE_HYPERDRIVE", "id": "<id>" }]`, and the case in
+   `tests/purge-worker.test.ts` that says "no binding" names it. Then `pnpm exec wrangler deploy --config workers/purge/wrangler.jsonc`.
+5. `YULA_PURGE_DATABASE_URL` becomes `postgres://<deletion role>@hyperdrive.invalid/<database>`: no password, and a host that exists nowhere.
+
+Before anything can be deleted the Worker asks the database for its login, its name, the schema path and encryption. A wrong answer ends the run:
+`purge behind Hyperdrive refused:` with `address`, `binding`, `no answer`, `login`, `database`, `schema` or `encryption`. It does not see whether caching is off or
+the certificate was checked: both are read in the panel. The site Worker never gets this binding.
+
+Way back: an ordinary address in the secret; the binding is then not used. At once and for sure: section "Close it", and delete the configuration.
 
 ## Open it (only after the founder's written word for exactly this)
 
@@ -47,5 +67,5 @@ Set `YULA_PURGE_ENABLED` to `0`. At once and for sure: delete the secret `YULA_P
 ## Proven and not proven
 
 `tests/purge-worker.test.ts` runs the bundled Worker in the Workers runtime against PostgreSQL: closed it deletes nothing, open only
-what is due. Not proven: the encrypted connection from Cloudflare to a hosted database, whose certificate must come from a
-public authority or the run ends with 503, and the processor time of a large first run on the plan in use.
+what is due, directly and through wrangler's local stand-in for Hyperdrive, which passes a connection through and pools nothing. Not proven: the
+encrypted connection from Cloudflare to a hosted database, a real Hyperdrive, and the processor time of a large first run on the plan in use.
