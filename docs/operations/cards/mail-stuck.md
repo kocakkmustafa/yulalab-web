@@ -23,8 +23,13 @@ the table `event_outbox` first. A timer asks the site every 5 minutes to send wh
    |---|---|
    | `waiting` | mails that should have left. The timer or the provider: go on with 2 |
    | `held` | dead (E) and held (F) mails together: **nothing sends them any more** until a person decides, but only after the timer and the provider are well again |
-   | `summary` | forms kept for the daily summary. Up to 26 hours is normal |
+   | `summary` | forms kept for the daily summary, and confirmation mails of data requests that wait for a place (below). Up to 26 hours is normal |
    | `lastSent` | the last mail that left, or that somebody marked as sent by hand; `null` = none that is still on record |
+
+   **One person waits for the mail that confirms a data request, everybody else gets theirs.** At most 60 of these mails leave in 24 hours, and a request that is
+   sent again takes one of the 60 places too, though nobody is mailed for it. When they are used up, the request is stored and its mail leaves by itself as soon as
+   a place is free, up to about a day later. Look at `deferredRequests` in the full answer of the site (below): it is the number of people who wait like this. Nothing
+   to repair, and sending the form again does not help: it takes a further place. Longer than 48 hours: the summary mail names it, then go on with 2.
 2. Does the timer run, and what does the site answer it? `pnpm exec wrangler tail yulalab-mail-trigger --format pretty` for six minutes (end it with Ctrl-C). Or panel:
    Workers & Pages > `yulalab-mail-trigger` > Logs.
 
