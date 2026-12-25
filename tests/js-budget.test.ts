@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { HOME_HTML_LIMIT, homeLanguages, packedSizes } from "../scripts/quality/home-html.mjs";
+import { MEANT, oneEngineOnly } from "../scripts/quality/css-engines.mjs";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -32,6 +33,7 @@ beforeAll(() => {
   chunk("static/chunks/app/[locale]/page.js", 2000);
   chunk("static/chunks/app/[locale]/projects/page.js", 1500);
   chunk("static/chunks/app/[locale]/lab/page.js", 1000);
+  writeFileSync(path.join(root, "static/chunks/site.css"), ".a{-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}");
   // Next 16 has no app-build-manifest.json: first-load JS is read from the prerendered HTML script tags.
   const page = (files: string[]) =>
     `<html><head>${files.map((f) => `<script src="/_next/${f}?dpl=x" async=""></script>`).join("")}<script src="/_next/static/chunks/legacy.js" noModule=""></script></head></html>`;
@@ -133,6 +135,26 @@ describe("js-budget script", () => {
     const result = run("--max-total", "100");
     expect(result.status).toBe(1);
     expect(result.stdout).toMatch(/AŞILDI static\/chunks toplamı/);
+  });
+
+  it("stops a stylesheet that gives something to one engine only (YL-088)", () => {
+    const file = path.join(root, "static/chunks/one.css");
+    try {
+      writeFileSync(file, "@media (width>1px){.glass{color:red;-webkit-backdrop-filter:blur(10px)}}");
+      const result = run();
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("chunks/one.css .glass: -webkit-backdrop-filter");
+    } finally {
+      rmSync(file, { force: true });
+    }
+    expect(run().stdout).toContain("ok     CSS for every engine (1 files)");
+  });
+
+  it("reads rules inside rules, keeps values and comments out, and lets the short list of meant ones pass (YL-088)", () => {
+    expect(oneEngineOnly(".a{-moz-hyphens:auto;&:hover{-webkit-mask:none;mask:none}}")).toEqual([".a: -moz-hyphens"]);
+    expect(oneEngineOnly(".a{transition:-webkit-transform 1s;--x:1}/* .b{-webkit-mask:none} */")).toEqual([]);
+    expect(oneEngineOnly([...MEANT].map((name) => `.a{${name}:none}`).join(""))).toEqual([]);
+    expect(MEANT.size).toBeLessThanOrEqual(8);
   });
 
   it("fails with exit 1 when there is no build output", () => {

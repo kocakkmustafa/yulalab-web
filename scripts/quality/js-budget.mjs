@@ -26,6 +26,7 @@
  * (src/lib/after-first-view.ts) or makes room elsewhere. The home page with the 3D opening on has its own limit in
  * e2e/experience-first-view.spec.ts, because this script runs on the build with the opening off.
  * YL-041: the HTML of the home page has a limit too, in every language (home-html.mjs says which compression counts).
+ * YL-088: the built stylesheets are read too: nothing may reach the visitors of one engine only (css-engines.mjs).
  *
  * Kullanım: node scripts/quality/js-budget.mjs [--root .next]
  *   test/negatif deneme için: --max-home N --max-projects N --max-lab N --max-total N, --max-html N (bayt), --max-files N (sayfa başına dosya)
@@ -34,6 +35,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
+import { builtStylesheets, oneEngineOnly } from "./css-engines.mjs";
 import { HOME_HTML_LIMIT, homeLanguages, packedSizes } from "./home-html.mjs";
 
 const DEFAULTS = {
@@ -109,4 +111,9 @@ for (const c of checks) {
   console.log(`${over ? "AŞILDI" : "ok    "} ${c.label}: ${c.bytes} / ${c.max}${c.unit ?? " B"}`);
 }
 if (failed) fail("JS bayt bütçesi aşıldı");
+const sheets = builtStylesheets(root);
+if (sheets.length === 0) fail("no built stylesheet found");
+const single = sheets.flatMap(([file, css]) => oneEngineOnly(css).map((found) => `${file} ${found}`));
+if (single.length) fail(`CSS that reaches one browser engine only (scripts/quality/css-engines.mjs):\n${single.join("\n")}`);
+console.log(`ok     CSS for every engine (${sheets.length} files)`);
 console.log("js-budget: geçti (CWV bu adımda ölçülmez)");

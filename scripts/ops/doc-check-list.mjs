@@ -233,6 +233,7 @@ export const NOT_HERE = [
   rule("drafts/release-notes/<tarih>.md", "written by the tool, not kept", "drafts/README.md"),
   rule("get_file", "a command of a design tool", "CLAUDE.md"),
   rule("PGCLIENT_ENCODING", "read by the pg driver, which puts the name together itself", `${O}migration-runner.md`),
+  rule("PLAYWRIGHT_SKIP_BROWSER_GC", "read by Playwright itself while it installs browsers", ".github/ci/README.md"),
   rule("YULA_MIGRATE_THROWAWAY_DB", "the document says that it is ignored", `${O}migration-runner.md`),
   rule(/^(yula_src|roles_only)$/, "name of a throw-away database", BACKUP),
   rule(/^(tool\.txt|machine\.json|runs\.txt|comparison\.json)$/, "written by the comparison", `${O}speed-comparison.md`),
