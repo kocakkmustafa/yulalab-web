@@ -11,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { copyBuild, get, PORT, serve } from "./cloudflare-local.mjs";
 import { uploadSize } from "./cloudflare-late-server.mjs";
-import { CANDIDATE_VARS, checkSource, DEMO_FLAGS, NOINDEX_META, PREVIEW_BUILD, PROFILES, readProfile, SIGNED_LIST } from "./cloudflare-profile.mjs";
+import { CANDIDATE_VARS, checkSource, DATABASE_BINDINGS, DEMO_FLAGS, NOINDEX_META, PREVIEW_BUILD, PROFILES, readProfile, SIGNED_LIST } from "./cloudflare-profile.mjs";
 import { SOURCE_PAGE } from "./cloudflare-unknown-address.mjs";
 import { localePath, SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 
@@ -33,12 +33,15 @@ export function foreignNames(profile, text) {
 }
 
 const LOOKS_SECRET = /SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|PRIVATE_KEY|(^|_)KEY($|_)|HMAC|DATABASE_URL|DSN|CONNECTION/;
+/** Every name the profile file gives the Worker: the files, the settings and, with YL-092, the ways to the database. */
+export const namesOfFile = (config) => ["ASSETS", ...Object.keys(config.vars ?? {}), ...(config.hyperdrive ?? []).map((b) => b.binding)];
+
 /**
  * YL-045: the settings of the upload against the profile file. `given` and `file` are names. Only names of the fixed list may be there
  * at all (CANDIDATE_VARS and the demo flags; the preview gets the flags alone), and the file may not widen that list by itself.
  */
 export function judgeNames(profile, given, file) {
-  const open = [...DEMO_FLAGS, ...(profile === "production" ? Object.keys(CANDIDATE_VARS) : [])];
+  const open = [...DEMO_FLAGS, ...(profile === "production" ? [...Object.keys(CANDIDATE_VARS), ...DATABASE_BINDINGS] : [])];
   return [...new Set([...given, ...file])].sort().flatMap((name) => {
     if (name === "ASSETS") return given.includes(name) ? [] : ["ASSETS is missing in the Worker"];
     return [
@@ -329,7 +332,7 @@ async function main(profile) {
   const names = [...good.text.matchAll(/^\s*env\.(\w+)/gm)].map((m) => m[1]).sort();
   row(profile === "preview" ? "guard lets this build through" : "guard misses nothing but the signature", "real guard, local dry run", good.problems);
   if (failed) return end(); // the rows below read what this one makes
-  row("the Worker gets only these names", names.join(" "), [...judgeNames(profile, names, ["ASSETS", ...Object.keys(readProfile(root, profile).vars ?? {})]), ...(good.text.match(CONNECTION) ? ["a database address is among the values"] : [])]);
+  row("the Worker gets only these names", names.join(" "), [...judgeNames(profile, names, namesOfFile(readProfile(root, profile))), ...(good.text.match(CONNECTION) ? ["a database address is among the values"] : [])]);
 
   const size = uploadSize(good.out);
   row("small enough to start in time", `${size.start} bytes at every start, ${size.all} in all`, size.problems);

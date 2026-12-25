@@ -7,6 +7,8 @@ export const DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV = "DATA_REQUEST_TOKEN_CURRENT
 export const DATA_REQUEST_TOKEN_PREVIOUS_KEY_ID_ENV = "DATA_REQUEST_TOKEN_PREVIOUS_KEY_ID";
 export const DATA_REQUEST_TOKEN_PREVIOUS_SECRET_ENV = "DATA_REQUEST_TOKEN_PREVIOUS_SECRET";
 const TOKEN_PATTERN = /^[0-9a-f]{64}$/;
+/** What the mail carries: the token, until when it can be good at all (seconds, 8 hex digits), and the seal over both. */
+const LINK_PATTERN = /^([0-9a-f]{64})([0-9a-f]{8})([0-9a-f]{32})$/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const KEY_ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const MIN_SECRET_BYTES = 32;
@@ -110,7 +112,7 @@ export function deriveFirstDataRequestToken(requestId: string, secret: string): 
 /**
  * The token to mail for a stored request, or undefined when the row does not hold the hash of its own token. The first form
  * is taken only under the PREVIOUS key: rows queued before the key was changed still get their mail, and once that key is
- * removed no row can bring the first form back. A link that is already mailed needs none of this: it is checked by its hash.
+ * removed no row can bring the first form back.
  */
 export function dataRequestTokenForRow(
   row: { id: string; email: string; tokenHash: string | null },
@@ -143,7 +145,46 @@ export function tokenHashMatches(token: string, expectedHash: unknown): boolean 
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-export function dataRequestVerificationUrl(token: string, locale: ProcessLocale): string {
+/**
+ * YL-092: a link says by itself that it is one of ours, so the site asks the database only about those. The end in it is no
+ * promise: the row alone decides (24 hours from the mail). It is the last moment at which the row could still say yes, and
+ * comes from the row, so every mail of one request holds the same link.
+ */
+const LINK_AFTER_QUEUE_MS = 25 * 60 * 60 * 1000;
+const seal = (token: string, end: string, secret: string) =>
+  createHmac("sha256", secret).update(`yulalab:data-request-link:v1:${token}:${end}`).digest("hex").slice(0, 32);
+
+/** `queueExpiresAt`: after that no mail leaves for the row any more. `secret`: the key the row was made with. */
+export function sealDataRequestLink(token: string, queueExpiresAt: Date, secret: string): string {
   if (!isDataRequestToken(token)) throw new TypeError("invalid data-request token");
-  return `${mailPageUrl(locale, "/data-request/verify")}#token=${encodeURIComponent(token)}`;
+  if (Buffer.byteLength(secret, "utf8") < MIN_SECRET_BYTES) throw new DataRequestTokenConfigurationError();
+  const seconds = Math.ceil((queueExpiresAt.getTime() + LINK_AFTER_QUEUE_MS) / 1000);
+  if (!(seconds > 0 && seconds <= 0xffff_ffff)) throw new TypeError("invalid data-request link end");
+  const end = seconds.toString(16).padStart(8, "0");
+  return `${token}${end}${seal(token, end, secret)}`;
+}
+
+/**
+ * The token in a link of ours that has not ended, or null: then the answer is "not confirmed", without the database. Each key counts by
+ * itself, so a half-set previous one stops no link of the current one; a link of none throws while a key is not set safely, because it may be one of that key.
+ */
+export function openDataRequestLink(link: string, now: Date, env: NodeJS.ProcessEnv = process.env): string | null {
+  const parts = LINK_PATTERN.exec(link);
+  if (!parts) return null;
+  const [, token, end, given] = parts;
+  const sealedWith = (secret: string) => timingSafeEqual(Buffer.from(seal(token, end, secret), "ascii"), Buffer.from(given, "ascii"));
+  let ours = false;
+  try {
+    const current = readKey(DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV, env);
+    ours = !!current && sealedWith(current.secret);
+  } catch {
+    // Told below, if no other key knows the link.
+  }
+  ours ||= [...dataRequestTokenKeyring(env).byId.values()].some(({ secret }) => sealedWith(secret));
+  return ours && Number.parseInt(end, 16) * 1000 > now.getTime() ? token : null;
+}
+
+export function dataRequestVerificationUrl(link: string, locale: ProcessLocale): string {
+  if (!LINK_PATTERN.test(link)) throw new TypeError("invalid data-request link");
+  return `${mailPageUrl(locale, "/data-request/verify")}#token=${link}`;
 }

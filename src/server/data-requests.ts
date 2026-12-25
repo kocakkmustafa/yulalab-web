@@ -7,9 +7,12 @@ import {
   admitDataRequest,
   DEFERRED_REQUEST_PAYLOAD_KEY,
   lockMailAdmission,
+  quotaTables,
   raiseAlert,
 } from "@/server/mail-admission";
 import { MAIL_LEAVING } from "@/server/leads";
+import { refusedByDatabase } from "@/server/error-report";
+import { together } from "@/server/together";
 import {
   deriveDataRequestToken,
   dataRequestTokenKeyring,
@@ -87,6 +90,14 @@ export class DataRequestCapacityError extends Error {
   }
 }
 
+/** The connection broke or the time ran out after the COMMIT was sent: the request may be stored or not. */
+export class DataRequestCommitUncertainError extends Error {
+  constructor() {
+    super("data request commit outcome is unknown");
+    this.name = "DataRequestCommitUncertainError";
+  }
+}
+
 export function normalizeDataRequestEmail(email: string): string {
   return email.trim().toLowerCase();
 }
@@ -129,15 +140,21 @@ export async function createDataRequest(
 
   const db = await pool.connect();
   let poisoned = false;
+  let storing = false;
   try {
-    await db.query("BEGIN");
+    // YL-092: every form waits for the lock, so the time under it counts for all of them. What needs no lock is asked
+    // before it, then everything the locks protect in one trip with them, then the rows and the COMMIT in one trip.
+    const [, display, hourly] = await together(db, [
+      () => db.query("BEGIN"),
+      () => storableDisplayLocale(db, "data_requests", input.displayLocale),
+      () => quotaTables(db),
+    ]);
 
     // These locks are transaction-scoped and live in PostgreSQL, so separate
     // pools, processes and serverless instances share one decision. Always
     // take global before recipient: a stable order prevents cross-recipient
     // deadlocks while the global counter is checked.
-    await lockMailAdmission(db);
-    await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
+    const lockRecipient = () => db.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
       `yulalab:data-request:recipient:${normalizedEmail}:${input.requestType}`,
     ]);
 
@@ -148,26 +165,13 @@ export async function createDataRequest(
     // request: it is stored and its verification mail waits ("deferred"), up to
     // a bounded queue; past the queue, the storage ceiling or the hourly limit
     // the request is refused (429 + contact in the route), never 202.
-    const admission = await admitDataRequest(db, now);
-    let refused = admission === "refused" || admission === "quota_full";
-    if (!refused) {
-      const capacity = await db.query<{ accepted: number }>(
-        `SELECT count(*)::int AS accepted
-           FROM data_requests
-          WHERE created_at >= $1::timestamptz - interval '1 minute' * $2`,
-        [now, DATA_REQUEST_GLOBAL_WINDOW_MINUTES],
-      );
-      if ((capacity.rows[0]?.accepted ?? 0) >= DATA_REQUEST_GLOBAL_WINDOW_LIMIT) {
-        await raiseAlert(db, now);
-        refused = true;
-      }
-    }
-    if (refused) {
-      // Commit the alert row first: the warning mail must go out even though
-      // nothing is stored.
-      await db.query("COMMIT");
-      throw new DataRequestCapacityError(admission === "quota_full" ? "mail_quota" : "storage");
-    }
+    let alert = false;
+    const countHour = () => db.query<{ accepted: number }>(
+      `SELECT count(*)::int AS accepted
+         FROM data_requests
+        WHERE created_at >= $1::timestamptz - interval '1 minute' * $2`,
+      [now, DATA_REQUEST_GLOBAL_WINDOW_MINUTES],
+    );
 
     // A duplicate is an OPEN request of the same address, type and product (YL-064b); "no product" is a
     // scope of its own, so a general deletion is never answered by a LifeOS or Motion one. A completed or
@@ -177,7 +181,7 @@ export async function createDataRequest(
     // whose mail is stuck stays open: its row is kept, the drain repeats or reports it and an operator releases the
     // mail (docs/operations/mail-recovery.md). The product is read through to_jsonb because the column
     // exists only from migration 0011 on.
-    const existing = await db.query<{
+    const findOpen = () => db.query<{
       id: string;
       verification_token_key_id: string | null;
     }>(
@@ -195,10 +199,22 @@ export async function createDataRequest(
         LIMIT 1`,
       [normalizedEmail, input.requestType, now, DATA_REQUEST_RECIPIENT_COOLDOWN_HOURS, input.product ?? null],
     );
+    const [, , admission, capacity, existing] = await together(db, [
+      () => lockMailAdmission(db), lockRecipient,
+      () => admitDataRequest(db, now, { hourly, raise: async () => { alert = true; } }), countHour, findOpen,
+    ]);
+    const full = admission === "refused" || admission === "quota_full";
+    const hourFull = !full && (capacity.rows[0]?.accepted ?? 0) >= DATA_REQUEST_GLOBAL_WINDOW_LIMIT;
+    const raise = alert || hourFull ? [() => raiseAlert(db, now)] : [];
+    if (full || hourFull) {
+      // Commit the alert row first: the warning mail must go out even though
+      // nothing is stored.
+      await together(db, [...raise, () => db.query("COMMIT")]);
+      throw new DataRequestCapacityError(admission === "quota_full" ? "mail_quota" : "storage");
+    }
     const open = existing.rows[0];
     // The same work for every address: both rows are written either way, and for an address with an open request the
     // savepoint takes them back. The transaction has written in both cases, so its COMMIT waits for the disk in both.
-    await db.query("SAVEPOINT new_request");
 
     // The product column exists only from migration 0011 on, the page language from 0019
     // on: a request that names neither keeps the original statement unchanged.
@@ -214,49 +230,52 @@ export async function createDataRequest(
     ];
     let extraColumns = "";
     let extraValues = "";
-    const display = await storableDisplayLocale(db, "data_requests", input.displayLocale);
     for (const [column, value] of [["product", input.product], ["display_locale", display]] as const) {
       if (value === undefined) continue;
       extraColumns += `, ${column}`;
       extraValues += `,$${values.push(value)}`;
     }
-    const inserted = await db.query(
-      `INSERT INTO data_requests (
-         id, email, request_type, verification_state, verification_token_hash,
-         verification_token_key_id, verification_queue_expires_at, purge_at, created_at${extraColumns}
-       )
-       VALUES ($1,$2,$3,'pending',$4,$5,$6,$7,$8${extraValues})
-       RETURNING id`,
-      values,
-    );
-
     // The payload carries the request id, NOT the token. An outbox row with
     // the secret in it would be a second copy under a different retention
     // with nobody watching — the same reasoning that keeps the lead message
     // body out of the queue.
-    await db.query(
-      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at)
-       VALUES ('data_request_verification', $1, $2, $3)`,
-      [
-        inserted.rows[0].id,
-        JSON.stringify({
-          locale: input.locale ?? UNSTATED_PROCESS_LOCALE,
-          tokenKeyId: key.id,
-          // The drain sends a deferred request's mail when a place frees up
-          // and counts it in the "ertelenmiş veri talebi" line (mail.ts).
-          ...(admission === "deferred" ? { [DEFERRED_REQUEST_PAYLOAD_KEY]: true } : {}),
-        }),
-        now,
-      ],
+    const payload = values.push(JSON.stringify({
+      locale: input.locale ?? UNSTATED_PROCESS_LOCALE,
+      tokenKeyId: key.id,
+      // The drain sends a deferred request's mail when a place frees up
+      // and counts it in the "ertelenmiş veri talebi" line (mail.ts).
+      ...(admission === "deferred" ? { [DEFERRED_REQUEST_PAYLOAD_KEY]: true } : {}),
+    }));
+    // One statement: the request and its mail are stored together or not at all, whatever becomes of the questions around it.
+    const storeRequest = () => db.query(
+      `WITH request AS (
+         INSERT INTO data_requests (
+           id, email, request_type, verification_state, verification_token_hash,
+           verification_token_key_id, verification_queue_expires_at, purge_at, created_at${extraColumns}
+         )
+         VALUES ($1,$2,$3,'pending',$4,$5,$6,$7,$8${extraValues})
+         RETURNING id, created_at
+       )
+       INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at)
+       SELECT 'data_request_verification', id, $${payload}::jsonb, created_at FROM request`,
+      values,
     );
-    await db.query(open ? "ROLLBACK TO SAVEPOINT new_request" : "RELEASE SAVEPOINT new_request");
-    await db.query("COMMIT");
+    await together(db, [
+      ...raise, () => db.query("SAVEPOINT new_request"), storeRequest,
+      () => db.query(open ? "ROLLBACK TO SAVEPOINT new_request" : "RELEASE SAVEPOINT new_request"),
+      () => { storing = true; return db.query("COMMIT"); },
+    ]);
     // The HTTP route never exposes a token. The open request's own one keeps the contract for internal
     // callers while the durable effect remains exactly-once (not for an open request that still has the first form of the token).
     const openKey = open?.verification_token_key_id ? keyring.byId.get(open.verification_token_key_id) : undefined;
     const answer = deriveDataRequestToken(open?.id ?? requestId, normalizedEmail, openKey?.secret ?? key.secret);
     return !open && admission === "deferred" ? { token: answer, deferred: true } : { token: answer };
   } catch (error) {
+    // A refusal of the database itself is known; without one the answer to the COMMIT is missing, and no ROLLBACK brings it back.
+    if (storing && !refusedByDatabase(error)) {
+      poisoned = true;
+      throw new DataRequestCommitUncertainError();
+    }
     let rollbackFailed = false;
     await db.query("ROLLBACK").catch(() => {
       rollbackFailed = true;

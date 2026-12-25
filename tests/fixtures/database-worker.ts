@@ -1,6 +1,7 @@
 /** The smallest Worker around src/server/db.ts, for tests/database-scope-worker.test.ts. Never deployed. */
 import { withDatabase } from "../../src/server/database-scope";
 import { getPool } from "../../src/server/db";
+import { together } from "../../src/server/together";
 
 type Context = { waitUntil(work: Promise<unknown>): void };
 
@@ -19,6 +20,27 @@ async function answer(request: Request, context: Context): Promise<Response> {
     } finally {
       client.release();
     }
+  }
+  if (pathname === "/trips") {
+    const client = await pool.connect();
+    try {
+      await together(client, [() => client.query("BEGIN"), () => client.query("SELECT $1::text AS first_trip", ["a"])]);
+      const [second, last] = await together(client, [
+        () => client.query("SELECT $1::int AS second_trip", [2]),
+        () => client.query("INSERT INTO notes VALUES ($1) RETURNING note", ["trips"]), () => client.query("COMMIT"),
+      ]);
+      return Response.json({ answers: [second.rows[0].second_trip, last.rows[0].note], inOneTrip: (client as { pipeline?: boolean }).pipeline });
+    } finally {
+      client.release();
+    }
+  }
+  if (pathname === "/given-up") {
+    // A question that takes longer than we wait for it; the request itself lives on for a while.
+    const client = await pool.connect();
+    const answer = await client.query("SELECT pg_sleep(5)").then(() => "answered", () => "given up");
+    client.release(true);
+    await new Promise((resolve) => setTimeout(resolve, 3_000));
+    return Response.json({ answer });
   }
   if (pathname === "/transaction") {
     const client = await pool.connect();

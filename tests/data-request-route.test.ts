@@ -1,6 +1,6 @@
 import "./helpers/sender-sendgrid";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { Pool } from "pg";
+import { Client, Pool } from "pg";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { solveChallenge } from "altcha-lib";
@@ -15,6 +15,7 @@ import {
 } from "@/server/data-request-token";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
+import { linkOf } from "./helpers/request-link";
 
 installFakeTemplateIds();
 
@@ -395,6 +396,27 @@ describe("submitting", () => {
     expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(0);
   });
 
+  it("does not call a request refused when the line broke after the rows were sent: it may be stored", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const altcha = await proofFor();
+    const query = Client.prototype.query as (...args: unknown[]) => unknown;
+    let sent = false;
+    vi.spyOn(Client.prototype, "query").mockImplementation(function (this: Client, ...args: unknown[]) {
+      const answer = query.apply(this, args);
+      if (String(args[0]).includes("INSERT INTO data_requests")) sent = true;
+      if (sent && args[0] === "COMMIT") {
+        sent = false;
+        const { stream } = (this as unknown as { connection: { stream: { end(): void; destroy(): void } } }).connection;
+        setImmediate(() => stream.destroy());
+      }
+      return answer;
+    } as never);
+    const res = await post({ email: "broken-line@example.com", requestType: "delete", altcha });
+    expect(res.status).toBe(503);
+    // src/lib/forms/deletion-request.ts: not among the definite refusals, so the form says that it cannot confirm it.
+    await expect(res.json()).resolves.toEqual({ error: "storage_unavailable", contact: "support@yulalab.com" });
+  });
+
   it("answers 503, not 403, and keeps the proof unspent when the ledger is unreachable", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const altcha = await proofFor();
@@ -449,16 +471,18 @@ describe("verifying", () => {
               verification_expires_at = now() + interval '24 hours'
         WHERE verification_state = 'pending'`,
     );
-    const res = await post({ token });
+    const res = await post({ token: linkOf(token) });
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({ verified: true });
   });
 
-  it("answers 200 with verified:false for an unknown token, not 404", async () => {
+  it("answers 200 with verified:false for an unknown token, not 404, sealed or not", async () => {
     // A 404 would tell a caller which links are live.
-    const res = await post({ token: "f".repeat(64) });
-    expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({ verified: false });
+    for (const token of ["f".repeat(64), "f".repeat(104), linkOf("f".repeat(64))]) {
+      const res = await post({ token });
+      expect(res.status).toBe(200);
+      await expect(res.json()).resolves.toEqual({ verified: false });
+    }
   });
 
   it("gives the same answer for a malformed token", async () => {
@@ -482,7 +506,7 @@ describe("verifying", () => {
     );
     delete process.env.LEADS_ENABLED;
 
-    const res = await post({ token });
+    const res = await post({ token: linkOf(token) });
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({ verified: true });
   });

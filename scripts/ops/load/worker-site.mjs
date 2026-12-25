@@ -48,6 +48,11 @@ const freePort = async () => {
 const send = process.send?.bind(process);
 process.send = (message) => (message.kind === "blocked" ? send(message) : true);
 const tell = (message) => { if (process.connected) send(message); };
+/** The step of the start that is under way; startSite() names it when it gives up. `null`: the site is up. */
+let waitingFor = "";
+const now = (what) => { waitingFor = what; if (what) tell({ kind: "waiting", what }); };
+/** What wrangler said before it was ready. */
+const early = [];
 
 let samples = [];
 const wires = new Map();
@@ -103,6 +108,8 @@ let ending = false;
 function end(code) {
   if (ending) return;
   ending = true;
+  // Without the settings: wrangler lists each one with its value.
+  if (waitingFor !== null) console.error(["worker site: ended before it was up; the last words of wrangler:", ...early.filter((line) => !line.startsWith("env.")).slice(-8)].join("\n"));
   for (const { connections } of wires.values()) console.log(`stage: ${connections.all} database connections, at most ${connections.most} at once`);
   const gone = () => { rmSync(dir, { recursive: true, force: true }); process.exit(code); };
   if (!child || child.exitCode !== null) return gone();
@@ -114,6 +121,7 @@ process.on("SIGTERM", () => end(0)).on("SIGINT", () => end(0)).on("disconnect", 
 
 async function main() {
   if (!(port >= 1024) || !process.connected) throw new Error("started by startSite() only");
+  now("the copy of the build");
   copyBuild(dir, { entry: "stage-entry.mjs", profile: "production" });
   // A page that lies ready as a file never reaches the Worker. This copy says so in the word the driver knows from Next.
   appendFileSync(path.join(dir, ".open-next/assets/_headers"), "\n/*\n  x-nextjs-cache: HIT\n");
@@ -128,6 +136,7 @@ async function main() {
   const config = JSON.parse(readFileSync(file, "utf8"));
   writeFileSync(file, JSON.stringify({ ...config, vars: { ...config.vars, ...settings } }));
 
+  now("wrangler to say that it is ready");
   const inspectorPort = await freePort();
   child = spawn(process.execPath, [
     path.join(root, "node_modules/wrangler/bin/wrangler.js"), ...devArguments({ port, inspectorPort, state: path.join(dir, "state"), config: file }),
@@ -140,7 +149,6 @@ async function main() {
   let ready;
   const started = new Promise((resolve) => { ready = resolve; });
   let up = false;
-  const early = [];
   for (const stream of [child.stdout, child.stderr]) {
     let rest = "";
     stream.setEncoding("utf8").on("data", (chunk) => {
@@ -160,10 +168,9 @@ async function main() {
       }
     });
   }
-  const late = setTimeout(() => { console.error(`worker site: did not start\n${early.filter((line) => !line.startsWith("env.")).slice(-8).join("\n")}`); end(1); }, 55_000);
-  await started;
-  clearTimeout(late);
+  await started; // How long is for startSite() to say: it alone knows since when.
 
+  now("the inspector of the runtime");
   const inspect = await openInspector(inspectorPort);
   const memory = async () => {
     const heap = await inspect("Runtime.getHeapUsage");
@@ -179,6 +186,7 @@ async function main() {
     // The runtime leaves "collectGarbage" without an answer; a snapshot collects first. Its content is thrown away.
     void inspect("HeapProfiler.enable").then(() => inspect("HeapProfiler.takeHeapSnapshot")).then(memory).then((now) => tell({ kind: "collected", ...now }));
   });
+  now(null);
   tell({ kind: "listening", port });
 }
 main().catch((error) => { console.error(`worker site: ${error.message}`); end(1); });

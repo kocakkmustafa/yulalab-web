@@ -3,6 +3,7 @@ import { fieldSpeedEnabled } from "@/lib/field-speed";
 import { requestAllows } from "@/lib/measurement-choice";
 import { getPool, isDatabaseConfigured } from "@/server/db";
 import { withDatabase } from "@/server/database-scope";
+import { inPlace, NoPlaceError } from "@/server/places";
 import { errorName, reportError, sqlState } from "@/server/error-report";
 import { parseFieldSpeed, recordFieldSpeed } from "@/server/field-speed";
 import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
@@ -14,6 +15,8 @@ export const dynamic = "force-dynamic";
 
 /** The longest valid message is below 200 bytes. */
 const MAX_BODY_BYTES = 512;
+/** Then the value is not counted, and the answer says so. The visitor never waits for it. */
+const COUNT_WAIT_MS = 1_000;
 const NO_STORE = { "Cache-Control": "no-store" };
 
 const refuse = (reason: string, status: number) =>
@@ -51,8 +54,11 @@ export const POST = withDatabase(async (request: Request): Promise<Response> => 
 
   if (!isDatabaseConfigured("intake")) return refuse("storage_unavailable", 503);
   try {
-    await recordFieldSpeed(await getPool("intake"), speed);
+    // YL-092: a few at a time, so that counting never takes the connections of a form.
+    await inPlace("counts", COUNT_WAIT_MS, withDatabase(async () => recordFieldSpeed(await getPool("intake"), speed)));
   } catch (error) {
+    // Every place taken: not a fault, so no line and no report.
+    if (error instanceof NoPlaceError) return refuse("storage_unavailable", 503);
     console.error("field speed write failed", errorName(error), sqlState(error) ?? "no-code");
     reportError(error, "/api/field-speed");
     return refuse("storage_unavailable", 503);

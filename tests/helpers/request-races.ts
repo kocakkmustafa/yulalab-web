@@ -7,6 +7,7 @@ import { DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRE
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
 import { testDatabaseUrl } from "./attribution-db";
 import { FAKE_TEMPLATE_IDS } from "./fake-template-ids";
+import { linkOf } from "./request-link";
 import { tolerateServerTermination } from "./pool-termination";
 
 /**
@@ -15,7 +16,7 @@ import { tolerateServerTermination } from "./pool-termination";
  * with locks and waited for in pg_stat_activity, never with a pause. Only the mail provider is imitated (`fetch`).
  */
 const ORIGIN = "https://yulalab.com";
-const TOKEN_SECRET = "test-only-token-secret-with-at-least-32-bytes";
+export const TOKEN_SECRET = "test-only-token-secret-with-at-least-32-bytes";
 export const CREDENTIAL = "test-completion-credential-not-real";
 const NAMES = ["owner", "viewowner", "intake", "mail", "purge", "count"] as const;
 type RoleName = (typeof NAMES)[number];
@@ -26,6 +27,8 @@ export type Instance = Awaited<ReturnType<ReturnType<typeof raceDatabase>["insta
 export const json = (answer: Answer) => JSON.parse(answer.text) as Record<string, unknown>;
 /** The address `request()` gives a row when none is named. */
 export const addressOf = (requestId: string) => `${requestId.slice(0, 8)}@example.test`;
+/** What the mail to that address carries. */
+export const mailedLink = (requestId: string, email = addressOf(requestId)) => linkOf(linkToken(requestId, email), TOKEN_SECRET);
 export const linkToken = (requestId: string, email = addressOf(requestId)) => deriveDataRequestToken(requestId, email, TOKEN_SECRET);
 
 export function raceDatabase(prefix: string) {

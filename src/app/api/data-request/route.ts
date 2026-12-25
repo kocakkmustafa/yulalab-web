@@ -20,6 +20,7 @@ import { leadsEnabled } from "@/server/lead-surface";
 import {
   createDataRequest,
   DataRequestCapacityError,
+  DataRequestCommitUncertainError,
   isDataRequestProduct,
   verifyDataRequest,
   type DataRequestType,
@@ -34,11 +35,15 @@ import {
 } from "@/server/altcha";
 import { errorName, reportError } from "@/server/error-report";
 import { OnceClaimUnavailableError } from "@/server/once-claim";
+import { openDataRequestLink } from "@/server/data-request-token";
+import { inPlace, NoPlaceError } from "@/server/places";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 2_048;
+/** The page behind the link waits 15 s for the answer; a slow database may need 12 of them. */
+const LINK_WAIT_MS = 3_000;
 const TYPES: readonly DataRequestType[] = ["access", "delete", "correct"];
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const ALLOWED_FIELDS = new Set(["email", "requestType", "locale", "displayLocale", "token", "altcha", "product"]);
@@ -120,6 +125,8 @@ const SUBMITTED = { status: "submitted" } as const;
  */
 const CONTACT = REFUSAL_CONTACT;
 const TEMPORARILY_UNAVAILABLE = { error: "temporarily_unavailable", contact: CONTACT } as const;
+/** The word of `/api/leads`: it may be stored or not. No form takes it for a refusal (src/lib/forms/deletion-request.ts). */
+const OUTCOME_UNKNOWN = { error: "storage_unavailable", contact: CONTACT } as const;
 const NOT_ACCEPTING = { error: "not_accepting_submissions", contact: CONTACT } as const;
 
 export const POST = withDatabase(async (request: Request): Promise<Response> => {
@@ -165,12 +172,19 @@ export const POST = withDatabase(async (request: Request): Promise<Response> => 
       return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
     }
     try {
-      const { verified } = await verifyDataRequest(await getPool("intake"), body.token, { now: new Date() });
+      const now = new Date();
+      // YL-092: the seal first. What is not a link of ours gets the usual "no" and costs no connection.
+      const token = openDataRequestLink(body.token, now);
+      if (!token) return NextResponse.json({ verified: false }, { status: 200 });
+      // One link is asked about 30 times a minute at most, wherever the calls come from.
+      if (!allowRequest(`dsr-link:${token}`)) return rateLimitedResponse();
+      const { verified } = await inPlace("links", LINK_WAIT_MS, withDatabase(async () => verifyDataRequest(await getPool("intake"), token, { now })));
       if (verified) sendStaffNoticeNow();
       // 200 either way, with the outcome in the body: a 404 for an unknown
       // token would leak which links are live.
       return NextResponse.json({ verified }, { status: 200 });
     } catch (error) {
+      if (error instanceof NoPlaceError) return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
       console.error("data request verify failed", errorName(error));
       reportError(error, "/api/data-request");
       return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
@@ -301,6 +315,8 @@ export const POST = withDatabase(async (request: Request): Promise<Response> => 
     // signal about that address. Logged as a shape only.
     console.error("data request write failed", errorName(error));
     reportError(error, "/api/data-request");
+    // The same for every address: known or not, the same rows are written. The form then says that it does not know.
+    if (error instanceof DataRequestCommitUncertainError) return NextResponse.json(OUTCOME_UNKNOWN, { status: 503 });
     return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
   }
   return NextResponse.json(SUBMITTED, { status: 202 });

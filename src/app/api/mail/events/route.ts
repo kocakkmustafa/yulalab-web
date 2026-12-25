@@ -27,7 +27,7 @@ export const POST = withDatabase(async (request: Request): Promise<Response> => 
   if (!proof) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const read = await readBounded(request, MAX_BODY_BYTES);
   if (!read.ok) return NextResponse.json({ error: read.reason }, { status: BOUNDED_READ_STATUS[read.reason] });
-  if (!mailEventsSigned(notice.eventsKey, proof, read.text)) {
+  if (!mailEventsSigned(notice.eventsKey, proof, read.text, new Date())) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const events = readMailEvents(read.text);

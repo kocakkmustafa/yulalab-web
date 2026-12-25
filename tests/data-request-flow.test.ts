@@ -174,7 +174,7 @@ describe("the account-deletion flow end to end (open mode, real database)", () =
     expect(mails[0].to).toBe("ada@example.com");
     expect(mails[0].locale).toBe("en");
     const token = tokenOf(mails[0]);
-    expect(token).toMatch(/^[0-9a-f]{64}$/);
+    expect(token).toMatch(/^[0-9a-f]{104}$/);
     expect(mails[0].data.verificationUrl).toBe(`${ORIGIN}/en/data-request/verify#token=${token}`);
     const sentRow = await pool.query(
       "SELECT EXTRACT(EPOCH FROM (verification_expires_at - verification_sent_at))::int AS window_seconds FROM data_requests",

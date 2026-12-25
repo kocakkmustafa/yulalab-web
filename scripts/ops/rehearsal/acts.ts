@@ -101,7 +101,7 @@ async function walkDeletion(day: Day, browser: Browser, row: PathRow): Promise<v
     row.mail = `${mail.to}, ${mailLocale}: ${mail.subject}`;
     want(mailLocale === locale && mail.subject === VERIFICATION_COPY[locale].title, "the proof mail is in another language");
     const link = linkIn(mail);
-    row.link = link.replace(/#token=[0-9a-f]{64}$/, "#token");
+    row.link = link.replace(/#token=[0-9a-f]{104}$/, "#token");
     want(link.startsWith(`${SITE}/${locale}/data-request/verify#token=`), "the link leads elsewhere");
     if (day.sender === "google") want(!mail.html && mail.text.split("#token=").length === 2, "the plain mail does not hold one link");
     else want(mail.html.includes(link), "the two parts of the mail hold different links");

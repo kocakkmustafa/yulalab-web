@@ -1,0 +1,162 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { linkOf } from "./helpers/request-link";
+
+/* YL-092: how many requests of one kind use the database at once, and which requests come to it at all. */
+const root = path.resolve(import.meta.dirname, "..");
+const state = vi.hoisted(() => ({ pools: 0, query: async (): Promise<{ rows: unknown[]; rowCount: number }> => ({ rows: [], rowCount: 0 }) }));
+vi.mock("@/server/db", async (original) => ({
+  ...(await original<typeof import("@/server/db")>()),
+  isDatabaseConfigured: () => true,
+  getPool: async () => {
+    state.pools += 1;
+    return { query: () => state.query() };
+  },
+}));
+
+let places: typeof import("@/server/places");
+beforeEach(async () => {
+  vi.resetModules();
+  state.pools = 0;
+  state.query = async () => ({ rows: [{ answer: false }], rowCount: 1 });
+  places = await import("@/server/places");
+  vi.stubEnv("DATA_REQUEST_TOKEN_CURRENT_KEY_ID", "k1");
+  vi.stubEnv("DATA_REQUEST_TOKEN_CURRENT_SECRET", "s".repeat(32));
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+/** Work that ends when it is told to. */
+function held() {
+  let end!: () => void;
+  const done = new Promise<void>((resolve) => { end = resolve; });
+  return { work: () => done, end };
+}
+
+describe("places", () => {
+  it("four at once, the next one waits and comes in when one is done; the other kind has its own", async () => {
+    const holders = Array.from({ length: 4 }, held);
+    const running = holders.map(({ work }) => places.inPlace("links", 0, work));
+    const next = vi.fn(async () => "in");
+    const waiting = places.inPlace("links", 5_000, next);
+    await expect(places.inPlace("counts", 0, async () => "other")).resolves.toBe("other");
+    expect(next).not.toHaveBeenCalled();
+    holders[2].end();
+    await expect(waiting).resolves.toBe("in");
+    holders.forEach(({ end }) => end());
+    await Promise.all(running);
+  });
+
+  it("who finds none in time is told so, and the work never began", async () => {
+    const holders = Array.from({ length: 4 }, held);
+    const running = holders.map(({ work }) => places.inPlace("counts", 0, work));
+    const work = vi.fn(async () => undefined);
+    await expect(places.inPlace("counts", 60, work)).rejects.toBeInstanceOf(places.NoPlaceError);
+    expect(work).not.toHaveBeenCalled();
+    holders.forEach(({ end }) => end());
+    await Promise.all(running);
+  });
+
+  it("an error gives the place back and is handed on", async () => {
+    for (let i = 0; i < 9; i += 1) await expect(places.inPlace("links", 0, async () => { throw new Error("work"); })).rejects.toThrow("work");
+    await expect(places.inPlace("links", 0, async () => "in")).resolves.toBe("in");
+  });
+
+  it("a place whose holder never comes back is free again after twenty seconds, and a late holder frees only its own", async () => {
+    vi.useFakeTimers();
+    const lost = Array.from({ length: 4 }, held);
+    const running = lost.map(({ work }) => places.inPlace("links", 0, work));
+    vi.advanceTimersByTime(places.HELD_AT_MOST_MS - 1);
+    await expect(places.inPlace("links", 0, async () => "in")).rejects.toBeInstanceOf(places.NoPlaceError);
+    vi.advanceTimersByTime(1);
+    const now = Array.from({ length: 4 }, held);
+    const second = now.map(({ work }) => places.inPlace("links", 0, work));
+    lost.forEach(({ end }) => end());
+    await Promise.all(running);
+    await expect(places.inPlace("links", 0, async () => "in")).rejects.toBeInstanceOf(places.NoPlaceError);
+    now.forEach(({ end }) => end());
+    await Promise.all(second);
+  });
+});
+
+let caller = 0;
+/** Each call from another address. */
+const post = (address: string, body: unknown) => new Request(`https://yulalab.com${address}`, {
+  method: "POST", body: JSON.stringify(body),
+  headers: { "content-type": "application/json", origin: "https://yulalab.com", "sec-fetch-site": "same-origin", "x-forwarded-for": `198.51.100.${(caller += 1)}`, cookie: "yula_count_visits=yes; yula_count_speed=yes" },
+});
+
+describe("the link of a data request", () => {
+  const open = async (token: string) => {
+    const { POST } = await import("@/app/api/data-request/route");
+    const response = await POST(post("/api/data-request", { token }));
+    return [response.status, await response.json()];
+  };
+  const no = [200, { verified: false }];
+
+  it("asks the database only when it is one of ours that has not ended; the answer is the same", async () => {
+    const token = "ab".repeat(32);
+    const old = linkOf(token, undefined, new Date(Date.now() - 26 * 3_600_000));
+    for (const link of ["x", token, "ab".repeat(52), linkOf(token, "t".repeat(32)), old]) expect(await open(link)).toEqual(no);
+    expect(state.pools).toBe(0);
+    expect(await open(linkOf(token))).toEqual(no);
+    expect(state.pools).toBe(1);
+  });
+
+  it("the same one is asked about thirty times a minute, another one is not touched by that", async () => {
+    const link = linkOf("cd".repeat(32));
+    for (let i = 0; i < 30; i += 1) expect(await open(link)).toEqual(no);
+    expect((await open(link))[0]).toBe(429);
+    expect(state.pools).toBe(30);
+    expect(await open(linkOf("ce".repeat(32)))).toEqual(no);
+  });
+
+  it("without a safe key nobody is told that a link is wrong", async () => {
+    const link = linkOf("ab".repeat(32));
+    vi.stubEnv("DATA_REQUEST_TOKEN_CURRENT_SECRET", "short");
+    expect((await open(link))[0]).toBe(503);
+    expect(state.pools).toBe(0);
+  });
+});
+
+describe("counting", () => {
+  const release = "a1".repeat(20);
+  it.each([
+    ["/api/events", () => import("@/app/api/events/route"), { v: 1, event: "product_view", locale: "tr", page: "/projects/lifeos", product: "lifeos", session: "deadbeef".repeat(4) }],
+    ["/api/field-speed", () => import("@/app/api/field-speed/route"), { v: 1, release, device: "phone", page: "home", lcp: 1300, inp: 190, cls: 8 }],
+  ] as const)("%s: four at once; who finds no place is told that nothing was stored, and that is no fault to report", async (address, route, body) => {
+    for (const [name, value] of Object.entries({
+      NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1", NEXT_PUBLIC_FIELD_SPEED_ENABLED: "1", YULA_BUILD_SHA: release, ATTRIBUTION_SECRET: "test-secret-not-a-real-one",
+    })) vi.stubEnv(name, value);
+    const { POST } = await route();
+    const ask = async () => (await POST(post(address, body))).status;
+    let end!: () => void;
+    const slow = new Promise<void>((resolve) => { end = resolve; });
+    state.query = async () => { await slow; return { rows: [], rowCount: 1 }; };
+    const first = Array.from({ length: 4 }, ask);
+    await vi.waitFor(() => expect(state.pools).toBe(4));
+    expect(await ask()).toBe(503);
+    expect(state.pools).toBe(4);
+    expect(console.error).not.toHaveBeenCalled();
+    end();
+    expect(await Promise.all(first)).toEqual([202, 202, 202, 202]);
+    expect(await ask()).toBe(202);
+  });
+});
+
+describe("every way to the database without a proof of work or a secret", () => {
+  it("goes through a place", () => {
+    for (const [route, kind] of [["data-request", "links"], ["events", "counts"], ["field-speed", "counts"]]) {
+      const code = readFileSync(path.join(root, `src/app/api/${route}/route.ts`), "utf8");
+      // A data request comes to its proof of work with the first line that has one; the sender works after an answer "yes".
+      const open = code.split("await verifyAltchaPayload(")[0].split("\n").filter((line) => line.includes("getPool(") && !line.includes("drainWithLease("));
+      expect(open, route).toHaveLength(1);
+      expect(open[0], route).toContain(`inPlace("${kind}", `);
+    }
+  });
+});

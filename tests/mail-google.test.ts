@@ -24,7 +24,7 @@ const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const SEND_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send";
 const IDENTITY = { fromEmail: "from@example.org", fromName: "Yula Lab", replyToEmail: "reply@example.org" } as unknown as MailIdentity;
 const PERSON = "ada.person@example.com";
-const LINK = `https://yulalab.com/en/data-request/verify#token=${"ca".repeat(32)}`;
+const LINK = `https://yulalab.com/en/data-request/verify#token=${"ca".repeat(52)}`;
 
 const env = (values: Record<string, string>) => { for (const [name, value] of Object.entries(values)) vi.stubEnv(name, value); };
 const settings = (change: Record<string, unknown> = {}, user = USER): GoogleMailSettings => {

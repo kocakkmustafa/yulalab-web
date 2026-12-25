@@ -24,6 +24,7 @@ import { testDatabaseUrl } from "./helpers/attribution-db";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
 import { tolerateServerTermination } from "./helpers/pool-termination";
 import { syntheticMailProvider } from "./helpers/synthetic-mail-provider";
+import { linkOf } from "./helpers/request-link";
 
 /**
  * YL-065 b and c: migration 0019 and the code around it, in the order of a real roll-out and of the way back. The
@@ -195,11 +196,11 @@ function network(losing = false) {
   };
   return { bodies, transport: sendgridTransport("SG.test", APPROVED_MAIL_IDENTITY, fetchImpl as typeof fetch) };
 }
-type Queued = { outbox: string; request: string; email: string; type: string; process: Locale; display: string | null };
+type Queued = { until: Date; outbox: string; request: string; email: string; type: string; process: Locale; display: string | null };
 const queued = async () => (await admin.query<Queued>(
-  `SELECT o.id AS outbox, r.id AS request, r.email, r.request_type AS type, o.payload_json->>'locale' AS process, to_jsonb(r)->>'display_locale' AS display
+  `SELECT r.verification_queue_expires_at AS until, o.id AS outbox, r.id AS request, r.email, r.request_type AS type, o.payload_json->>'locale' AS process, to_jsonb(r)->>'display_locale' AS display
      FROM event_outbox o JOIN data_requests r ON r.id = o.aggregate_id WHERE o.event_type = 'data_request_verification' ORDER BY r.email`)).rows;
-const mailLink = (row: Queued, locale: string) => `${ORIGIN}/${locale}/data-request/verify#token=${deriveDataRequestToken(row.request, row.email, SECRET)}`;
+const mailLink = (row: Queued, locale: string) => `${ORIGIN}/${locale}/data-request/verify#token=${linkOf(deriveDataRequestToken(row.request, row.email, SECRET), SECRET, row.until)}`;
 /** Written out: what the provider got for this row before the page language was read. */
 const providerBody = (row: Queued) =>
   `{"personalizations":[{"to":[{"email":"${row.email}"}],"custom_args":{"yulalab_outbox_id":"${row.outbox}"},`

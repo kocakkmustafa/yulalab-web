@@ -267,7 +267,7 @@ export async function openDay({ name, postgres, sender, command, traces, steps =
 }
 export type Day = Awaited<ReturnType<typeof openDay>>;
 
-export const linkIn = (mail: Pick<Mail, "text" | "data">) => /https:\/\/[^\s<>"]+#token=[0-9a-f]{64}/.exec(`${mail.text} ${Object.values(mail.data).join(" ")}`)?.[0] ?? "";
+export const linkIn = (mail: Pick<Mail, "text" | "data">) => /https:\/\/[^\s<>"]+#token=[0-9a-f]{104}/.exec(`${mail.text} ${Object.values(mail.data).join(" ")}`)?.[0] ?? "";
 export const tokenIn = (link: string) => link.split("#token=")[1] ?? "";
 
 /** `scene`: with the graphics card of this computer, for the 3D scene. Without it the browser is what the runner has. */

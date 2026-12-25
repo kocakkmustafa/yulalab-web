@@ -8,8 +8,10 @@ import https from "node:https";
 import { gunzipSync } from "node:zlib";
 import { solveChallenge } from "altcha-lib";
 import { deriveKey } from "altcha-lib/algorithms/pbkdf2";
+import { sealDataRequestLink } from "../../../src/server/data-request-token";
 import type { Attempt, RequestClass, Sample } from "./evaluate";
 import { ALL_PAGES, type Page, pageOf, pickDevice, pickLocale, pickPage, type Scenario, type WritePlan } from "./scenarios";
+import { LINK_SECRET } from "./stand";
 import { allowedTarget } from "./target";
 
 /** As long as the site's own forms wait before they call an answer lost. */
@@ -138,7 +140,8 @@ export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, ran
   /** Dynamic reads in turn: an unknown confirmation link (database), a new proof of work, the confirmation page, the health answer. */
   async function read(turn: number, visitor: Visitor): Promise<void> {
     if (turn % 4 === 0) {
-      const token = digest(`${run}:${turn}:${visitor.from}`);
+      // Sealed as a mail would carry it, or the site answers without the database.
+      const token = sealDataRequestLink(digest(`${run}:${turn}:${visitor.from}`), new Date(Date.now() + 3_600_000), LINK_SECRET);
       await send("read", "/api/data-request", { ...visitor, method: "POST", body: JSON.stringify({ token }), good: (a) => a.status === 200 && a.body.includes('"verified":false') });
     } else if (turn % 4 === 1) await send("read", "/api/challenge?purpose=lead", visitor);
     else if (turn % 4 === 2) await send("read", `/${pickLocale(random()).replace(/^tr$/, "en")}/data-request/verify`, visitor);

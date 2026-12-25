@@ -4,6 +4,7 @@ import { parseEventPayload, type EventPayload } from "@/lib/analytics/events";
 import { requestAllows } from "@/lib/measurement-choice";
 import { getPool, isDatabaseConfigured } from "@/server/db";
 import { withDatabase } from "@/server/database-scope";
+import { inPlace, NoPlaceError } from "@/server/places";
 import { recordAttribution } from "@/server/attribution";
 import { allowRequest, clientIp, ipCounterSubject } from "@/server/rate-limit";
 import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
@@ -16,6 +17,8 @@ export const dynamic = "force-dynamic";
 
 /** Well above any legitimate event, well below anything worth parsing. */
 const MAX_BODY_BYTES = 2_048;
+/** Then the event is not stored, and the answer says so. The visitor never waits for it. */
+const COUNT_WAIT_MS = 1_000;
 
 
 /**
@@ -228,8 +231,11 @@ export const POST = withDatabase(async (request: Request): Promise<Response> => 
   }
 
   try {
-    await recordAttribution(await getPool("intake"), parsed.value, { now: new Date(), secret });
+    // YL-092: a few at a time, so that counting never takes the connections of a form.
+    await inPlace("counts", COUNT_WAIT_MS, withDatabase(async () => recordAttribution(await getPool("intake"), parsed.value, { now: new Date(), secret })));
   } catch (error) {
+    // Every place taken: not a fault, so no line and no report.
+    if (error instanceof NoPlaceError) return NextResponse.json({ stored: false, reason: "write_failed" }, { status: 503 });
     // Gate open but 0006 missing after all: degrade quietly for v2 events
     // only. Legacy events keep the honest 503 below.
     if (v2 && isSchemaPending(error)) {

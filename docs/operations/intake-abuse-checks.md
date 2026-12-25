@@ -8,7 +8,7 @@ measured on the live site. Opening order of the switches: `runbook.md` 7.2.
 
 | Check | Contact, consulting, studio: `POST /api/leads` | Data request, account deletion: `POST /api/data-request` | Challenge: `GET /api/challenge` | Funnel events: `POST /api/events` | Motion parent consent: `/[locale]/motion/consent` |
 |---|---|---|---|---|---|
-| Open only when | `LEADS_ENABLED=1` (studio also `STUDIO_ENABLED`) | `LEADS_ENABLED=1`; the mailed link works regardless | `ALTCHA_ENABLED=1` and a key of 32 bytes | always; new events need `EVENTS_V2_ENABLED` | always; the page only |
+| Open only when | `LEADS_ENABLED=1` (studio also `STUDIO_ENABLED`) | `LEADS_ENABLED=1`; the mailed link works regardless, with its key | `ALTCHA_ENABLED=1` and a key of 32 bytes | always; new events need `EVENTS_V2_ENABLED` | always; the page only |
 | Origin | own site only, else 403 | same | none, a challenge is public | own site and links hub, else 403 | decided by the Motion Core function |
 | ALTCHA proof | needed while the flag is on; bound to the form, 5 minutes, once | same | issues it | none | none |
 | Body cap | 16,384 bytes, counted while reading, 413 | 2,048 bytes, 413 | no body | 2,048 bytes, 413 | no body here |
@@ -24,7 +24,8 @@ measured on the live site. Opening order of the switches: `runbook.md` 7.2.
 | Bot trap | hidden field; a hit looks like success and stores nothing | none | none | none | none |
 
 `POST /api/data-request/complete` is for staff: secret, 512-byte body, and the same memory counter per address or /64. The mailed-link arm of `/api/data-request` has the
-origin, body and memory checks, but no proof and no database quota: the token itself is the secret.
+origin, body and memory checks, but no proof and no database quota: the token itself is the secret. The link is sealed; what is not ours is answered without the database, and
+the same link is asked about 30 times a minute at most ([`database-connections.md`](database-connections.md)).
 
 One address means one IPv4 address or one IPv6 /64, in the memory counter as well as in the database one.
 
@@ -38,7 +39,7 @@ value, `true` and `1` with a space included, closes the contact, consulting, stu
 and studio say so in words, contact and the deletion pages show the mail link without the form, the routes answer 503 `not_accepting_submissions`. The log (build and requests)
 says `intake switch fault: <name> must be 1, 0 or empty`, never the value, at most
 once a minute per process. The pages are made at build time and the routes read at run time, so set the switch for both
-and redeploy; a value changed only at run time leaves the form visible and refusing. The mailed link of a data request keeps working.
+and redeploy; a value changed only at run time leaves the form visible and refusing. The mailed link of a data request keeps working, as long as its key is there.
 
 **No minimum time.** There is no "too fast" rule, on purpose: autofill, password managers and assistive technology
 can fill a form in a second, and a script can simply wait. The price of speed is the proof (about 256 attempts of
@@ -46,13 +47,14 @@ work for each submission) and the quota. Adding a rule would be a product decisi
 
 ## When a check itself is down
 
-Nothing is accepted in any of these cases.
+Nothing is accepted in any of these cases, except where the row says that the outcome is unknown.
 
 | What is down | Contact, consulting, studio | Data request |
 |---|---|---|
 | ALTCHA key missing or too short | 503 `challenge_unavailable`; nothing stored, and the form says so | 503 `temporarily_unavailable` with the address |
 | Challenge cannot be fetched or solved in the browser | posts without a proof, 403 with the address; the next try asks for a new one | same |
 | Database, use-once ledger or quota counter | 503 `storage_unavailable`; the form says the outcome is unknown and keeps the text | 503 `temporarily_unavailable` with the address |
+| The answer to the COMMIT is missing | 503 `storage_unavailable`; it may be stored, the form says so and keeps the text | 503 `storage_unavailable` with the address; it may be stored |
 | Clock unreadable | proof and quota refuse, 503 | same |
 | Switch holds an unknown value | closed, see "Switch values" | same |
 | Clock wrong by more than the proof allows (5 minutes ahead, 1 minute back) | 403 with the address | same |

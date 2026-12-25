@@ -73,7 +73,7 @@ the host's request log (address and time of each message) could tie one value to
 So the host's log stays short, and the database logs no statement parameters.
 
 Answers: 202 taken (also when the drawn measure was not sent and nothing is counted), 204 no yes, or browser signal, 400/408/413 not the agreed message, 403 other site, 404 off, 429 too many,
-503 no storage. Until the table exists no value is kept: the answer is 503 with the fixed error line in the log, or 202 when nothing was to
+503 no storage, or no free place for a second (nothing in the log). Until the table exists no value is kept: the answer is 503 with the fixed error line in the log, or 202 when nothing was to
 be counted.
 
 ## Report

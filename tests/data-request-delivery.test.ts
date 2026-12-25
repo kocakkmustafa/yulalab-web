@@ -15,6 +15,7 @@ import {
   DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV,
   DATA_REQUEST_TOKEN_PREVIOUS_KEY_ID_ENV,
   DATA_REQUEST_TOKEN_PREVIOUS_SECRET_ENV,
+  openDataRequestLink,
   deriveDataRequestToken,
   deriveFirstDataRequestToken,
 } from "@/server/data-request-token";
@@ -170,9 +171,8 @@ describe("durable verification delivery", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0].to).toBe("ada@example.com");
     expect(sent[0].locale).toBe("en");
-    expect(sent[0].data.verificationUrl).toBe(
-      `https://yulalab.com/en/data-request/verify#token=${token}`,
-    );
+    const [page, link] = String(sent[0].data.verificationUrl).split("#token=");
+    expect([page, openDataRequestLink(link, new Date())]).toEqual(["https://yulalab.com/en/data-request/verify", token]);
   });
 
   it("starts a full 24-hour window only when a five-day-old queue row is prepared", async () => {

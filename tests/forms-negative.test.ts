@@ -24,6 +24,7 @@ import {
   type Surface,
 } from "./helpers/forms-requests";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
+import { linkOf } from "./helpers/request-link";
 
 installFakeTemplateIds();
 
@@ -539,11 +540,11 @@ describe("data request: the verification arm fails safe", () => {
     (state.pool as { query: ReturnType<typeof vi.fn> }).query = vi.fn(async () => {
       throw new Error(`${SECRET_ERROR}`);
     });
-    const token = "a".repeat(64);
+    const token = linkOf("a".repeat(64));
     const res = await send("dsr", { token });
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ error: "temporarily_unavailable", contact: "support@yulalab.com" });
-    expect(logs()).not.toContain(token);
+    expect(logs()).not.toContain(token.slice(0, 64));
     expect(logs()).not.toContain("hunter2");
   });
 

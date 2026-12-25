@@ -7,6 +7,8 @@ import {
   dataRequestTokenKeyring,
   dataRequestTokenKeyringMissing,
   dataRequestVerificationUrl,
+  openDataRequestLink,
+  sealDataRequestLink,
   deriveDataRequestToken,
   deriveFirstDataRequestToken,
   hashDataRequestToken,
@@ -138,13 +140,61 @@ describe("data-request token derivation", () => {
   });
 
   it("puts the token in the URL fragment, and names the language, Turkish too (YL-067 a)", () => {
-    const token = deriveDataRequestToken(REQUEST_ID, EMAIL, SECRET_A);
+    const token = sealDataRequestLink(deriveDataRequestToken(REQUEST_ID, EMAIL, SECRET_A), new Date(), SECRET_A);
     expect(dataRequestVerificationUrl(token, "tr")).toBe(
       `https://yulalab.com/tr/data-request/verify#token=${token}`,
     );
     expect(dataRequestVerificationUrl(token, "en")).toBe(
       `https://yulalab.com/en/data-request/verify#token=${token}`,
     );
-    expect(() => dataRequestVerificationUrl("short", "tr")).toThrow(TypeError);
+    for (const other of ["short", token.slice(0, 64)]) expect(() => dataRequestVerificationUrl(other, "tr")).toThrow(TypeError);
+  });
+
+  describe("the link in the mail (YL-092)", () => {
+    const token = deriveDataRequestToken(REQUEST_ID, EMAIL, SECRET_A);
+    const queueEnd = new Date("2026-12-25T12:00:00.500Z");
+    const link = sealDataRequestLink(token, queueEnd, SECRET_A);
+    const early = new Date("2026-12-25T12:00:00Z");
+    const later = (ms: number) => new Date(queueEnd.getTime() + ms);
+
+    it("holds the token, its end and the seal, and is the same in every mail of one request", () => {
+      expect(link).toMatch(/^[0-9a-f]{104}$/);
+      expect(link.startsWith(token)).toBe(true);
+      expect(sealDataRequestLink(token, queueEnd, SECRET_A)).toBe(link);
+      expect(openDataRequestLink(link, early, env())).toBe(token);
+    });
+
+    it("is good for the whole day after the last moment a mail can leave, and ends an hour later", () => {
+      expect(openDataRequestLink(link, later(24 * 3_600_000), env())).toBe(token);
+      expect(openDataRequestLink(link, later(25 * 3_600_000 - 1), env())).toBe(token);
+      expect(openDataRequestLink(link, later(25 * 3_600_000 + 1_000), env())).toBeNull();
+    });
+
+    it("no digit of it can be changed", () => {
+      for (let i = 0; i < link.length; i += 1) {
+        const other = link.slice(0, i) + (link[i] === "0" ? "1" : "0") + link.slice(i + 1);
+        expect(openDataRequestLink(other, early, env()), String(i)).toBeNull();
+      }
+      for (const odd of ["", "x", token, link.toUpperCase(), `${link}0`, `${link}\n`, link.slice(1)]) expect(openDataRequestLink(odd, early, env())).toBeNull();
+    });
+
+    it("stays good while its key is the previous one, and not after that", () => {
+      const changed = { DATA_REQUEST_TOKEN_CURRENT_KEY_ID: "k2", DATA_REQUEST_TOKEN_CURRENT_SECRET: SECRET_B };
+      expect(openDataRequestLink(link, early, env({ ...changed, DATA_REQUEST_TOKEN_PREVIOUS_KEY_ID: "k1", DATA_REQUEST_TOKEN_PREVIOUS_SECRET: SECRET_A }))).toBe(token);
+      expect(openDataRequestLink(link, early, env(changed))).toBeNull();
+    });
+
+    it("a previous key that is only half set stops no link of the current one, and calls no other link wrong", () => {
+      const half = env({ DATA_REQUEST_TOKEN_PREVIOUS_KEY_ID: "k0" });
+      expect(openDataRequestLink(link, early, half)).toBe(token);
+      expect(() => openDataRequestLink(sealDataRequestLink(token, queueEnd, SECRET_B), early, half)).toThrow(DataRequestTokenConfigurationError);
+    });
+
+    it("without a safe key nobody is told that a link is wrong", () => {
+      expect(() => openDataRequestLink(link, early, env({ DATA_REQUEST_TOKEN_CURRENT_SECRET: "short" }))).toThrow(DataRequestTokenConfigurationError);
+      expect(() => sealDataRequestLink(token, queueEnd, "short")).toThrow(DataRequestTokenConfigurationError);
+      expect(() => sealDataRequestLink("short", queueEnd, SECRET_A)).toThrow(TypeError);
+      expect(() => sealDataRequestLink(token, new Date(Number.NaN), SECRET_A)).toThrow(TypeError);
+    });
   });
 });
