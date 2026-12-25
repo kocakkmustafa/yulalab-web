@@ -39,6 +39,9 @@ pnpm exec tsx scripts/ops/purge-count-report.ts
 unset YULA_COUNT_DATABASE_URL
 ```
 
+A provider with a certificate authority of its own: put `NODE_EXTRA_CA_CERTS=<full path of its certificate file>` before `pnpm exec` in the third line. The same goes
+for `visit-report.ts` and `field-speed-report.ts`. The check stays on; a certificate that does not fit is refused.
+
 It stops with exit 1 and "this is not a zero" when it has no complete answer. The numbers do not go into this repository, an issue or a log.
 
 ## Read the result

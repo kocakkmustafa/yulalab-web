@@ -38,6 +38,7 @@ export const facts = ({ day, from, locales, lines }) => ({
  * @param {Record<string, string | undefined>} [env]
  */
 export function refusals(root, env = process.env) {
+  if (!lstatSync(root, { throwIfNoEntry: false })?.isDirectory()) return ["there is no such folder"];
   const out = [];
   const inside = path.relative(realpathSync(tmpdir()), realpathSync(root));
   if (env.GITHUB_ACTIONS !== "true" && (!inside || inside.startsWith("..") || path.isAbsolute(inside))) out.push("not on a runner and not below the temporary folder");

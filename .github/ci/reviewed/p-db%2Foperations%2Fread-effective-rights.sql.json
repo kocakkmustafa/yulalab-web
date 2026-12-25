@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "db/operations/read-effective-rights.sql",
   "publishedSha256": null,
-  "candidateSha256": "f6875b7806e69bb2aecce3debc64765771cf8d5fd315891f9dbf6d12ff6a9299",
+  "candidateSha256": "c086dcf436d1f5b644b1a123fb83f97185c40e5f17c0445bb72e2aa411059df5",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-052a and YL-054a: new, empty database (order, rights table, narrow accesses); local tools and test, nothing the site ships YL-052, YL-054: read-only rights table, order on an empty database, narrow accesses, migration 0020 (narrower role rights); reviewed by two independent read-only agents, tried on PostgreSQL 18 YL-052: view bodies compared on every PostgreSQL version, fixed order of the rights table YL-052f: a data request is proven and completed by two database functions (migration 0023); the form role's right goes in a separate second step"
+  "reason": "YL-052a and YL-054a: new, empty database (order, rights table, narrow accesses); local tools and test, nothing the site ships YL-052, YL-054: read-only rights table, order on an empty database, narrow accesses, migration 0020 (narrower role rights); reviewed by two independent read-only agents, tried on PostgreSQL 18 YL-052: view bodies compared on every PostgreSQL version, fixed order of the rights table YL-052f: a data request is proven and completed by two database functions (migration 0023); the form role's right goes in a separate second step YL-PROOFS: one command per step for a new database, the clean-up's way through Hyperdrive (off), the provider's certificate for the two jobs, with tests"
 }

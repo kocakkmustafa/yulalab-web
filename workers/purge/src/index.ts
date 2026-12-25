@@ -13,18 +13,21 @@
 import { randomUUID } from "node:crypto";
 import { GET } from "../../../src/app/api/purge/route";
 import { purgeEnabled } from "../../../src/server/purge-switch";
+import { purgeAddress, type Binding } from "./hyperdrive";
 
 /** Everything it reads. The mail and form accesses are not among them. */
 const NAMES = ["YULA_PURGE_ENABLED", "YULA_PURGE_DATABASE_URL", "YULA_DATABASE_SCHEMA"] as const;
-export type PurgeEnv = Partial<Record<(typeof NAMES)[number], string>>;
+export type PurgeEnv = Partial<Record<(typeof NAMES)[number], string>> & { YULA_PURGE_HYPERDRIVE?: Binding };
 
 export type PurgeOutcome = "purge_disabled" | number;
 
 export async function runPurge(env: PurgeEnv, route: typeof GET = GET): Promise<PurgeOutcome> {
   if (!purgeEnabled(env)) return "purge_disabled";
   // The site's modules read process.env. Only the three names above are handed over.
+  // Off the ordinary way only when the address says so; a wrong database behind it stops the run before any step.
+  const values = { ...env, YULA_PURGE_DATABASE_URL: await purgeAddress(env.YULA_PURGE_DATABASE_URL, env.YULA_DATABASE_SCHEMA, env.YULA_PURGE_HYPERDRIVE) };
   for (const name of NAMES) {
-    if (env[name]) process.env[name] = env[name];
+    if (values[name]) process.env[name] = values[name];
     else delete process.env[name];
   }
   const secret = randomUUID();

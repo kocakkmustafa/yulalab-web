@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "workers/purge/src/hyperdrive.ts",
+  "publishedSha256": null,
+  "candidateSha256": "3aad119b14781ab2adaf9ae2fdd4a5b45cd85ae02f64f364bc37bcb879ef3bb8",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-PROOFS: one command per step for a new database, the clean-up's way through Hyperdrive (off), the provider's certificate for the two jobs, with tests"
+}
