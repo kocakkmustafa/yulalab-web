@@ -791,7 +791,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-041 (2026-12-24): "Hanken Grotesk" no longer stands after the font list of the page's language; .font-hanken alone names it; no other rule changed
     # (639fe1c8… → ca79bae5…, `shasum -a 256`); not a founder approval.
     # Batch 112: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
-    "src/app/globals.css": "567aa83f352c6a720f5c28b4c6ae5a9b9818976de25ca58894749599b20d4198",
+    # YL-104 (2026-12-25, Yulalab item brief): a light value for the fixed white borders, titles on phones sized by their longest word; founder approval it is NOT yet, question 51 (567aa83f… → cb2a2f55…, `shasum -a 256`).
+    "src/app/globals.css": "cb2a2f55a57b540bf58f3144485b94de99144632eef2b58c0d4b8237804b93ad",
     # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): scroll cue on the other side in Arabic, a low window gets the plain page, "Skip intro" brighter, focus ring by the ground, a way out seen only with the focus (33ef6aa3… → 2435ab30…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the emblem hint and the phone's product card take the theme's own text and ground, the Arabic copy ends before the scroll cue on a phone; the look waits for the founder (2435ab30… → c18be5e7…, `shasum -a 256`).
