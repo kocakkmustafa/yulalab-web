@@ -792,7 +792,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (639fe1c8… → ca79bae5…, `shasum -a 256`); not a founder approval.
     # Batch 112: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
     # YL-088: line height 1.3 for the large titles in Arabic and Hindi; home cards hold on a phone with letters twice as large.
-    "src/app/globals.css": "58f116be2e9fcf2719cf364f010f005ec5d52af2f9a31686ec218fdaab1a19fe",
+    # YL-088: the footer's own rules moved in from Footer.tsx under two short names (`footer-links`, `break-any`); founder approval it is NOT.
+    "src/app/globals.css": "43cee44317295fcec4d059de92841e63a0e5cd351bec4dfb7b2a2dc5bd13d2a6",
     # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): scroll cue on the other side in Arabic, a low window gets the plain page, "Skip intro" brighter, focus ring by the ground, a way out seen only with the focus (33ef6aa3… → 2435ab30…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the emblem hint and the phone's product card take the theme's own text and ground, the Arabic copy ends before the scroll cue on a phone; the look waits for the founder (2435ab30… → c18be5e7…, `shasum -a 256`).
