@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/purge-switch.ts",
   "publishedSha256": null,
-  "candidateSha256": "76b66fb93abb299fcac5f2f8225ec5ef0d3f22ba483b320f940430d57f5a6ca1",
+  "candidateSha256": "470a77228bf264e0cd717b02e8c117be5163931a3a24b1707d8a9a97d841ba79",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-163: purge kill switch YULA_PURGE_ENABLED, default off; purge route answers 503 purge_disabled and purge-daily does not call the route unless the value is exactly 1 YL-PROOFS: the switch of the clean-up takes the Worker's settings as they are typed; same question, same answer"
+  "reason": "WEB-163: purge kill switch YULA_PURGE_ENABLED, default off; purge route answers 503 purge_disabled and purge-daily does not call the route unless the value is exactly 1 YL-PROOFS: the switch of the clean-up takes the Worker's settings as they are typed; same question, same answer batch 121: joined on main 7bb568fe"
 }

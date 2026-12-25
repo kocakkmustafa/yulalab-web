@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPool, isDatabaseConfigured } from "@/server/db";
+import { withDatabase } from "@/server/database-scope";
 import { purgeExpiredAttributions } from "@/server/attribution";
 import { purgeExpiredLeads, purgeExpiredOutbox } from "@/server/leads";
 import { purgeDataRequestResidue } from "@/server/data-requests";
@@ -36,7 +37,7 @@ export const dynamic = "force-dynamic";
  * deletes rows is not something to leave open, even when the deletion is
  * one we want.
  */
-export async function GET(request: Request): Promise<Response> {
+export const GET = withDatabase(async (request: Request): Promise<Response> => {
   // One answer for "no secret configured" and "wrong secret", so an
   // anonymous caller cannot learn which it is.
   if (!authorisedByCronSecret(request)) {
@@ -171,4 +172,4 @@ export async function GET(request: Request): Promise<Response> {
     reportError(error, "/api/purge");
     return NextResponse.json({ purged: null, reason: "purge_failed" }, { status: 503 });
   }
-}
+});

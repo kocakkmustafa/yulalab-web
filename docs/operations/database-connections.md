@@ -1,0 +1,66 @@
+# Database connections of the site (YL-092)
+
+Code: `src/server/database-scope.ts`, `src/server/db.ts`. Tests: `tests/database-scope.test.ts`,
+`tests/database-scope-worker.test.ts` (in the Workers runtime), `tests/db-pool-unit.test.ts`.
+
+## The rule
+
+| Runtime | A connection lives |
+|---|---|
+| Worker | as long as the request, timer run or work behind an answer that opened it |
+| Node (`next start`, scripts, tests) | in a pool of its role, shared by all requests |
+
+Cloudflare ties every socket to the request that opened it; another request cannot use it. So each route that
+reaches the database is wrapped in `withDatabase`, and work given to `after` gets a wrapper of its own. Inside it each role has
+one connection, opened at the first use and closed at the end, also after an error. Outside it `getPool` refuses on the
+Worker. A new route without the wrapper is red in `tests/database-scope.test.ts`.
+
+The rest is the same on both: one access per role, the schema check, a verified certificate, one transaction on one connection.
+
+## How many connections
+
+On the Worker a request that uses the database holds one connection per role for as long as it runs, so the number open
+at once = requests per second x seconds each. The database's own limit is the ceiling; beyond it a login is refused, the
+form answers 503 and the browser keeps what was typed. There is no queue in between.
+
+Read at the providers on 2026-12-24, not tried on an account:
+
+| | Connections |
+|---|---|
+| Supabase, Free and the smallest paid size | 60 direct, some of them used by the provider itself |
+| Cloudflare, per request | 6 open at once |
+| Hyperdrive, Workers Free | about 20 to the database per configuration, 100,000 queries a day |
+| Hyperdrive, Workers Paid | up to 1,500 per configuration, the number is a setting; queries not limited |
+
+A direct connection from a Worker needs a server certificate of a public authority, and we never switch that check off.
+Supabase signs with an authority of its own, and its direct address answers on IPv6 only. For that provider the way
+is Hyperdrive, which takes the authority's certificate as an upload and keeps a shared pool in front of the database.
+
+## Through Hyperdrive: prepared, switched off
+
+Off means: no binding in `wrangler.production.jsonc`, and the role's address is an ordinary one. To switch it on:
+
+1. In the database, as its admin and not as its owner (the step `role-paths`), for each of the two roles:
+   `ALTER ROLE <role> SET search_path = <schema>`. Hyperdrive's documents do
+   not say that the startup option we send otherwise reaches the database. The order counts: a connection Hyperdrive already holds keeps the
+   old path, and the check below asks only one of them. So a role whose path changes later gets a new configuration, not the old one.
+2. In Cloudflare one configuration per role, `intake` and `mail`, for the site's Worker never the purge or count role (the Worker
+   `yulalab-purge` has a configuration of its own): direct address of the database (not the
+   provider's pooler), **caching off** (`--caching-disabled`; it is on by default, and some of our SELECTs change rows),
+   `verify-full` with the provider's certificate. The certificate takes two steps on Cloudflare's page "TLS/SSL certificates for Hyperdrive":
+   the upload, and the second one that switches it on for the configuration. Connection limit 15 for `intake` and 5 for `mail`; 5 is the
+   smallest number Cloudflare takes, and it may go over the limit for a moment.
+3. In `wrangler.production.jsonc`, by a reviewed change: `hyperdrive` with `YULA_INTAKE_HYPERDRIVE` and `YULA_MAIL_HYPERDRIVE`, each with its
+   own id. `checkConfig` accepts exactly these two.
+4. The secrets `YULA_INTAKE_DATABASE_URL` and `YULA_MAIL_DATABASE_URL` become `postgres://<role>@hyperdrive.invalid/<database>`: no
+   password, only the name of the role. That host exists nowhere, so the address opens nothing by itself.
+
+On every new connection of a request, before any statement of ours, the code asks the database for its login, its name, `search_path` and encryption.
+A wrong answer stops it: `database behind Hyperdrive refused: login`, `database`, `schema` or `encryption` in the log, 503 for the visitor.
+It does not see whether caching is off or whether the certificate was verified: both are read in Cloudflare's panel. With the bindings
+in place but ordinary addresses in the secrets the site connects directly, as if Hyperdrive were off: step 4 belongs to step 3.
+
+What our code needs of a pooler in transaction mode, and has: `SET LOCAL` and `set_config(..., true)` inside a transaction,
+`pg_advisory_xact_lock` and `pg_try_advisory_xact_lock`. Hyperdrive names all of them as supported ("Connection pooling", read
+2026-12-24); locks of a session, `LISTEN` and `PREPARE` it does not. Our code uses no session lock, no `LISTEN`, no named prepared statement and no
+session `SET`. Tried with wrangler's local stand-in, which passes a connection through and pools nothing. **Not tried: a real Hyperdrive.**

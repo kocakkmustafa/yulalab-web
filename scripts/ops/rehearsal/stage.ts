@@ -17,7 +17,8 @@ import { openRoleDatabase, type RoleDatabase } from "../../../tests/helpers/role
 import { createDriver, madeUpAddress, wait } from "../load/driver";
 import { keysOfQueue, siteSettings, startSite } from "../load/stand";
 import { type Mail, otherThan, type Sender, startBoxes } from "./mailbox";
-import { type Count, countRecords, type Kept, type Told } from "./record";
+import { type Act, type Count, countRecords, type Kept, type Told } from "./record";
+import { startSteps, type Steps, within } from "./steps";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 /** The address people see. It is answered from this computer; no name is ever looked up. */
@@ -118,23 +119,39 @@ export const HIDDEN = "a line with a key, a token, an address or the words of th
 const NOT_FOR_A_LOG = /PRIVATE KEY|ya29|eyJ|@example\.com|made-up words/;
 export const hideIn = (line: string, secrets: readonly string[]) => (NOT_FOR_A_LOG.test(line) || secrets.some((one) => line.includes(one)) ? HIDDEN : line);
 
-type DayOptions = { name: string; postgres: string; /** Whose mails the built site hands over. */ sender: Sender; command?: readonly string[]; /** Where a page that went wrong leaves its trace. */ traces?: string };
+type DayOptions = { name: string; postgres: string; /** Whose mails the built site hands over. */ sender: Sender; command?: readonly string[]; /** What the act waits for. */ steps?: Steps; /** Where a page that went wrong leaves its trace. */ traces?: string };
 /** One day on a database of its own: the site's daily mail limits hold here as they do outside. */
-export async function openDay({ name, postgres, sender, command, traces }: DayOptions) {
+export async function openDay({ name, postgres, sender, command, traces, steps = startSteps() }: DayOptions) {
   process.env.ATTRIBUTION_TEST_DATABASE_URL = postgres;
   const prefix = `t_open_${name}`;
-  const closers: (() => Promise<unknown>)[] = [];
-  const close = async () => { for (const one of closers.splice(0).reverse()) await one().catch(() => {}); };
+  const closers: { what: string; end: () => Promise<unknown> }[] = [];
+  /** Ends everything, the last first, and names what did not end in its time. */
+  const close = async () => {
+    const left: string[] = [];
+    for (const { what, end } of closers.splice(0).reverse()) await within(what, 20_000, end()).catch((error: Error) => { if (error.message.startsWith("waited ")) left.push(what); });
+    return left;
+  };
   try {
-    const database = await openRoleDatabase(prefix);
-    closers.push(database.close);
+    const database = await steps.step("the database with every migration", 120_000, () => {
+      const opened = openRoleDatabase(prefix);
+      closers.push({ what: "the end of the database", end: () => opened.then((one) => one.close()) });
+      return opened;
+    });
+    // A question of ours that waits for a lock the site holds would wait for ever.
+    for (const pool of [database.admin, database.mail]) {
+      const ask = pool.query.bind(pool) as (...all: unknown[]) => Promise<unknown>;
+      const asked = (...all: unknown[]) => steps.step(`an answer of the database to "${String(all[0]).trim().replace(/\s+/g, " ").slice(0, 60)}"`, 30_000, () => ask(...all));
+      pool.query = asked as typeof pool.query;
+    }
     const mails: Mail[] = [];
     const boxes = await startBoxes((mail) => mails.push(mail));
-    closers.push(boxes.sendgrid.stop, boxes.google.stop);
+    closers.push({ what: "the end of the pretended SendGrid", end: boxes.sendgrid.stop }, { what: "the end of the pretended Google", end: boxes.google.stop });
     const front = await startFront();
-    closers.push(front.stop);
-    const driver = createDriver(front.address, { run: `day${name.replaceAll("_", "")}`.slice(0, 16) });
-    closers.push(async () => driver.close());
+    closers.push({ what: "the end of the front", end: front.stop });
+    const requests = createDriver(front.address, { run: `day${name.replaceAll("_", "")}`.slice(0, 16) });
+    closers.push({ what: "the end of the requests", end: async () => requests.close() });
+    // The driver gives up a request by itself, sooner than this.
+    const driver = { send: (...[kind, where, options]: Parameters<typeof requests.send>) => steps.step(`${options?.method ?? "GET"} ${where}`, 60_000, () => requests.send(kind, where, options)) };
 
     const address = new URL(postgres);
     address.pathname = `/${prefix}_db`;
@@ -160,21 +177,29 @@ export async function openDay({ name, postgres, sender, command, traces }: DayOp
     const person = () => `rehearsal-${name.replaceAll("_", "-")}-${stranger += 1}@example.com`;
     const mailRun = () => driver.send("mail-run", "/api/mail", { ...MAIL_RUN, good: () => true });
     const day = {
-      name, sender, database, mails, boxes, box: boxes[sender], otherBox: boxes[otherThan(sender)], twice, front, driver, on, told, elsewhere, as, versions, traces,
+      /** What the act has read so far: kept also when it is ended before its end. */
+      notes: { checks: [], counts: {}, lines: [] } as Pick<Act, "checks" | "counts" | "lines" | "notMeasured">,
+      name, steps, sender, database, mails, boxes, box: boxes[sender], otherBox: boxes[otherThan(sender)], twice, front, driver, on, told, elsewhere, as, versions, traces,
       /** The step of release-steps.md that is done once before the first request can be closed. */
       storeCompletionKey() {
         const done = spawnSync("psql", [as(database.role.owner), "--no-psqlrc", "--quiet", `--set=schema=${prefix}`, `--set=expires_at=${ends}`, "--file", "db/operations/set-completion-key.sql"], {
-          cwd: ROOT, encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME, DATA_REQUEST_COMPLETION_SECRET: SECRETS.completion } as unknown as NodeJS.ProcessEnv,
+          cwd: ROOT, encoding: "utf8", timeout: 30_000, env: { PATH: process.env.PATH, HOME: process.env.HOME, DATA_REQUEST_COMPLETION_SECRET: SECRETS.completion } as unknown as NodeJS.ProcessEnv,
         });
-        if (done.status !== 0) throw new Error(`rehearsal: the completion key was not stored\n${done.stderr}`);
+        if (done.status !== 0) throw new Error(`rehearsal: the completion key was not stored${done.error ? `: psql ${(done.error as NodeJS.ErrnoException).code}` : ""}\n${done.stderr}`);
       },
       /** A version of the site with these changes; visitors do not see it before `front.show`. */
       async start(change: Readonly<Record<string, string | undefined>> = {}, other?: readonly string[]) {
         const settings = Object.fromEntries(Object.entries({ ...on, ...change }).filter((entry): entry is [string, string] => entry[1] !== undefined));
-        const site = await startSite(settings, other ?? command).catch((error: Error) => { throw new Error(error.message.split("\n").map(hide).join("\n")); });
-        versions.push(site);
-        closers.push(site.stop);
-        return site;
+        const nr = versions.length + 1;
+        return steps.step(`the start of version ${nr}`, 120_000, () => {
+          const begun = startSite(settings, other ?? command);
+          // Also one that comes up only after the act was given up: `close` waits for it here.
+          closers.push({ what: `the end of version ${nr}`, end: () => begun.then((site) => site.stop()) });
+          return begun;
+        }).then((site) => {
+          versions.push(site);
+          return { ...site, stop: () => steps.step(`the end of version ${nr}`, 20_000, site.stop) };
+        }, (error: Error) => { throw new Error(error.message.split("\n").map(hide).join("\n")); });
       },
       /** An address nobody used yet: the limits per person are not what is walked here. */
       from, person, mailRun,
@@ -192,9 +217,9 @@ export async function openDay({ name, postgres, sender, command, traces }: DayOp
       },
       /** Runs the timer until nothing waits. What cannot leave is the answer, and the count finds it. */
       async emptyQueue(): Promise<number> {
-        for (let i = 0; ; i += 1) {
+        for (let i = 0, until = performance.now() + 60_000; ; i += 1) {
           const { rows } = await database.admin.query<{ left: number }>("SELECT count(*)::int AS left FROM event_outbox WHERE delivered_at IS NULL");
-          if (!rows[0].left || i === 30) return rows[0].left;
+          if (!rows[0].left || i === 30 || performance.now() > until) return rows[0].left;
           await mailRun();
           await wait(200);
         }
@@ -222,10 +247,12 @@ export async function openDay({ name, postgres, sender, command, traces }: DayOp
         body: JSON.stringify({ requestId, assignedTo: "rehearsal-1", product, result: "fulfilled" }), good: () => true,
       }),
       async waitForMail(find: (mail: Mail) => boolean, ms = 10_000): Promise<Mail | undefined> {
-        for (const until = performance.now() + ms; ; await wait(100)) {
-          const mail = mails.find(find);
-          if (mail || performance.now() > until) return mail;
-        }
+        return steps.step("a mail", ms + 5_000, async () => {
+          for (const until = performance.now() + ms; ; await wait(100)) {
+            const mail = mails.find(find);
+            if (mail || performance.now() > until) return mail;
+          }
+        });
       },
       /** Tried to leave this computer: the wall refused it, and it is a fault all the same. */
       blocked: () => versions.reduce((sum, { seen }) => sum + seen.blocked, 0),
@@ -290,8 +317,9 @@ const NOT_PASSED = ["connection", "keep-alive", "transfer-encoding", "content-le
  * A person with a browser of their own. The page is the real address with the real links, so a mail's link is opened as it
  * stands; every request is answered by the front. A request to any other host is dropped and noted.
  */
-export async function openPerson(browser: Browser, day: Pick<Day, "front" | "elsewhere" | "traces">, { locale, from }: { locale: string; from: string }) {
-  const context = await browser.newContext({ locale, serviceWorkers: "block", viewport: { width: 1280, height: 800 } });
+export async function openPerson(browser: Browser, day: Pick<Day, "front" | "elsewhere" | "traces" | "steps">, { locale, from }: { locale: string; from: string }) {
+  const { step } = day.steps;
+  const context = await step("a new browser", 30_000, () => browser.newContext({ locale, serviceWorkers: "block", viewport: { width: 1280, height: 800 } }));
   const elsewhere: string[] = [];
   /** Messages of the visit count and the speed measurement that left the page, whatever the site did with them. */
   const counted: string[] = [];
@@ -336,7 +364,7 @@ export async function openPerson(browser: Browser, day: Pick<Day, "front" | "els
   const page = await context.newPage();
   page.setDefaultTimeout(30_000);
   /** Opens an address. Redirects are followed here: the browser would look the next address up outside. */
-  const go = async (target: string) => {
+  const go = (target: string) => step(`the page ${target.split("#")[0]}`, 120_000, async () => {
     let url = new URL(target, SITE);
     for (let hops = 0; ; hops += 1) {
       const { status, headers } = await askFront(day.front.address, { method: "GET", path: `${url.pathname}${url.search}`, headers: { accept: "text/html", "cf-connecting-ip": from } });
@@ -346,7 +374,7 @@ export async function openPerson(browser: Browser, day: Pick<Day, "front" | "els
     }
     const answer = await page.goto(url.href, { waitUntil: "load", timeout: 60_000 });
     if (answer && answer.status() !== 200) throw new Error(`${url.pathname} answers ${answer.status()}`);
-  };
+  });
   return {
     page, context, elsewhere, counted, go,
     /** Opens a page and answers the question about counting, as a person has to before the page is free. */
@@ -355,15 +383,16 @@ export async function openPerson(browser: Browser, day: Pick<Day, "front" | "els
       await ready?.();
       const panel = page.locator("[data-measurement-panel]");
       await panel.getByRole("button", { name: MEASUREMENT_TEXTS[locale as Locale][count === "yes" ? "yesBoth" : "noBoth"], exact: true }).click();
-      await panel.waitFor({ state: "detached" }); // It goes only once the answer is stored.
+      await step("the stored answer about counting", 35_000, () => panel.waitFor({ state: "detached" })); // It goes only once the answer is stored.
       const stored = (await context.cookies(SITE)).filter(({ name }) => name.startsWith("yula_count_")).map(({ value }) => value);
       if (stored.length !== 2 || stored.some((value) => value !== count)) throw new Error(`the answer about counting was not kept: ${stored.join() || "nothing"}`);
     },
     /** Something went wrong here: what the page showed and did is kept beside the report. */
     async keep(name: string) {
-      if (day.traces) await context.tracing.stop({ path: path.join(day.traces, `${name.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "")}.zip`) }).catch(() => {});
+      if (day.traces) await within("the trace", 60_000, context.tracing.stop({ path: path.join(day.traces, `${name.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "")}.zip`) })).catch(() => {});
     },
-    close: () => context.close(),
+    /** Without a step: also after the act was given up. */
+    close: () => within("the end of a browser", 30_000, context.close()),
   };
 }
 export type Person = Awaited<ReturnType<typeof openPerson>>;

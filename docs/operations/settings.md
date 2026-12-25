@@ -65,6 +65,8 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `MAIL_QUOTA_TIME_ZONE` | site | secret | missing | number of the mail limits, which are off |
 | `MAIL_QUOTA_MONTH_START` | site | secret | missing | number of the mail limits, which are off |
 | `CRON_SECRET` | site | secret | missing | opens the deletion route; never on this Worker |
+| `YULA_INTAKE_HYPERDRIVE` | site | secret | missing | the prepared way through Hyperdrive is a binding in the reviewed file, both roles or none; never a secret |
+| `YULA_MAIL_HYPERDRIVE` | site | secret | missing | the prepared way through Hyperdrive is a binding in the reviewed file, both roles or none; never a secret |
 | `YULA_PURGE_DATABASE_URL` | site | secret | missing | access that may delete; never on this Worker |
 | `YULA_COUNT_DATABASE_URL` | site | secret | missing | access of the count job; never on this Worker |
 | `YULA_MOTION_CONSENT_ENDPOINT` | site | secret | missing | tests only: would send parents' consents to another address |

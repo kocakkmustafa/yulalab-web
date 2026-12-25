@@ -20,6 +20,7 @@ import { copyStaticAnswers, listStaticAnswers, STATIC_ANSWERS } from "../scripts
 import { turkishAddresses } from "../scripts/cloudflare-turkish-address.mjs";
 import { cloudflareHeaderValues } from "./helpers/cloudflare-headers-model";
 import { goodTurkishPage, writeTurkishPage, writeTurkishPages } from "./helpers/turkish-pages";
+import { writeNextBuild } from "./helpers/unknown-pages";
 
 // YENI-17 static locales: `cf:build` copies the prerendered HTML of the 13 prefixed locales into the
 // Cloudflare asset folder, so the Worker is not invoked for them. Turkish, `/`, capability pages, the
@@ -43,7 +44,7 @@ const PLAIN_META = JSON.stringify({ headers: { "x-nextjs-stale-time": "300", "x-
  * Every `.html` gets a plain `.meta` unless `metas` overrides it (null = no meta file).
  */
 function fixture(extra: string[] = [], omit: string[] = [], metas: Record<string, string | null> = {}): string {
-  const dir = mkdtempSync(path.join(tmpdir(), "cf-static-app-"));
+  const dir = writeNextBuild(mkdtempSync(path.join(tmpdir(), "cf-static-app-"))); // YL-091: with its lists of routes and its not-found pages
   const files = [
     "index.html", "_not-found.html", "_global-error.html", "tr.html", "tr/projects.html",
     "en.rsc", "en.meta",

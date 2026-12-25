@@ -11,6 +11,6 @@
  * Pure and import-free so both the route and the Netlify function can use the
  * one definition. Reads a NAME only; never logs a value.
  */
-export function purgeEnabled(env: { YULA_PURGE_ENABLED?: string } = { YULA_PURGE_ENABLED: process.env.YULA_PURGE_ENABLED }): boolean {
+export function purgeEnabled(env: { YULA_PURGE_ENABLED?: string } | Record<string, string | undefined> = process.env): boolean {
   return env.YULA_PURGE_ENABLED === "1";
 }

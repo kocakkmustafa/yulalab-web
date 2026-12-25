@@ -25,6 +25,7 @@ Header'dan çıkarılanlar (Ana Sayfa metni, Manifesto adı, Şeffaflık, Stüdy
 ## Test istisnaları (beyaz liste, gerekçeli)
 
 - `/[...rest]`: 404 yakalayıcı, hedef değil.
+- `/page-not-found`: aynı 404 sayfasının derlemede her dil için bir kez hazırlanan hâli (YL-091); 404 döner, hedef değil.
 - `/privacy/{braavolabs,burunfarki,lifeos,motion}`: `/privacy` merkezinden listelenir.
 - `/delete-account/lifeos`: mağaza veri silme URL'si; `/support` bağlar.
 - `/delete-account/motion`: **bilinen yetim** (mağaza veri silme URL'si, yalnız sitemap bağlar; testte `via: null` + `orphanReason`). Önceden de yetimdi, gerileme değil.

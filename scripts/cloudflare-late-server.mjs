@@ -144,6 +144,7 @@ export function writeSampleServer(root) {
     mkdirSync(path.dirname(id), { recursive: true });
     writeFileSync(id, "sample-build");
   }
+  rmSync(path.join(root, ".open-next", SERVER, "next-handler.mjs"), { force: true }); // of the sample before this one (YL-091)
   writeFileSync(path.join(root, ".open-next", SERVER, "handler.mjs"), `export const handler="${readFileSync(id, "utf8")}";a.exports=JSON.parse('${JSON.stringify("x".repeat(LEAST))}')`);
   return writeLateServer(root, {}, (_root, code) => code);
 }

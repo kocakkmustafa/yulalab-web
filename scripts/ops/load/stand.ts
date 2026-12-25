@@ -3,7 +3,7 @@
  * pretended mail provider, a wire between site and database that can be slowed or cut, and the built site.
  */
 import { type ChildProcess, execFile, spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import http from "node:http";
 import net, { type AddressInfo, type Socket } from "node:net";
 import { tmpdir } from "node:os";
@@ -33,20 +33,28 @@ export function walled(command: readonly string[], sandbox = existsSync("/usr/bi
   return sandbox ? ["/usr/bin/sandbox-exec", "-p", rule, ...command] : [...command];
 }
 
-export async function startPostgres(): Promise<{ url: string; stop: () => Promise<void> }> {
+/** Where Debian and the machines of GitHub keep `initdb` and `pg_ctl`: not in PATH. The newest first; what PATH names goes before. */
+const DEBIAN = "/usr/lib/postgresql";
+const postgresPrograms = () => (existsSync(DEBIAN) ? readdirSync(DEBIAN) : []).filter((name) => /^\d+$/.test(name))
+  .sort((a, b) => Number(b) - Number(a)).map((name) => path.join(DEBIAN, name, "bin"));
+
+/** `tls`: with a certificate it makes for itself, for a test of the encryption. */
+export async function startPostgres({ tls = false } = {}): Promise<{ url: string; stop: () => Promise<void> }> {
   const home = mkdtempSync(path.join(tmpdir(), "yl-load-pg-"));
   const data = path.join(home, "data");
   const probe = net.createServer();
   const port = await listen(probe);
   await new Promise((resolve) => probe.close(resolve));
-  const env = { PATH: process.env.PATH, HOME: process.env.HOME, LC_ALL: "C" } as unknown as NodeJS.ProcessEnv;
+  const env = { PATH: [process.env.PATH, ...postgresPrograms()].join(path.delimiter), HOME: process.env.HOME, LC_ALL: "C" } as unknown as NodeJS.ProcessEnv;
   const stop = async () => {
     await run("pg_ctl", ["-D", data, "-m", "immediate", "-w", "stop"], { env }).catch(() => {});
     rmSync(home, { recursive: true, force: true });
   };
   try {
     await run("initdb", ["-D", data, "-U", "load", "-A", "trust", "-E", "UTF8", "--no-sync"], { env });
-    await run("pg_ctl", ["-D", data, "-w", "-l", path.join(home, "log"), "-o", `-p ${port} -c listen_addresses=127.0.0.1 -c unix_socket_directories=''`, "start"], { env });
+    if (tls) await run("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=localhost", "-keyout", path.join(data, "server.key"), "-out", path.join(data, "server.crt")], { env });
+    if (tls) chmodSync(path.join(data, "server.key"), 0o600);
+    await run("pg_ctl", ["-D", data, "-w", "-l", path.join(home, "log"), "-o", `-p ${port} -c listen_addresses=127.0.0.1 -c unix_socket_directories=''${tls ? " -c ssl=on" : ""}`, "start"], { env });
   } catch (error) {
     await stop();
     throw error;
@@ -86,18 +94,29 @@ export async function startProvider(onMail?: (mail: HandedMail) => void) {
   return { url: `http://127.0.0.1:${port}`, accepted, state, stop: () => new Promise<void>((resolve) => { server.closeAllConnections(); server.close(() => resolve()); }) };
 }
 
-/** Between site and database. `slow` delays every packet to the database, `away` cuts, `lost-commit` keeps the answer to the last COMMIT. */
-export async function startWire(databasePort: number) {
+/**
+ * Between site and database. `slow` delays every packet to the database, `away` cuts, `lost-commit` keeps the answer to the last COMMIT.
+ * `took` hears the times of the database: from a question to PostgreSQL's "ready for the next one". The first of a connection
+ * is what a request waits for its connection.
+ */
+export async function startWire(databasePort: number, took?: (kind: "wait" | "query", ms: number) => void) {
   const state: { mode: "clear" | "slow" | "away" | "lost-commit"; delayMs: number; begun: number } = { mode: "clear", delayMs: 60, begun: 0 };
+  const connections = { now: 0, most: 0, all: 0 };
   const open = new Set<Socket>();
   const stuck = new Set<Socket>();
   const server = net.createServer((site) => {
     if (state.mode === "away") return void site.destroy();
     const database = net.connect(databasePort, "127.0.0.1");
+    connections.all += 1;
+    connections.most = Math.max(connections.most, connections.now += 1);
+    site.once("close", () => { connections.now -= 1; });
+    let kind: "wait" | "query" = "wait";
+    let asked: number | null = performance.now();
     let stored = false;
     let silent = false;
     let ready = Promise.resolve(); // Keeps the packets in order while some of them wait.
     site.on("data", (chunk) => {
+      asked ??= performance.now();
       const text = chunk.toString("latin1");
       if (text.includes("BEGIN")) state.begun += 1;
       if (text.includes("INSERT INTO event_outbox")) stored = true;
@@ -113,7 +132,15 @@ export async function startWire(databasePort: number) {
         else pass();
       }));
     });
-    database.on("data", (chunk) => { if (!silent && !site.destroyed) site.write(chunk); });
+    database.on("data", (chunk) => {
+      // ReadyForQuery is the last message of every answer: Z, its length 5, one state.
+      if (took && asked !== null && chunk.length >= 6 && chunk.readUInt32BE(chunk.length - 5) === 5 && chunk[chunk.length - 6] === 0x5a) {
+        took(kind, performance.now() - asked);
+        kind = "query";
+        asked = null;
+      }
+      if (!silent && !site.destroyed) site.write(chunk);
+    });
     for (const [one, other] of [[site, database], [database, site]] as const) {
       open.add(one);
       one.on("error", () => {});
@@ -122,7 +149,7 @@ export async function startWire(databasePort: number) {
   });
   const port = await listen(server);
   return {
-    port, state,
+    port, state, connections,
     set(mode: typeof state.mode) {
       state.mode = mode;
       for (const socket of mode === "away" ? [...open] : mode === "clear" ? [...stuck] : []) socket.destroy();
@@ -170,11 +197,12 @@ export async function startSite(settings: Readonly<Record<string, string>>, comm
     clearTimeout(hard);
   };
   const address = `http://127.0.0.1:${port}`;
+  const until = performance.now() + 100_000; // Before the one who waits gives up, so that no process stays behind.
   for (let tries = 0; ; tries += 1) {
     // Only once the site itself says that it holds the port: another program could have taken it in between.
-    const up = holdsPort && await new Promise<boolean>((resolve) => http.get(`${address}/api/health`, { agent: false }, (r) => { r.resume(); resolve(r.statusCode === 200); }).on("error", () => resolve(false)));
+    const up = holdsPort && await new Promise<boolean>((resolve) => http.get(`${address}/api/health`, { agent: false, signal: AbortSignal.timeout(5_000) }, (r) => { r.resume(); resolve(r.statusCode === 200); }).on("error", () => resolve(false)));
     if (up && !ended) break;
-    if (ended || tries >= 120) {
+    if (ended || tries >= 120 || performance.now() > until) {
       await stop();
       throw new Error(`load tool: the site did not start\n${[...seen.log.keys()].slice(-10).join("\n")}`);
     }
@@ -183,7 +211,8 @@ export async function startSite(settings: Readonly<Record<string, string>>, comm
   return {
     address, seen, stop, ended: () => ended,
     collect: () => new Promise<{ mb: number; rssMb: number }>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("load tool: no memory figure from the site")), 10_000);
+      // Asked while nobody visits. In the Workers runtime the answer is a whole snapshot and takes seconds.
+      const timer = setTimeout(() => reject(new Error("load tool: no memory figure from the site")), 60_000);
       collected = (memory) => { clearTimeout(timer); resolve(memory); };
       child.send("collect");
     }),

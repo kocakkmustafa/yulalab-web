@@ -1,3 +1,4 @@
+import { inspect } from "node:util";
 import { describe, expect, it } from "vitest";
 import { Pool } from "pg";
 import { tolerateServerTermination } from "./helpers/pool-termination";
@@ -39,6 +40,15 @@ describe("tolerateServerTermination — only the closing phase and only 57P01 ar
     expect(() => pool.emit("error", terminated())).not.toThrow();
     closing.value = false;
     expect(() => pool.emit("error", terminated())).toThrow();
+  });
+
+  it("YL-092: what is rethrown does not carry the connection: an uncaught error is printed whole", () => {
+    const pool = make({ value: false });
+    const lost = Object.assign(new Error("connection lost"), { client: { connectionParameters: { host: "made-up", password: "made-up" } } }); // As pg-pool hands it on.
+    let thrown: unknown;
+    try { pool.emit("error", lost); } catch (error) { thrown = error; }
+    expect(thrown).toBe(lost);
+    expect(inspect(thrown, { depth: 9 })).not.toContain("made-up");
   });
 
   it("returns the same pool so it wraps `new Pool(...)` in place", () => {
