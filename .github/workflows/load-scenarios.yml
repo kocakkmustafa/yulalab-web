@@ -12,6 +12,10 @@ name: Load and failure scenarios of one commit (manual, read-only)
 # that. Where the machine is too weak to judge a time, the verdict is "not judged" with the reason. Everything but
 # "passed" turns the run red. Limits of the host and of the network can only be seen on the preview.
 #
+# With an old_commit one scenario runs against both commits on this one machine instead, in turns, at least three rounds, the
+# order changed from round to round. The tool of the new commit measures both. scripts/ops/load/compare.ts holds the rule and
+# says "not slower", "slower", "machine too slow to judge" or "wrong"; only the first is green.
+#
 # Manual trigger only, no secret, read-only. It builds and measures; it publishes nothing.
 'on':
   workflow_dispatch:
@@ -37,6 +41,17 @@ name: Load and failure scenarios of one commit (manual, read-only)
         default: node
         type: choice
         options: [node, worker]
+      old_commit:
+        description: Only to compare - the old commit, full 40 characters; scenarios is then one name (empty = no comparison)
+        required: false
+        default: ''
+        type: string
+      rounds:
+        description: Rounds of a comparison
+        required: false
+        default: '3'
+        type: choice
+        options: ['3', '4', '5']
 permissions:
   contents: read
 concurrency:
@@ -55,6 +70,8 @@ jobs:
       LOAD_SCENARIOS: ${{ inputs.scenarios }}
       MAIL_SENDER: ${{ inputs.sender || 'commit' }}
       LOAD_RUNTIME: ${{ inputs.runtime || 'node' }}
+      OLD_COMMIT: ${{ inputs.old_commit }}
+      ROUNDS: ${{ inputs.rounds || '3' }}
     defaults:
       run:
         shell: bash
@@ -64,12 +81,32 @@ jobs:
         set -euo pipefail
         [[ "$LOAD_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::a full lowercase 40-character commit is needed"; exit 1; }
         [[ "$LOAD_SCENARIOS" =~ ^[a-z0-9-]+( [a-z0-9-]+)*$ ]] || { echo "::error::scenario names only: small letters, digits, hyphens, one space between"; exit 1; }
+        [ -n "${OLD_COMMIT:-}" ] || exit 0
+        [[ "$OLD_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::old_commit: a full lowercase 40-character commit, or nothing"; exit 1; }
+        [[ "$LOAD_SCENARIOS" != all && "$LOAD_SCENARIOS" != *" "* ]] || { echo "::error::a comparison takes one scenario"; exit 1; }
+        [[ "${ROUNDS:-}" =~ ^[345]$ ]] || { echo "::error::rounds: 3, 4 or 5"; exit 1; }
     - name: Checkout the commit to measure
       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
         fetch-depth: 1
         persist-credentials: false
         ref: ${{ inputs.commit }}
+    - name: Checkout the old commit
+      if: ${{ inputs.old_commit != '' }}
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+        ref: ${{ inputs.old_commit }}
+        path: old
+    - name: Put the old commit beside the new one, with the tool of the new one
+      if: ${{ inputs.old_commit != '' }}
+      run: |
+        set -euo pipefail
+        # Not inside the new checkout: its build would read the old files too.
+        mv old "$RUNNER_TEMP/old"
+        rm -r "$RUNNER_TEMP/old/scripts/ops/load"
+        cp -R scripts/ops/load "$RUNNER_TEMP/old/scripts/ops/load"
     - name: Set up pinned pnpm
       uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
       with:
@@ -86,19 +123,26 @@ jobs:
         sudo systemctl stop postgresql
         echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
     - name: Install frozen dependencies
-      run: pnpm install --frozen-lockfile
+      run: |
+        set -euo pipefail
+        pnpm install --frozen-lockfile
+        if [ -n "$OLD_COMMIT" ]; then (cd "$RUNNER_TEMP/old" && pnpm install --frozen-lockfile); fi
     - name: Build as 2.0 ships
       run: |
         set -euo pipefail
-        # An older commit has no such command; what it says about its sender stays as it is.
-        if [ "$MAIL_SENDER" != commit ]; then node --import tsx scripts/ops/rehearsal/run.ts sender "$MAIL_SENDER" | tee -a "$GITHUB_STEP_SUMMARY"; fi
-        if [ "$LOAD_RUNTIME" = node ]; then
-          pnpm build
-        else
-          pnpm exec opennextjs-cloudflare build
-          node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --turkish-pages
-          node scripts/cloudflare-late-server.mjs split production
-        fi
+        build() {
+          # An older commit has no such command; what it says about its sender stays as it is.
+          if [ "$MAIL_SENDER" != commit ]; then node --import tsx scripts/ops/rehearsal/run.ts sender "$MAIL_SENDER" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          if [ "$LOAD_RUNTIME" = node ]; then
+            pnpm build
+          else
+            pnpm exec opennextjs-cloudflare build
+            node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --turkish-pages
+            node scripts/cloudflare-late-server.mjs split production
+          fi
+        }
+        build
+        if [ -n "$OLD_COMMIT" ]; then cd "$RUNNER_TEMP/old"; build; fi
     - name: Run the scenarios without a way out
       run: |
         set -euo pipefail
@@ -114,6 +158,10 @@ jobs:
         done
         red=0
         worker=""; if [ "${LOAD_RUNTIME:-node}" = worker ]; then worker=1; fi
+        if [ -n "${OLD_COMMIT:-}" ]; then
+          node --import tsx scripts/ops/load/compare.ts "$names" --old "$OLD_ROOT" --new "$PWD" --out "$LOAD_OUT" --rounds "$ROUNDS" ${worker:+--worker} 2>&1 | tee "$LOAD_OUT/compared.txt"
+          exit "${PIPESTATUS[0]}"
+        fi
         for name in $names; do
           # The build and the scenario before must not weigh on this one; what is left is in the report.
           for _ in $(seq 60); do
@@ -140,6 +188,7 @@ jobs:
           user="$1"; group="$2"; shift 2
           exec setpriv --reuid "$user" --regid "$group" --clear-groups --no-new-privs env "$@"
         ' wall "$(id -u)" "$(id -g)" HOME="$HOME" PATH="$PATH" LOAD_COMMIT="$LOAD_COMMIT" LOAD_SCENARIOS="$LOAD_SCENARIOS" LOAD_RUNTIME="$LOAD_RUNTIME" \
+          OLD_COMMIT="$OLD_COMMIT" OLD_ROOT="$RUNNER_TEMP/old" ROUNDS="$ROUNDS" \
           LOAD_OUT="$RUNNER_TEMP/load" ImageOS="${ImageOS:-}" ImageVersion="${ImageVersion:-}" \
           bash "$RUNNER_TEMP/scenarios.sh"
     - name: Summary
@@ -149,6 +198,7 @@ jobs:
         shopt -s nullglob
         {
           echo "# Load and failure scenarios of \`$LOAD_COMMIT\`, runtime: $LOAD_RUNTIME"
+          if [ -n "$OLD_COMMIT" ]; then echo "Against the old commit \`$OLD_COMMIT\` on the same machine, in turns."; fi
           echo "$(nproc) cores, $(free -m | awk '/^Mem:/ { print $2 }') MiB, ${ImageOS:-} ${ImageVersion:-}, $(lscpu | sed -n 's/^Model name: *//p' | head -1). A build machine, not the later host."
           echo '```'
           for file in "$RUNNER_TEMP"/load/*.txt; do cat "$file"; echo; done

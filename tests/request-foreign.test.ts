@@ -1,5 +1,6 @@
 import "./helpers/sender-sendgrid";
 import { randomUUID } from "node:crypto";
+import { connect, createServer, type AddressInfo } from "node:net";
 import { Client } from "pg";
 import { describe, expect, it, vi } from "vitest";
 import { deriveDataRequestToken, hashDataRequestToken } from "@/server/data-request-token";
@@ -139,20 +140,83 @@ describe("the form, sent by a stranger for an address", () => {
     expect([...answers].map((answer) => JSON.parse(answer))).toMatchObject([{ status: 202, text: '{"status":"submitted"}' }]);
   });
 
-  it("does the same work in the database for every state of the address: both rows written, one commit", async () => {
+  /** What one form asked: every statement with the number of its values, and how many rows the one that stores has written. */
+  async function form(server: Awaited<ReturnType<typeof instance>>, email: string, loseCommit = false) {
+    const query = Client.prototype.query as (...args: unknown[]) => Promise<{ rowCount: number }>;
+    const asked: string[] = [];
+    const written: Promise<number>[] = [];
+    const spy = vi.spyOn(Client.prototype, "query").mockImplementation(function (this: Client, ...args: unknown[]) {
+      const [text, values] = args as [string, unknown[] | undefined];
+      asked.push(values ? `${text} -- ${values.length} values` : text);
+      const answer = query.apply(this, args);
+      if (/INSERT INTO (data_requests|event_outbox)/.test(text)) written.push(answer.then(({ rowCount }) => rowCount));
+      else if (loseCommit && written.length && text === "COMMIT") return answer.then(() => { throw new Error("Query read timeout"); });
+      return answer;
+    } as never);
+    try {
+      const answer = await server.post({ email, requestType: "delete", locale: "en", displayLocale: "de" });
+      return { answer, asked, written: await Promise.all(written) };
+    } finally {
+      spy.mockRestore();
+    }
+  }
+
+  it.each([["is answered", false], ["gets no answer", true]])("does the same work for every state of the address when the COMMIT %s: one statement writes both rows", async (_how, lost) => {
     const server = await instance();
-    const work = (email: string) => statements(() => server.post({ email, requestType: "delete", locale: "en", displayLocale: "de" }));
-    await work("first@example.test"); // opens the connection and makes the salt of the day
-    const fresh = await work("second@example.test");
-    expect(fresh.filter((text) => /INSERT INTO (data_requests|event_outbox)/.test(text))).toHaveLength(2);
-    expect(fresh.slice(-2)).toEqual(["RELEASE SAVEPOINT new_request", "COMMIT"]);
-    const kept = [...fresh.slice(0, -2), "ROLLBACK TO SAVEPOINT new_request", "COMMIT"];
-    expect(await work("second@example.test")).toEqual(kept);
+    await form(server, "first@example.test"); // opens the connection and makes the salt of the day
+    const fresh = await form(server, "second@example.test", lost);
+    expect(fresh.answer).toMatchObject(lost ? { status: 503, text: expect.stringContaining('"storage_unavailable"') } : { status: 202, text: '{"status":"submitted"}' });
+    const storing = fresh.asked.filter((text) => /INSERT INTO (data_requests|event_outbox)/.test(text));
+    expect(storing).toHaveLength(1);
+    expect(storing[0]).toMatch(/^WITH request AS \(\s*INSERT INTO data_requests [\s\S]* RETURNING id, created_at\s*\)\s*INSERT INTO event_outbox [\s\S]* FROM request -- \d+ values$/);
+    // One mail row, and it is made from the row of the request: both were written.
+    expect(fresh.written).toEqual([1]);
+    expect(fresh.asked.slice(-4)).toEqual(["SAVEPOINT new_request", storing[0], "RELEASE SAVEPOINT new_request", "COMMIT"]);
+    // Only the word that keeps the rows or takes them back differs; it stands in the same place.
+    const kept = { ...fresh, asked: [...fresh.asked.slice(0, -2), "ROLLBACK TO SAVEPOINT new_request", "COMMIT"] };
+    expect(await form(server, "second@example.test", lost)).toEqual(kept);
     for (const kind of ["queued", "sent", "verified", "completed", "expired"] as const) {
       await request(kind, { email: `${kind}@example.test` });
       await sql("UPDATE request_gate_buckets SET hits = 1"); // the next forms of the day are still allowed
+      const before = await state();
       const open = kind !== "completed" && kind !== "expired";
-      expect([kind, await work(`${kind}@example.test`)]).toEqual([kind, open ? kept : fresh]);
+      expect([kind, await form(server, `${kind}@example.test`, lost)]).toEqual([kind, open ? kept : fresh]);
+      const after = await state();
+      for (const table of ["data_requests", "event_outbox"]) expect([kind, after[table].length - before[table].length]).toEqual([kind, open ? 0 : 1]);
+    }
+  });
+
+  it("takes the same time for a known address as for a new one, compared in turns over a slow connection", async () => {
+    const TRIP = 40; // One more trip for one kind of address lifts even its fastest answer this far. A busy computer only slows some answers.
+    const direct = new URL(process.env.YULA_INTAKE_DATABASE_URL!);
+    const line = createServer((site) => {
+      const database = connect(Number(direct.port || 5432), direct.hostname.replace(/^\[|\]$/g, ""));
+      site.on("error", () => database.destroy()).on("close", () => database.destroy()).pipe(database);
+      database.on("data", (chunk) => setTimeout(() => { if (!site.destroyed) site.write(chunk); }, TRIP));
+      database.on("error", () => site.destroy()).on("close", () => site.destroy());
+    });
+    await new Promise<void>((resolve) => line.listen(0, "127.0.0.1", resolve));
+    const slow = Object.assign(new URL(direct), { hostname: "127.0.0.1", port: String((line.address() as AddressInfo).port) });
+    vi.stubEnv("YULA_INTAKE_DATABASE_URL", slow.toString());
+    try {
+      const server = await instance();
+      const time = async (email: string) => {
+        await sql("UPDATE request_gate_buckets SET hits = 1");
+        const start = performance.now();
+        expect(await server.post({ email, requestType: "delete", locale: "en" })).toMatchObject({ status: 202 });
+        return performance.now() - start;
+      };
+      await time("first@example.test");
+      const taken: Record<"known" | "new", number[]> = { known: [], new: [] };
+      for (let round = 0; round < 12; round += 1) {
+        await request((["queued", "sent", "verified"] as const)[round % 3], { email: `known-${round}@example.test` });
+        for (const kind of round % 2 ? ["known", "new"] as const : ["new", "known"] as const) taken[kind].push(await time(`${kind}-${round}@example.test`));
+      }
+      const fastest = Math.min(...taken.new);
+      expect(fastest).toBeGreaterThan(3 * TRIP); // the slow connection is in use
+      expect(Math.abs(Math.min(...taken.known) - fastest), JSON.stringify(taken)).toBeLessThan(TRIP / 2);
+    } finally {
+      line.close();
     }
   });
 });

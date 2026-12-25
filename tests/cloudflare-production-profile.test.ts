@@ -1,3 +1,4 @@
+import { localConfig } from "../scripts/cloudflare-local.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -552,6 +553,28 @@ describe("database bindings", () => {
     ["an empty list", []],
   ])("refuse %s", (_name, value) => {
     expect(problems(value)).toEqual([expect.stringMatching(/"hyperdrive" must be exactly/)]);
+  });
+});
+
+// YL-092: `wrangler dev` does not start with such a binding unless it is told a database on this computer.
+describe("the local copy of a build with database bindings", () => {
+  const hyperdrive = ["YULA_INTAKE_HYPERDRIVE", "YULA_MAIL_HYPERDRIVE"].map((binding, i) => ({ binding, id: String(i + 1).repeat(32) }));
+  const production = readProfile(root, "production");
+
+  it("starts, and no address in it leads to a database", () => {
+    const local = localConfig({ ...production, hyperdrive });
+    expect(local.hyperdrive.map((b: { binding: string }) => b.binding)).toEqual(hyperdrive.map((b) => b.binding));
+    for (const b of local.hyperdrive) expect(new URL(b.localConnectionString)).toMatchObject({ protocol: "postgres:", hostname: "127.0.0.1", port: "1" });
+    expect(hyperdrive[0]).not.toHaveProperty("localConnectionString");
+    expect(local).toMatchObject({ name: "local-check-only", main: production.main });
+    expect(local.build).toBeUndefined();
+  });
+
+  it("stays without them when the file has none", () => {
+    const without = { ...production };
+    delete without.hyperdrive;
+    expect("hyperdrive" in localConfig(without, "entry.mjs")).toBe(false);
+    expect(localConfig(without, "entry.mjs").main).toBe("entry.mjs");
   });
 });
 

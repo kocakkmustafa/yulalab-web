@@ -17,6 +17,7 @@ tool such as k6 or autocannon would be a new dependency and would still leave th
 | `driver.ts` | visitors, reads, submissions; one line per request |
 | `evaluate.ts` | the verdict from a raw report: no clock, no file, no network |
 | `run.ts` | one scenario from start to report |
+| `compare.ts` | one scenario against two builds on one computer, in turns, and the rule for "slower" |
 
 **It cannot reach a wrong target.** The command has no option for an address: it starts the site itself and speaks only to
 a port that process says it holds. The driver takes `http` on this computer; another address would need its exact name in
@@ -97,6 +98,33 @@ answers in 30 seconds were unwanted errors (not while a fault is on).
 The raw report (`.json`) holds p50, p95 and p99 per class of request, errors by kind, records expected and found, mails,
 database times, waits for a connection, the mail queue, memory and the computer it ran on. The `.csv` beside it holds every
 request. A report never goes into this repository.
+
+## Two commits on one machine
+
+The machines a job gets are not alike, so one run of the new commit against one of the old on another day decides nothing.
+`compare.ts` runs one scenario against both on the same computer, in turns: old first, then new first, and so on, three
+rounds at least. The new commit's tool measures both. Before every run it takes a reference figure of the empty machine:
+fixed work on one core, on all cores at once, and small writes that wait for the disk. The processor's name and these
+figures stand in the result.
+
+The rule was written before the first run. Compared are the median and the 95th percentile of pages, reads and submissions,
+new minus old of the same round. A difference counts from 20 % of the old state's median on, and from a tenth of the limit
+(95th percentile) or a twentieth of it (median) on.
+
+| Says | When |
+|---|---|
+| `not slower` | for every figure the median difference does not count, and it counts in at most a third of the rounds |
+| `slower` | for one figure the median difference counts, and the new commit was behind in every round but at most one of five |
+| `machine too slow to judge` | the rounds do not agree; a run was stopped or left no time, or the tool itself was late; the old commit's 95th percentile is over twice its limit; or the empty machine was over 15 % faster before the runs of one commit than of the other |
+| `wrong` | the new commit lost, doubled or left out something, whatever its times are |
+
+Only `not slower` is green. The limits above stay what they are and are shown for every run; a comparison does not replace them.
+
+By hand: the job below with `old_commit`, one name in `scenarios` and `rounds`. On a computer with two built checkouts, both
+with the same `scripts/ops/load/`: `pnpm exec tsx scripts/ops/load/compare.ts mixed --old <dir> --new <dir> --out <dir> --worker`.
+
+**A site that does not start** ends the run within 100 seconds. The tool then says what it waited for (the copy of the build,
+wrangler, the inspector of the runtime, the port, a good answer) and shows the last words of the site.
 
 ## Running it
 
