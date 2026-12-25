@@ -78,11 +78,15 @@ jobs:
       env:
         # Referenced by NAME only; the value never appears in this repository.
         DATABASE_URL: ${{ secrets.YULA_COUNT_DATABASE_URL }}
-        # Never in plain text, unless the address itself says otherwise.
-        PGSSLMODE: require
+        # Encrypted, and only to the server whose certificate fits. The address names neither sslmode nor sslrootcert.
+        PGSSLMODE: verify-full
         SCHEMA: ${{ steps.gate.outputs.schema }}
       run: |
         set -euo pipefail
+        # Always checked: the provider's own authority when it was written above, else the public ones.
+        # What the address says would win over PGSSLMODE: it chooses neither the check nor another server.
+        case "$DATABASE_URL" in *[?\&]ssl*=*|*[?\&]host*=*|*[?\&]service=*) echo "::error::The address of the database names ssl or a second server: leave out what stands after the question mark."; exit 1 ;; esac
+        if [ -f "$RUNNER_TEMP/yula-database-ca.crt" ]; then export PGSSLROOTCERT="$RUNNER_TEMP/yula-database-ca.crt"; else export PGSSLROOTCERT=system; fi
         # The messages of psql stay hidden: they can name the server and the login. The schema name was validated above.
         ask() { psql "$DATABASE_URL" -w -X -q -A -t -F ' | ' -v ON_ERROR_STOP=1 -c 'BEGIN READ ONLY' -c "SET LOCAL search_path TO \"$SCHEMA\"" "$@" 2>/dev/null; }
         if ! states="$(ask -f db/operations/read-count-visibility.sql)" || [ -z "$states" ]; then

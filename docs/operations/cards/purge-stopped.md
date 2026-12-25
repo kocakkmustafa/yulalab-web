@@ -69,6 +69,7 @@ steps have run. The word behind the name is the kind of error:
 - no step is named, or all of them are: the access. In `yulalab-purge`: is `YULA_PURGE_DATABASE_URL` there, is `YULA_DATABASE_SCHEMA` right? Then as the
   database admin: `SELECT rolname, rolcanlogin, rolconnlimit, rolvaliduntil FROM pg_roles WHERE rolname = '<purge>';`. `rolcanlogin` is `f`:
   if it was not locked because of a leak, `ALTER ROLE <purge> LOGIN;`
+- `purge found no table for: ...` (names like `mailCounts`): no right is missing, a migration is. `state` in `scripts/db/new-database.mjs` names the file; give no right back.
 - one or some of them: a right or a table is missing (two steps can need the same table). The table of rights names it, one line that begins with `RED` each:
   `psql "<admin address>" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> --set=backup_role=<r> --set=admin_role=<admin> -A --file db/operations/read-effective-rights.sql | grep RED`
   `<admin address>` is `host=<h> port=<p> dbname=<d> user=<admin> sslmode=verify-full sslrootcert=system`; the founder names the roles. Give back exactly the right it

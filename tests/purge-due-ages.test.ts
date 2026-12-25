@@ -195,7 +195,9 @@ async function job(env: Record<string, string> = {}, step = countStep) {
   try {
     const summary = path.join(temp, "summary");
     writeFileSync(summary, "");
-    const { code, stdout, stderr } = await ran("bash", ["-c", step], { DATABASE_URL: url(), SCHEMA, GITHUB_STEP_SUMMARY: summary, ...env });
+    // The test server speaks no TLS. That the job itself always checks the server: tests/database-certificate.test.ts.
+    writeFileSync(path.join(temp, "yula-database-ca.crt"), "");
+    const { code, stdout, stderr } = await ran("bash", ["-c", step], { DATABASE_URL: url(), SCHEMA, GITHUB_STEP_SUMMARY: summary, RUNNER_TEMP: temp, PGSSLMODE: "disable", ...env });
     return { code, shown: stdout + stderr, summary: readFileSync(summary, "utf8") };
   } finally {
     rmSync(temp, { recursive: true });
