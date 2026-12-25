@@ -11,6 +11,7 @@ import {
   raiseAlert,
 } from "@/server/mail-admission";
 import { MAIL_LEAVING } from "@/server/leads";
+import { sqlState } from "@/server/error-report";
 import { together } from "@/server/together";
 import {
   deriveDataRequestToken,
@@ -89,7 +90,7 @@ export class DataRequestCapacityError extends Error {
   }
 }
 
-/** The connection broke or the time ran out after the rows and the COMMIT were sent: they may be stored or not. */
+/** The connection broke or the time ran out after the COMMIT was sent: the request may be stored or not. */
 export class DataRequestCommitUncertainError extends Error {
   constructor() {
     super("data request commit outcome is unknown");
@@ -263,11 +264,10 @@ export async function createDataRequest(
         now,
       ],
     );
-    storing = true;
     await together(db, [
       ...raise, () => db.query("SAVEPOINT new_request"), storeRequest, queueMail,
       () => db.query(open ? "ROLLBACK TO SAVEPOINT new_request" : "RELEASE SAVEPOINT new_request"),
-      () => db.query("COMMIT"),
+      () => { storing = true; return db.query("COMMIT"); },
     ]);
     // The HTTP route never exposes a token. The open request's own one keeps the contract for internal
     // callers while the durable effect remains exactly-once (not for an open request that still has the first form of the token).
@@ -275,13 +275,17 @@ export async function createDataRequest(
     const answer = deriveDataRequestToken(open?.id ?? requestId, normalizedEmail, openKey?.secret ?? key.secret);
     return !open && admission === "deferred" ? { token: answer, deferred: true } : { token: answer };
   } catch (error) {
+    // A refusal of the database itself is known; without one the answer to the COMMIT is missing, and no ROLLBACK brings it back.
+    if (storing && sqlState(error) === null) {
+      poisoned = true;
+      throw new DataRequestCommitUncertainError();
+    }
     let rollbackFailed = false;
     await db.query("ROLLBACK").catch(() => {
       rollbackFailed = true;
     });
     poisoned = rollbackFailed;
     if (rollbackFailed) {
-      if (storing) throw new DataRequestCommitUncertainError();
       const transactionError = new Error("data request transaction rollback failed");
       transactionError.name = "DataRequestTransactionError";
       throw transactionError;

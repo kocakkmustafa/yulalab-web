@@ -219,6 +219,22 @@ describe.each([["in one trip", "true"], ["one after the other", "false"]])("eigh
     } finally { await admin.query("ALTER TABLE not_yet RENAME TO mail_quota_hours; ALTER TABLE event_outbox RENAME COLUMN not_yet TO send_started_at"); }
   });
 
+  it("says that it does not know when the answer to the COMMIT comes too late", async () => {
+    const client = await pools[key].connect();
+    const query = client.query.bind(client) as (...args: unknown[]) => Promise<unknown>;
+    const released: unknown[] = [];
+    const late = { connect: async () => ({
+      pipeline: key === "true", release: (error?: unknown) => { released.push(error); },
+      query: async (...args: unknown[]) => { const answer = await query(...args); if (args[0] === "COMMIT") throw new Error("Query read timeout"); return answer; },
+    }) } as unknown as Pool;
+    try {
+      await expect(createDataRequest(late, request(1), { now: NOW })).rejects.toMatchObject({ name: "DataRequestCommitUncertainError" });
+      await expect(createLead(late, lead(1), { now: NOW })).rejects.toMatchObject({ name: "LeadCommitUncertainError" });
+      expect(released).toEqual([true, true]); // Neither connection serves another form.
+      expect([await count("data_requests"), await count("leads")]).toEqual([1, 1]);
+    } finally { client.release(); }
+  });
+
   it("a row the database refuses leaves nothing behind, and the connection serves the next form", async () => {
     await admin.query("ALTER TABLE event_outbox ADD CONSTRAINT t_refused CHECK (payload_json->>'intent' IS DISTINCT FROM 'studio' AND payload_json->>'locale' IS DISTINCT FROM 'tr')");
     try {
