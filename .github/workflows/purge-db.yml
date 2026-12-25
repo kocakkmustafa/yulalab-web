@@ -78,17 +78,32 @@ jobs:
         fi
         echo "run=true" >> "$GITHUB_OUTPUT"
         echo "schema=$schema" >> "$GITHUB_OUTPUT"
+    - name: The provider's own certificate authority, when it has one (a public file, no secret)
+      if: ${{ steps.gate.outputs.run == 'true' }}
+      shell: bash
+      env:
+        CA: ${{ vars.YULA_DATABASE_CA }}
+      run: |
+        set -euo pipefail
+        file="$RUNNER_TEMP/yula-database-ca.crt"
+        [ -n "$CA" ] || { echo "none: the certificate comes from a public authority"; exit 0; }
+        printf '%s\n' "$CA" > "$file"
+        openssl x509 -in "$file" -noout -checkend 0 >/dev/null 2>&1 || { echo "::error::YULA_DATABASE_CA is no certificate that is valid today"; exit 1; }
+        echo "written"
+
     - name: Run purge_expired (dry-run unless confirmed)
       if: ${{ steps.gate.outputs.run == 'true' }}
       shell: bash
       env:
         # Referenced by NAME only; the value never appears in this repository.
         DATABASE_URL: ${{ secrets.YULA_PURGE_DATABASE_URL }}
-        # Never in plain text, unless the address itself says otherwise.
-        PGSSLMODE: require
+        # Encrypted, and only to the server whose certificate fits. The address names neither sslmode nor sslrootcert.
+        PGSSLMODE: verify-full
         SCHEMA: ${{ steps.gate.outputs.schema }}
       run: |
         set -euo pipefail
+        # Always checked: the provider's own authority when it was written above, else the public ones.
+        if [ -f "$RUNNER_TEMP/yula-database-ca.crt" ]; then export PGSSLROOTCERT="$RUNNER_TEMP/yula-database-ca.crt"; else export PGSSLROOTCERT=system; fi
         # Identifier and boolean go in as psql variables (quoted, and validated above); no string splicing of inputs into SQL.
         # The messages of psql stay hidden: they can name the server and the login. The answer is one letter, never a count.
         status=0

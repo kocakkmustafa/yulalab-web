@@ -12,6 +12,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { GET } from "../../../src/app/api/purge/route";
+import { resetPool } from "../../../src/server/db";
 import { purgeEnabled } from "../../../src/server/purge-switch";
 import { purgeAddress, type Binding } from "./hyperdrive";
 
@@ -34,11 +35,16 @@ export async function runPurge(env: PurgeEnv, route: typeof GET = GET): Promise<
   process.env.CRON_SECRET = secret;
   try {
     const answer = await route(new Request("https://purge.invalid/api/purge", { headers: { authorization: `Bearer ${secret}` } }));
-    // The route has already logged the class of each error; its answer holds counts and step names only.
-    await answer.body?.cancel();
-    return answer.status;
+    // The route has already logged the class of each error; its answer holds counts and step names only. A step without a
+    // number found no table: a migration is missing, and what it should delete stays. That is no good run.
+    const said = (await answer.json().catch(() => ({}))) as Record<string, unknown>;
+    const missing = answer.status === 200 ? Object.keys(said).filter((step) => said[step] === null) : [];
+    if (missing.length) console.error("purge found no table for:", missing.join(", "));
+    return missing.length ? 503 : answer.status;
   } finally {
     delete process.env.CRON_SECRET;
+    // A connection belongs to the run that opened it: the runtime does not lend it to the next one.
+    await resetPool("purge").catch(() => {});
   }
 }
 

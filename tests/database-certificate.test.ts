@@ -10,11 +10,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
  * server: the step below writes it, and the address of the login names its place. The step is run here as it stands in the workflow.
  */
 const ROOT = path.resolve(import.meta.dirname, "..");
-const JOBS = [["db-backup.yml", "Encrypted backup (output outside the checkout)"], ["purge-count.yml", "Look at every table with a period, without a number"]] as const;
+const JOBS = [["db-backup.yml", "Encrypted backup (output outside the checkout)"], ["purge-count.yml", "Look at every table with a period, without a number"], ["purge-db.yml", "Run purge_expired (dry-run unless confirmed)"]] as const;
 const NAME = "The provider's own certificate authority, when it has one (a public file, no secret)";
 // Read as GitHub reads it: a step that stands at the wrong depth makes the whole file unreadable, and no job starts.
 const { parse: parseYaml } = createRequire(import.meta.url)("../node_modules/.pnpm/node_modules/yaml") as { parse: (text: string) => unknown };
-type Step = { name?: string; run?: string; env?: Record<string, string> };
+type Step = { name?: string; if?: string; run?: string; env?: Record<string, string> };
 const steps = (job: string) => Object.values((parseYaml(readFileSync(path.join(ROOT, ".github/workflows", job), "utf8")) as { jobs: Record<string, { steps: Step[] }> }).jobs).flatMap((one) => one.steps);
 const AT_GITHUB = "/home/runner/work/_temp/yula-database-ca.crt";
 
@@ -53,6 +53,8 @@ describe.each(JOBS)("%s", (job, next) => {
     const order = steps(job).map((one) => one.name);
     expect(order.filter((name) => name === NAME)).toHaveLength(1);
     expect(order.indexOf(NAME) + 1).toBe(order.indexOf(next));
+    const [own, connects] = [NAME, next].map((name) => steps(job).find((one) => one.name === name)!);
+    expect(own.if).toBe(connects.if); // never left out where the next one runs
   });
 
   it("without the variable nothing is written and the job goes on", () => {
@@ -72,6 +74,16 @@ describe.each(JOBS)("%s", (job, next) => {
       expect([done.status, done.stdout.trim(), done.stderr]).toEqual([1, "::error::YULA_DATABASE_CA is no certificate that is valid today", ""]);
     }
   });
+});
+
+it.each(["purge-count.yml", "purge-db.yml"])("%s checks the server in both cases", (job) => {
+  const connects = steps(job).at(-1)!;
+  expect(connects.env?.PGSSLMODE).toBe("verify-full");
+  const line = connects.run!.split("\n").find((one) => one.includes("PGSSLROOTCERT"))!;
+  const root = () => spawnSync("bash", ["-c", `set -euo pipefail\n${line}\nprintf %s "$PGSSLROOTCERT"`], { encoding: "utf8", env: env({ RUNNER_TEMP: temp }) }).stdout;
+  expect(root()).toBe("system");
+  run(job, certificate());
+  expect(root()).toBe(written());
 });
 
 it("every workflow can be read as YAML and has a job", () => {
