@@ -53,6 +53,7 @@ or previous key, or is past its end, is answered "not confirmed" without the dat
 - The previous key stays in place until no mail waits with it **and** 24 hours have passed since the last one left. A leaked key goes at once: card
   [Key leaked](cards/key-leaked.md).
 - A version of the site older than this one neither makes nor takes such a link. Once a link is mailed, do not go back behind it.
+- Who waits comes in in the order of coming. Without that order one visitor could be overtaken until the time was up, while the database was fast.
 - Places are counted in one server; Cloudflare may run several, and all share the limit of the login. The number for the whole site is the limit of the login or of
   the Hyperdrive configuration, so before a count is switched on it is to be decided whether counts get a login of their own.
 
