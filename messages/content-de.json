@@ -771,5 +771,9 @@
   "JabLab is in research. The idea: non-contact solo practice in boxing and other martial arts. It is not available and has no release date.": "JabLab befindet sich in der Forschungsphase. Die Idee: kontaktloses Solotraining im Boxen und in anderen Kampfkünsten. Es ist nicht verfügbar und hat keinen Erscheinungstermin.",
   "Choreia is in research. The idea: solo dance practice, from the first step. It is not available and has no release date.": "Choreia befindet sich in der Forschungsphase. Die Idee: Solo-Tanzübung ab dem ersten Schritt. Es ist nicht verfügbar und hat keinen Erscheinungstermin.",
   "Lissom Hatha course in the normal iOS development build. Progress is self-reported; the camera does not score the pose.": "Lissom-Hatha-Kurs im normalen iOS-Entwicklungs-Build. Der Fortschritt beruht auf Selbstangaben; die Kamera bewertet die Pose nicht.",
-  "This product is in research; the image shows an early development state.": "Dieses Produkt befindet sich in der Forschungsphase; das Bild zeigt einen frühen Entwicklungsstand."
+  "This product is in research; the image shows an early development state.": "Dieses Produkt befindet sich in der Forschungsphase; das Bild zeigt einen frühen Entwicklungsstand.",
+  "Subject: number of building block types": "Thema: Anzahl der Bausteintypen",
+  "Subject: number of supported AI providers": "Thema: Anzahl der unterstützten KI-Anbieter",
+  "Subject: limit of steps in one run": "Thema: Obergrenze der Schritte in einem Lauf",
+  "Subject: encryption of the data on the device": "Thema: Verschlüsselung der Daten auf dem Gerät"
 }

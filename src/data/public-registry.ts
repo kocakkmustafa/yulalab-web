@@ -44,6 +44,8 @@ export const publicRegistry: ProductPublicRecord[] = [
     claims: [
       {
         id: "braavolabs-primitive-count",
+        subjectTr: "Konu: yapı taşı türlerinin sayısı",
+        subjectEn: "Subject: number of building block types",
         claimState: "source_verified",
         verificationMethod: "source_review",
         buildOrCommit: "braavolabs/platform@99109610bc52 (main, temiz ağaç, 2026-11-14)",
@@ -62,6 +64,8 @@ export const publicRegistry: ProductPublicRecord[] = [
       },
       {
         id: "braavolabs-provider-count",
+        subjectTr: "Konu: desteklenen yapay zekâ sağlayıcılarının sayısı",
+        subjectEn: "Subject: number of supported AI providers",
         claimState: "source_verified",
         verificationMethod: "source_review",
         buildOrCommit: "braavolabs/platform@99109610bc52 (main, temiz ağaç, 2026-11-14)",
@@ -79,6 +83,8 @@ export const publicRegistry: ProductPublicRecord[] = [
       },
       {
         id: "braavolabs-combination-space",
+        subjectTr: "Konu: bir çalıştırmadaki adım sınırı",
+        subjectEn: "Subject: limit of steps in one run",
         claimState: "source_verified",
         verificationMethod: "source_review",
         buildOrCommit: "braavolabs/platform@99109610bc52 (main, temiz ağaç, 2026-11-14)",
@@ -130,6 +136,8 @@ export const publicRegistry: ProductPublicRecord[] = [
     claims: [
       {
         id: "lifeos-on-device-encryption",
+        subjectTr: "Konu: cihazdaki verilerin şifrelenmesi",
+        subjectEn: "Subject: encryption of the data on the device",
         claimState: "source_verified",
         verificationMethod: "source_review",
         buildOrCommit: "lifeos/app@8e7e10ecaa74 (develop, temiz ağaç, 2026-11-14)",

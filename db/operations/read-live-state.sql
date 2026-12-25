@@ -380,14 +380,14 @@ SELECT t.sira, t.migration, t.durum, t.dayanak
       FROM mig m
       LEFT JOIN res x ON x.sira = m.sira
     UNION ALL
-    SELECT 28, '(izin listesi)', '-',
+    SELECT 29, '(izin listesi)', '-',
            CASE WHEN NOT a.present THEN 'attributions_event_name_check yok'
                 ELSE a.n || ' ad: ' || (SELECT array_to_string(allow.names, ',') FROM allow)
                      || '; kısıt yorumu=' || coalesce(a.cmt, 'yok')
            END
       FROM aflag a
     UNION ALL
-    SELECT 29, '(defter)', '-',
+    SELECT 30, '(defter)', '-',
            CASE WHEN NOT EXISTS (SELECT 1 FROM rel WHERE rel.relname = 'yulalab_migration_ledger' AND rel.relkind IN ('r', 'p'))
                   THEN 'yulalab_migration_ledger tablosu yok'
                 WHEN NOT :'has_ledger'::boolean THEN 'tablo var ama okunamadı (SELECT yetkisi ya da sütun biçimi)'

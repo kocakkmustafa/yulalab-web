@@ -509,7 +509,7 @@ describe("migration runner (test database; verified in CI)", () => {
     await root.query(`REVOKE TEMPORARY ON DATABASE ${DB} FROM PUBLIC`);
     await root.query(`CREATE ROLE ${OWNER} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
     await root.query(`CREATE ROLE ${VIEW_OWNER} NOLOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
-    for (const role of [INTAKE, MAIL, PURGE, COUNT]) {
+    for (const role of [INTAKE, MAIL, PURGE, COUNT, TALLY]) {
       await root.query(`CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
     }
     await root.query(`ALTER ROLE ${COUNT} CONNECTION LIMIT 2`);

@@ -449,7 +449,7 @@ describe("the site's own functions, each as the role it logs in with", () => {
     await admin.query("TRUNCATE leads, event_outbox, data_requests CASCADE");
     const { intake, mail } = pools;
     const now = new Date();
-    await recordAttribution(intake, { v: 1, session: "s".repeat(32), event: "home_primary_cta", locale: "tr", page: "/tr" } as never, { now, secret: "x".repeat(32) });
+    await recordAttribution(pools.tally, { v: 1, session: "s".repeat(32), event: "home_primary_cta", locale: "tr", page: "/tr" } as never, { now, secret: "x".repeat(32) });
     const lead = { name: "Ada", email: "ada@example.test", intent: "studio", message: "hello", locale: "en", displayLocale: "de" } as const;
     const { receiptId } = await createLead(intake, lead, { now });
     expect((await createLead(intake, lead, { now })).receiptId).toBe(receiptId);
