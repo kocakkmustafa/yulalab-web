@@ -8,7 +8,7 @@
  *   A difference counts from 20 % of the old state's median, and from a tenth of the limit (p95) or a twentieth (p50) on.
  *   slower: the median difference counts, and the new state was behind in every round but at most one of five.
  *   not slower: the median difference does not count, and it counts in at most a third of the rounds.
- *   machine too slow to judge: neither; or a run was stopped, was late itself or left a time out; or the old state's
+ *   machine too slow to judge: neither; or a run was stopped, shortened (--scale), was late itself or left a time out; or the old state's
  *   p95 is over twice its limit; or the empty machine was 15 % faster before the runs of one state than of the other.
  *   A new state that loses or doubles something is "wrong", whatever its times are. The limits themselves stay in evaluate.ts
  *   and are shown for every run.
@@ -54,6 +54,7 @@ export function compareRuns(runs: readonly Run[], limits: { readP95Ms?: number; 
     if (!raw || !verdict) why.push(`${run}: no report`);
     else if (raw.stopped !== null) why.push(`${run}: stopped, ${raw.stopped}`);
     else if (state === "old" && bad.length) why.push(`${run}: ${bad.join(", ")}`);
+    if (raw && raw.scale !== 1) why.push(`${run}: a rehearsal, not the whole scenario`);
     if (raw && !((raw.machine?.clientLagP99Ms ?? Infinity) <= MAX_CLIENT_LAG_MS)) why.push(`${run}: the tool itself was late`);
   }
   for (const name of ["oneCoreMs", "allCoresMs"] as const) {
