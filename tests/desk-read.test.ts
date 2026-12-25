@@ -284,10 +284,10 @@ describe("a visit", () => {
     await lead(M3, { message: "İlk satır\nikinci satır", company: "Örnek Ltd" });
     await ask(R1, { created_at: ago(3) });
     const desk = await open();
-    const { screen, all } = windowOf([`${numberOf(M3)}\r`, "b\r", "1\r", "k\r", "1\r", "ç\r"]);
+    const { screen, all } = windowOf([`${numberOf(M3)}\r`, "\r", "b\r", "1\r", "x\r", "k\r", "9\r", "2\r", "b\r", "1\r", "ç\r"]);
     await visit(screen, desk);
     await desk.close();
-    for (const text of ["Bekleyen veri talebi: 1", "Bekleyen mesaj: 1", "MESAJ YL-0E5F6A7B", "│ ada@example.org", "│ ikinci satır", "│ Örnek Ltd", "LifeOS", "verilerini silme", `Baktığı veritabanı: ${DB}`, "│ can@example.org", R1, "27 gün kaldı", '"result":"partly_fulfilled"']) expect(all()).toContain(text);
+    for (const text of ["Bekleyen veri talebi: 1", "Bekleyen mesaj: 1", "MESAJ YL-0E5F6A7B", "│ ada@example.org", "│ ikinci satır", "│ Örnek Ltd", "LifeOS", "verilerini silme", `Baktığı veritabanı: ${DB}`, "│ can@example.org", R1, "27 gün kaldı", "Bunu anlamadım", '"result":"fulfilled"', '"result":"partly_fulfilled"']) expect(all()).toContain(text);
     expect((await owner.query("SELECT (SELECT count(*)::int FROM leads) AS l, (SELECT count(*)::int FROM data_requests WHERE completed_at IS NULL) AS r")).rows).toEqual([{ l: 1, r: 1 }]);
   });
 
@@ -325,6 +325,13 @@ describe("the window", () => {
     screen.close();
     expect(written.at(-1)).toBe("\x1b[2J\x1b[3J\x1b[H\x1b[?1049l\x1b[2J\x1b[3J\x1b[H");
     expect(written.filter((text) => text.includes("\x1b[?1049l"))).toHaveLength(1);
+  });
+
+  it("goes a page back with g", async () => {
+    const { screen, written } = windowOf(["\r", "g\r", "x\r"], { columns: 60, rows: 20 });
+    expect(await screen.ask(() => Array.from({ length: 35 }, (_, i) => `satır ${i}`), ">")).toBe("x");
+    expect(written.filter((text) => text.includes("satır 0\r\n")).length).toBeGreaterThan(1);
+    expect(written.join("")).toContain("önceki: g");
   });
 
   it("fits with a long remark too, and asks a small window to grow without showing anything", async () => {
@@ -383,7 +390,7 @@ describe("what a stranger wrote", () => {
 describe("numbers and days", () => {
   const entries = listPage({ now: new Date(), requests: [{ id: R1, created_at: new Date(), request_type: "delete", product: null }], messages: [M1, M2, M3].map((id) => ({ id, created_at: new Date(), intent: "press", product_slug: null })), place: "" }).entries;
   it("finds what was typed or pasted, and says what it is when it finds nothing", () => {
-    for (const typed of ["YL-0E5F6A7B", "yl-0e5f6a7b", " YL 0E5F6A7B ", "0e5f6a7b", "YL–0E5F6A7B", "4", M3]) expect(find(typed, entries), typed).toEqual([{ kind: "message", id: M3 }]);
+    for (const typed of ["YL-0E5F6A7B", "yl-0e5f6a7b", " YL 0E5F6A7B ", "0e5f6a7b", "YL–0E5F6A7B", "4", M3, "Yeni iletişim mesajı YL-0E5F6A7B", `Talep numarası ${M3}`]) expect(find(typed, entries), typed).toEqual([{ kind: "message", id: M3 }]);
     expect(find("1", entries)).toEqual([{ kind: "request", id: R1 }]);
     expect(find(R1, entries)).toEqual([{ kind: "request", id: R1 }]);
     expect(find("YL-A1B2C3D4", entries)).toHaveLength(2);

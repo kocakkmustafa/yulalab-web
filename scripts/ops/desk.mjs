@@ -62,11 +62,11 @@ export function makeScreen({ write, size, keys, gone = () => {} }) {
         const paint = () => {
           const { columns, rows } = size();
           if (columns < SMALLEST.columns || rows < SMALLEST.rows) return write("\x1b[2J\x1b[3J\x1b[HPencere küçük: köşesinden çekip büyüt.");
-          const below = 2 + (said ? high(said, columns) : 0) + high(`${" ".repeat(90)}${prompt}`, columns); // 90: the page number and what is typed
+          const below = 2 + (said ? high(said, columns) : 0) + high(`${" ".repeat(48)}${prompt}${typed}`, columns); // 48: the page number before it
           const pages = pagesOf(lines(Math.min(columns, 100)), columns, rows - below);
           page = Math.min(page, pages.length - 1);
           more = page < pages.length - 1;
-          const place = pages.length > 1 ? `[sayfa ${page + 1}/${pages.length}${more ? ", devamı için Enter" : ""}] ` : "";
+          const place = pages.length > 1 ? `[sayfa ${page + 1}/${pages.length}${more ? ", devamı: Enter" : ""}${page ? ", önceki: g" : ""}] ` : "";
           write(`\x1b[2J\x1b[3J\x1b[H${pages[page].join("\r\n")}\r\n\r\n${said ? `${said}\r\n` : ""}${place}${prompt} ${typed}`);
         };
         const done = (value) => { wake = null; repaint = () => {}; resolve(value); };
@@ -76,12 +76,13 @@ export function makeScreen({ write, size, keys, gone = () => {} }) {
           for (const one of text) {
             if (one === "\x03" || one === "\x04") return done(null);
             if (one === "\r" || one === "\n") {
-              if (typed.trim() || !more) return done(typed.trim());
-              [page, said] = [page + 1, ""];
+              const back = page > 0 && is(typed.trim(), "g");
+              if (!back && (typed.trim() || !more)) return done(typed.trim());
+              [page, typed, said] = [page + (back ? -1 : 1), "", ""];
               return paint();
             }
             if (one === "\x7f" || one === "\b") typed = [...typed].slice(0, -1).join("");
-            else if (/[\p{L}\p{N}\p{Pd} ]/u.test(one) && typed.length < 50) typed += one;
+            else if (/[\p{L}\p{N}\p{Pd} ]/u.test(one) && typed.length < 80) typed += one;
           }
           said = "";
           paint();
@@ -97,27 +98,35 @@ const leaves = (typed) => typed === null || is(typed, "ç", "c");
 
 /** The whole visit. Ends when the person wants to go. */
 export async function visit(screen, desk) {
-  const BACK = "b: listeye dön, ç: kapat >";
+  /** Shows a page until one of `words` is typed; null: go. Anything else stays on the page and says so. */
+  async function choose(lines, prompt, ...words) {
+    for (let said = ""; ; said = "Bunu anlamadım. Aşağıdaki seçeneklerden birini yaz.") {
+      const typed = await screen.ask(lines, prompt, said);
+      if (leaves(typed)) return null;
+      if (is(typed, ...words)) return typed.toLocaleLowerCase("tr");
+    }
+  }
+  const LIST = "b: listeye dön, ç: kapat >";
   /** null: go; otherwise what the list says above its prompt. */
   async function request(id) {
     const row = await desk.request(id);
     if (!row) return "Bu talep artık bekleyenler arasında değil.";
     for (;;) {
-      const typed = await screen.ask(requestPage(row), `k: kaydı kapatma adımı, ${BACK}`);
-      if (leaves(typed)) return null;
-      if (is(typed, "b", "")) return "";
-      if (!is(typed, "k")) continue;
-      const choice = await screen.ask(resultPage(row), "1-4: sonucu seç, b: geri, ç: kapat >");
-      if (leaves(choice)) return null;
-      const result = /^[1-4]$/.test(choice) ? RESULTS[row.request_type][Number(choice) - 1] : null;
-      if (!result) continue;
-      return leaves(await screen.ask(closingPage(row, result), BACK)) ? null : "";
+      const next = await choose(requestPage(row), `k: kaydı kapatma adımı, ${LIST}`, "k", "b");
+      if (next !== "k") return next && "";
+      for (;;) {
+        const choice = await choose(resultPage(row), "1-4: sonucu seç, b: talebe dön, ç: kapat >", "1", "2", "3", "4", "b");
+        if (choice === null) return null;
+        if (choice === "b") break;
+        const end = await choose(closingPage(row, RESULTS[row.request_type][Number(choice) - 1]), "b: sonucu yeniden seç, l: listeye dön, ç: kapat >", "b", "l");
+        if (end !== "b") return end && "";
+      }
     }
   }
   async function message(id) {
     const row = await desk.message(id);
     if (!row) return "Bu mesaj artık bekleyenler arasında değil.";
-    return leaves(await screen.ask(messagePage(row), BACK)) ? null : "";
+    return (await choose(messagePage(row), LIST, "b")) && "";
   }
   let said = "";
   for (;;) {

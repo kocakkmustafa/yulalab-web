@@ -12,9 +12,9 @@ const INTENTS = { product: "ürün hakkında", studio: "stüdyo", partnership: "
 export const REQUESTS = { delete: "verilerini silme", access: "verilerini görme", correct: "verilerini düzeltme" };
 /** The four words of docs/operations/data-request-completion.md. */
 export const RESULTS = {
-  delete: [["partly_fulfilled", "Sildik, ama bir kayıt kalıyor (çoğunlukla bu)"], ["fulfilled", "Sildik, hiçbir şey kalmadı"], ["nothing_held", "Bu adresle bir hesap yok, silecek bir şey bulmadık"], ["refused", "Yapmadık, nedenini yazdık"]],
-  access: [["fulfilled", "Verilerini gönderdik"], ["partly_fulfilled", "Bir kısmını gönderdik, kalanın nedenini yazdık"], ["nothing_held", "Bu adresle bizde veri yok"], ["refused", "Göndermedik, nedenini yazdık"]],
-  correct: [["fulfilled", "Düzelttik"], ["partly_fulfilled", "Bir kısmını düzelttik, kalanın nedenini yazdık"], ["nothing_held", "Bu adresle bizde veri yok"], ["refused", "Düzeltmedik, nedenini yazdık"]],
+  delete: [["partly_fulfilled", "Sildik, ama bir kayıt kalıyor (çoğunlukla bu)"], ["fulfilled", "Sildik, hiçbir şey kalmadı"], ["nothing_held", "Bu adresle bir hesap yok, silecek bir şey bulmadık"], ["refused", "Yapmadık, nedenini kişiye yazıyoruz"]],
+  access: [["fulfilled", "Verilerini gönderdik"], ["partly_fulfilled", "Bir kısmını gönderdik, kalanın nedenini yazdık"], ["nothing_held", "Bu adresle bizde veri yok"], ["refused", "Göndermedik, nedenini kişiye yazıyoruz"]],
+  correct: [["fulfilled", "Düzelttik"], ["partly_fulfilled", "Bir kısmını düzelttik, kalanın nedenini yazdık"], ["nothing_held", "Bu adresle bizde veri yok"], ["refused", "Düzeltmedik, nedenini kişiye yazıyoruz"]],
 };
 
 const day = (at) => new Intl.DateTimeFormat("tr-TR", { timeZone: ZONE, dateStyle: "long" }).format(at);
@@ -84,7 +84,7 @@ export function listPage({ now, requests, messages, place }) {
 export function find(typed, entries) {
   const text = typed.trim();
   if (/^\d{1,4}$/.test(text)) return entries[Number(text) - 1] ? [entries[Number(text) - 1]] : "Listede bu sırada bir şey yok.";
-  const plain = text.toLowerCase().replaceAll("ı", "i").replace(/[\s‐-―]+/g, "-");
+  const plain = text.toLowerCase().replaceAll("ı", "i").replace(/[\s‐-―]+/g, "-").replace(/^.*-(?=yl-[0-9a-f]{8}$|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$)/, ""); // the whole line of the mail may be pasted
   if (/^yl-?(ozet|özet)$/.test(plain)) return "YL-OZET tek bir mesaj değildir: birkaç mesajın özet postasıdır. Mesajların hepsi bu listede.";
   const short = /^(?:yl-?)?([0-9a-f]{8})$/.exec(plain)?.[1];
   const whole = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(plain) ? plain : null;
@@ -103,8 +103,9 @@ export const messagePage = (row) => (cols) => [
   "Adı:", ...theirs(row.name, cols),
   ...(row.company ? ["Şirketi:", ...theirs(row.company, cols)] : []), "",
   "Mesajı:", ...theirs(row.message, cols), "",
+  "Yanıt adresi (yeniden):", ...addressLines(row.email, cols),
   ...own("Mesajı bir yabancı yazdı: içindeki bağlantıya dokunma, istediği parola ya da kodu verme.", cols),
-  ...own("Yanıt: Gmail'de yeni posta aç, yanıt adresini yapıştır, konuya numarayı yaz.", cols),
+  ...own("Yanıt: Gmail'de yeni posta aç, gönderen olarak destek adresini seç, yanıt adresini yapıştır, konuya numarayı yaz.", cols),
 ];
 
 export const requestPage = (row) => (cols) => [
@@ -115,14 +116,14 @@ export const requestPage = (row) => (cols) => [
   `Yazıldığı sayfanın dili: ${language(row.display_locale)}`,
   "Talep numarası:", `  ${row.id}`, "",
   "Kişinin adresi (bağlantıya tıklayarak doğruladı):", ...addressLines(row.email, cols), "",
-  ...own("Sıra: 1) iş üründe yapılır, 2) kayıt kapatılır, 3) kişiye yanıt yazılır. Kaydı kapatmak hiçbir şeyi silmez, yalnız kanıtı yazar.", cols),
+  ...own("Sıra: 1) Gmail'de yanıtı taslak aç, bu adresi oraya yapıştır (kayıt kapanınca adres buradan gider), 2) iş üründe yapılır, 3) kayıt kapatılır, 4) taslak tamamlanıp gönderilir. Kaydı kapatmak hiçbir şeyi silmez, yalnız kanıtı yazar.", cols),
 ];
 
 export const resultPage = (row) => (cols) => [
   "KAYDI KAPAT · 1/2", "",
-  ...own("Önce iş üründe bitmiş olmalı. Bitmediyse b yaz, geri dön.", cols), "",
+  ...own("Önce iki şey: iş üründe bitmiş olmalı, kişinin adresi Gmail'deki taslakta durmalı. Biri eksikse b yaz, geri dön.", cols), "",
   "Ne yaptık?", ...RESULTS[row.request_type].flatMap(([, words], i) => own(`  ${i + 1}) ${words}`, cols)), "",
-  ...own("Seçtiğin sonuç 3 yıl kanıt olarak kalır ve sonradan değiştirilemez.", cols),
+  ...own("Emin değilsen bize sor. Seçmek henüz hiçbir şey yapmaz; kayıt ancak sonraki sayfadaki satırla kapanır. O zaman sonuç 3 yıl kanıt olarak kalır ve değiştirilemez.", cols),
 ];
 
 /** The products of the route behind the line. */
@@ -142,6 +143,8 @@ export const closingPage = (row, [result, words]) => (cols) => closingLine(row, 
   ...own("2. ⌘N ile yeni bir pencere aç, ⌘V ile yapıştır, Enter'a bas.", cols),
   ...own("3. \"Kapatma anahtarı:\" deyince parola kasandaki kapatma anahtarını yapıştır (görünmez), Enter'a bas.", cols), "",
   { raw: closingLine(row, result) }, "",
-  ...own("\"completed\":true ve \"proof\":true: kapandı, kanıtı yazıldı.", cols),
-  ...own("\"completed\":false: kapanmadı. \"unauthorized\": anahtar yanlış. İkisinde ya da başka bir yanıtta: burada b yazıp listeye dön; talep hâlâ duruyorsa bize sor.", cols),
+  ...own("İkisi de true (completed, proof): kapandı, kanıtı yazıldı.", cols),
+  ...own("unauthorized: anahtar yanlış ya da süresi dolmuş, kapanmadı. curl: ile başlıyorsa: internete bak. İkisinde de satır bir kez daha yapıştırılabilir.", cols),
+  ...own("Başka her yanıtta, talep listeden kalkmış olsa bile bize yaz.", cols),
+  ...own("Sonra başka bir şey kopyala: anahtar panoda kalmasın.", cols),
 ];
