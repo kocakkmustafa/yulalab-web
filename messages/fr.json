@@ -256,6 +256,7 @@
     "eyebrow": "Contact",
     "title": "Parlons-en.",
     "intro": "Une idée, un retour ou une demande de presse ? Vous pouvez nous écrire à l’adresse e-mail ci-dessous.",
+    "introWithForm": "Une idée, un retour ou une demande de presse ? Utilisez le formulaire ci-dessous ou écrivez-nous à l’adresse e-mail.",
     "generalLabel": "Assistance et contact",
     "generalHint": "Contactez-nous pour l’assistance produit, les questions techniques, les partenariats et les demandes de presse.",
     "pressLabel": "Presse",

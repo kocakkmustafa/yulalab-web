@@ -256,6 +256,7 @@
     "eyebrow": "İletişim",
     "title": "Konuşalım.",
     "intro": "Bir fikriniz, geri bildiriminiz veya basın talebiniz mi var? Aşağıdaki e-posta adresinden bize yazabilirsiniz.",
+    "introWithForm": "Bir fikriniz, geri bildiriminiz veya basın talebiniz mi var? Aşağıdaki formu doldurun ya da e-posta adresimize yazın.",
     "generalLabel": "Destek ve iletişim",
     "generalHint": "Ürün desteği, teknik sorular, iş birliği ve basın talepleri için bize yazın.",
     "pressLabel": "Basın",

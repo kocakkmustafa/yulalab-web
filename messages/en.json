@@ -256,6 +256,7 @@
     "eyebrow": "Contact",
     "title": "Let's talk.",
     "intro": "Have an idea, feedback, or a press enquiry? You can write to the email address below.",
+    "introWithForm": "Have an idea, feedback, or a press enquiry? Use the form below or write to the email address.",
     "generalLabel": "Support and contact",
     "generalHint": "Contact us for product support, technical questions, partnerships, and press enquiries.",
     "pressLabel": "Press",
