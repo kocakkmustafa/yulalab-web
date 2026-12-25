@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createIsolatedSchema, testDatabaseUrl } from "./helpers/attribution-db";
@@ -273,6 +273,36 @@ describe.each([["in one trip", "true"], ["one after the other", "false"]])("eigh
       await expect(createDataRequest(late, request(1), { now: NOW })).rejects.toMatchObject({ name: "DataRequestCommitUncertainError" });
       await expect(createLead(late, lead(1), { now: NOW })).rejects.toMatchObject({ name: "LeadCommitUncertainError" });
       expect([await count("data_requests"), await count("leads")]).toEqual([1, 1]);
+    } finally { client.release(); }
+  });
+
+  const through = (client: PoolClient, answer: (text: string, ask: (...args: unknown[]) => Promise<unknown>, args: unknown[]) => Promise<unknown>) => ({ connect: async () => ({
+    pipeline: key === "true", release: () => {},
+    query: (...args: unknown[]) => answer(String(args[0]), client.query.bind(client) as (...all: unknown[]) => Promise<unknown>, args),
+  }) }) as unknown as Pool;
+
+  it("a COMMIT that ends as a ROLLBACK without an error is not taken for stored", async () => {
+    const client = await pools[key].connect();
+    const undone = through(client, (text, ask, args) => (text === "COMMIT" ? ask("ROLLBACK") : ask(...args)));
+    try {
+      await expect(createDataRequest(undone, request(1), { now: NOW })).rejects.toThrow("not committed");
+      await expect(createLead(undone, lead(1), { now: NOW })).rejects.toThrow("not committed");
+      expect([await count("data_requests"), await count("leads")]).toEqual([0, 0]);
+    } finally { client.release(); }
+  });
+
+  it("a pooler that answers the row and the COMMIT with an error: stored and unknown in one trip, otherwise refused before the COMMIT", async () => {
+    const client = await pools[key].connect();
+    const lost = through(client, async (text, ask, args) => {
+      const answer = await ask(...args);
+      if (text === "COMMIT" || /INSERT INTO (leads|data_requests) /.test(text)) throw Object.assign(new Error("made up"), { code: "58000" });
+      return answer;
+    });
+    try {
+      const oneTrip = key === "true";
+      await expect(createDataRequest(lost, request(1), { now: NOW })).rejects.toMatchObject(oneTrip ? { name: "DataRequestCommitUncertainError" } : { code: "58000" });
+      await expect(createLead(lost, lead(1), { now: NOW })).rejects.toMatchObject(oneTrip ? { name: "LeadCommitUncertainError" } : { code: "58000" });
+      expect([await count("data_requests"), await count("leads")]).toEqual(oneTrip ? [1, 1] : [0, 0]);
     } finally { client.release(); }
   });
 

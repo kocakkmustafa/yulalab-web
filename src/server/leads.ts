@@ -254,6 +254,8 @@ export async function createLead(
   const db: Asking = { query: query as PoolClient["query"], pipeline: client.pipeline };
   /** The database itself refused the row: with it the COMMIT of the same trip, so the outcome is known. */
   let refused = false;
+  /** What the database said to the COMMIT: "COMMIT", or "ROLLBACK" when nothing was stored. */
+  let ended: string | undefined;
 
   try {
     // YL-092: every form waits for the lock, so the time under it counts for all of them. What needs no lock is asked
@@ -380,7 +382,8 @@ export async function createLead(
       refused = refusedByDatabase(error);
       throw error;
     });
-    const [inserted] = await together(db, [store, () => db.query("COMMIT")]);
+    const [inserted] = await together(db, [store, () => db.query("COMMIT").then((answer) => { ended = answer.command; })]);
+    if (ended === "ROLLBACK") throw new Error("the lead was not committed");
     if (!inserted.rows[0]) {
       commitStarted = false; // Answered, and nothing was written.
       // Someone else won the race with the identical submission. Return
@@ -401,7 +404,8 @@ export async function createLead(
     // A missing COMMIT acknowledgement cannot be turned into a known failure
     // by issuing ROLLBACK. Close this client and let the existing API/client
     // unavailable/uncertain path reconcile a same-content retry.
-    if (commitStarted && !refused) {
+    // A refused lead is a known failure only when the COMMIT was answered, or was never sent (one question after the other).
+    if (commitStarted && ended !== "ROLLBACK" && !(refused && (ended === "COMMIT" || !db.pipeline))) {
       poisoned = true;
       throw new LeadCommitUncertainError();
     }

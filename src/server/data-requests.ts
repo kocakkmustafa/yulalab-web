@@ -278,6 +278,7 @@ export async function createDataRequest(
       () => db.query(only("new_request", !open)),
       () => { storing = true; return db.query("COMMIT").then((answer) => { ended = answer.command; }); },
     ]);
+    if (ended === "ROLLBACK") throw new Error("the data request was not committed");
     // The HTTP route never exposes a token. The open request's own one keeps the contract for internal
     // callers while the durable effect remains exactly-once (not for an open request that still has the first form of the token).
     const openKey = open?.verification_token_key_id ? keyring.byId.get(open.verification_token_key_id) : undefined;
