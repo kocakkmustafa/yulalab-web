@@ -1161,6 +1161,7 @@ jobs:
     continue-on-error: true
     outputs:
       size: ${{ steps.size.outcome }}
+      budget: ${{ steps.budget.outcome }}
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       # Read while the pages are built, as at Cloudflare and in netlify.toml.
@@ -1194,6 +1195,11 @@ jobs:
       # The checks below run all the same; the job worker-size is red then.
       continue-on-error: true
       run: node scripts/cloudflare-late-server.mjs size preview
+    - name: JS byte budget in the look that goes out (YL-104; production-mode asks it of today's look)
+      id: budget
+      # Like the size: the job worker-size is red then.
+      continue-on-error: true
+      run: pnpm budget:js
     - name: Boundary matrix on the local Worker
       run: node --import tsx scripts/cloudflare-boundary.mjs local --report boundary-report/boundary.json
     - name: Headers, cookies and cache on the local Worker
@@ -1232,6 +1238,13 @@ jobs:
           failure) echo "::error::The Worker is too large to start in time. What grew and by how much: job worker-boundary, step 'Size of the Worker'. Explained in docs/cloudflare-preview.md, 'Start'."; exit 1 ;;
           *) echo "::error::The size of the Worker was not measured: job worker-boundary did not get that far."; exit 1 ;;
         esac
+    - name: The pages of the look that goes out are within their byte budget (YL-104)
+      if: ${{ !cancelled() }}
+      shell: bash
+      env:
+        BUDGET: ${{ needs.worker-boundary.outputs.budget }}
+      run: |
+        [ "$BUDGET" = success ] || { echo "::error::The byte budget of the new look is '${BUDGET:-not measured}': job worker-boundary, step 'JS byte budget in the look that goes out'."; exit 1; }
 
   measurement-e2e:
     # YL-079: the visitor's choice with the visit count and the speed measurement switched on. Both switches are read while

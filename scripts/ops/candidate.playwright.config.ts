@@ -17,7 +17,7 @@ import { E2E_MOTION_CONSENT_ENDPOINT } from "../../e2e/motion-consent-endpoint";
 const root = path.resolve(__dirname, "../..");
 const port = Number(process.env.YULA_E2E_PORT ?? "4194");
 if (!Number.isInteger(port) || port < 1024 || port > 65534) throw new Error("Invalid YULA_E2E_PORT");
-for (const [name, value] of [["NEXT_PUBLIC_W8_EXPERIENCE", "1"], ["LEADS_ENABLED", "1"], ["STUDIO_ENABLED", "true"], ["ALTCHA_ENABLED", "1"]]) {
+for (const [name, value] of [["NEXT_PUBLIC_W8_EXPERIENCE", "1"], ["NEXT_PUBLIC_JOURNEY_PAGES", "1"], ["LEADS_ENABLED", "1"], ["STUDIO_ENABLED", "true"], ["ALTCHA_ENABLED", "1"]]) {
   if (process.env[name] !== value) throw new Error(`${name} is not on: take the settings from cut-over-check.mjs env, also for the build`);
 }
 
@@ -46,6 +46,9 @@ export default defineConfig({
     { name: "both-sets", testDir: __dirname, testMatch: /candidate\.e2e\.ts$/, use: { ...devices["Desktop Chrome"], baseURL: `http://127.0.0.1:${port}` } },
     { name: "forms", testDir: path.join(root, "e2e"), testMatch: spec("contact", "deletion-form", "form-no-js"), use: checkOff },
     { name: "opening", testDir: path.join(root, "e2e"), testMatch: spec("experience-menu-focus", "experience-section-focus", "home-scene-7"), grepInvert: /@hardware-webgl/, use: checkOff },
+    // YL-104: the products list as it goes out, without the scene that CI job measurement-e2e has on. The walk by keyboard needs the
+    // question about counting, which is off on the day: it stays in that job.
+    { name: "new-look", testDir: path.join(root, "e2e"), testMatch: spec("journey-projects"), grepInvert: /every row by keyboard/, use: checkOff },
     // The form cases of these two specs exist only with LEADS_ENABLED=1; the 3D shards build without it.
     { name: "opening-form", testDir: path.join(root, "e2e"), testMatch: spec("experience-everyone-keyboard", "experience-everyone-tree"), grep: /contact form/, use: checkOff },
   ],

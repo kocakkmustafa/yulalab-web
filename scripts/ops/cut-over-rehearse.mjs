@@ -114,7 +114,7 @@ function writeBuild(root, write, head) {
   const form = "<html><body><form method=\"post\"></form></body></html>";
   const cache = ".open-next/cache/b1/route-cache";
   write(`${next}/BUILD_ID`, "b1");
-  write(SERVER, JSON.stringify({ config: { env: { NEXT_PUBLIC_W8_EXPERIENCE: "1", YULA_BUILD_SHA: head } } }));
+  write(SERVER, JSON.stringify({ config: { env: { NEXT_PUBLIC_W8_EXPERIENCE: "1", NEXT_PUBLIC_JOURNEY_PAGES: "1", YULA_BUILD_SHA: head } } }));
   write(`${next}/routes-manifest.json`, JSON.stringify({ headers: [{ source: "/:path*", headers: [{ key: "X-A", value: "1" }] }] }));
   write(".open-next/worker.js", `${WRAPPED_WORKER}\n{ "X-A": "1" }\n${PRIVATE_CALL}\n`);
   writePrivatePages(path.join(root, ".open-next"), path.join(root, ".open-next/assets"), PRIVATE, LANGUAGES);

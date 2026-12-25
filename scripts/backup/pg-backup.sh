@@ -2,7 +2,7 @@
 # Encrypted PostgreSQL backup: pg_dump (custom format) is piped straight into age.
 # No plaintext dump is ever written to disk, to a temp file or to an artifact.
 #
-# Usage:   scripts/backup/pg-backup.sh <output-dir>
+# Usage:   bash scripts/backup/pg-backup.sh <output-dir>
 # Inputs (names only, values come from the caller's environment):
 #   YULA_BACKUP_DATABASE_URL    connection URL of the database to dump
 #   YULA_BACKUP_AGE_RECIPIENT   age public key (age1...) of the backup recipient

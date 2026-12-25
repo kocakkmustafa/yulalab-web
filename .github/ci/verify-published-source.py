@@ -699,7 +699,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # Batch 96: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
     # YL-106 (2026-12-23, Yulalab item brief): one key in `env`, NEXT_PUBLIC_JOURNEY_SCENE, "1" only when set to exactly 1, else "0"; no header, redirect or other option changed
     # (e34de5e8… → ae3be1dd…, `shasum -a 256`); not a founder or legal approval.
-    "next.config.mjs": "ae3be1dd86b761f11b7e22264d3f72a5b97daa1a0a084825dd55f228ac390ed0",
+    # YL-090 (2026-12-25, night order, item brief YL-090): one name in corpFreeFiles, favicon.ico, the new icon file; no other header, redirect or option changed
+    # (ae3be1dd… → 5d743875…, `shasum -a 256`); not a founder or legal approval.
+    "next.config.mjs": "5d743875b8cc04dd29b3d7dd351c73deaff2aa90a62f6603079299e5d828b5f8",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
@@ -734,7 +736,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (e546a43b… → eb509cf6…, `shasum -a 256`); not a founder or legal approval.
     # YL-041l (2026-12-23, order of 19:05): the footer is a part of its own for React (<Activity>), so a tap during loading does not wait for it; the inline script for the mono font is written by <InlineScript>: the same HTML, no second copy in the page data
     # (eb509cf6… → 3dd9212b…, `shasum -a 256`); not a founder or legal approval.
-    "src/app/[locale]/layout.tsx": "3dd9212b7b46c2a12ca8c2981fad864c9d59cf2cd08adbaabc7fc0c69213b008",
+    # YL-090 (2026-12-25, night order, item brief YL-090): the icon for the home screen of an iPhone is a PNG (metadata.icons.apple), iOS does not use an SVG there; nothing else changed
+    # (3dd9212b… → e15eeaa2…, `shasum -a 256`); not a founder or legal approval.
+    "src/app/[locale]/layout.tsx": "e15eeaa2661d5e63b45add85931c0fcfe177f8770cbb6ee9d76d107466bc1e65",
     # WEB-180-F (2026-12-13, Orchestration bileti YENİ-16 F): ISR kaldirildi; `revalidate` export'u ve {lapsed} maddesi silindi (3ddace18… → c720713e…, `shasum -a 256`).
     # YL-029b (2026-12-22, Yulalab item brief): the two count formats now call formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat(locale) (same output) (c720713e… → 49cb197e…, `shasum -a 256`); founder approval it is NOT.
     # YL-038b (2026-12-23, Yulalab item brief): generateMetadata hands its title and description to withShareCard() (src/lib/share-card.ts), so a shared link shows them; text on the page unchanged (49cb197e… → 60cbaf6f…, `shasum -a 256`); founder approval it is NOT.
@@ -798,7 +802,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): the Arabic scroll cue clear of the sound question, 24 px for the fold button, links fade to 0.98, header shown when it has the focus; on phones and tablets the cue clear of the question too (722046c9… → 3514a2a4…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): the Arabic scroll cue clear of the sound question, 24 px for the fold button, links fade to 0.98, header shown when it has the focus; on phones the cue clear of the question too, up to 1399 px the question is the band on the lower edge (3514a2a4… → 61cce308…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): the Arabic scroll cue clear of the sound question, 24 px for the fold button, links fade to 0.98, header shown when it has the focus; on phones the cue clear of the question too, up to 1399 px the question is the band on the lower edge; on a tablet the round sound button (61cce308… → 85358dc2…, `shasum -a 256`).
-    "src/components/experience/Experience.module.css": "85358dc2c3bf977d0b71d545e64c3a79017269b0c74dbce04632a512d31329f5",
+    # YL-104 (2026-12-25, founder's yes of 01:34 ("Üçüne de evet", question 43), this one entry only): the big product name no longer names "Hanken Grotesk" after the font list of the page's language, so Arabic, Hindi, Japanese, Korean and Chinese ask for no Latin file (85358dc2… → dd411112…, `shasum -a 256`).
+    "src/components/experience/Experience.module.css": "dd411112bc297882ecfb860e6e1623c7a39072a51017d791be3868c5ae0183aa",
     # WEB-133 (2026-12-13, Yulalab.com Design W8 alan sahibi izni 15:43): WEB-132 guarded r3f pointer events düzeltmesi main'e tasindi (8c0374da… → 5d38244d…, `shasum -a 256`).
     "src/components/experience/ExperienceCanvas.tsx": "5d38244d07bc755dc92e00010cb28ba30002c0a78e8eef08952db1f641812879",
     # YL-016 (2026-12-21, kurucu izni 20:44, yalniz bu dosya): Next 16 hash hedefine odak vermiyor; menudeki ayni-sayfa baglantisi hedefe odak verir, Escape/kapatma menu dugmesine doner (3b07024e… → f1bc5325…, `shasum -a 256`); degistirici tuslu tiklama hedefe odak vermez.

@@ -51,7 +51,9 @@ Adding a binding is a change of the list in `checkConfig`, with review. One is p
 
 **Settings (YL-045).** Besides the three demo flags, `vars` of the production file may hold the names of `CANDIDATE_VARS`, each only with
 a value the code knows; the preview file may not. `build-production` gives the switches among them to the build, so the
-pages and the Worker cannot disagree. Today the file holds none of them: every form is off. Which state each must have on the day of
+pages and the Worker cannot disagree. Today the file holds one of them, the new look of the products list and the text pages
+(`NEXT_PUBLIC_JOURNEY_PAGES`, YL-104); every form is off. The closed preview gets the same look from `pnpm cf:build`. The guard reads
+the look out of the finished build and refuses another one, and the scroll scene in both; the Netlify site is built without it. Which state each must have on the day of
 the move, and the check for it: [`cut-over.md`](cut-over.md).
 
 ## What the founder does (only after his word "geç"; order matters)

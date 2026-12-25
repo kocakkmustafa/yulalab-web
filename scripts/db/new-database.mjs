@@ -8,6 +8,7 @@
  *   {"host": "", "port": 5432, "database": "", "admin": "", "certificate": "system", "schema": "", "owner_role": "", "view_owner_role": "",
  *    "intake_role": "", "mail_role": "", "purge_role": "", "count_role": "", "plan_role": "", "backup_role": ""}
  *   certificate   "system", or the full path of the provider's own certificate file
+ *   this_computer  true, and only then, when host is localhost: that way is not checked by a certificate (a rehearsal, a restore)
  *   login_suffix  optional: what a session pooler wants behind the name of every login, for example ".abcd"
  *   known         optional: accepted red lines of the rights table, word for word
  *
@@ -22,7 +23,7 @@ const ROOT = realpathSync(path.resolve(import.meta.dirname, "../.."));
 const SITE = ["owner_role", "view_owner_role", "intake_role", "mail_role", "purge_role", "count_role"];
 const NAMES = ["schema", ...SITE, "plan_role", "backup_role"];
 const NEEDED = ["host", "port", "database", "admin", "certificate", ...NAMES];
-const OPTIONAL = ["login_suffix", "known"];
+const OPTIONAL = ["login_suffix", "known", "this_computer"];
 const PLAIN = /^[a-z_][a-z0-9_]{0,62}$/;
 const LOCAL = ["localhost", "127.0.0.1"];
 
@@ -41,6 +42,8 @@ export function faults(it, certificateIsThere = existsSync) {
   for (const name of NAMES) if (typeof it[name] !== "string" || !PLAIN.test(it[name])) out.push(`${name} is not a plain lowercase name`);
   if (new Set([it.admin, ...NAMES.map((name) => it[name])]).size !== NAMES.length + 1) out.push("two names are the same");
   if ("login_suffix" in it && (typeof it.login_suffix !== "string" || !/^\.[a-z0-9]{1,40}$/.test(it.login_suffix))) out.push("login_suffix is a dot and letters or digits");
+  // A tunnel to a far database also says localhost, and its certificate would then go unchecked without a word.
+  if (LOCAL.includes(it.host) !== (it.this_computer === true)) out.push('localhost needs "this_computer": true, and no other host may have it');
   if ("known" in it && typeof it.known !== "string") out.push("known is a text");
   if (it.certificate !== "system") {
     if (typeof it.certificate !== "string" || !/^\/[^\s'\\]+$/.test(it.certificate)) out.push('certificate is "system" or a full path without spaces');
@@ -55,7 +58,7 @@ const sets = (it, names) => names.map((name) => `--set=${name}=${it[name]}`);
 const file = (name) => ["--file", `db/operations/${name}`];
 
 /** After a step that prints a list, what the list has to say. */
-const judge = {
+export const judge = {
   tables(text) {
     // psql also repeats what it was told ("Output format is unaligned."): only the lines of state count.
     const [want, got] = [readFileSync(path.join(ROOT, "docs/operations/empty-target-state.txt"), "utf8"), text]
@@ -70,10 +73,23 @@ const judge = {
     const wrong = order.filter((name) => said.get(name) !== (name === "0004_studio_qualified_event.sql" ? "belirsiz" : "uygulanmış"));
     return wrong.length ? `NOT APPLIED or not readable: ${wrong.join(", ")}` : null;
   },
+  password: (text, notes) => (!/^ *scram-sha-256$/m.test(text) ? "password_encryption is not scram-sha-256: a password typed now is stored in the old, weak form; ask the provider"
+    : /empty|clearing password/i.test(notes) ? "an empty password is taken away again: type a real one" : null),
+  second(text) {
+    if (!/^staff notes that do not fit their request: 0 /m.test(text)) return "the right is taken back, but there are staff notes that do not fit their request: nobody acts on a request before each open one was looked at";
+    return /Completion key: stored, ends /.test(text) ? null : "the right is taken back, but no valid completion key is stored: closing a request answers 503 until completion-key ran";
+  },
+  /** No fault, but said aloud: on a version of PostgreSQL without a record the text of the views is only shown. */
+  rights(text) {
+    if (/^ *info +\| view body /m.test(text)) console.log("NOTE: the text of the views was NOT compared: this version of PostgreSQL has no record (empty-target-accesses.md, section 2). Everything else was.");
+    return null;
+  },
 };
+/** Only when a page names one of them, never part of the way of a new database. */
+const APART = ["role-paths", "rights-with-paths", "rights-with-paths-and-backup", "take-owner-back", "role-paths-back", "second-step-0023-new-code-is-live-and-read-back", "rights-after-0023", "rights-after-0023-with-paths", "password-purge"];
 
-const password = (role) => ({ login: "admin", args: (it) => ["-c", "SHOW password_encryption", "-c", `\\password ${it[role]}`], says: "type it twice; the first line must say scram-sha-256" });
-const rights = (more = []) => ({ login: "plan_role", args: (it) => [...sets(it, ["schema", ...SITE, "plan_role"]), `--set=admin_role=${it.admin}`, ...(it.known ? [`--set=known=${it.known}`] : []),
+const password = (role) => ({ login: "admin", judge: "password", args: (it) => ["-c", "SHOW password_encryption", "-c", `\\password ${it[role]}`], says: "type it twice; the first line must say scram-sha-256" });
+const rights = (more = []) => ({ login: "plan_role", judge: "rights", args: (it) => [...sets(it, ["schema", ...SITE, "plan_role"]), `--set=admin_role=${it.admin}`, ...(it.known ? [`--set=known=${it.known}`] : []),
   ...more.flatMap((one) => (one === "backup_role" ? sets(it, [one]) : [`--set=${one}=done`])), ...file("read-effective-rights.sql")], says: "GREEN" });
 
 /** The owner has no password: the admin takes that role for these commands only and gives it back. */
@@ -92,7 +108,7 @@ export const STEPS = {
   "password-form": password("intake_role"),
   "password-mail": password("mail_role"),
   "password-count": password("count_role"),
-  "completion-key": { login: "admin", secret: "DATA_REQUEST_COMPLETION_SECRET", args: (it) => ["--set=ON_ERROR_STOP=1", ...sets(it, ["schema"]), `--set=expires_at=${process.env.DATA_REQUEST_COMPLETION_EXPIRES_AT}`,
+  "completion-key": { login: "admin", owner: true, secret: "DATA_REQUEST_COMPLETION_SECRET", args: (it) => ["--set=ON_ERROR_STOP=1", ...sets(it, ["schema"]), `--set=expires_at=${process.env.DATA_REQUEST_COMPLETION_EXPIRES_AT}`,
     ...asOwner(it, ...file("set-completion-key.sql"))] },
   "take-owner-back": { login: "admin", args: (it) => ["-c", `REVOKE ${it.owner_role} FROM CURRENT_USER`], says: "only after an error of completion-key or of the second step of 0023" },
   "role-paths": { login: "admin", args: (it) => [...sets(it, ["schema", "intake_role", "mail_role", "purge_role"]), ...file("set-role-paths.sql")] },
@@ -104,7 +120,7 @@ export const STEPS = {
   "rights-with-backup": rights(["backup_role"]),
   "rights-with-paths-and-backup": rights(["role_paths", "backup_role"]),
   // Whoever types this name says what the file asks to be confirmed; its header has the conditions.
-  "second-step-0023-new-code-is-live-and-read-back": { login: "admin", args: (it) => [...sets(it, ["schema", "intake_role"]), "--set=confirm=new-code-is-live-and-read-back",
+  "second-step-0023-new-code-is-live-and-read-back": { login: "admin", owner: true, judge: "second", args: (it) => [...sets(it, ["schema", "intake_role"]), "--set=confirm=new-code-is-live-and-read-back",
     ...asOwner(it, ...file("second-step-0023-request-rights.sql"))] },
   "rights-after-0023": rights(["backup_role", "second_step_0023"]),
   "rights-after-0023-with-paths": rights(["role_paths", "backup_role", "second_step_0023"]),
@@ -119,7 +135,7 @@ export function command(it, name) {
 function main([where, name, ...rest]) {
   const refuse = (...lines) => { console.error(["REFUSED, nothing was run", ...lines].join("\n  ")); return 2; };
   if (!where || !Object.hasOwn(STEPS, name ?? "") || rest.some((one) => one !== "--show") || rest.length > 1) {
-    return refuse("usage: node scripts/db/new-database.mjs <file> <step> [--show]", `steps, in this order: ${Object.keys(STEPS).join(" · ")}`);
+    return refuse("usage: node scripts/db/new-database.mjs <file> <step> [--show]", `steps, in this order: ${Object.keys(STEPS).filter((one) => !APART.includes(one)).join(" · ")}`, `only when a page names it: ${APART.join(" · ")}`);
   }
   let it;
   try {
@@ -141,10 +157,11 @@ function main([where, name, ...rest]) {
   if (show) { console.log([program, ...args.map((a) => `'${a.replaceAll("'", `'\\''`)}'`)].join(" ")); return 0; }
   // Nothing of the shell may lead psql elsewhere: only what the address names counts.
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("PG")));
-  const run = spawnSync(program, args, { cwd: ROOT, env, encoding: "utf8", stdio: ["inherit", step.judge ? "pipe" : "inherit", "inherit"], maxBuffer: 1 << 26 });
+  const run = spawnSync(program, args, { cwd: ROOT, env, encoding: "utf8", stdio: ["inherit", step.judge ? "pipe" : "inherit", step.judge === "password" ? "pipe" : "inherit"], maxBuffer: 1 << 26 });
   if (step.judge && run.stdout) process.stdout.write(run.stdout);
-  if (run.error || run.status !== 0) { console.error(`STEP FAILED: ${name}${run.error ? " (is psql installed?)" : ""}`); return 1; }
-  const verdict = step.judge ? judge[step.judge](run.stdout) : null;
+  if (run.stderr) process.stderr.write(run.stderr);
+  if (run.error || run.status !== 0) { console.error(`STEP FAILED: ${name}${run.error ? " (is psql installed?)" : ""}${step.owner ? "\nNOW, whatever the error was: the step take-owner-back, or the admin keeps the rights of the owner" : ""}`); return 1; }
+  const verdict = step.judge ? judge[step.judge](run.stdout, run.stderr ?? "") : null;
   if (verdict) { console.error(`STEP FAILED: ${name}: ${verdict}`); return 1; }
   console.log(`STEP GOOD: ${name}${step.says ? ` (${step.says})` : ""}`);
   return 0;

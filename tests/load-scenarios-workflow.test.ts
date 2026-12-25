@@ -26,6 +26,7 @@ describe("load-scenarios.yml", () => {
     expect(Object.keys(workflow.on.workflow_dispatch.inputs)).toEqual(["commit", "scenarios", "sender", "runtime"]); // No address.
     expect(workflow.on.workflow_dispatch.inputs.runtime).toMatchObject({ type: "choice", default: "node", options: ["node", "worker"] });
     expect(job.env.LOAD_RUNTIME).toBe("${{ inputs.runtime || 'node' }}");
+    expect(job.env).toMatchObject({ NEXT_PUBLIC_W8_EXPERIENCE: "1", NEXT_PUBLIC_JOURNEY_PAGES: "1" }); // As 2.0 ships.
     expect(workflow.on.workflow_dispatch.inputs.sender).toMatchObject({ type: "choice", default: "commit", options: ["commit", "google", "sendgrid"] });
     expect(job.env.MAIL_SENDER).toBe("${{ inputs.sender || 'commit' }}");
     expect(workflow.permissions).toEqual({ contents: "read" });

@@ -392,7 +392,7 @@ test("404 social image is a real canonical PNG", async ({ request }) => {
 });
 
 test("missing top-level assets return 404 without a locale server error", async ({ request }) => {
-  for (const path of ["/favicon.ico", "/missing.svg", "/asset.example.js"]) {
+  for (const path of ["/missing.ico", "/missing.svg", "/asset.example.js"]) {
     const response = await request.get(path, { maxRedirects: 0 });
     expect(response.status(), path).toBe(404);
     expect(response.headers().location).toBeUndefined();
@@ -400,6 +400,12 @@ test("missing top-level assets return 404 without a locale server error", async 
   const icon = await request.get("/icon.svg");
   expect(icon.ok()).toBe(true);
   expect(icon.headers()["content-type"]).toContain("image/svg+xml");
+  // YL-090: asked for by browsers and search engines whatever the page names.
+  const old = await request.get("/favicon.ico");
+  expect(old.status()).toBe(200);
+  expect(old.headers()["content-type"]).toMatch(/^image\/(?:x-icon|vnd\.microsoft\.icon)/);
+  const home = await request.get("/en").then((page) => page.text());
+  expect(home).toContain('rel="apple-touch-icon" href="/brand/apple-icon.png"');
 });
 
 test("products index links to every product detail page", async ({
