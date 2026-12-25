@@ -85,7 +85,7 @@ describe("the provider call", () => {
 
   it("keeps provider, identity and capability values out of the error", async () => {
     configureTemplates();
-    const verificationUrl = `https://yulalab.com/tr/data-request/verify#token=${"ca".repeat(32)}`;
+    const verificationUrl = `https://yulalab.com/tr/data-request/verify#token=${"ca".repeat(52)}`;
     const transport = sendgridTransport(
       "SG.super-secret",
       IDENTITY,
@@ -345,7 +345,7 @@ describe("the request itself", () => {
       ? { receiptId: "YL-1", route: "studio", intent: "studio" }
       : {
           requestType: "access",
-          verificationUrl: `https://yulalab.com/${locale}/data-request/verify#token=${"ab".repeat(32)}`,
+          verificationUrl: `https://yulalab.com/${locale}/data-request/verify#token=${"ab".repeat(52)}`,
         };
     await sendgridTransport("SG.key", IDENTITY, fetchImpl).send({
       ...message,

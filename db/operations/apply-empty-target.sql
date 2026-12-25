@@ -3,7 +3,7 @@
 -- Run prepare-empty-target.sql first. Order and founder steps: docs/operations/empty-target-accesses.md.
 --
 --   psql "<admin address>" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> --set=intake_role=<r> \
---     --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> --file db/operations/apply-empty-target.sql
+--     --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> --set=tally_role=<r> --file db/operations/apply-empty-target.sql
 --
 -- WHY NOT THE OTHER TWO WAYS on a database at a provider: migrate.mjs applies to a local test database only, and
 -- apply-0001-0004-atomic.sql locks system tables, which only a superuser may do. It guards tables that already hold data;
@@ -29,6 +29,7 @@ SET ROLE :"owner_role";
 SELECT set_config('search_path', quote_ident(:'schema'), false), set_config('yulalab.target_schema', :'schema', false),
        set_config('yulalab.intake_role', :'intake_role', false), set_config('yulalab.mail_role', :'mail_role', false),
        set_config('yulalab.purge_role', :'purge_role', false), set_config('yulalab.count_role', :'count_role', false),
+       set_config('yulalab.tally_role', :'tally_role', false),
        set_config('yulalab.view_owner_role', :'view_owner_role', false) \g /dev/null
 \set step before
 \ir empty-target-state.sql
@@ -239,6 +240,14 @@ BEGIN;
 COMMIT;
 \o
 \set step 0026_purge_due_ages
+\ir empty-target-state.sql
+
+\o /dev/null
+BEGIN;
+\ir ../migrations/0027_tally_login.sql
+COMMIT;
+\o
+\set step 0027_tally_login
 \ir empty-target-state.sql
 -- <<< migrations
 

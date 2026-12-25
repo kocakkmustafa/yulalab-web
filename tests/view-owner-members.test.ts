@@ -14,7 +14,8 @@ const FILES = readdirSync(path.resolve(import.meta.dirname, "../db/migrations"))
   .filter((file) => /^\d{4}_.*\.sql$/.test(file) && file >= "0020" && migrationText(file).includes("yulalab.view_owner_role"))
   .sort();
 const REFUSED = "the view owner must have no login, no way past row security and no member that acts with its rights";
-const LOGINS = ["intake", "mail", "purge", "count"] as const;
+/** `tally` came with 0027: the files before it do not know it. */
+const loginsOf = (file: string) => ["intake", "mail", "purge", "count", ...(file >= "0027" ? ["tally" as const] : [])] as const;
 
 // 0020 to 0022 may not run again once 0025 is there: each group has the state in which all its files may.
 const GROUPS = [
@@ -23,7 +24,7 @@ const GROUPS = [
 ];
 
 it("looks at every file", () => {
-  expect(FILES.map((file) => file.slice(0, 4))).toEqual(expect.arrayContaining(["0020", "0021", "0022", "0023", "0024", "0025", "0026"]));
+  expect(FILES.map((file) => file.slice(0, 4))).toEqual(expect.arrayContaining(["0020", "0021", "0022", "0023", "0024", "0025", "0026", "0027"]));
 });
 
 describe.each(GROUPS)("a wrong member of the view owner ($schema)", ({ schema, last, files }) => {
@@ -55,13 +56,13 @@ describe.each(GROUPS)("a wrong member of the view owner ($schema)", ({ schema, l
       }
     };
     await db.apply(text); // as it should be: nothing to refuse
-    for (const login of LOGINS) { // a login without its setting would not be looked at
+    for (const login of loginsOf(file)) { // a login without its setting would not be looked at
       await expect(db.apply(`SELECT set_config('yulalab.${login}_role', '', true); ${text}`), login).rejects.toThrow("must name existing roles");
     }
     await refuses("a login", `ALTER ROLE ${owner} LOGIN`, `ALTER ROLE ${owner} NOLOGIN`);
     await refuses("past row security", `ALTER ROLE ${owner} BYPASSRLS`, `ALTER ROLE ${owner} NOBYPASSRLS`);
     await refuses("somebody else who inherits", `GRANT ${owner} TO ${stranger} WITH INHERIT TRUE, SET FALSE`, `REVOKE ${owner} FROM ${stranger}`);
-    for (const login of LOGINS) {
+    for (const login of loginsOf(file)) {
       const name = db.role[login];
       await refuses(`${login}, by SET ROLE only`, `GRANT ${owner} TO ${name} WITH INHERIT FALSE, SET TRUE`, `REVOKE ${owner} FROM ${name}`);
       await refuses(`${login}, through another role`,

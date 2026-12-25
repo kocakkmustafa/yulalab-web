@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/server/places.ts",
+  "publishedSha256": null,
+  "candidateSha256": "40a0360df3fb68ad1396e21ff499b05e0faa291ca6a25b6a132d14fb0901dca3",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-092: sealed links, places at the database, age of signed reports YL-092: who waits for a place comes in in the order of coming YL-092: a look for a place costs a few steps, however many wait YL-092 (2026-12-25): counting has a login of its own and a limit for a day, fewer places and bytes for the mail reports, a subject on each claim card; read by two fresh AI readers, not a founder approval"
+}

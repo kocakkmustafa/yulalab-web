@@ -771,5 +771,9 @@
   "JabLab is in research. The idea: non-contact solo practice in boxing and other martial arts. It is not available and has no release date.": "JabLab 正在研究中。构想：拳击等格斗项目的无接触单人练习。目前无法使用，也没有发布日期。",
   "Choreia is in research. The idea: solo dance practice, from the first step. It is not available and has no release date.": "Choreia 正在研究中。构想：从第一步开始的单人舞蹈练习。目前无法使用，也没有发布日期。",
   "Lissom Hatha course in the normal iOS development build. Progress is self-reported; the camera does not score the pose.": "Lissom 哈他课程，常规 iOS 开发构建。进度由用户自行记录；摄像头不会给体式打分。",
-  "This product is in research; the image shows an early development state.": "该产品处于研究阶段；图片展示的是早期开发状态。"
+  "This product is in research; the image shows an early development state.": "该产品处于研究阶段；图片展示的是早期开发状态。",
+  "Subject: number of building block types": "主题：基础构件类型的数量",
+  "Subject: number of supported AI providers": "主题：支持的 AI 提供商数量",
+  "Subject: limit of steps in one run": "主题：单次运行的步骤上限",
+  "Subject: encryption of the on-device database": "主题：设备上数据库的加密"
 }

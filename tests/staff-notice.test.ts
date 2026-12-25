@@ -32,6 +32,7 @@ import { STAFF_NOTICE_ENV as E } from "@/server/staff-notice";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
 import { tolerateServerTermination } from "./helpers/pool-termination";
+import { linkOf } from "./helpers/request-link";
 
 installFakeTemplateIds();
 
@@ -40,7 +41,7 @@ installFakeTemplateIds();
  * roles and the real routes; only the mail provider is imitated (`fetch`), and every address is made up.
  */
 const [DB, SCHEMA] = ["t_sn_db", "t_sn"];
-const NAMES = ["owner", "viewowner", "intake", "mail", "purge", "count"] as const;
+const NAMES = ["owner", "viewowner", "intake", "mail", "purge", "count", "tally"] as const;
 const ROLE = Object.fromEntries(NAMES.map((name) => [name, `t_sn_${name}`])) as Record<(typeof NAMES)[number], string>;
 const PERSON = "ada.person@example.com";
 const TO = { fallback: "requests@example.org", lifeos: "lifeos-desk@example.org", motion: "motion-desk@example.org" };
@@ -69,7 +70,7 @@ beforeAll(async () => {
   for (const name of NAMES) {
     await root.query(`CREATE ROLE ${ROLE[name]} ${name === "viewowner" ? "NOLOGIN" : "LOGIN"} NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
   }
-  await root.query(`ALTER ROLE ${ROLE.count} CONNECTION LIMIT 2; ALTER ROLE ${ROLE.count} SET statement_timeout = '10s'`);
+  await root.query(`ALTER ROLE ${ROLE.count} CONNECTION LIMIT 2; ALTER ROLE ${ROLE.tally} CONNECTION LIMIT 8; ALTER ROLE ${ROLE.count} SET statement_timeout = '10s'`);
   admin = open(url(), 3);
   await admin.query(`CREATE SCHEMA ${SCHEMA} AUTHORIZATION ${ROLE.owner}`);
   await admin.query(`GRANT ${ROLE.viewowner} TO ${ROLE.owner} WITH ADMIN TRUE, INHERIT FALSE, SET FALSE`);
@@ -80,7 +81,7 @@ beforeAll(async () => {
       ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(PG|NODE_)/.test(name))),
       NODE_ENV: "test", YULA_MIGRATE_TARGET: "test", MIGRATION_DATABASE_URL: target.toString(), YULA_MIGRATE_SCHEMA: SCHEMA,
       YULA_MIGRATE_INTAKE_ROLE: ROLE.intake, YULA_MIGRATE_MAIL_ROLE: ROLE.mail, YULA_MIGRATE_PURGE_ROLE: ROLE.purge,
-      YULA_MIGRATE_COUNT_ROLE: ROLE.count, YULA_MIGRATE_VIEW_OWNER_ROLE: ROLE.viewowner,
+      YULA_MIGRATE_COUNT_ROLE: ROLE.count, YULA_MIGRATE_TALLY_ROLE: ROLE.tally, YULA_MIGRATE_VIEW_OWNER_ROLE: ROLE.viewowner,
     } as NodeJS.ProcessEnv,
   });
 }, 180_000);
@@ -133,7 +134,7 @@ afterEach(async () => {
 
 const post = (token: string) => verifyRoute(new Request("https://yulalab.com/api/data-request", {
   method: "POST", headers: { origin: "https://yulalab.com", "content-type": "application/json", "x-forwarded-for": "192.0.2.7" },
-  body: JSON.stringify({ token }),
+  body: JSON.stringify({ token: linkOf(token) }),
 }));
 /** A request whose verification mail has left; the link is opened through the real route. */
 async function verified(input: Partial<DataRequestInput> = {}): Promise<{ id: string; body: unknown }> {
@@ -359,8 +360,27 @@ const event = (id: string, kind: string, mail = provider.mails.length - 1) => ({
 describe("the door for the provider's word", () => {
   it("a signed bundle over the size limit is refused, one below it is read", async () => {
     on({ [E.eventsKey]: PUBLIC_KEY });
-    expect((await said([{ event: "delivered", pad: "x".repeat(1_000_000) }])).status).toBe(413);
-    expect((await said([{ event: "delivered", pad: "x".repeat(900_000) }])).status).toBe(200);
+    const padded = (bytes: number) => said([{ event: "delivered", pad: "x".repeat(bytes) }]);
+    expect((await padded(768 * 1_024)).status).toBe(200); // the largest bundle the provider names, and the event that reaches it
+    expect((await padded(800_000)).status).toBe(413);
+  });
+
+  it("four bodies are read at once; who finds no place is told to come again, and every place is free afterwards", async () => {
+    on({ [E.eventsKey]: PUBLIC_KEY });
+    let ended = 0;
+    const slow = () => {
+      let end!: () => void;
+      const body = new ReadableStream<Uint8Array>({ start: (controller) => { end = () => { ended += 1; controller.close(); }; } });
+      const answer = eventsRoute(new Request("https://yulalab.com/api/mail/events", { method: "POST", body, duplex: "half", headers: {
+        "x-twilio-email-event-webhook-timestamp": "1", "x-twilio-email-event-webhook-signature": "AAAA" } } as RequestInit));
+      return { answer, end };
+    };
+    const held = Array.from({ length: 4 }, slow);
+    expect((await said([])).status).toBe(503);
+    held.forEach(({ end }) => end());
+    expect((await Promise.all(held.map(({ answer }) => answer))).map(({ status }) => status)).toEqual([401, 401, 401, 401]);
+    expect(ended).toBe(4);
+    expect((await said([])).status).toBe(200);
   });
 });
 

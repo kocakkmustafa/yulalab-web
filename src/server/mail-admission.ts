@@ -1,8 +1,8 @@
-import type { PoolClient } from "pg";
 import type { Queryable as QuotaQueries } from "@/server/mail-budget";
 import {
   type ActiveMailQuota, activeMailQuota, logRefusedMonth, type MailQuota, type QuotaPeriod, readMailQuota,
 } from "@/server/mail-quota";
+import { type Asking, together } from "@/server/together";
 
 // Daily mail budgets and storage ceilings (WEB-059 P4 / P4b). Admission
 // budgets, not a drain batch or delivery guarantee: the scheduler must drain
@@ -27,8 +27,9 @@ import {
 //    (DATA_REQUEST_DEFERRED_QUEUE_CAP 60 = about a day of sending): past it,
 //    and at the storage ceiling, the request is refused (429 + contact),
 //    because a 202 must only go to a request whose mail leaves in reasonable
-//    time. Capacity is decided BEFORE the duplicate check, so a refusal is the
-//    same for everyone. Every deferral and refusal raises an alert row
+//    time. Capacity does not depend on the address, and a repeated form takes a
+//    place like a new one (YL-092), so a refusal is the same for everyone and
+//    tells nobody whether an address is known. Every deferral and refusal raises an alert row
 //    (raiseAlert) so the warning mail goes out without any deferred lead.
 //  - Per-address sub-quotas live in request-gate.ts GATE_RULES (5 leads/day per
 //    address = 12.5 % of the 40-mail lead bucket).
@@ -87,6 +88,21 @@ export const DATA_REQUEST_DEFERRED_QUEUE_CAP = 60;
 /** Payload key marking a data request whose verification mail waits for a free place. */
 export const DEFERRED_REQUEST_PAYLOAD_KEY = "requestDeferred";
 
+/**
+ * Payload key of a queue row without a request behind it (YL-092): a data request was sent again while the first one is
+ * open. No second request is stored and nobody gets a second mail, but the form takes its place wherever a new request
+ * takes one: in the counts of the hour and the day, among the waiting mails, in the mail run and in the quota. So what
+ * is left for the next form does not depend on the address. The row says that a form came and when, and nothing else.
+ */
+export const REPEATED_REQUEST_PAYLOAD_KEY = "repeated";
+
+/** SQL: the data requests taken since then, sent again ones included. `since` compares created_at, e.g. `> now()`. */
+export function takenRequests(since: string): string {
+  return `((SELECT count(*) FROM data_requests WHERE created_at ${since})
+        + (SELECT count(*) FROM event_outbox WHERE event_type = 'data_request_verification'
+              AND payload_json->>'${REPEATED_REQUEST_PAYLOAD_KEY}' = 'true' AND created_at ${since}))::int`;
+}
+
 /** A hard storage ceiling was reached; the caller answers 429 with the contact address. */
 export class StorageCapExceededError extends Error {
   readonly kind: "lead";
@@ -97,7 +113,7 @@ export class StorageCapExceededError extends Error {
   }
 }
 
-type Queryable = Pick<PoolClient, "query">;
+type Queryable = Asking;
 
 /**
  * Not a held row (a send with an unknown outcome, YL-061c2), which waits for an operator, not for a mail place. Read
@@ -187,10 +203,10 @@ async function hasHourlyCount(db: QuotaQueries): Promise<boolean> {
  * from its first day: the count is older than the month, or a starting figure for it (or an earlier month) was entered.
  * Otherwise the month would look free although it is not: the whole configuration is refused, with the reason in the log.
  */
-export async function acceptedMailQuota(db: QuotaQueries, at: Date | null = null): Promise<ActiveMailQuota | null> {
+export async function acceptedMailQuota(db: QuotaQueries, at: Date | null = null, hourly?: boolean): Promise<ActiveMailQuota | null> {
   const quota = activeMailQuota();
   if (!quota || quota.own.month === "unknown") return quota;
-  if (!(await hasHourlyCount(db))) {
+  if (!(hourly ?? await hasHourlyCount(db))) {
     logRefusedMonth("no table");
     return null;
   }
@@ -223,7 +239,26 @@ export async function openMailRoom(db: QuotaQueries): Promise<{ state: MailQuota
  * rows live 30 days only, and the hourly count can miss a mail (mail-count.ts) or not exist yet.
  */
 export async function readMailRoom(db: QuotaQueries, quota: ActiveMailQuota, at: Date | null = null): Promise<MailRoom> {
-  const counted = (await hasHourlyCount(db))
+  const { day, freeAt } = await readPeriods(db, quota, at);
+  const recipients = quota.recipientDay === "unknown" ? [] : (await db.query<{ id: string }>(
+    `WITH had AS (
+       SELECT lower(btrim(r.email)) AS address FROM event_outbox AS o JOIN data_requests AS r ON r.id = o.aggregate_id
+        WHERE o.event_type = 'data_request_verification' AND ${LEFT_AT} >= $1
+        GROUP BY 1 HAVING sum(greatest(o.attempts, 1)) >= $2
+     )
+     SELECT o.id FROM event_outbox AS o JOIN data_requests AS r ON r.id = o.aggregate_id
+      WHERE o.event_type = 'data_request_verification' AND o.delivered_at IS NULL
+        AND lower(btrim(r.email)) IN (SELECT address FROM had)`,
+    [day, quota.recipientDay],
+  )).rows;
+  return { recipientFull: recipients.map((row) => row.id), freeAt };
+}
+
+/** The part of readMailRoom that a form needs: one question, if `hourly` (hasHourlyCount) is known already. `day`: when the running one began. */
+async function readPeriods(
+  db: QuotaQueries, quota: ActiveMailQuota, at: Date | null, hourly?: boolean,
+): Promise<{ day: Date; freeAt: MailRoom["freeAt"] }> {
+  const counted = (hourly ?? await hasHourlyCount(db))
     ? `SELECT period, sum(verification + staff) AS used, sum(staff) AS staff
          FROM periods JOIN mail_quota_hours ON hour >= starts GROUP BY period`
     : "SELECT NULL::text AS period, 0 AS used, 0 AS staff WHERE false";
@@ -252,19 +287,8 @@ export async function readMailRoom(db: QuotaQueries, quota: ActiveMailQuota, at:
   const day = rows.find((row) => row.period === "day");
   // No reading means no room: never guess it from silence.
   if (rows.length !== 3 || !day) throw new Error("mail quota counts are unavailable");
-  const recipients = quota.recipientDay === "unknown" ? [] : (await db.query<{ id: string }>(
-    `WITH had AS (
-       SELECT lower(btrim(r.email)) AS address FROM event_outbox AS o JOIN data_requests AS r ON r.id = o.aggregate_id
-        WHERE o.event_type = 'data_request_verification' AND ${LEFT_AT} >= $1
-        GROUP BY 1 HAVING sum(greatest(o.attempts, 1)) >= $2
-     )
-     SELECT o.id FROM event_outbox AS o JOIN data_requests AS r ON r.id = o.aggregate_id
-      WHERE o.event_type = 'data_request_verification' AND o.delivered_at IS NULL
-        AND lower(btrim(r.email)) IN (SELECT address FROM had)`,
-    [day.starts, quota.recipientDay],
-  )).rows;
   return {
-    recipientFull: recipients.map((row) => row.id),
+    day: day.starts,
     freeAt(kind, ahead = 0) {
       const waits = rows.flatMap(({ period, ends, used, staff, summaries }) => {
         const own = quota.own[period];
@@ -374,11 +398,31 @@ function dayBudget(quota: ActiveMailQuota | null, kind: MailKind, fixed: number)
 }
 
 /** Longer than a new mail may wait for the quota, e.g. a month that is used up. */
-async function quotaWaitTooLong(
-  db: Queryable, quota: ActiveMailQuota | null, kind: MailKind, ahead: number, now: Date,
-): Promise<boolean> {
-  const freeAt = quota && (await readMailRoom(db, quota, now)).freeAt(kind, ahead);
+function quotaWaitTooLong(room: Pick<MailRoom, "freeAt"> | null, kind: MailKind, ahead: number, now: Date): boolean {
+  const freeAt = room && room.freeAt(kind, ahead);
   return Boolean(freeAt && freeAt.getTime() - now.getTime() > MAIL_ADMISSION_WINDOW_HOURS * 3_600_000);
+}
+
+/** For a form under a quota: is the hourly count there? Null without a quota. Asked before the lock, the answer does not need it. */
+export async function quotaTables(db: Queryable): Promise<boolean | null> {
+  return activeMailQuota() ? hasHourlyCount(db) : null;
+}
+
+/** `hourly`: what quotaTables said, if it was asked. `raise`: how an alert is raised, if not right away. */
+type Admitting = { hourly?: boolean | null; raise?: () => Promise<void> };
+
+/** One question about the counts and, under a quota, two about the quota: in one trip, all under the caller's lock. */
+async function readUsage<T>(
+  db: Queryable, now: Date, hourly: boolean | null | undefined, counts: () => Promise<{ rows: T[] }>,
+): Promise<{ usage: T | undefined; quota: ActiveMailQuota | null; room: Pick<MailRoom, "freeAt"> | null }> {
+  const active = activeMailQuota();
+  if (!active) return { usage: (await counts()).rows[0], quota: null, room: null };
+  const known = hourly ?? await hasHourlyCount(db);
+  const refused = !known && active.own.month !== "unknown"; // acceptedMailQuota says so without a question.
+  const [{ rows }, quota, room] = await together(db, [
+    counts, () => acceptedMailQuota(db, now, known), () => refused ? null : readPeriods(db, active, now, known),
+  ]);
+  return { usage: rows[0], quota, room: quota && room };
 }
 
 export type LeadAdmission = "instant" | "deferred";
@@ -388,8 +432,10 @@ export type LeadAdmission = "instant" | "deferred";
  * ruled out a retry. Never refuses for the mail budget: a full bucket means
  * "store it, send the note later". Refuses only at the storage ceiling.
  */
-export async function admitLead(db: Queryable, now: Date): Promise<LeadAdmission> {
-  const { rows } = await db.query<{
+export async function admitLead(
+  db: Queryable, now: Date, { hourly, raise = () => raiseAlert(db, now) }: Admitting = {},
+): Promise<LeadAdmission> {
+  const { usage, quota, room } = await readUsage(db, now, hourly, () => db.query<{
     leads_window: number;
     instant_window: number;
     pending_instant: number;
@@ -408,8 +454,7 @@ export async function admitLead(db: Queryable, now: Date): Promise<LeadAdmission
            AND payload_json->>'${DEFERRED_PAYLOAD_KEY}' IS DISTINCT FROM 'true')::int AS pending_instant
      FROM event_outbox`,
     [now, MAIL_ADMISSION_WINDOW_HOURS, OUTBOX_MAX_ATTEMPTS],
-  );
-  const usage = rows[0];
+  ));
   // No reading means no admission: never guess "room" from silence.
   if (!usage) throw new Error("lead admission counts are unavailable");
   // Source rows survive delivery and orphan-queue cleanup, so the storage
@@ -417,15 +462,14 @@ export async function admitLead(db: Queryable, now: Date): Promise<LeadAdmission
   if (usage.leads_window + 1 > LEAD_DAILY_ROW_CAP) {
     // The caller commits this alert before refusing (leads.ts), so the warning
     // mail goes out even though no lead was stored.
-    await raiseAlert(db, now);
+    await raise();
     throw new StorageCapExceededError("lead");
   }
   const cost = MAIL_JOBS_PER_LEAD;
-  const quota = await acceptedMailQuota(db, now);
   const limit = dayBudget(quota, "note", LEAD_INSTANT_LIMIT);
   return usage.instant_window + cost <= limit &&
     usage.pending_instant + cost <= limit &&
-    !(await quotaWaitTooLong(db, quota, "note", usage.pending_instant, now))
+    !quotaWaitTooLong(room, "note", usage.pending_instant, now)
     ? "instant"
     : "deferred";
 }
@@ -461,10 +505,10 @@ export async function raiseAlert(db: Queryable, now: Date): Promise<void> {
 export type DataRequestAdmission = "instant" | "deferred" | "refused" | "quota_full";
 
 /**
- * Decides how a NEW data request is handled; the caller holds the shared
- * transaction lock. Runs BEFORE the duplicate check, so a refusal is the same
- * answer for everyone and cannot tell a caller that an address has a recent
- * request (review O-2).
+ * Decides how a data request is handled; the caller holds the shared
+ * transaction lock. Does not look at the address, so a refusal is the same
+ * answer for everyone (review O-2); a repeated form counts like a new one, so
+ * it leaves the same room behind as well (YL-092).
  *
  * A full mail bucket never loses the request: it is stored and its
  * verification mail is DEFERRED (`requestDeferred` in the outbox payload); the
@@ -480,8 +524,10 @@ export type DataRequestAdmission = "instant" | "deferred" | "refused" | "quota_f
  * "Deferred" also holds while an older deferred request is still waiting, so
  * a later request cannot overtake it.
  */
-export async function admitDataRequest(db: Queryable, now: Date): Promise<DataRequestAdmission> {
-  const { rows } = await db.query<{
+export async function admitDataRequest(
+  db: Queryable, now: Date, { hourly, raise = () => raiseAlert(db, now) }: Admitting = {},
+): Promise<DataRequestAdmission> {
+  const { usage, quota, room } = await readUsage(db, now, hourly, () => db.query<{
     requests_window: number;
     pending_request: number;
     waiting_deferred: number;
@@ -492,8 +538,7 @@ export async function admitDataRequest(db: Queryable, now: Date): Promise<DataRe
     // never leaves the queue and would otherwise hold its place for 30 days
     // (review N-1). Dead rows are counted apart and raise the alert.
     `SELECT
-       (SELECT count(*) FROM data_requests
-         WHERE created_at > $1::timestamptz - interval '1 hour' * $2)::int AS requests_window,
+       ${takenRequests("> $1::timestamptz - interval '1 hour' * $2")} AS requests_window,
        count(*) FILTER (WHERE delivered_at IS NULL AND attempts < $3)::int AS pending_request,
        count(*) FILTER (
          WHERE delivered_at IS NULL AND attempts < $3 AND ${NOT_HELD}
@@ -501,26 +546,24 @@ export async function admitDataRequest(db: Queryable, now: Date): Promise<DataRe
        count(*) FILTER (WHERE delivered_at IS NULL AND attempts >= $3)::int AS dead_requests
      FROM event_outbox WHERE event_type = 'data_request_verification'`,
     [now, MAIL_ADMISSION_WINDOW_HOURS, OUTBOX_MAX_ATTEMPTS],
-  );
-  const usage = rows[0];
+  ));
   // No reading means no admission: never guess "room" from silence.
   if (!usage) throw new Error("data request admission counts are unavailable");
   // A request that exhausted its attempts is a legal request nobody will be
   // mailed about: the next intake raises the alert (the mail role cannot).
-  if ((usage.dead_requests ?? 0) > 0) await raiseAlert(db, now);
+  if ((usage.dead_requests ?? 0) > 0) await raise();
   // Source rows survive delivery, verification and orphan-queue cleanup, so
   // those operations cannot refund today's admissions. Leads are not counted:
   // the mail bucket is the data requests' own.
   if (usage.requests_window + 1 > DATA_REQUEST_DAILY_ROW_CAP) {
-    await raiseAlert(db, now);
+    await raise();
     return "refused";
   }
   const cost = MAIL_JOBS_PER_DATA_REQUEST;
-  const quota = await acceptedMailQuota(db, now);
   // A 202 needs a mail within about a day: refused (429 + contact) while the quota cannot give one (YL-062a).
-  if (await quotaWaitTooLong(db, quota, "verification", usage.pending_request, now)) {
+  if (quotaWaitTooLong(room, "verification", usage.pending_request, now)) {
     console.error("mail quota used up: new data requests are refused until it has room again");
-    await raiseAlert(db, now);
+    await raise();
     return "quota_full";
   }
   const limit = dayBudget(quota, "verification", DATA_REQUEST_MAIL_LIMIT);
@@ -531,7 +574,7 @@ export async function admitDataRequest(db: Queryable, now: Date): Promise<DataRe
   ) {
     return "instant";
   }
-  await raiseAlert(db, now);
+  await raise();
   // The queue stays about one day of sending, also when the quota's day is smaller.
   const queueCap = dayBudget(quota, "verification", DATA_REQUEST_DEFERRED_QUEUE_CAP);
   return usage.waiting_deferred + 1 > queueCap ? "refused" : "deferred";

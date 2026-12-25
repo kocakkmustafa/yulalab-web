@@ -174,18 +174,19 @@ describe("the account-deletion flow end to end (open mode, real database)", () =
     expect(mails[0].to).toBe("ada@example.com");
     expect(mails[0].locale).toBe("en");
     const token = tokenOf(mails[0]);
-    expect(token).toMatch(/^[0-9a-f]{64}$/);
+    expect(token).toMatch(/^[0-9a-f]{104}$/);
     expect(mails[0].data.verificationUrl).toBe(`${ORIGIN}/en/data-request/verify#token=${token}`);
     const sentRow = await pool.query(
       "SELECT EXTRACT(EPOCH FROM (verification_expires_at - verification_sent_at))::int AS window_seconds FROM data_requests",
     );
     expect(sentRow.rows[0].window_seconds).toBe(VERIFICATION_WINDOW_HOURS * 3600);
 
-    // A duplicate within the window is refused: the same 202, but no second row, no second mail.
+    // A duplicate within the window: the same 202, but no second request and no second mail, only its place (YL-092).
     const duplicate = await submit("ada@example.com");
     expect(duplicate.status).toBe(202);
     expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(1);
-    expect((await pool.query("SELECT 1 FROM event_outbox WHERE event_type = 'data_request_verification'")).rowCount).toBe(1);
+    expect((await pool.query("SELECT payload_json->'repeated' AS repeated FROM event_outbox WHERE event_type = 'data_request_verification' ORDER BY created_at")).rows)
+      .toEqual([{ repeated: null }, { repeated: true }]);
     expect(await drain()).toHaveLength(0);
 
     // Opening the link: verified, the token is spent (the staff notice of 0012 is covered by data-request-lifecycle.test.ts).

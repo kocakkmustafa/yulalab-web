@@ -771,5 +771,9 @@
   "JabLab is in research. The idea: non-contact solo practice in boxing and other martial arts. It is not available and has no release date.": "JabLab قيد البحث. الفكرة: تدريب فردي دون تلامس في الملاكمة وفنون قتالية أخرى. غير متاح حاليًا ولا يوجد له موعد إصدار.",
   "Choreia is in research. The idea: solo dance practice, from the first step. It is not available and has no release date.": "Choreia قيد البحث. الفكرة: تمرين رقص فردي يبدأ من الخطوة الأولى. غير متاح حاليًا ولا يوجد له موعد إصدار.",
   "Lissom Hatha course in the normal iOS development build. Progress is self-reported; the camera does not score the pose.": "دورة هاثا في Lissom ضمن نسخة التطوير العادية لنظام iOS. التقدم يُسجَّل ذاتيًا؛ والكاميرا لا تقيّم الوضعية.",
-  "This product is in research; the image shows an early development state.": "هذا المنتج قيد البحث؛ والصورة تُظهر حالة تطوير مبكرة."
+  "This product is in research; the image shows an early development state.": "هذا المنتج قيد البحث؛ والصورة تُظهر حالة تطوير مبكرة.",
+  "Subject: number of building block types": "الموضوع: عدد أنواع وحدات البناء",
+  "Subject: number of supported AI providers": "الموضوع: عدد مزوّدي الذكاء الاصطناعي المدعومين",
+  "Subject: limit of steps in one run": "الموضوع: حدّ الخطوات في التشغيل الواحد",
+  "Subject: encryption of the on-device database": "الموضوع: تشفير قاعدة البيانات على الجهاز"
 }

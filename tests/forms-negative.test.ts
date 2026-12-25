@@ -24,6 +24,7 @@ import {
   type Surface,
 } from "./helpers/forms-requests";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
+import { linkOf } from "./helpers/request-link";
 
 installFakeTemplateIds();
 
@@ -76,9 +77,13 @@ vi.mock("@/server/request-gate", async (importOriginal) => {
 const ALTCHA_KEY = "test-only-altcha-key-FORMS-0123456789abcdef-0123456789";
 const SURFACE_LIST: Surface[] = ["leads", "dsr"];
 
+/** The first words of both forms: the database gets the limit too. */
+const BEGIN: Record<Surface, string> = { leads: "BEGIN; SET LOCAL statement_timeout = 1000; SET LOCAL idle_in_transaction_session_timeout = 5000", dsr: "BEGIN; SET LOCAL statement_timeout = 3000; SET LOCAL idle_in_transaction_session_timeout = 5000" };
+const begins = (text: string) => Object.values(BEGIN).includes(text);
+
 /** A connection whose every statement after BEGIN fails with a driver error that quotes the row. */
 function failingClient(
-  failOn: (text: string) => boolean = (t) => t !== "BEGIN" && t !== "ROLLBACK",
+  failOn: (text: string) => boolean = (t) => !begins(t) && t !== "ROLLBACK",
   answer: (text: string) => { rows: unknown[]; rowCount: number } | undefined = () => undefined,
 ): FakeClient {
   return {
@@ -500,7 +505,7 @@ describe.each(SURFACE_LIST)("%s: storage unavailable fails safe", (surface) => {
     expectNoPersonalData(text);
     expectNoPersonalData(logs());
     const sent = client.query.mock.calls.map((c) => String(c[0]));
-    expect(sent[0]).toBe("BEGIN");
+    expect(sent[0]).toBe(BEGIN[surface]);
     expect(sent).toContain("ROLLBACK");
     expect(sent).not.toContain("COMMIT");
     expect(client.release).toHaveBeenCalledTimes(1);
@@ -509,7 +514,7 @@ describe.each(SURFACE_LIST)("%s: storage unavailable fails safe", (surface) => {
   it("a failed ROLLBACK destroys the connection instead of recycling it, and the answer is still the fixed 503", async () => {
     const client = failingClient(() => true); // even ROLLBACK fails
     client.query.mockImplementation(async (text: string) => {
-      if (text === "BEGIN") return { rows: [], rowCount: 0 };
+      if (begins(text)) return { rows: [], rowCount: 0 };
       throw new Error(`${SECRET_ERROR} ${SECRET_NAME}`);
     });
     installPool(async () => client);
@@ -539,11 +544,11 @@ describe("data request: the verification arm fails safe", () => {
     (state.pool as { query: ReturnType<typeof vi.fn> }).query = vi.fn(async () => {
       throw new Error(`${SECRET_ERROR}`);
     });
-    const token = "a".repeat(64);
+    const token = linkOf("a".repeat(64));
     const res = await send("dsr", { token });
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ error: "temporarily_unavailable", contact: "support@yulalab.com" });
-    expect(logs()).not.toContain(token);
+    expect(logs()).not.toContain(token.slice(0, 64));
     expect(logs()).not.toContain("hunter2");
   });
 

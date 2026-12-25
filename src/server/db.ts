@@ -27,19 +27,22 @@ import { errorName, reportError } from "@/server/error-report";
  * be served by a pool built for the previous one. In practice exactly one
  * entry exists, because the URL never changes there.
  */
-export type DatabaseRole = "intake" | "mail" | "purge";
+/** `tally` counts visits and page speeds, with few connections of its own (migration 0027), so that it never takes one of a form. */
+export type DatabaseRole = "intake" | "mail" | "purge" | "tally";
 
 const ROLE_ENV: Record<DatabaseRole, string> = {
   intake: "YULA_INTAKE_DATABASE_URL",
   mail: "YULA_MAIL_DATABASE_URL",
   purge: "YULA_PURGE_DATABASE_URL",
+  tally: "YULA_TALLY_DATABASE_URL",
 };
-const DATABASE_ROLES = Object.keys(ROLE_ENV) as DatabaseRole[];
+/** Without `tally`: a missing or wrong address of it closes the counting and nothing else. */
+const DATABASE_ROLES: readonly DatabaseRole[] = ["intake", "mail", "purge"];
 const pools = new Map<string, Pool>();
 /**
  * How long a form waits for ONE answer of the database. A silent connection ends after at most twice this: the statement
  * fails, the ROLLBACK behind it fails the same way, and the connection is thrown away instead of reused.
- * Only `intake`: the mail run has its own limits, and the purge may take long.
+ * Only `intake` and `tally`: the mail run has its own limits, and the purge may take long.
  */
 export const INTAKE_ANSWER_TIMEOUT_MS = 3_000;
 
@@ -67,7 +70,9 @@ export function databaseUrl(role: DatabaseRole): string | undefined {
  * The purge has no binding: its access never lies on the site.
  */
 const HYPERDRIVE_HOST = "hyperdrive.invalid";
-const ROLE_BINDING: Partial<Record<DatabaseRole, string>> = { intake: "YULA_INTAKE_HYPERDRIVE", mail: "YULA_MAIL_HYPERDRIVE" };
+const ROLE_BINDING: Partial<Record<DatabaseRole, string>> = {
+  intake: "YULA_INTAKE_HYPERDRIVE", mail: "YULA_MAIL_HYPERDRIVE", tally: "YULA_TALLY_HYPERDRIVE",
+};
 
 const throughHyperdrive = (connectionString: string) => new URL(connectionString).hostname === HYPERDRIVE_HOST;
 
@@ -111,6 +116,8 @@ function credentialIdentity(connectionString: string): string | undefined {
  * distinct PG user name and avoid schema overrides, so two defined roles
  * sharing a login is still refused. Without `role` all roles are required
  * (previous behaviour).
+ * YL-092: `tally` is looked at only when it is asked for, next to all the others: it may share a login with none of them,
+ * and whatever is wrong with it never closes a form.
  */
 export function validateDatabaseRoleConfiguration(role?: DatabaseRole): DatabaseRoleConfiguration {
   const schema = process.env.YULA_DATABASE_SCHEMA;
@@ -119,8 +126,9 @@ export function validateDatabaseRoleConfiguration(role?: DatabaseRole): Database
     return { ready: false, reason: "unsafe_database_schema" };
   }
   const required = role ? [role] : DATABASE_ROLES;
+  const looked = role === "tally" ? [...DATABASE_ROLES, role] : DATABASE_ROLES;
   if (required.some((r) => !databaseUrl(r))) return { ready: false, reason: "missing_role_database_url" };
-  const urls = DATABASE_ROLES.map((r) => databaseUrl(r)).filter((url): url is string => Boolean(url));
+  const urls = looked.map((r) => databaseUrl(r)).filter((url): url is string => Boolean(url));
   const identities = urls.map((url) => credentialIdentity(url));
   if (identities.some((identity) => !identity)) {
     return { ready: false, reason: "invalid_role_database_url" };
@@ -128,7 +136,7 @@ export function validateDatabaseRoleConfiguration(role?: DatabaseRole): Database
   if (new Set(identities).size !== urls.length) {
     return { ready: false, reason: "shared_role_database_identity" };
   }
-  for (const one of DATABASE_ROLES) {
+  for (const one of looked) {
     const connectionString = databaseUrl(one);
     if (!connectionString) continue;
     const url = new URL(connectionString);
@@ -204,7 +212,7 @@ function proveFirst(role: DatabaseRole, schema: string, address: string) {
              (SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()) AS encrypted`).then(({ rows: [said] }) => {
       const wrong = said?.login !== login ? "login" : said.database !== database ? "database" : said.path !== schema ? "schema" : said.encrypted !== true ? "encryption" : null;
       if (wrong) {
-        console.error("database behind Hyperdrive refused:", role === "mail" ? "mail" : "intake",
+        console.error("database behind Hyperdrive refused:", role === "mail" ? "mail" : role === "tally" ? "tally" : "intake",
           wrong === "login" ? "login" : wrong === "database" ? "database" : wrong === "schema" ? "schema" : "encryption");
         return done(new Error(`database behind Hyperdrive refused: ${wrong}`));
       }
@@ -216,21 +224,45 @@ function proveFirst(role: DatabaseRole, schema: string, address: string) {
 /**
  * YL-092: pg sends one question as five messages and holds them together with `cork`, which the socket of the Workers
  * runtime does not have. Each then leaves alone, and on many ways the second waits for the receipt of the first (Nagle and
- * delayed acknowledgement, 40 ms): for every question, also while the lock is held that all forms wait for. So the socket
- * gets the two words pg asks for. A socket of Node has them and stays as it is.
+ * delayed acknowledgement, 40 ms): for every question, also while the lock is held that all forms wait for. So here all that
+ * is written in one turn leaves as one piece: a whole question, and the several of one trip (together.ts) too. What waits for
+ * its own going out (the goodbye, the closing) takes along what was held. A socket of Node stays as it is.
  */
-type Socket = { write(data: Uint8Array, ...rest: unknown[]): unknown; cork?: () => void; uncork?: () => void };
+type Socket = { destroyed?: boolean; cork?: () => void; write(data: Uint8Array, ...rest: unknown[]): unknown };
 function sendTogether(client: PoolClient): void {
   const socket = (client as unknown as { connection?: { stream?: Socket } }).connection?.stream;
   if (!socket || socket.cork) return;
   const write = socket.write.bind(socket);
-  let held: Uint8Array[] | null = null;
-  socket.write = (data, ...rest) => (held ? held.push(data) > 0 : write(data, ...rest));
-  socket.cork = () => { held ??= []; };
-  socket.uncork = () => {
-    const all = held;
-    held = null;
-    if (all?.length) write(Buffer.concat(all));
+  let held: Uint8Array[] = [];
+  const leaving = () => {
+    const all = socket.destroyed ? [] : held; // Nobody waits for the answers any more.
+    held = [];
+    return all;
+  };
+  socket.write = (data, ...rest) => {
+    if (rest.length) return write(Buffer.concat([...leaving(), data]), ...rest);
+    if (held.push(data) === 1) {
+      setTimeout(() => {
+        const all = leaving();
+        if (all.length) write(Buffer.concat(all));
+      }, 0);
+    }
+    return true;
+  };
+}
+
+/**
+ * YL-092: a connection that is thrown away while questions are open. With `pipeline` pg would wait for all their answers and
+ * only then say goodbye; until then a form that gave up can hold the lock of all forms. So the line is cut, as pg does without it.
+ */
+type Piped = { pipeline?: boolean; _getActiveQuery(): unknown; _sentQueryQueue: unknown[]; connection: { stream: { destroy(): void } }; end(...args: unknown[]): unknown };
+function cutWhenThrownAway(client: PoolClient): void {
+  const piped = client as unknown as Piped;
+  if (!piped.pipeline) return;
+  const end = piped.end.bind(piped);
+  piped.end = (...args) => {
+    if (piped._getActiveQuery() || piped._sentQueryQueue.length) piped.connection.stream.destroy();
+    return end(...args);
   };
 }
 
@@ -241,7 +273,13 @@ function makePool(role: DatabaseRole, schema: string, url: string, PoolOfPackage
     max: 1,
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 5_000,
-    ...(role === "intake" ? { query_timeout: INTAKE_ANSWER_TIMEOUT_MS } : {}),
+    ...(role === "tally" ? { query_timeout: INTAKE_ANSWER_TIMEOUT_MS } : {}),
+    ...(role === "intake" ? {
+      query_timeout: INTAKE_ANSWER_TIMEOUT_MS,
+      // YL-092: several questions in one trip (together.ts). Cloudflare's documents do not say whether Hyperdrive passes them
+      // on so; until that is tried, each question waits for the last one there.
+      pipeline: !hyperdrive,
+    } : {}),
     // Managed Postgres (Neon/Supabase/RDS) terminates plaintext; local
     // development does not speak TLS at all. Decided by the URL rather
     // than by NODE_ENV so a production-pointing local run still uses TLS.
@@ -271,6 +309,7 @@ function makePool(role: DatabaseRole, schema: string, url: string, PoolOfPackage
   // it tells the pool.
   pool.on("connect", (client) => {
     sendTogether(client);
+    cutWhenThrownAway(client);
     client.prependListener("error", () => { if ((client as { _ending?: boolean })._ending) endedByUs.add(client); });
   });
   return pool;

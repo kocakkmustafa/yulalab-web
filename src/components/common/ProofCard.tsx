@@ -13,7 +13,8 @@ type Claim = ProductPublicRecord["claims"][number];
  * statement the day its verification window closes, with nobody rebuilding the
  * page. With the `claim` prop the card therefore carries only two facts that
  * stay true forever: how the claim was established (the evidence kind, in
- * words) and the date it was last verified. The statement, figure, scope and
+ * words) and the date it was last verified. Above them stands the subject, which
+ * names the topic and claims nothing (YL-092). The statement, figure, scope and
  * source link live only in the registry (`/portfolio-registry.json`). This
  * form never reads the clock; /transparency uses it.
  *
@@ -22,8 +23,10 @@ type Claim = ProductPublicRecord["claims"][number];
  */
 export function ProofCard(props: { claim: Claim; locale: Locale } | { presented: PresentedClaim; locale: Locale }) {
   if ("claim" in props) {
+    const { subjectTr, subjectEn } = props.claim;
     return (
       <li className="glass p-6 h-full">
+        {subjectTr && subjectEn ? <p className="text-[15px] leading-[1.6] text-ink-100 break-words">{text(props.locale, subjectTr, subjectEn)}</p> : null}
         <SourceStamp
           evidenceKind={props.claim.evidenceKind}
           verifiedAt={props.claim.verifiedAt}

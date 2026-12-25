@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/attribution.ts",
   "publishedSha256": "7bd57cdddf56a505ebbe548ef6996df7325dd409fba7b185c6256ac27c13d7a4",
-  "candidateSha256": "2d716d0f30a57a022c39474bf017cb92bdb081e5ef6d56c981bb1c635c052e72",
+  "candidateSha256": "5494d3fcb8ec124568f1ff283f299f7f8923bb0a2d5cc99baffaa047623fa100",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-079: visit count with closed lists, refusal, own-visit opt-out and report 0024: one function gives the visit report its totals, no right on the table"
+  "reason": "YL-079: visit count with closed lists, refusal, own-visit opt-out and report 0024: one function gives the visit report its totals, no right on the table YL-092 (2026-12-25): counting has a login of its own and a limit for a day, fewer places and bytes for the mail reports, a subject on each claim card; read by two fresh AI readers, not a founder approval"
 }

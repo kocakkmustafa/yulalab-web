@@ -62,7 +62,7 @@ export async function runScenario(scenario: Scenario, { scale = 1, read = machin
     const [box, otherBox] = [boxes[sender], boxes[otherThan(sender)]];
     const wire = await startWire(Number(new URL(postgres.url).port));
     closers.push(wire.stop);
-    const settings = siteSettings({ url: `postgres://127.0.0.1:${wire.port}/t_load_db`, schema: "t_load", role: database.role as Record<"intake" | "mail" | "purge", string> }, "");
+    const settings = siteSettings({ url: `postgres://127.0.0.1:${wire.port}/t_load_db`, schema: "t_load", role: database.role as Record<"intake" | "mail" | "purge" | "tally", string> }, "");
     const site = await startSite({
       ...settings.base, ...boxes.google.settings, ...boxes.sendgrid.settings, // Both senders are set up; only the one of the build may be asked.
       ...(scenario.quotaUsedUp ? settings.quotaUsedUp : scenario.quotaOfDay ? settings.quotaOfDay : {}),

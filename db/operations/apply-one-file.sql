@@ -2,7 +2,7 @@
 -- or the written way back of one. The owner role of prepare-empty-target.sql has no password, so nobody can log in as it.
 --
 --   psql "<admin address>" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> --set=intake_role=<r> \
---     --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> --set=file=../migrations/<name>.sql \
+--     --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> --set=tally_role=<r> --set=file=../migrations/<name>.sql \
 --     --file db/operations/apply-one-file.sql
 --
 -- `file` is read from db/operations, or is a full path. Which file is missing says read-live-state.sql; the order, and what must
@@ -24,6 +24,7 @@ SET ROLE :"owner_role";
 SELECT set_config('search_path', quote_ident(:'schema'), false), set_config('yulalab.target_schema', :'schema', false),
        set_config('yulalab.intake_role', :'intake_role', false), set_config('yulalab.mail_role', :'mail_role', false),
        set_config('yulalab.purge_role', :'purge_role', false), set_config('yulalab.count_role', :'count_role', false),
+       set_config('yulalab.tally_role', :'tally_role', false),
        set_config('yulalab.view_owner_role', :'view_owner_role', false) \g /dev/null
 \set step before
 \ir empty-target-state.sql

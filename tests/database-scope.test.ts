@@ -29,8 +29,13 @@ describe("every caller", () => {
     .filter(({ code }) => /\bgetPool\(/.test(code));
 
   it("is a route whose handler runs in withDatabase", () => {
-    expect(files.length).toBeGreaterThanOrEqual(11);
+    expect(files.length).toBeGreaterThanOrEqual(10);
     for (const { file, code } of files) {
+      // The two counting routes share one way (tally.ts), which wraps itself.
+      if (file === path.join("server", "tally.ts")) {
+        expect(code.replace(/withDatabase\(async \(\) => \{[\s\S]*?^ {4}\}\)/m, ""), file).not.toMatch(/\bgetPool\(/);
+        continue;
+      }
       expect(file).toMatch(/^app\/api\/.+\/route\.ts$/);
       // Each piece from one `withDatabase(async` to the end of that block holds all uses of the pool.
       const outside = code

@@ -1,4 +1,5 @@
 import "./helpers/sender-sendgrid";
+import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -8,7 +9,7 @@ import { completionProof } from "@/server/data-requests";
 import { hashDataRequestToken } from "@/server/data-request-token";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { STILL_OPEN } from "./helpers/db-role-matrix";
-import { type Answer, changed, CREDENTIAL, json, linkToken, raceDatabase, rowLock } from "./helpers/request-races";
+import { type Answer, changed, CREDENTIAL, json, linkToken, mailedLink, raceDatabase, rowLock } from "./helpers/request-races";
 
 /**
  * YL-052f: migration 0023 and its second step, on a database with every migration, the real roles and the real routes. The
@@ -116,10 +117,10 @@ async function siteWorks() {
   const filed = await server.post({ email: "eve@example.test", requestType: "delete", product: "motion", locale: "en" });
   expect(filed.status, logged.join("|")).toBe(202);
   const [{ id }] = await sql<{ id: string }>("SELECT id FROM data_requests WHERE email = 'eve@example.test'");
-  expect(json(await server.post({ token: linkToken(id, "eve@example.test") }))).toEqual({ verified: false }); // its mail has not left yet
+  expect(json(await server.post({ token: mailedLink(id, "eve@example.test") }))).toEqual({ verified: false }); // its mail has not left yet
   expect((await server.mail()).status).toBe(200);
-  expect(json(await server.post({ token: linkToken(id, "eve@example.test") }))).toEqual({ verified: true });
-  expect(json(await server.post({ token: linkToken(id, "eve@example.test") }))).toEqual({ verified: false });
+  expect(json(await server.post({ token: mailedLink(id, "eve@example.test") }))).toEqual({ verified: true });
+  expect(json(await server.post({ token: mailedLink(id, "eve@example.test") }))).toEqual({ verified: false });
   expect([await row(id), await notes(id)]).toEqual([OPEN, [{ product: "motion" }]]);
   expect(json(await server.complete(id, "lifeos"))).toEqual({ completed: false });
   expect((await server.complete(id, "motion", "a-wrong-credential-of-some-length")).status).toBe(401);
@@ -164,10 +165,10 @@ describe("0023 is there, the site runs the old or the new code, no key is stored
 
   it.each(["old", "new"])("both at once on one link and on one completion, the %s code first: one proof, one note, one completion", async (first) => {
     const server = await instance();
-    await server.post({ token: "f".repeat(64) }); // its connection is open
+    await server.post({ token: mailedLink(randomUUID()) }); // its connection is open
     const id = await request("sent");
     const pair = <T>(old: () => Promise<T>, now: () => Promise<T>) => (first === "old" ? [old, now] : [now, old]) as [() => Promise<T>, () => Promise<T>];
-    const links = await race(id, ...pair<unknown>(async () => ({ verified: (await as("intake", oldVerify(linkToken(id))))[0] === 1 }), async () => json(await server.post({ token: linkToken(id) }))));
+    const links = await race(id, ...pair<unknown>(async () => ({ verified: (await as("intake", oldVerify(linkToken(id))))[0] === 1 }), async () => json(await server.post({ token: mailedLink(id) }))));
     expect(links).toEqual([{ verified: true }, { verified: false }]);
     expect([await row(id), await notes(id)]).toEqual([OPEN, [{}]]);
     const ends = await race(id, ...pair<unknown>(async () => ({ completed: (await as("intake", oldComplete(id)))[0] === 1 }), async () => json(await server.complete(id))));
@@ -282,7 +283,7 @@ describe("what the functions answer and change", () => {
     expect(await as("intake", verify(linkToken(waiting)), verify(linkToken(ended)), verify(linkToken(await request("verified"))), verify("f".repeat(64)), verify(hash.h), verify(""),
       ["SELECT verify_data_request($1)", [null]])).toEqual(Array(7).fill(false));
     const server = await instance();
-    const answers = [await server.post({ token: linkToken(ended) }), await server.post({ token: "e".repeat(64) })];
+    const answers = [await server.post({ token: mailedLink(ended) }), await server.post({ token: "e".repeat(64) })];
     expect(answers[0]).toEqual(answers[1]);
     const after = await state();
     expect(after.event_outbox.filter((line) => line.includes("staff_notice"))).toEqual([]);
@@ -386,9 +387,9 @@ describe("the second step", () => {
 
   it("the same link and the same completion at once on two servers: one each, one note", async () => {
     const [a, b] = [await instance(), await instance()];
-    for (const server of [a, b]) await server.post({ token: "f".repeat(64) });
+    for (const server of [a, b]) await server.post({ token: mailedLink(randomUUID()) });
     const id = await request("sent", { product: "motion" });
-    expect((await race(id, () => a.post({ token: linkToken(id) }), () => b.post({ token: linkToken(id) }))).map(body)).toEqual([{ verified: true }, { verified: false }]);
+    expect((await race(id, () => a.post({ token: mailedLink(id) }), () => b.post({ token: mailedLink(id) }))).map(body)).toEqual([{ verified: true }, { verified: false }]);
     expect((await race(id, () => a.complete(id, "motion"), () => b.complete(id, "motion"))).map(body)).toEqual([{ completed: true }, { completed: false }]);
     expect([await row(id), await notes(id)]).toEqual([DONE, [{ product: "motion" }]]);
   });
@@ -398,10 +399,10 @@ describe("the second step", () => {
     await sql(`CREATE FUNCTION t_full() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'full'; END $$;
       CREATE TRIGGER t_full BEFORE INSERT ON event_outbox FOR EACH ROW EXECUTE FUNCTION t_full()`);
     const server = await instance();
-    expect((await server.post({ token: linkToken(id) })).status).toBe(503);
+    expect((await server.post({ token: mailedLink(id) })).status).toBe(503);
     await sql("DROP TRIGGER t_full ON event_outbox; DROP FUNCTION t_full()");
     expect(await row(id)).toMatchObject({ state: "pending", spent: false });
-    expect(json(await server.post({ token: linkToken(id) }))).toEqual({ verified: true });
+    expect(json(await server.post({ token: mailedLink(id) }))).toEqual({ verified: true });
     expect(logged.splice(0)).not.toEqual([]); // the helper looks for addresses, links and ids in every line of a test
   });
 

@@ -145,7 +145,8 @@ mig(sira, dosya) AS (
          (24, '0023_data_request_functions.sql'),
          (25, '0024_visit_totals.sql'),
          (26, '0025_data_request_proofs.sql'),
-         (27, '0026_purge_due_ages.sql')
+         (27, '0026_purge_due_ages.sql'),
+         (28, '0027_tally_login.sql')
 ),
 -- The traces each file leaves. kind: table, index, view, rls (RLS enabled and forced), trigger and
 -- column and constraint and policy (a = table, b = name), function (a = name), ledger_row (a = id),
@@ -307,7 +308,19 @@ items(sira, kind, a, b, c) AS (
   (26, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=0025:'),
   -- 0026
   (27, 'view', 'purge_due_ages', NULL, NULL),
-  (27, 'rel_marker', 'purge_due_ages', NULL, '^yulalab:migration=0026:')
+  (27, 'rel_marker', 'purge_due_ages', NULL, '^yulalab:migration=0026:'),
+  -- 0027
+  (28, 'policy', 'attributions', 'yulalab_tally_insert', NULL),
+  (28, 'policy', 'field_speed_counts', 'yulalab_tally_select', NULL),
+  (28, 'policy', 'field_speed_counts', 'yulalab_tally_insert', NULL),
+  (28, 'policy', 'field_speed_counts', 'yulalab_tally_update', NULL),
+  (28, 'table', 'visit_day_places', NULL, NULL),
+  (28, 'rls', 'visit_day_places', NULL, NULL),
+  (28, 'rel_marker', 'visit_day_places', NULL, '^yulalab:migration=0027:'),
+  (28, 'trigger', 'attributions', 'attributions_take_place', NULL),
+  (28, 'fn_marker', 'take_visit_place', NULL, '^yulalab:migration=0027:'),
+  (28, 'view', 'visit_full_days', NULL, NULL),
+  (28, 'rel_marker', 'visit_full_days', NULL, '^yulalab:migration=0027:')
 ),
 checked AS (
   SELECT i.sira,
@@ -367,14 +380,14 @@ SELECT t.sira, t.migration, t.durum, t.dayanak
       FROM mig m
       LEFT JOIN res x ON x.sira = m.sira
     UNION ALL
-    SELECT 28, '(izin listesi)', '-',
+    SELECT 29, '(izin listesi)', '-',
            CASE WHEN NOT a.present THEN 'attributions_event_name_check yok'
                 ELSE a.n || ' ad: ' || (SELECT array_to_string(allow.names, ',') FROM allow)
                      || '; kısıt yorumu=' || coalesce(a.cmt, 'yok')
            END
       FROM aflag a
     UNION ALL
-    SELECT 29, '(defter)', '-',
+    SELECT 30, '(defter)', '-',
            CASE WHEN NOT EXISTS (SELECT 1 FROM rel WHERE rel.relname = 'yulalab_migration_ledger' AND rel.relkind IN ('r', 'p'))
                   THEN 'yulalab_migration_ledger tablosu yok'
                 WHEN NOT :'has_ledger'::boolean THEN 'tablo var ama okunamadı (SELECT yetkisi ya da sütun biçimi)'
