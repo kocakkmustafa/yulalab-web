@@ -705,13 +705,20 @@ describe("YL-064b: only an open request with the same person, kind and scope is 
   });
   afterEach(() => vi.unstubAllEnvs());
 
-  const file = (product?: Scope, over: Partial<DataRequestInput> = {}, now = new Date(), db = one) =>
-    createDataRequest(db, { email: EMAIL, requestType: "delete", ...(product ? { product } : {}), ...over }, { now });
-  /** Stored requests and queued verification mails; they must always be equal. */
+  const file = (product?: Scope, over: Partial<DataRequestInput> = {}, now = new Date(), db = one) => {
+    filed += 1;
+    return createDataRequest(db, { email: EMAIL, requestType: "delete", ...(product ? { product } : {}), ...over }, { now });
+  };
+  let filed = 0;
+  beforeEach(() => { filed = 0; });
+  /** Stored requests and queued verification mails; they must always be equal. Every other form left its place only (YL-092). */
   const stored = async () => {
     const { rows } = await pool.query(`SELECT (SELECT count(*) FROM data_requests)::int AS requests,
-      (SELECT count(*) FROM event_outbox WHERE event_type = 'data_request_verification')::int AS mails`);
+      (SELECT count(*) FROM event_outbox JOIN data_requests AS r ON r.id = aggregate_id WHERE event_type = 'data_request_verification')::int AS mails,
+      (SELECT count(*) FROM event_outbox WHERE payload_json = '{"repeated": true}')::int AS repeated,
+      (SELECT count(*) FROM event_outbox WHERE event_type = 'data_request_verification')::int AS taken`);
     expect(rows[0].mails).toBe(rows[0].requests);
+    expect([rows[0].taken, rows[0].mails + rows[0].repeated]).toEqual([filed, filed]);
     return rows[0].requests as number;
   };
   const markSent = (token: string) => pool.query(
@@ -768,6 +775,7 @@ describe("YL-064b: only an open request with the same person, kind and scope is 
   });
 
   it("one address gets at most 5 requests with one mail each stored in 24 h; only a closure by staff frees one more", async () => {
+    const start = Date.now();
     const all: Array<[Scope, Partial<DataRequestInput>]> = [
       [undefined, {}], ["lifeos", {}], ["motion", {}], [undefined, { requestType: "access" }], [undefined, { requestType: "correct" }],
     ];
@@ -776,7 +784,7 @@ describe("YL-064b: only an open request with the same person, kind and scope is 
     const again = async () => {
       for (const email of [EMAIL, "  SAME@Example.TEST "]) {
         for (const locale of ["tr", "en"] as const) {
-          for (const [product, over] of all) await file(product, { ...over, email, locale });
+          for (const [product, over] of all) await file(product, { ...over, email, locale }, new Date(start + filed * 1000));
         }
       }
     };

@@ -11,12 +11,12 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { copyBuild, get, PORT, serve } from "./cloudflare-local.mjs";
 import { uploadSize } from "./cloudflare-late-server.mjs";
-import { CANDIDATE_VARS, checkSource, DATABASE_BINDINGS, DEMO_FLAGS, NOINDEX_META, PREVIEW_BUILD, PROFILES, readProfile, SIGNED_LIST } from "./cloudflare-profile.mjs";
+import { CANDIDATE_VARS, checkSource, COUNTING_BINDING, DATABASE_BINDINGS, DEMO_FLAGS, NOINDEX_META, PREVIEW_BUILD, PROFILES, readProfile, SIGNED_LIST } from "./cloudflare-profile.mjs";
 import { SOURCE_PAGE } from "./cloudflare-unknown-address.mjs";
 import { localePath, SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 
 /** Secrets of the live site, by name. None may have a value in any build. */
-export const SECRET_NAMES = ["YULA_HEALTH_SECRET", "YULA_INTAKE_DATABASE_URL", "YULA_MAIL_DATABASE_URL", "YULA_PURGE_DATABASE_URL", "YULA_COUNT_DATABASE_URL",
+export const SECRET_NAMES = ["YULA_HEALTH_SECRET", "YULA_INTAKE_DATABASE_URL", "YULA_MAIL_DATABASE_URL", "YULA_PURGE_DATABASE_URL", "YULA_COUNT_DATABASE_URL", "YULA_TALLY_DATABASE_URL",
   "MAIL_CRON_SECRET", "CRON_SECRET", "SENDGRID_API_KEY", "MAIL_GOOGLE_KEY", "ALTCHA_HMAC_KEY", "ALTCHA_HMAC_KEY_PREVIOUS", "DATA_REQUEST_TOKEN_CURRENT_SECRET",
   "DATA_REQUEST_TOKEN_PREVIOUS_SECRET", "DATA_REQUEST_COMPLETION_SECRET", "ATTRIBUTION_SECRET"];
 const ANY_SECRET = SECRET_NAMES.join("|");
@@ -41,7 +41,7 @@ export const namesOfFile = (config) => ["ASSETS", ...Object.keys(config.vars ?? 
  * at all (CANDIDATE_VARS and the demo flags; the preview gets the flags alone), and the file may not widen that list by itself.
  */
 export function judgeNames(profile, given, file) {
-  const open = [...DEMO_FLAGS, ...(profile === "production" ? [...Object.keys(CANDIDATE_VARS), ...DATABASE_BINDINGS] : [])];
+  const open = [...DEMO_FLAGS, ...(profile === "production" ? [...Object.keys(CANDIDATE_VARS), ...DATABASE_BINDINGS, COUNTING_BINDING] : [])];
   return [...new Set([...given, ...file])].sort().flatMap((name) => {
     if (name === "ASSETS") return given.includes(name) ? [] : ["ASSETS is missing in the Worker"];
     return [

@@ -194,19 +194,19 @@ describe("what a person was told", () => {
 });
 
 describe("the mailbox", () => {
-  const link = `https://yulalab.com/ar/data-request/verify#token=${"a".repeat(64)}`;
+  const link = `https://yulalab.com/ar/data-request/verify#token=${"a".repeat(104)}`;
   const handed = { personalizations: [{ to: [{ email: "a@example.com" }], custom_args: { yulalab_outbox_id: "1" }, dynamic_template_data: { url: link } }], from: { email: "f", name: "F" } } as const;
   it("reads our own mail and a stored one", () => {
     const own = readMail({ ...handed, personalizations: [{ to: [{ email: "a@example.com" }], custom_args: { yulalab_outbox_id: "1" } }], subject: "s", content: [{ type: "text/plain", value: `x ${link}` }, { type: "text/html", value: "<p>" }] });
     expect(own).toMatchObject({ id: "1", to: "a@example.com", from: "F <f>", subject: "s", html: "<p>", template: "" });
-    expect([linkIn(own), linkIn(readMail({ ...handed, personalizations: [handed.personalizations[0]] as never, template_id: "d-1" })), tokenIn(link)]).toEqual([link, link, "a".repeat(64)]);
+    expect([linkIn(own), linkIn(readMail({ ...handed, personalizations: [handed.personalizations[0]] as never, template_id: "d-1" })), tokenIn(link)]).toEqual([link, link, "a".repeat(104)]);
     expect(linkIn({ text: "no link", data: {} })).toBe("");
   });
 });
 
 describe("the pretended Google", () => {
   const identity = { fromEmail: "yula@yulalab.com", fromName: "Yula Läb", replyToEmail: "reply@yulalab.com" };
-  const link = `https://yulalab.com/ar/data-request/verify#token=${"a".repeat(64)}`;
+  const link = `https://yulalab.com/ar/data-request/verify#token=${"a".repeat(104)}`;
   const proof = { eventType: "data_request_verification", to: "a@example.com", locale: "en", displayLocale: "ar", data: { requestType: "delete", verificationUrl: link.replace("/ar/", "/en/") } };
   /** The site's own sender, led to the pretended one as local-only.cjs does it. */
   async function open() {

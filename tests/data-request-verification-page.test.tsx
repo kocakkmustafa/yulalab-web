@@ -7,7 +7,7 @@ import { THEME_BOOTSTRAP, THEME_COLORS, THEME_STORAGE_KEY } from "@/lib/theme";
 import { themeCopy } from "@/components/theme/theme-copy";
 
 const windows: JSDOM[] = [];
-const token = "b".repeat(64);
+const token = "b".repeat(104);
 type PageLocale = Locale;
 type PageFetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 const canonicalLocales = ["tr", "en", "es-419", "pt-BR", "de", "fr", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"] as const;

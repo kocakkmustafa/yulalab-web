@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 /** YL-067 b, YL-068: subject, plain text, HTML, link and page in one language. All values here are made up. */
-const TOKEN = "cd".repeat(32);
+const TOKEN = "cd".repeat(52);
 /** Written out: page language to the language of our own mail text. Since YL-068 none falls back to English. */
 const EXPECTED: Record<Locale, Locale> = {
   tr: "tr", en: "en", "es-419": "es-419", "pt-BR": "pt-BR", de: "de", fr: "fr", it: "it", pl: "pl",

@@ -19,7 +19,7 @@ vi.mock("next-intl/middleware", () => ({ default: () => () => new Response(null,
 installFakeTemplateIds();
 
 /** YL-067 a: one safe template for every mail to a person outside. All values here are made up. */
-const TOKEN = "ab".repeat(32);
+const TOKEN = "ab".repeat(52);
 
 /** A made-up mail with everything today's mail does not have: free text in every place, and Arabic. */
 const page = (locale: "en" | "ar") => `${mailPageUrl(locale, "/contact")}#id=7`;

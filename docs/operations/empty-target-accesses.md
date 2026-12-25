@@ -14,7 +14,7 @@ command and runs nothing. `tests/new-database.test.ts` goes this way on a throwa
 | --- | --- |
 | 1 and 2 | `roles` · `tables` |
 | 3 and 4 | `plan-access` · `password-plan` · `state` · `rights` |
-| 5 | `password-form` · `password-mail` · `password-count` |
+| 5 | `password-form` · `password-mail` · `password-count` · `password-tally` |
 | 6 | `completion-key` (after an error: `take-owner-back`) |
 | before Hyperdrive | `role-paths`, then `rights-with-paths` (way back: `role-paths-back`) |
 | 7 | `first-row` |
@@ -26,7 +26,7 @@ command and runs nothing. `tests/new-database.test.ts` goes this way on a throwa
 `certificate` is `system` when a public authority signed the database's certificate, else the full path of the provider's own file. When the direct address cannot
 be reached (IPv6 only), `host`, `port` and `login_suffix` name the provider's session pooler; the transaction pooler (6543) is refused.
 
-`role-paths` writes the schema path into the form, mail and deletion logins (`db/operations/set-role-paths.sql`): Hyperdrive's documents do not say that the
+`role-paths` writes the schema path into the form, mail, deletion and tally logins (`db/operations/set-role-paths.sql`): Hyperdrive's documents do not say that the
 path we send otherwise reaches the database. The admin runs it, the owner may not change a role. From then on the rights table is red without `--set=role_paths=done`.
 
 The same by hand:
@@ -36,18 +36,18 @@ without the password (`psql` asks for it): `host=<h> port=<p> dbname=<d> user=<a
 Run from the repository root after `pnpm install`. All names are plain lowercase and all different. In bash:
 
 ```
-V="--set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r>"
+V="--set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> --set=tally_role=<r>"
 ```
 
 (In zsh write `${=V}` instead of `$V` below.)
 
 | # | Command | Good |
 | --- | --- | --- |
-| 1 | `psql "$A" --no-psqlrc $V --file db/operations/prepare-empty-target.sql` | exit 0: six roles without a password, the empty schema |
+| 1 | `psql "$A" --no-psqlrc $V --file db/operations/prepare-empty-target.sql` | exit 0: seven roles without a password, the empty schema |
 | 2 | `psql "$A" --no-psqlrc $V --file db/operations/apply-empty-target.sql` | word for word the lines of `docs/operations/empty-target-state.txt` (before the first and after each migration), then `done` |
 | 3 | the plan access (section 3), then as that role `PGOPTIONS='-c search_path=<s>' psql "<plan address>" --no-psqlrc --file db/operations/read-live-state.sql` | every file `uygulanmış`; `0004_studio_qualified_event.sql` `belirsiz` (it leaves no trace of its own) |
 | 4 | `psql "<plan address>" --no-psqlrc $V --set=plan_role=<r> --set=admin_role=<admin> --file db/operations/read-effective-rights.sql` | `GREEN`, exit 0 |
-| 5 | only now a password for the logins the site uses: `\password <intake>` and `\password <mail>` in a `psql "$A"` session. The purge login gets one only with the decision to delete, the owner none | nothing is printed |
+| 5 | only now a password for the logins the site uses: `\password <intake>`, `\password <mail>` and `\password <tally>` (counting visits and speeds; it has at most 8 connections) in a `psql "$A"` session. The purge login gets one only with the decision to delete, the owner none | nothing is printed |
 | 6 | the key for closing data requests ([`data-request-completion.md`](data-request-completion.md)). The owner has no password, so the admin takes that role for this one step, in the shell that holds `DATA_REQUEST_COMPLETION_SECRET`: `psql "$A" --no-psqlrc --set=schema=<s> --set=expires_at=<UTC instant> -c 'GRANT <owner> TO CURRENT_USER WITH INHERIT FALSE, SET TRUE' -c 'SET ROLE <owner>' -f db/operations/set-completion-key.sql -c 'RESET ROLE' -c 'REVOKE <owner> FROM CURRENT_USER'` | `stored: the completion key ends ...`, last line `REVOKE ROLE`; step 4 again says `GREEN`. **After any error** psql stops before the last two commands: run `REVOKE <owner> FROM CURRENT_USER` by hand, then step 4 |
 | 7 | the first encrypted copy needs one row, an empty database is refused ([`backup-restore.md`](backup-restore.md)). A counter without a person is enough, as the mail login: `INSERT INTO <s>.mail_quota_hours (hour) VALUES (date_trunc('hour', now(), 'UTC'))` | `INSERT 0 1` |
 
@@ -96,10 +96,10 @@ throwaway database of that version, fresh from section 1, and give its values wi
 
 | | Backup | Plan | Count |
 | --- | --- | --- | --- |
-| May | read every row of the site's tables (for `pg_dump`) | see which files are applied and which rights apply | read three views: ten names with ten numbers, the ages of those rows in steps of days, and the page speeds; call `visit_totals()`: visits per day, event and product (no table) |
+| May | read every row of the site's tables (for `pg_dump`) | see which files are applied and which rights apply | read four views: ten names with ten numbers, the ages of those rows in steps of days, the page speeds, and the days on which the count was full; call `visit_totals()`: visits per day, event and product (no table) |
 | May not | change a table | read a row of a person, change a table | read a table, change a table |
 | Connections | 2 | 2 | 2, 10 s per statement |
-| If it leaks | every name, address and message is readable | table and role names | the totals of the three views and of the visits |
+| If it leaks | every name, address and message is readable | table and role names | the totals of the four views and of the visits |
 | Made by | `access-backup.sql` with `--set=backup_role=<r>` | `access-plan.sql` with `--set=plan_role=<r>` | `prepare-empty-target.sql` |
 
 Both files: `psql "$A" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=... --file db/operations/access-....sql`. Run them again after a
@@ -150,7 +150,7 @@ GRANT <owner> TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
 SET LOCAL ROLE <owner>;
 DROP SCHEMA <s> CASCADE;
 RESET ROLE;
-DROP ROLE <owner>, <view owner>, <intake>, <mail>, <purge>, <count>;
+DROP ROLE <owner>, <view owner>, <intake>, <mail>, <purge>, <count>, <tally>;
 DROP ROLE IF EXISTS <backup>, <plan>;
 COMMIT;
 ```

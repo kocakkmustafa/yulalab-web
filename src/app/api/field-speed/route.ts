@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { fieldSpeedEnabled } from "@/lib/field-speed";
 import { requestAllows } from "@/lib/measurement-choice";
-import { getPool, isDatabaseConfigured } from "@/server/db";
 import { withDatabase } from "@/server/database-scope";
+import { NoPlaceError } from "@/server/places";
 import { errorName, reportError, sqlState } from "@/server/error-report";
 import { parseFieldSpeed, recordFieldSpeed } from "@/server/field-speed";
 import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
 import { buildSha } from "@/server/platform";
 import { allowRequest, clientIp, ipCounterSubject } from "@/server/rate-limit";
+import { count, countingClosed } from "@/server/tally";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,10 +50,14 @@ export const POST = withDatabase(async (request: Request): Promise<Response> => 
   const speed = parseFieldSpeed(json, buildSha());
   if (!speed) return refuse("invalid", 400);
 
-  if (!isDatabaseConfigured("intake")) return refuse("storage_unavailable", 503);
+  const closed = countingClosed();
+  if (closed) return refuse(closed, 503);
   try {
-    await recordFieldSpeed(await getPool("intake"), speed);
+    // YL-092: with a login of its own, so that counting never takes the connections of a form.
+    await count((pool) => recordFieldSpeed(pool, speed));
   } catch (error) {
+    // Every place taken: not a fault, so no line and no report.
+    if (error instanceof NoPlaceError) return refuse("storage_unavailable", 503);
     console.error("field speed write failed", errorName(error), sqlState(error) ?? "no-code");
     reportError(error, "/api/field-speed");
     return refuse("storage_unavailable", 503);

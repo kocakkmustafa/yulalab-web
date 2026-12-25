@@ -9,7 +9,7 @@ vi.mock("@/data/mail-provider-switch", () => ({ MAIL_PROVIDER: "google" }));
 
 import { POST } from "@/app/api/data-request/route";
 import { GET } from "@/app/api/mail/route";
-import { DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV } from "@/server/data-request-token";
+import { DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV, openDataRequestLink } from "@/server/data-request-token";
 import { createDataRequest, verifyDataRequest } from "@/server/data-requests";
 import { resetPool } from "@/server/db";
 import { MAX_ATTEMPTS } from "@/server/mail";
@@ -27,7 +27,7 @@ import { tolerateServerTermination } from "./helpers/pool-termination";
  * the key is made here. No template id is set anywhere in this file, and the key of the other sender always is.
  */
 const [DB, SCHEMA] = ["t_mgq_db", "t_mgq"];
-const NAMES = ["owner", "viewowner", "intake", "mail", "purge", "count"] as const;
+const NAMES = ["owner", "viewowner", "intake", "mail", "purge", "count", "tally"] as const;
 const ROLE = Object.fromEntries(NAMES.map((name) => [name, `t_mgq_${name}`])) as Record<(typeof NAMES)[number], string>;
 const PEM = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ format: "pem", type: "pkcs8" }).toString();
 const KEY_FILE = JSON.stringify({ type: "service_account", client_email: "made-up@made-up.iam.gserviceaccount.com", private_key_id: "key-1", private_key: PEM });
@@ -57,6 +57,7 @@ beforeAll(async () => {
     await root.query(`CREATE ROLE ${ROLE[name]} ${name === "viewowner" ? "NOLOGIN" : "LOGIN"} NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
   }
   await root.query(`ALTER ROLE ${ROLE.count} CONNECTION LIMIT 2`);
+  await root.query(`ALTER ROLE ${ROLE.tally} CONNECTION LIMIT 8`);
   await root.query(`ALTER ROLE ${ROLE.count} SET statement_timeout = '10s'`);
   admin = open(url(), 3);
   await admin.query(`CREATE SCHEMA ${SCHEMA} AUTHORIZATION ${ROLE.owner}`);
@@ -68,7 +69,7 @@ beforeAll(async () => {
       ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(PG|NODE_)/.test(name))),
       NODE_ENV: "test", YULA_MIGRATE_TARGET: "test", MIGRATION_DATABASE_URL: target.toString(), YULA_MIGRATE_SCHEMA: SCHEMA,
       YULA_MIGRATE_INTAKE_ROLE: ROLE.intake, YULA_MIGRATE_MAIL_ROLE: ROLE.mail, YULA_MIGRATE_PURGE_ROLE: ROLE.purge,
-      YULA_MIGRATE_COUNT_ROLE: ROLE.count, YULA_MIGRATE_VIEW_OWNER_ROLE: ROLE.viewowner,
+      YULA_MIGRATE_COUNT_ROLE: ROLE.count, YULA_MIGRATE_TALLY_ROLE: ROLE.tally, YULA_MIGRATE_VIEW_OWNER_ROLE: ROLE.viewowner,
     } as NodeJS.ProcessEnv,
   });
 }, 180_000);
@@ -182,7 +183,7 @@ describe("a mail that Google accepts", () => {
     const [{ to, subject, text }] = google.sent;
     expect(to).toBe(PERSON);
     expect(subject).toMatch(/\p{Script=Arabic}/u);
-    expect(text).toContain(`https://yulalab.com/ar/data-request/verify#token=${token}`);
+    expect(openDataRequestLink(/https:\/\/yulalab\.com\/ar\/data-request\/verify#token=(\w+)/.exec(text)![1], new Date())).toBe(token);
     expect(await verifyDataRequest(admin, token, { now: new Date() })).toMatchObject({ verified: true });
   });
 

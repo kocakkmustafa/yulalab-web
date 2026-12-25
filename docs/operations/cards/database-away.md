@@ -70,7 +70,7 @@ Is `state` empty for a login, the admin is no superuser and may neither look at 
 `GRANT <r> TO CURRENT_USER WITH INHERIT TRUE, SET FALSE;`, then ask again. At the end give them back: `REVOKE <r> FROM CURRENT_USER;`. The `GRANT` is refused:
 the login was not made by this admin; end its sessions in the panel of the provider.
 
-Our own logins are the users in the addresses `YULA_INTAKE_DATABASE_URL`, `YULA_MAIL_DATABASE_URL`, `YULA_PURGE_DATABASE_URL`, `YULA_COUNT_DATABASE_URL` and
+Our own logins are the users in the addresses `YULA_INTAKE_DATABASE_URL`, `YULA_MAIL_DATABASE_URL`, `YULA_PURGE_DATABASE_URL`, `YULA_COUNT_DATABASE_URL`, `YULA_TALLY_DATABASE_URL` and
 `YULA_BACKUP_DATABASE_URL`. The one with the many sessions: find out what it is (its name, its program, ask the founder). Then stop that program
 (it runs on the machine `client_addr`; who runs it knows how; cannot be stopped: use the limit below), and end only its sessions that are `idle`:
 

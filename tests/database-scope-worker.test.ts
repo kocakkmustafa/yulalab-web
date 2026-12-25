@@ -63,11 +63,14 @@ async function startWorker(settings: Record<string, unknown>) {
 }
 type Worker = Awaited<ReturnType<typeof startWorker>>;
 
-/** In front of the wire: notes each piece as it comes, and whether it ends with "that is all" (Sync: S, its length 4). */
+/** In front of the wire: notes each piece as it comes, and whether it ends with "that is all" (Sync: S, its length 4). `open`: connections. */
 async function noting(port: number) {
   const pieces: { text: string; whole: boolean }[] = [];
+  const open = new Set<object>();
   const server = createServer((site) => {
     const on = connect(port, "127.0.0.1");
+    open.add(site);
+    site.on("close", () => open.delete(site));
     site.on("data", (chunk: Buffer) => {
       pieces.push({ text: chunk.toString("latin1"), whole: chunk.subarray(-5).equals(Buffer.from([0x53, 0, 0, 0, 4])) });
       on.write(chunk);
@@ -76,7 +79,7 @@ async function noting(port: number) {
     for (const [one, other] of [[site, on], [on, site]]) one.on("error", () => {}).on("close", () => other.destroy());
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  return { pieces, port: (server.address() as { port: number }).port, end: () => server.close() };
+  return { pieces, open, port: (server.address() as { port: number }).port, end: () => server.close() };
 }
 
 describe("database connections in the Workers runtime", () => {
@@ -153,6 +156,25 @@ describe("database connections in the Workers runtime", () => {
     expect(questions.filter(({ whole }) => !whole)).toEqual([]);
   }, 60_000);
 
+  it("asks the questions of one trip in one piece, the COMMIT with them", async () => {
+    wire.pieces.length = 0;
+    expect(await ask("/trips")).toEqual({ status: 200, body: { answers: [2, "trips"], inOneTrip: true } });
+    const asked = wire.pieces.map(({ text }) => text.match(/BEGIN|first_trip|second_trip|INSERT|COMMIT/g)).filter(Boolean);
+    expect(asked).toEqual([["BEGIN", "first_trip"], ["second_trip", "INSERT", "COMMIT"]]);
+    expect(await notes("trips")).toBe(1);
+    await noneOpen();
+  }, 60_000);
+
+  it("closes the connection of a question it gave up on at once, not only with the end of the request", async () => {
+    await vi.waitFor(() => expect(front.open.size).toBe(0), { timeout: 5_000 });
+    let ended = false;
+    const asked = ask("/given-up").finally(() => { ended = true; });
+    await vi.waitFor(() => expect(front.open.size).toBe(1), { timeout: 5_000, interval: 20 });
+    await vi.waitFor(() => expect(front.open.size).toBe(0), { timeout: 8_000, interval: 20 });
+    expect(ended).toBe(false);
+    expect(await asked).toEqual({ status: 200, body: { answer: "given up" } });
+  }, 60_000);
+
   it("refuses a caller outside a request scope", async () => {
     expect(await ask("/unwrapped")).toEqual({ status: 503, body: { error: "database used outside withDatabase" } });
   }, 60_000);
@@ -204,5 +226,7 @@ describe("through a Hyperdrive binding (switched off on the site)", () => {
     const answers = await Promise.all(Array.from({ length: 5 }, () => worker.ask("/transaction")));
     expect(answers).toEqual(Array.from({ length: 5 }, () => ({ status: 200, body: { oneConnection: true } })));
     expect((await admin.query(`SELECT 1 FROM ${SCHEMA}.notes`)).rowCount).toBe(3);
+    // Whether Hyperdrive passes on several questions at once is not known: there each waits for the last one.
+    expect(await worker.ask("/trips")).toEqual({ status: 200, body: { answers: [2, "trips"], inOneTrip: false } });
   }, 60_000);
 });

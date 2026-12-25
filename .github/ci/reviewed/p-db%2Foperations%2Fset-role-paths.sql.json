@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "db/operations/set-role-paths.sql",
   "publishedSha256": null,
-  "candidateSha256": "f43a2c8f1a55e1efd6a709a829ad53eb51c803ad3825067102623aea1beb04dc",
+  "candidateSha256": "52431afb0837f9f0369ec8ed232f70054eea97172f7f1e67f3c8078d1059eb69",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-PROOFS: one command per step for a new database, the clean-up's way through Hyperdrive (off), the provider's certificate for the two jobs, with tests"
+  "reason": "YL-PROOFS: one command per step for a new database, the clean-up's way through Hyperdrive (off), the provider's certificate for the two jobs, with tests YL-092 (2026-12-25): counting has a login of its own and a limit for a day, fewer places and bytes for the mail reports, a subject on each claim card; read by two fresh AI readers, not a founder approval"
 }

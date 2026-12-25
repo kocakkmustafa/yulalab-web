@@ -35,6 +35,7 @@ const SETTINGS = [
   ["YULA_MIGRATE_MAIL_ROLE", "yulalab.mail_role"],
   ["YULA_MIGRATE_PURGE_ROLE", "yulalab.purge_role"],
   ["YULA_MIGRATE_COUNT_ROLE", "yulalab.count_role"],
+  ["YULA_MIGRATE_TALLY_ROLE", "yulalab.tally_role"],
   ["YULA_MIGRATE_VIEW_OWNER_ROLE", "yulalab.view_owner_role"],
 ];
 

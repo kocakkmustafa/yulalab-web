@@ -12,7 +12,7 @@ The claim date comes first, so the claim clock bites first (38 days earlier). Ev
 ## Clock 1: claims (2027-01-13)
 
 - **Site.** The site is fully static (`scripts/verify-render-mode.mjs`: no ISR, no `revalidate`), and its pages carry no time-limited claim text (that script fails the build if they do). What goes stale is the published `/portfolio-registry.json`, which still carries each claim's statement until it is re-exported. Nothing re-checks a date after a build, so any change needs a **new export, commit, build and deploy**.
-- **Registry file.** `scripts/export-public-registry.ts` writes `public/portfolio-registry.json` with an `asOf` date (now 2026-12-23). Claims with `expiresAt` before `asOf` are exported withheld. A consumer must not show a statement when `expiresAt` is before today.
+- **Registry file.** `scripts/export-public-registry.ts` writes `public/portfolio-registry.json` with an `asOf` date (now 2026-12-25). Claims with `expiresAt` before `asOf` are exported withheld. A consumer must not show a statement when `expiresAt` is before today.
 - **CI and build.** From 2027-01-14 `pnpm verify:claims` (required CI gate, and the first step of `pnpm build`, so a Netlify or CI build too) runs `export-public-registry --check` and fails with "portfolio-registry.json bayat", because a claim lapsed after the file's `asOf`. Every PR, push to `main` and deploy build stays red until `pnpm export:registry` is run and committed (this withholds the lapsed claims), or, after re-verification, a new `expiresAt` and verified text go into `src/data/public-registry.ts` and are exported.
 - **Early warning.** `verify:claims` already reports claims expiring soon.
 

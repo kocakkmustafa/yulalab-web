@@ -96,7 +96,7 @@ describe("reading a stored record (answerLocaleFor)", () => {
 });
 
 describe("the link in the verification mail", () => {
-  const token = "a".repeat(64);
+  const token = "a".repeat(104);
   it("opens the page in the process language", () => {
     expect(dataRequestVerificationUrl(token, "tr")).toBe(`https://yulalab.com/tr/data-request/verify#token=${token}`);
     expect(dataRequestVerificationUrl(token, "en")).toBe(`https://yulalab.com/en/data-request/verify#token=${token}`);

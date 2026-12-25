@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/leads.test.ts",
   "publishedSha256": "de1fed3e2b1f234d5b427a8d35fd784635f534a7a629ed38a27dc473e87709e7",
-  "candidateSha256": "53f15bcfc24530983af40ce7b0b5b132f52a234b8d6e583994cdf519fc80d154",
+  "candidateSha256": "75b7e3afd5ddbbe1a1b17610364e36617e6e50de4b4c2612c6e74fad6efc936e",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "P4r2: P2r2 (0009/0010, #154, #165) alındı; P4 değişiklikleri parça biçimine çevrildi P5+P4b on P4r2 merge WEB-136 (DNT-GUV-11): bilinmeyen alan adı 400 yanıtında yankılanmaz; sabit unknown_field / unknown field iletisi, durum kodu aynı; yorumlar güncellendi YL-063b: number, day and result of a handled data request stay 3 years (0025), the forms say the notice was read, the link token names its address; with YL-052f (0023)"
+  "reason": "P4r2: P2r2 (0009/0010, #154, #165) alındı; P4 değişiklikleri parça biçimine çevrildi P5+P4b on P4r2 merge WEB-136 (DNT-GUV-11): bilinmeyen alan adı 400 yanıtında yankılanmaz; sabit unknown_field / unknown field iletisi, durum kodu aynı; yorumlar güncellendi YL-063b: number, day and result of a handled data request stay 3 years (0025), the forms say the notice was read, the link token names its address; with YL-052f (0023) YL-092 (2026-12-25): forms ask in three trips and hold the lock of all forms for one; an answer that never came is called unknown; a mail run asks again about its lease YL-092: the database ends the question of a form nobody waits for any more YL-092: the answer to the COMMIT decides; a silent form is ended; main 6a2b835f (2026-12-25)"
 }

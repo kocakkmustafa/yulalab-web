@@ -8,7 +8,7 @@ vi.mock("@/server/attribution", () => ({
 }));
 vi.mock("@/server/db", () => ({
   getPool: () => ({}),
-  isDatabaseConfigured: () => true,
+  validateDatabaseRoleConfiguration: () => ({ ready: true }),
 }));
 
 const ORIGIN = "https://yulalab.com";
@@ -64,7 +64,7 @@ describe("EVENTS_V2_ENABLED off (default)", () => {
   );
 
   it("still stores a legacy event exactly as before", async () => {
-    recordAttribution.mockResolvedValue(undefined);
+    recordAttribution.mockResolvedValue(true);
     const res = await post(legacy);
     expect(res.status).toBe(202);
     expect(await res.json()).toEqual({ stored: true });

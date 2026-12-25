@@ -20,16 +20,18 @@ export type RecordOptions = {
  * Note what is NOT written: no IP address, no user agent, no raw session
  * token, no time of day. The roadmap forbids retaining the first two, and the third only
  * ever exists in memory long enough to be hashed.
+ *
+ * False: the day has no room left (trigger of migration 0027), so the database left the row out without an error.
  */
 export async function recordAttribution(
   pool: Pool,
   payload: EventPayload,
   { now, secret }: RecordOptions,
-): Promise<void> {
+): Promise<boolean> {
   const sessionHash = rotatingSessionHash(payload.session, now, secret);
   const day = startOfCountDay(now);
 
-  await pool.query(
+  const { rowCount } = await pool.query(
     `INSERT INTO attributions (
        event_version, session_id_hash, event_name, product_slug, locale,
        source, medium, campaign, content,
@@ -53,6 +55,7 @@ export async function recordAttribution(
       purgeAtFor(day),
     ],
   );
+  return rowCount !== 0;
 }
 
 export type VisitLine = {

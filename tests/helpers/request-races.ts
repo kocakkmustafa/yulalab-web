@@ -7,6 +7,7 @@ import { DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRE
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
 import { testDatabaseUrl } from "./attribution-db";
 import { FAKE_TEMPLATE_IDS } from "./fake-template-ids";
+import { linkOf } from "./request-link";
 import { tolerateServerTermination } from "./pool-termination";
 
 /**
@@ -15,9 +16,9 @@ import { tolerateServerTermination } from "./pool-termination";
  * with locks and waited for in pg_stat_activity, never with a pause. Only the mail provider is imitated (`fetch`).
  */
 const ORIGIN = "https://yulalab.com";
-const TOKEN_SECRET = "test-only-token-secret-with-at-least-32-bytes";
+export const TOKEN_SECRET = "test-only-token-secret-with-at-least-32-bytes";
 export const CREDENTIAL = "test-completion-credential-not-real";
-const NAMES = ["owner", "viewowner", "intake", "mail", "purge", "count"] as const;
+const NAMES = ["owner", "viewowner", "intake", "mail", "purge", "count", "tally"] as const;
 type RoleName = (typeof NAMES)[number];
 
 export type Answer = { status: number; headers: Record<string, string>; text: string };
@@ -26,6 +27,8 @@ export type Instance = Awaited<ReturnType<ReturnType<typeof raceDatabase>["insta
 export const json = (answer: Answer) => JSON.parse(answer.text) as Record<string, unknown>;
 /** The address `request()` gives a row when none is named. */
 export const addressOf = (requestId: string) => `${requestId.slice(0, 8)}@example.test`;
+/** What the mail to that address carries. */
+export const mailedLink = (requestId: string, email = addressOf(requestId)) => linkOf(linkToken(requestId, email), TOKEN_SECRET);
 export const linkToken = (requestId: string, email = addressOf(requestId)) => deriveDataRequestToken(requestId, email, TOKEN_SECRET);
 
 export function raceDatabase(prefix: string) {
@@ -61,7 +64,7 @@ export function raceDatabase(prefix: string) {
     for (const name of NAMES) {
       await root.query(`CREATE ROLE ${role[name]} ${name === "viewowner" ? "NOLOGIN" : "LOGIN"} NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
     }
-    await root.query(`ALTER ROLE ${role.count} CONNECTION LIMIT 2; ALTER ROLE ${role.count} SET statement_timeout = '10s'`);
+    await root.query(`ALTER ROLE ${role.count} CONNECTION LIMIT 2; ALTER ROLE ${role.tally} CONNECTION LIMIT 8; ALTER ROLE ${role.count} SET statement_timeout = '10s'`);
     admin = open(url(), 4);
     await admin.query(`CREATE SCHEMA ${prefix} AUTHORIZATION ${role.owner}`);
     await admin.query(`GRANT ${role.viewowner} TO ${role.owner} WITH ADMIN TRUE, INHERIT FALSE, SET FALSE`);
@@ -70,7 +73,7 @@ export function raceDatabase(prefix: string) {
         ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(PG|NODE_)/.test(name))),
         NODE_ENV: "test", YULA_MIGRATE_TARGET: "test", MIGRATION_DATABASE_URL: url("owner"), YULA_MIGRATE_SCHEMA: prefix,
         YULA_MIGRATE_INTAKE_ROLE: role.intake, YULA_MIGRATE_MAIL_ROLE: role.mail, YULA_MIGRATE_PURGE_ROLE: role.purge,
-        YULA_MIGRATE_COUNT_ROLE: role.count, YULA_MIGRATE_VIEW_OWNER_ROLE: role.viewowner,
+        YULA_MIGRATE_COUNT_ROLE: role.count, YULA_MIGRATE_TALLY_ROLE: role.tally, YULA_MIGRATE_VIEW_OWNER_ROLE: role.viewowner,
       } as NodeJS.ProcessEnv });
     await admin.query(`REVOKE ${role.viewowner} FROM ${role.owner}`);
     // These tests move the site's clock (clockAt), not the database's. Row rules that compare with the database's clock

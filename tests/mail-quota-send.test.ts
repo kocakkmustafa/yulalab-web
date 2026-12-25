@@ -26,7 +26,7 @@ installFakeTemplateIds();
  * the real drain as the real mail role, no real provider; every quota is made up.
  */
 const [DB, SCHEMA] = ["t_mqs_db", "t_mqs"];
-const NAMES = ["owner", "viewowner", "intake", "mail", "purge", "count"] as const;
+const NAMES = ["owner", "viewowner", "intake", "mail", "purge", "count", "tally"] as const;
 const ROLE = Object.fromEntries(NAMES.map((name) => [name, `t_mqs_${name}`])) as Record<(typeof NAMES)[number], string>;
 let root: Pool;
 let admin: Pool;
@@ -53,6 +53,7 @@ beforeAll(async () => {
     await root.query(`CREATE ROLE ${ROLE[name]} ${name === "viewowner" ? "NOLOGIN" : "LOGIN"} NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
   }
   await root.query(`ALTER ROLE ${ROLE.count} CONNECTION LIMIT 2`);
+  await root.query(`ALTER ROLE ${ROLE.tally} CONNECTION LIMIT 8`);
   await root.query(`ALTER ROLE ${ROLE.count} SET statement_timeout = '10s'`);
   admin = open(url(), 3);
   await admin.query(`CREATE SCHEMA ${SCHEMA} AUTHORIZATION ${ROLE.owner}`);
@@ -64,7 +65,7 @@ beforeAll(async () => {
       ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(PG|NODE_)/.test(name))),
       NODE_ENV: "test", YULA_MIGRATE_TARGET: "test", MIGRATION_DATABASE_URL: target.toString(), YULA_MIGRATE_SCHEMA: SCHEMA,
       YULA_MIGRATE_INTAKE_ROLE: ROLE.intake, YULA_MIGRATE_MAIL_ROLE: ROLE.mail, YULA_MIGRATE_PURGE_ROLE: ROLE.purge,
-      YULA_MIGRATE_COUNT_ROLE: ROLE.count, YULA_MIGRATE_VIEW_OWNER_ROLE: ROLE.viewowner,
+      YULA_MIGRATE_COUNT_ROLE: ROLE.count, YULA_MIGRATE_TALLY_ROLE: ROLE.tally, YULA_MIGRATE_VIEW_OWNER_ROLE: ROLE.viewowner,
     } as NodeJS.ProcessEnv,
   });
   mail = open(url(ROLE.mail), 4);
@@ -562,7 +563,7 @@ describe("the note to our own inbox names the language of the page (YL-065)", ()
 describe("migration 0021 itself", () => {
   const file = (name: string) => readFileSync(path.resolve(import.meta.dirname, "../db/migrations", name), "utf8");
   const HOURS = file("0021_mail_quota_hours.sql");
-  const settings = (["intake", "mail", "purge", "count"] as const).map((name) => `SELECT set_config('yulalab.${name}_role', '${ROLE[name]}', true);`).join(" ")
+  const settings = (["intake", "mail", "purge", "count", "tally"] as const).map((name) => `SELECT set_config('yulalab.${name}_role', '${ROLE[name]}', true);`).join(" ")
     + ` SELECT set_config('yulalab.view_owner_role', '${ROLE.viewowner}', true);`;
   /** As the table owner, in one transaction, like the runner. */
   async function run(text: string) {
@@ -588,7 +589,7 @@ describe("migration 0021 itself", () => {
     } finally { await owner.end(); }
     // With 0025 behind it, it stops by itself; the way of the header of 0025 ends where it began.
     await expect(run(HOURS)).rejects.toThrow("apply 0020 before 0021");
-    for (const name of ["0017_manual_purge_send_marker.sql", "0018_purge_ended_gate_rows.sql", "0021_mail_quota_hours.sql", "0022_field_speed_counts.sql", "0025_data_request_proofs.sql"]) await run(file(name));
+    for (const name of ["0017_manual_purge_send_marker.sql", "0018_purge_ended_gate_rows.sql", "0021_mail_quota_hours.sql", "0022_field_speed_counts.sql", "0025_data_request_proofs.sql", "0027_tally_login.sql"]) await run(file(name));
     expect(await catalog()).toEqual(before);
     expect(await counts()).toEqual({ verification: 1, staff: 0 });
   });
@@ -597,7 +598,7 @@ describe("migration 0021 itself", () => {
     const [before, all] = [await catalog(), await targets()];
     expect(all).toContain("mail_quota_hours");
     // 0025 and 0022 build on 0021 and are taken back before it.
-    const LATER = [file("0022_field_speed_counts.sql"), file("0025_data_request_proofs.sql")];
+    const LATER = [file("0022_field_speed_counts.sql"), file("0025_data_request_proofs.sql"), file("0027_tally_login.sql")];
     await run(`DROP TRIGGER data_requests_keep_proof ON data_requests; ${file("0017_manual_purge_send_marker.sql")}; ${file("0018_purge_ended_gate_rows.sql")}; DROP VIEW field_speed_report; DROP TABLE field_speed_counts; DROP TABLE mail_quota_hours; DROP FUNCTION keep_data_request_proof(); DROP TABLE data_request_proofs`);
     expect((await admin.query("SELECT target FROM purge_expired(true) ORDER BY 1")).rows.map((row) => row.target)).toEqual(all.filter((name) => !["mail_quota_hours", "field_speed_counts", "data_request_proofs"].includes(name)));
     await request("ada@example.com");

@@ -56,6 +56,7 @@ Of these the file holds only `NEXT_PUBLIC_JOURNEY_PAGES` yet, beside three demo 
 | `SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR` | site | secret | there | stored text of the note to ourselves |
 | `MAIL_GOOGLE_KEY` | site | secret | either | sends the mail while the switch says Google: the key file of the service account; then `there`, and the four SendGrid rows above `either` ([`mail-google.md`](mail-google.md)) |
 | `MAIL_GOOGLE_USER` | site | secret | either | the user in whose name Google sends |
+| `YULA_TALLY_DATABASE_URL` | site | secret | either | counting visits and speeds writes with this access; only needed once a count is on, the forms never use it |
 | `ATTRIBUTION_SECRET` | site | secret | either | only needed once the visit count is on |
 | `MAIL_QUOTA_HOUR` | site | secret | missing | number of the mail limits, which are off |
 | `MAIL_QUOTA_DAY` | site | secret | missing | number of the mail limits, which are off |
@@ -67,6 +68,7 @@ Of these the file holds only `NEXT_PUBLIC_JOURNEY_PAGES` yet, beside three demo 
 | `CRON_SECRET` | site | secret | missing | opens the deletion route; never on this Worker |
 | `YULA_INTAKE_HYPERDRIVE` | site | secret | missing | the prepared way through Hyperdrive is a binding in the reviewed file, both roles or none; never a secret |
 | `YULA_MAIL_HYPERDRIVE` | site | secret | missing | the prepared way through Hyperdrive is a binding in the reviewed file, both roles or none; never a secret |
+| `YULA_TALLY_HYPERDRIVE` | site | secret | missing | the same for counting, only next to the two others; never a secret |
 | `YULA_PURGE_DATABASE_URL` | site | secret | missing | access that may delete; never on this Worker |
 | `YULA_COUNT_DATABASE_URL` | site | secret | missing | access of the count job; never on this Worker |
 | `YULA_MOTION_CONSENT_ENDPOINT` | site | secret | missing | tests only: would send parents' consents to another address |
