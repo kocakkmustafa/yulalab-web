@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
+  addEnglishPrefixRules,
   assertAssetFolder,
   buildRedirectsFile,
   copyStaticPages,
@@ -17,19 +18,21 @@ import { FEED_LOCALES } from "../src/app/rss/feed";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales";
 import { routing } from "../src/i18n/routing";
 import { copyStaticAnswers, listStaticAnswers, STATIC_ANSWERS } from "../scripts/cloudflare-static-answers.mjs";
-import { rootAddresses } from "../scripts/cloudflare-root-address.mjs";
+import { heldBack, rootAddresses } from "../scripts/cloudflare-root-address.mjs";
 import { cloudflareHeaderValues } from "./helpers/cloudflare-headers-model";
 import { goodRootPage, writeRootPage, writeRootPages } from "./helpers/root-pages";
 import { writeNextBuild } from "./helpers/unknown-pages";
 
-// YENI-17 static locales: `cf:build` copies the prerendered HTML of the 13 prefixed locales into the
-// Cloudflare asset folder, so the Worker is not invoked for them. Turkish, `/`, capability pages, the
-// links alias and every redirected path must stay with the Worker.
+// YENI-17, YL-LANG: `cf:build` copies the prerendered HTML of the 14 languages into the Cloudflare asset folder, English at
+// the address without a language and the others under their prefix, so the Worker is not invoked for them. Capability
+// pages, the links alias and every redirected path must stay with the Worker.
 
 const root = path.resolve(__dirname, "..");
 const script = path.join(root, "scripts", "cloudflare-static-config.mjs");
 const locales = [...SUPPORTED_LOCALES];
-const prefixed = locales.filter((l) => l !== "tr");
+const prefixed = locales.filter((l) => l !== "en");
+/** The address and the file of a page in one language. */
+const at = (l: string, rest = "") => (l === "en" ? rest || "/" : `/${l}${rest}`);
 
 let redirectsFile: string;
 beforeAll(async () => {
@@ -46,8 +49,7 @@ const PLAIN_META = JSON.stringify({ headers: { "x-nextjs-stale-time": "300", "x-
 function fixture(extra: string[] = [], omit: string[] = [], metas: Record<string, string | null> = {}): string {
   const dir = writeNextBuild(mkdtempSync(path.join(tmpdir(), "cf-static-app-"))); // YL-091: with its lists of routes and its not-found pages
   const files = [
-    "index.html", "_not-found.html", "_global-error.html", "tr.html", "tr/projects.html",
-    "en.rsc", "en.meta",
+    "index.html", "_not-found.html", "_global-error.html", "tr.rsc", "en.rsc", "en.meta",
     ...locales.flatMap((l) => [
       `${l}.html`,
       `${l}/projects.html`,
@@ -84,7 +86,7 @@ function fixture(extra: string[] = [], omit: string[] = [], metas: Record<string
   return dir;
 }
 
-/** The pages behind the language line of the Turkish files (YL-039): a build without them is refused. */
+/** The same pages in the other languages (YL-039): a build without them is refused. */
 const LEGAL = prefixed.flatMap((l) => rootAddresses().map((url) => `${l}${url}.html`)).filter((f) => !f.endsWith("/privacy/burunfarki.html"));
 
 // The `.meta` of each answer as Next 16.5.2 writes it (read from a real build, 2026-12-23).
@@ -150,20 +152,30 @@ describe("answers that are fixed at build time (YL-039)", () => {
 
 describe("listStaticPages", () => {
   it("keeps the default locale the script assumes", () => {
-    expect(routing.defaultLocale).toBe("tr");
+    expect(routing.defaultLocale).toBe("en");
     expect(prefixed).toHaveLength(13);
   });
 
-  it("lists exactly the ordinary pages of the 13 prefixed locales", () => {
+  it("lists exactly the ordinary pages of the 14 languages, English without a prefix", () => {
     const pages = listStaticPages(fixture(), { locales, redirectsFile });
-    const expected = prefixed.flatMap((l) => [`/${l}`, `/${l}/privacy/burunfarki`, `/${l}/projects`, `/${l}/projects/lifeos`]);
+    const expected = locales.flatMap((l) => [at(l), at(l, "/privacy/burunfarki"), at(l, "/projects"), at(l, "/projects/lifeos")]);
     expect(pages.map((p) => p.url).sort()).toEqual(expected.sort());
-    for (const p of pages) expect(p.file).toBe(`${p.url.slice(1)}.html`);
+    for (const p of pages) {
+      expect(p.file).toBe(p.url === "/" ? "index.html" : `${p.url.slice(1)}.html`);
+      expect(p.source).toBe(/^\/(?:[a-z]{2}|es-419|pt-BR|zh-Hans)(?:\/|$)/.test(p.url) ? p.file : p.url === "/" ? "en.html" : `en/${p.file}`);
+    }
   });
 
-  it("never lists Turkish, the root, unknown prefixes or internal pages", () => {
+  it("leaves an address without a language to the Worker when it is asked to, in the other languages never", () => {
+    const urls = listStaticPages(fixture(), { locales, redirectsFile, leaveOut: ["/projects"] }).map((p) => p.url);
+    expect(urls).not.toContain("/projects");
+    expect(urls).toEqual(expect.arrayContaining(["/projects/lifeos", "/tr/projects", "/"]));
+    expect(heldBack()).toEqual([]); // today every group is on
+  });
+
+  it("never lists the former English addresses, unknown prefixes or internal pages", () => {
     const urls = listStaticPages(fixture(), { locales, redirectsFile }).map((p) => p.url);
-    expect(urls.filter((u) => u === "/tr" || u.startsWith("/tr/"))).toEqual([]);
+    expect(urls.filter((u) => u === "/en" || u.startsWith("/en/"))).toEqual([]);
     expect(urls).not.toContain("/index");
     expect(urls.filter((u) => u.startsWith("/xx"))).toEqual([]);
     expect(urls.filter((u) => u.includes("/_"))).toEqual([]);
@@ -172,8 +184,8 @@ describe("listStaticPages", () => {
   it("leaves the links alias and capability pages to the Worker in every locale", () => {
     expect(STATIC_PAGE_WORKER_ONLY).toEqual(["links", "data-request/verify", "motion/consent"]);
     const urls = listStaticPages(fixture(), { locales, redirectsFile }).map((p) => p.url);
-    for (const l of prefixed) {
-      for (const w of STATIC_PAGE_WORKER_ONLY) expect(urls).not.toContain(`/${l}/${w}`);
+    for (const l of locales) {
+      for (const w of STATIC_PAGE_WORKER_ONLY) expect(urls).not.toContain(at(l, `/${w}`));
     }
   });
 
@@ -182,9 +194,9 @@ describe("listStaticPages", () => {
     expect(patterns).toContain("/en/projects/burunfarki");
     expect(patterns).toContain("/en/case-studies/*");
     const urls = listStaticPages(fixture(), { locales, redirectsFile }).map((p) => p.url);
-    for (const l of prefixed) {
+    for (const l of locales) {
       for (const r of ["projects/burunfarki", "privacy/ostinato", "case-studies", "case-studies/some-case", "delete-account/braavolabs"]) {
-        expect(urls).not.toContain(`/${l}/${r}`);
+        expect(urls).not.toContain(at(l, `/${r}`));
       }
     }
   });
@@ -198,7 +210,7 @@ describe("listStaticPages", () => {
       "ko/projects": JSON.stringify({ status: 404, headers: {} }),
     });
     const urls = listStaticPages(app, { locales, redirectsFile }).map((p) => p.url);
-    for (const l of prefixed) expect(urls).not.toContain(`/${l}/studio`);
+    for (const l of locales) expect(urls).not.toContain(at(l, "/studio"));
     expect(urls).not.toContain("/de/projects");
     expect(urls).toContain("/fr/projects");
     expect(urls).not.toContain("/it/projects");
@@ -208,8 +220,9 @@ describe("listStaticPages", () => {
     expect(plainPrerender(path.join(app, "de/projects.meta"))).toBe(false);
   });
 
-  it("fails when a prefixed locale has no prerendered home page", () => {
+  it("fails when a language has no prerendered home page", () => {
     expect(() => listStaticPages(fixture([], ["ja.html"]), { locales, redirectsFile })).toThrow(/locale\(s\): ja/);
+    expect(() => listStaticPages(fixture([], ["en.html"]), { locales, redirectsFile })).toThrow(/locale\(s\): en/);
   });
 });
 
@@ -226,8 +239,36 @@ describe("copyStaticPages", () => {
     mkdirSync(path.join(out2, "ar"), { recursive: true });
     writeFileSync(path.join(out2, "ar/projects.html"), "existing");
     expect(() => copyStaticPages(app, out2, pages)).toThrow(/overwrite an existing asset: ar\/projects\.html/);
+    expect(readFileSync(path.join(out, "projects/lifeos.html"), "utf8")).toBe(readFileSync(path.join(app, "en/projects/lifeos.html"), "utf8"));
+    expect(readFileSync(path.join(out, "index.html"), "utf8")).toBe(readFileSync(path.join(app, "en.html"), "utf8"));
     // checked before the first copy: nothing was written
-    expect(existsSync(path.join(out2, "en.html"))).toBe(false);
+    expect(existsSync(path.join(out2, "index.html"))).toBe(false);
+  });
+});
+
+describe("the former English addresses", () => {
+  const rules = () => addEnglishPrefixRules(redirectsFile, listStaticPages(fixture(), { locales, redirectsFile }), {});
+
+  it("lead to the one English page in one step, with and without the last slash, and a browser keeps none of it", () => {
+    const added = rules().split("\n").filter((l) => !redirectsFile.split("\n").includes(l));
+    expect(added).toEqual(["/", "/privacy/burunfarki", "/projects", "/projects/lifeos"].flatMap((url) => {
+      const from = `/en${url === "/" ? "" : url}`;
+      return [`${from} ${url} 307`, `${from}/ ${url} 307`];
+    }));
+  });
+
+  it("stand before every rule with a pattern, and no rule leads anywhere by a pattern", () => {
+    const from = rules().split("\n").filter((l) => l.startsWith("/")).map((l) => l.split(" "));
+    const pattern = from.map(([a]) => a.includes("*"));
+    expect(pattern.lastIndexOf(false)).toBeLessThan(pattern.indexOf(true));
+    expect(from.filter(([, to]) => to.includes(":splat"))).toEqual([]);
+    // Turkish stays where it is: nothing sends /tr to the root.
+    expect(from.filter(([a, to]) => /^\/tr(\/|$)/.test(a) && !/^(\/tr\/|https:\/\/www\.braavolabs\.com\/)/.test(to))).toEqual([]);
+  });
+
+  it("stops before the limit of the host", () => {
+    const many = Array.from({ length: 1000 }, (_, i) => ({ source: `en/x${i}.html`, url: `/x${i}` }));
+    expect(() => addEnglishPrefixRules(redirectsFile, many)).toThrow(/too many static redirects/);
   });
 });
 
@@ -256,9 +297,9 @@ describe("assertAssetFolder", () => {
     "de/motion/consent/index.txt",
     "links.html",
     "en/links",
-    "index.html",
+    "en.html",
     "brand/page.html",
-    "tr/projects.html",
+    "en/projects.html",
   ])("fails on %s", (f) => {
     expect(setup([f])).toThrow(/must reach the Worker or unexpected HTML/);
   });
@@ -267,25 +308,26 @@ describe("assertAssetFolder", () => {
 describe("cloudflare-static-config.mjs --static-pages", () => {
   const run = (args: string[]) => spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
 
-  it("writes _headers, _redirects and the locale pages into --out", () => {
+  it("writes _headers, _redirects and the pages of every language into --out", () => {
     const app = writeRootPages(fixture(LEGAL));
     const out = mkdtempSync(path.join(tmpdir(), "cf-static-cli-"));
     const r = run(["--out", out, "--preview", "--static-pages", app]);
     expect(r.status, r.stderr).toBe(0);
-    // YL-032: the Turkish list is checked in every build, copied only with the switch.
-    expect(r.stdout).toMatch(/Turkish pages: 11 on the list are complete, NOT copied/);
-    // YL-039: the legal, support and product pages and the project list lie at their own address, the home page never.
+    // YL-032: the list is checked in every build, copied only with the switch.
+    expect(r.stdout).toMatch(/root pages: 11 on the list are complete, NOT copied/);
+    // YL-039: the legal, support and product pages and the project list lie at their own address, the home page as well (YL-LANG).
     expect(rootAddresses().filter((url) => !existsSync(path.join(out, `${url}.html`)))).toEqual([]);
     expect(existsSync(path.join(out, "projects.html"))).toBe(true);
-    expect(existsSync(path.join(out, "index.html"))).toBe(false);
+    expect(readFileSync(path.join(out, "index.html"), "utf8")).toBe(readFileSync(path.join(app, "en.html"), "utf8"));
+    expect(readFileSync(path.join(out, "_redirects"), "utf8")).toContain("\n/en / 307\n");
     expect(existsSync(path.join(out, "cdn-cgi"))).toBe(false);
     const sparse = writeRootPages(fixture());
     const early = run(["--out", mkdtempSync(path.join(tmpdir(), "cf-static-cli-")), "--preview", "--static-pages", sparse]);
-    expect([early.status, early.stderr]).toEqual([1, expect.stringMatching(/\/terms: no ready page in en, /)]);
+    expect([early.status, early.stderr]).toEqual([1, expect.stringMatching(/\/terms: no ready page in tr, /)]);
     const withRoot = mkdtempSync(path.join(tmpdir(), "cf-static-cli-"));
     // One prefixed page is missing, so a language link would be dead: refused.
-    const refused = run(["--out", withRoot, "--static-pages", writeRootPages(fixture(LEGAL, ["en/projects.html"])), "--root-pages"]);
-    expect([refused.status, refused.stderr]).toEqual([1, expect.stringMatching(/\/projects: no ready page in en\n/)]);
+    const refused = run(["--out", withRoot, "--static-pages", writeRootPages(fixture(LEGAL, ["tr/projects.html"])), "--root-pages"]);
+    expect([refused.status, refused.stderr]).toEqual([1, expect.stringMatching(/\/projects: no ready page in tr\n/)]);
     expect(existsSync(path.join(withRoot, "privacy.html"))).toBe(false);
     expect(existsSync(path.join(withRoot, "cdn-cgi"))).toBe(false);
     expect(run(["--out", withRoot, "--root-pages"]).status).toBe(2);
@@ -295,20 +337,20 @@ describe("cloudflare-static-config.mjs --static-pages", () => {
       run(["--out", mkdtempSync(path.join(tmpdir(), "cf-static-cli-")), "--static-pages", app, ...args]);
     expect(again("--preview").status).toBe(0);
     expect(again().stderr).toMatch(/\/terms: is marked noindex/);
-    // With the group `contact` on, the build of this test holds that page in the 13 languages too.
-    expect(r.stdout).toContain(`copied ${rootAddresses().includes("/contact") ? 260 : 247} prerendered pages of 13 prefixed locales`);
+    expect(r.stdout).toContain(`copied ${14 * 20} prerendered pages of 14 languages`);
     expect(existsSync(path.join(out, "_headers"))).toBe(true);
     expect(existsSync(path.join(out, "zh-Hans/projects/lifeos.html"))).toBe(true);
-    expect(existsSync(path.join(out, "tr.html"))).toBe(false);
-    expect(existsSync(path.join(out, "tr/projects.html"))).toBe(false);
-    expect(existsSync(path.join(out, "en/data-request/verify.html"))).toBe(false);
-    expect(existsSync(path.join(out, "en/projects/burunfarki.html"))).toBe(false);
-  });
+    expect(existsSync(path.join(out, "tr.html"))).toBe(true);
+    expect(existsSync(path.join(out, "tr/projects.html"))).toBe(true);
+    // No second address for an English page.
+    for (const f of ["en.html", "en/projects.html"]) expect(existsSync(path.join(out, f)), f).toBe(false);
+    for (const f of ["data-request/verify.html", "projects/burunfarki.html"]) for (const l of ["", "en/", "tr/"]) expect(existsSync(path.join(out, `${l}${f}`)), `${l}${f}`).toBe(false);
+  }, 60_000); // seven processes of their own
 
   it("without the switch copies no page", () => {
     const out = mkdtempSync(path.join(tmpdir(), "cf-static-cli-"));
     expect(run(["--out", out]).status).toBe(0);
-    expect(existsSync(path.join(out, "en.html"))).toBe(false);
+    for (const f of ["index.html", "en.html", "tr.html"]) expect(existsSync(path.join(out, f)), f).toBe(false);
   });
 
   it("rejects --static-pages without a directory", () => {

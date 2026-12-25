@@ -1,5 +1,6 @@
 // WEB-007: post-switch verification of the critical URL matrix.
-//   node scripts/verify-switch.mjs <base-url> [--expect-sha <40-hex> [--settle [--old-host-minutes <n>]]]
+//   node scripts/verify-switch.mjs <base-url> [--expect-sha <40-hex> [--settle [--old-host-minutes <n>]]] [--turkish-root]
+// --turkish-root: the version asked is from before YL-LANG (English at /en), as after a way back to the old site.
 // --settle [--old-host-minutes <n>]: right after a deploy, a way back to an older version or an address change (YL-110); needs --expect-sha.
 // For about two minutes single addresses may still answer from the old build. Until then such a row is "wait", not red;
 // a 5xx of the new host, no answer (asked twice) or another site is red at once. Counted from the third minute: green is two runs in a
@@ -15,18 +16,24 @@
 // constant); tests/verify-switch.test.ts fails when one of them drifts from its source.
 import { pathToFileURL } from "node:url";
 
-/** src/i18n/locales.ts SUPPORTED_LOCALES; `tr` is unprefixed. */
+/** src/i18n/locales.ts SUPPORTED_LOCALES; English has no prefix (YL-LANG). */
 export const LOCALES = ["tr", "en", "es-419", "pt-BR", "de", "fr", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"];
 
 /** e2e/core-routes.spec.ts PRODUCT_SLUGS (checked in tr and en, as that spec does). */
 export const PRODUCT_SLUGS = ["braavolabs", "lifeos", "gravita", "lissom", "jablab", "ostinato", "choreia"];
 
-/** tests/fixtures/url-matrix.ts REDIRECT_CASES (tr rows). */
+/** tests/fixtures/url-matrix.ts REDIRECT_CASES (rows without a language). */
 export const REDIRECTS = [
   { path: "/delete-account/braavolabs", status: 308, location: "https://www.braavolabs.com/legal/account-deletion" },
   { path: "/case-studies", status: 307, location: "/lab" },
   // e2e/burunfarki-removed.spec.ts: the Burun Farki showcase is gone; its old address is a permanent redirect.
   { path: "/projects/burunfarki", status: 308, location: "/projects" },
+];
+
+/** src/i18n/locales.ts ENGLISH_PREFIX_STATUS; tests/fixtures/url-matrix.ts. */
+export const FORMER_ENGLISH = [
+  { path: "/en", status: 307, location: "/" },
+  { path: "/en/support", status: 307, location: "/support" },
 ];
 
 /** tests/security-txt.test.ts */
@@ -45,7 +52,7 @@ const SHA = /^[0-9a-f]{40}$/;
 
 /**
  * Where `Cross-Origin-Resource-Policy: same-origin` is expected (next.config.mjs YENI-32-B sources:
- * `/`, `/projects`, `/api/*`, every prefixed locale). Unprefixed Turkish pages other than those two
+ * `/`, `/projects`, `/api/*`, every prefixed locale). Pages without a prefix other than those two
  * carry none by design, so they are not checked for it.
  */
 // WEB-236: every path carries CORP except static files (next.config.mjs CORP source); the test
@@ -55,32 +62,37 @@ export function corpExpected(path) {
   return !NO_CORP.test(path);
 }
 
-const localePath = (locale, path) => (locale === "tr" ? path : path === "/" ? `/${locale}` : `/${locale}${path}`);
+const localePath = (locale, path, root) => (locale === root ? path : path === "/" ? `/${locale}` : `/${locale}${path}`);
 
 /**
  * @typedef {{ path: string, status: number, kind: string, lang?: string, secure?: boolean,
  *   location?: string, contentType?: RegExp }} Check
- * @typedef {{ fetchImpl?: typeof fetch, expectSha?: string, askTwice?: boolean }} VerifyOptions
+ * @typedef {{ fetchImpl?: typeof fetch, expectSha?: string, askTwice?: boolean, turkishRoot?: boolean }} VerifyOptions
  */
 
 /**
- * The rows, in print order. `kind` picks the body checks; `secure` adds the header checks.
+ * The rows, in print order. `kind` picks the body checks; `secure` adds the header checks. `turkishRoot`: a version from
+ * before YL-LANG, for example after a way back; there `/` is Turkish for the Turkish browser this script plays.
+ * @param {{ turkishRoot?: boolean }} [options]
  * @returns {Check[]}
  */
-export function buildChecks() {
+export function buildChecks({ turkishRoot = false } = {}) {
+  const root = turkishRoot ? "tr" : "en";
   /** @type {Check[]} */
   const checks = [];
   for (const locale of LOCALES) {
-    checks.push({ path: localePath(locale, "/"), status: 200, kind: "page", lang: locale, secure: true });
+    checks.push({ path: localePath(locale, "/", root), status: 200, kind: "page", lang: locale, secure: true });
   }
   for (const locale of ["tr", "en"]) {
     for (const slug of PRODUCT_SLUGS) {
-      checks.push({ path: localePath(locale, `/projects/${slug}`), status: 200, kind: "page", lang: locale, secure: true });
+      checks.push({ path: localePath(locale, `/projects/${slug}`, root), status: 200, kind: "page", lang: locale, secure: true });
     }
   }
   // e2e/accessibility-statement.spec.ts
-  checks.push({ path: "/accessibility", status: 200, kind: "page", lang: "tr", secure: true });
+  checks.push({ path: "/accessibility", status: 200, kind: "page", lang: root, secure: true });
   for (const r of REDIRECTS) checks.push({ ...r, kind: "redirect" });
+  // The addresses English had before (YL-LANG): one step to the only English address, never kept by a browser.
+  if (!turkishRoot) for (const r of FORMER_ENGLISH) checks.push({ ...r, kind: "redirect" });
   checks.push({ path: "/.well-known/security.txt", status: 200, kind: "security-txt", contentType: /text\/plain/ });
   // tests/fixtures/url-matrix.ts STATIC_FILES
   checks.push({ path: "/robots.txt", status: 200, kind: "file", contentType: /text\/plain/ });
@@ -162,7 +174,7 @@ export function compare(check, res, { base, expectSha } = {}) {
  * @param {string} base
  * @param {VerifyOptions} [options]
  */
-export async function verify(base, { fetchImpl = fetch, expectSha, askTwice = false } = {}) {
+export async function verify(base, { fetchImpl = fetch, expectSha, askTwice = false, turkishRoot = false } = {}) {
   const ask = async (check) => {
     const answer = await fetchImpl(new URL(check.path, base), {
       method: "GET",
@@ -175,7 +187,7 @@ export async function verify(base, { fetchImpl = fetch, expectSha, askTwice = fa
   const rows = [];
   /** @type {Record<string, unknown>} sha per kind ("health", "version"), when the body had one */
   const shas = {};
-  for (const check of buildChecks()) {
+  for (const check of buildChecks({ turkishRoot })) {
     let res;
     try {
       res = await ask(check).catch((error) => {
@@ -238,7 +250,7 @@ export function countsAtOnce({ check, status, location, problems, oldHost = fals
  * @param {string} base
  * @param {VerifyOptions & { oldHostSeconds?: number, now?: () => number, sleep?: (seconds: number) => Promise<unknown>, say?: (line: string) => void }} [options]
  */
-export async function settle(base, { fetchImpl, expectSha, oldHostSeconds, now = () => performance.now() / 1000, sleep = (s) => new Promise((r) => setTimeout(r, s * 1000)), say = () => {} } = {}) {
+export async function settle(base, { fetchImpl, expectSha, turkishRoot, oldHostSeconds, now = () => performance.now() / 1000, sleep = (s) => new Promise((r) => setTimeout(r, s * 1000)), say = () => {} } = {}) {
   if (!expectSha) throw new Error("settle needs the expected commit: without it an old build that is in order would be green");
   const start = now();
   let since = 0;
@@ -246,7 +258,7 @@ export async function settle(base, { fetchImpl, expectSha, oldHostSeconds, now =
   let excused = false; // One silent run was waited out since the count began; without this end, silence in every other run would never be decided.
   for (let clean = 0; ;) {
     const at = Math.round(now() - start);
-    const rows = await verify(base, { fetchImpl, expectSha, askTwice: true });
+    const rows = await verify(base, { fetchImpl, expectSha, turkishRoot, askTwice: true });
     const old = rows.filter((r) => r.oldHost);
     const red = rows.filter((r) => r.problems.length && !r.oldHost);
     const patient = oldHostSeconds !== undefined && !silent && !excused;
@@ -292,15 +304,17 @@ export function parseArgs(argv) {
   let expectSha;
   let settling = false;
   let oldHostSeconds;
+  let turkishRoot = false;
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === "--expect-sha" && SHA.test(rest[i + 1] ?? "")) expectSha = rest[++i];
     else if (rest[i] === "--settle") settling = true;
+    else if (rest[i] === "--turkish-root") turkishRoot = true;
     else if (rest[i] === "--old-host-minutes" && /^[1-9]\d{0,3}$/.test(rest[i + 1] ?? "")) oldHostSeconds = Number(rest[++i]) * 60;
     else return { error: `unknown or invalid argument: ${rest[i]}` };
   }
   if (settling && !expectSha) return { error: "--settle needs --expect-sha" };
   if (oldHostSeconds && !settling) return { error: "--old-host-minutes belongs to --settle" };
-  return { base, expectSha, settling, oldHostSeconds };
+  return { base, expectSha, settling, oldHostSeconds, turkishRoot };
 }
 
 /** Red leads to a way back; "old host" must never look like it. */
@@ -309,16 +323,16 @@ export const EXIT = { green: 0, red: 1, "old host": 3 };
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.error) {
-    console.error(`${args.error}\nusage: node scripts/verify-switch.mjs <base-url> [--expect-sha <40-hex> [--settle [--old-host-minutes <n>]]]`);
+    console.error(`${args.error}\nusage: node scripts/verify-switch.mjs <base-url> [--expect-sha <40-hex> [--settle [--old-host-minutes <n>]]] [--turkish-root]`);
     process.exit(64);
   }
   if (args.settling) {
-    const { result, rows } = await settle(args.base, { expectSha: args.expectSha, oldHostSeconds: args.oldHostSeconds, say: (line) => console.log(line) });
+    const { result, rows } = await settle(args.base, { expectSha: args.expectSha, turkishRoot: args.turkishRoot, oldHostSeconds: args.oldHostSeconds, say: (line) => console.log(line) });
     console.log(formatTable(rows));
     console.log(result === "old host" ? "NOT DECIDED: this network still gets the old host. No reason for a way back; ask from another network, or later. Red rows of the new host, if the table has any, stay a finding." : result.toUpperCase());
     process.exit(EXIT[result]);
   }
-  const rows = await verify(args.base, { expectSha: args.expectSha });
+  const rows = await verify(args.base, { expectSha: args.expectSha, turkishRoot: args.turkishRoot });
   console.log(formatTable(rows));
   process.exit(rows.some((r) => r.problems.length) ? 1 : 0);
 }

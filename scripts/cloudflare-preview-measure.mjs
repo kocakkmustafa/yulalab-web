@@ -69,19 +69,19 @@ function record(group, entry) {
   (results.checks[group] ??= []).push(entry);
 }
 
-// 1) ana sayfa + 14 dil koku (TR oneksiz, digerleri /<dil>)
-for (const p of ["/", ...LOCALES.map((l) => `/${l}`)]) {
+// 1) ana sayfa + 14 dil koku (EN oneksiz, digerleri /<dil>)
+for (const p of ["/", ...LOCALES.filter((l) => l !== "en").map((l) => `/${l}`)]) {
   const { res } = await get(p);
   record("kokler", { path: p, status: res.status, ok: res.status === 200 });
 }
-// /tr takma adi: Cloudflare _redirects'te yok; bugun yalniz middleware (kayit amacli)
-for (const p of ["/tr", "/tr/lab"]) {
+// /en eski adres: sayfa basina bir _redirects kurali, tek adimda oneksiz adrese
+for (const p of ["/en", "/en/lab"]) {
   const { res } = await get(p);
-  record("tr_takma_adi", { path: p, status: res.status, location: res.headers.get("location") });
+  record("en_eski_adres", { path: p, status: res.status, location: res.headers.get("location") });
 }
 
 // 2) ornek statik sayfalar
-for (const p of ["/lab", "/en/manifesto", "/de/privacy"]) {
+for (const p of ["/lab", "/tr/manifesto", "/de/privacy"]) {
   const { res } = await get(p);
   record("statik", { path: p, status: res.status, ok: res.status === 200 });
 }
@@ -104,7 +104,7 @@ for (const [p, to, code] of [
   ["/privacy/ostinato", "/privacy/motion", 308],
   ["/delete-account/braavolabs", "https://www.braavolabs.com/legal/account-deletion", 308],
   ["/case-studies", "/lab", 307],
-  ["/en/case-studies/ornek", "/en/lab", 307],
+  ["/tr/case-studies/ornek", "/tr/lab", 307],
 ]) {
   const { res } = await get(p);
   const loc = res.headers.get("location");
@@ -118,13 +118,13 @@ for (const [p, to, code] of [
 }
 
 // 5) gercek 404
-for (const p of ["/yok-boyle-bir-sayfa", "/en/yok-boyle-bir-sayfa"]) {
+for (const p of ["/yok-boyle-bir-sayfa", "/tr/yok-boyle-bir-sayfa"]) {
   const { res } = await get(p);
   record("404", { path: p, status: res.status, ok: res.status === 404 });
 }
 
 // 6) Lab demo sayfalari acik mi
-for (const p of ["/lab", "/en/lab"]) {
+for (const p of ["/lab", "/tr/lab"]) {
   const { res, text } = await get(p);
   const i = text.indexOf('data-testid="lab-demos"');
   const seg = i >= 0 ? text.slice(i, text.indexOf("</ul>", i)) : "";
@@ -133,7 +133,7 @@ for (const p of ["/lab", "/en/lab"]) {
 }
 
 // 7) guvenlik basliklari: gercek yanit vs _headers beklentisi
-for (const p of ["/", "/en", "/lab", "/en/manifesto", "/data-request/verify", "/yok-boyle-bir-sayfa"]) {
+for (const p of ["/", "/tr", "/lab", "/tr/manifesto", "/data-request/verify", "/yok-boyle-bir-sayfa"]) {
   const { res } = await get(p);
   const exp = expectedHeaders(rules, p);
   const fark = {};

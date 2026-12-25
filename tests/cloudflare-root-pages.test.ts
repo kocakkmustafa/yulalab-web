@@ -14,12 +14,12 @@ import { ROOT_STATIC_PAGES, rootListProblems, rootPageProblems, withLanguageLink
 import { LOCALE_LABELS, SUPPORTED_LOCALES } from "../src/i18n/locales";
 import { goodRootPage, writeRootPage, writeRootPages } from "./helpers/root-pages";
 
-// YL-032 slice a: the Turkish pages that may be served without the Worker are an explicit list.
+// YL-032 slice a: the pages without a language that may be served without the Worker are an explicit list.
 // e2e/root-ready-pages.spec.ts runs the same page rules on the pages of a real build.
 
 const root = path.resolve(__dirname, "..");
 const listed = Object.keys(ROOT_STATIC_PAGES);
-const appDir = () => writeRootPages(mkdtempSync(path.join(tmpdir(), "cf-tr-app-")), Object.keys(ROOT_STATIC_PAGES));
+const appDir = () => writeRootPages(mkdtempSync(path.join(tmpdir(), "cf-root-app-")), Object.keys(ROOT_STATIC_PAGES));
 
 let redirectsFile: string;
 beforeAll(async () => {
@@ -46,7 +46,7 @@ describe("the list", () => {
     for (const p of listed) expect(readFileSync(path.join(app, p, "page.tsx"), "utf8")).not.toMatch(/\brobots\b/);
   });
 
-  it("covers the target of each old Turkish address, except /lab and pictures", () => {
+  it("covers the target of each old address without a language, except /lab and pictures", () => {
     const old = redirectsFile.split("\n").filter((l) => l.startsWith("/"))
       .filter((l) => !(SUPPORTED_LOCALES as readonly string[]).includes(l.split("/")[1]))
       .filter((l) => !l.includes("opengraph-image"));
@@ -85,9 +85,9 @@ describe("the list", () => {
       const { pages, unlisted } = listRootPages(app, { redirectsFile });
       expect(pages.map((p) => p.url)).toEqual(listed);
       expect(unlisted).toEqual([`/${secret}`]);
-      const forced = [{ file: `${secret}.html`, url: `/${secret}` }];
-      const out = mkdtempSync(path.join(tmpdir(), "cf-tr-out-"));
-      copyStaticPages(path.join(app, "tr"), out, forced);
+      const forced = [{ file: `${secret}.html`, source: `en/${secret}.html`, url: `/${secret}` }];
+      const out = mkdtempSync(path.join(tmpdir(), "cf-root-out-"));
+      copyStaticPages(app, out, forced);
       expect(() => assertAssetFolder(out, forced)).toThrow(/must reach the Worker/);
     }
   });
@@ -100,10 +100,10 @@ describe("the pages of a build", () => {
     writeRootPage(app, "/contact");
     const { pages, unlisted } = listRootPages(app, { redirectsFile });
     expect(unlisted).toEqual(["/contact", "/privacy/newapp"]);
-    const out = mkdtempSync(path.join(tmpdir(), "cf-tr-out-"));
-    const others = SUPPORTED_LOCALES.filter((l) => l !== "tr");
+    const out = mkdtempSync(path.join(tmpdir(), "cf-root-out-"));
+    const others = SUPPORTED_LOCALES.filter((l) => l !== "en");
     const targets = others.flatMap((l) => listed.map((p) => ({ url: `/${l}${p}` })));
-    expect(() => writeReadyFiles(app, out, pages, targets.slice(1), LOCALE_LABELS)).toThrow(/no ready page behind.*\/en\/accessibility/);
+    expect(() => writeReadyFiles(app, out, pages, targets.slice(1), LOCALE_LABELS)).toThrow(/no ready page behind.*\/tr\/accessibility/);
     expect(readdirSync(out)).toEqual([]);
     writeReadyFiles(app, out, pages, targets, LOCALE_LABELS);
     assertAssetFolder(out, []);
@@ -123,7 +123,7 @@ describe("the pages of a build", () => {
 
   it("fails when a listed page is missing, or does not answer a plain 200", () => {
     const app = appDir();
-    rmSync(path.join(app, "tr/terms.html"));
+    rmSync(path.join(app, "en/terms.html"));
     writeRootPage(app, "/support", undefined, JSON.stringify({ status: 307, headers: { location: "/contact" } }));
     writeRootPage(app, "/privacy", undefined, JSON.stringify({ headers: { "set-cookie": "a=1" } }));
     const run = () => listRootPages(app, { redirectsFile });
@@ -135,7 +135,7 @@ describe("the pages of a build", () => {
   it("fails when a listed page breaks a page rule", () => {
     const app = appDir();
     writeRootPage(app, "/delete-account/motion", goodRootPage("/delete-account/motion").replace("<h1>", "<form></form><h1>"));
-    expect(() => listRootPages(app, { redirectsFile })).toThrow(/^Turkish ready pages refused:\n {2}\/delete-account\/motion: holds a form$/);
+    expect(() => listRootPages(app, { redirectsFile })).toThrow(/^ready pages refused:\n {2}\/delete-account\/motion: holds a form$/);
   });
 
   it("both builds and both profiles have the ready files switched on", () => {
@@ -145,7 +145,7 @@ describe("the pages of a build", () => {
     for (const f of ["wrangler.jsonc", "wrangler.production.jsonc"]) {
       expect(readFileSync(path.join(root, f), "utf8")).toContain('"main": "scripts/cloudflare-worker.mjs"');
     }
-    // Still no file at a page's own address.
+    // The files at these addresses come from the build, never from the source folder.
     expect(existsSync(path.join(root, "public/privacy.html"))).toBe(false);
   });
 });
@@ -153,7 +153,7 @@ describe("the pages of a build", () => {
 describe("page rules: one mutation of a good page breaks exactly one rule", () => {
   const good = goodRootPage("/privacy");
   const inMain = (html: string) => good.replace("<h1>", `${html}<h1>`);
-  const body = "Metin burada. ".repeat(60);
+  const body = "Text is here. ".repeat(60);
 
   it("accepts the good page", () => {
     expect(rootPageProblems(good, "/privacy")).toEqual([]);
@@ -161,7 +161,7 @@ describe("page rules: one mutation of a good page breaks exactly one rule", () =
   });
 
   const mutations: [string, string, RegExp][] = [
-    ["another language", good.replace('lang="tr"', 'lang="en"'), /language/],
+    ["another language", good.replace('lang="en"', 'lang="tr"'), /language/],
     ["an empty title", good.replace(/<title>.*<\/title>/, "<title> </title>"), /no title/],
     ["no heading", good.replace(/<h1>.*<\/h1>/, "<h1><span></span></h1>"), /no heading/],
     ["text that only script holds", good.replace(body, `<script>"${body}"</script>`), /main text under/],
@@ -169,8 +169,8 @@ describe("page rules: one mutation of a good page breaks exactly one rule", () =
     ["a late streamed part", inMain('<div hidden id="S:0">x</div>'), /only with script/],
     ["text hidden until script runs", inMain('<div style="opacity:0;transform:none">x</div>'), /only with script/],
     ["a client-only part", inMain('<template data-dgst="BAILOUT_TO_CLIENT_SIDE_RENDERING"></template>'), /only with script/],
-    ["contact only in the footer", good.replace(/<a href="mailto[^>]*KVKK">.*?<\/a>/, ""), /no contact address/],
-    ["a canonical link of another page", good.replace("yulalab.com/privacy", "yulalab.com/en/privacy"), /canonical/],
+    ["contact only in the footer", good.replace(/<a href="mailto[^>]*Privacy">.*?<\/a>/, ""), /no contact address/],
+    ["a canonical link of another page", good.replace("yulalab.com/privacy", "yulalab.com/tr/privacy"), /canonical/],
     ["a canonical link of another host", good.replace("https://yulalab.com/privacy", "https://x.workers.dev/privacy"), /canonical/],
     ["no canonical link", good.replace(/<link rel="canonical"[^>]*>/, ""), /canonical/],
     ["two canonical links", good.replace(/(<link rel="canonical"[^>]*>)/, "$1$1"), /canonical/],

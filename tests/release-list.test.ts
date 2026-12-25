@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
-import { rootAddresses, withLanguageLine } from "../scripts/cloudflare-root-address.mjs";
+import { rootAddresses } from "../scripts/cloudflare-root-address.mjs";
 import { READY_DIR, ROOT_STATIC_PAGES } from "../scripts/cloudflare-root-pages.mjs";
 import { WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
 import { writeSampleServer } from "../scripts/cloudflare-late-server.mjs";
@@ -48,13 +48,14 @@ beforeEach(() => {
   write(`${NEXT}/required-server-files.json`, JSON.stringify({ config: { env: { NEXT_PUBLIC_W8_EXPERIENCE: "1", NEXT_PUBLIC_JOURNEY_PAGES: "1", YULA_BUILD_SHA: head } } }));
   write(`${NEXT}/routes-manifest.json`, JSON.stringify({ headers: [{ source: "/:path*", headers: [{ key: "X-A", value: "1" }] }] }));
   write(".open-next/assets/_headers", `/*\n  X-A: 1\n${STATIC_ANSWERS.map((url) => `${url}\n  Content-Type: x\n`).join("")}`);
-  write(".open-next/assets/en.html", "<html></html>");
+  write(".open-next/assets/index.html", "<html></html>");
   for (const url of Object.keys(ROOT_STATIC_PAGES)) write(`.open-next/assets/${READY_DIR}${url}.html`, "<html></html>");
   write(`.open-next/${TR}`, JSON.stringify({ html: "<html></html>" }));
-  const legal = "<html><body></body></html>"; // YL-039: the page of the Worker and the file made from it
+  write(".open-next/cache/b1/route-cache/APP_PAGE/h0/$/en.cache", JSON.stringify({ html: "<html></html>" }));
+  const legal = "<html><body></body></html>"; // YL-039: the page of the Worker and the file, the same
   for (const [i, url] of rootAddresses().entries()) {
-    write(`.open-next/cache/b1/route-cache/APP_PAGE/l${i}/$/tr${url}.cache`, JSON.stringify({ html: legal }));
-    write(`.open-next/assets${url}.html`, withLanguageLine(legal, url));
+    write(`.open-next/cache/b1/route-cache/APP_PAGE/l${i}/$/en${url}.cache`, JSON.stringify({ html: legal }));
+    write(`.open-next/assets${url}.html`, legal);
   }
   const robots = "User-Agent: *\nAllow: /\nSitemap: https://yulalab.com/sitemap.xml\n";
   write(`.open-next/${ROBOTS}`, JSON.stringify({ body: robots }));
@@ -82,28 +83,29 @@ describe("the list", () => {
   it("holds every file and link, commit, build, profile and lockfile, and the same output gives the same text", () => {
     const list = readList(made())!;
     expect(list).toMatchObject({ rehearsal: false, commit: head, build: "b1", links: { link: "worker.js" } });
-    expect(Object.keys(list.files)).toEqual(expect.arrayContaining(["worker.js", TR, ROBOTS, "build-record.json", "assets/en.html"]));
+    expect(Object.keys(list.files)).toEqual(expect.arrayContaining(["worker.js", TR, ROBOTS, "build-record.json", "assets/index.html"]));
     expect(made()).toBe(made());
     expect(check(made())).toEqual([]);
   });
 
   it("shows each missing, additional and changed file by name, and nothing else", () => {
     const text = made();
-    write(".open-next/assets/en.html", "<html>!</html>");
+    write(".open-next/assets/index.html", "<html>!</html>");
     write(".open-next/assets/.hidden", "x");
     unlinkSync(path.join(dir, ".open-next/site-worker.js"));
     unlinkSync(path.join(dir, ".open-next/link"));
     symlinkSync("answer-rules.mjs", path.join(dir, ".open-next/link"));
-    expect(check(text).sort()).toEqual(["changed: assets/en.html", "changed: link", "extra: assets/.hidden", "missing: site-worker.js"]);
+    expect(check(text).sort()).toEqual(["changed: assets/index.html", "changed: link", "extra: assets/.hidden", "missing: site-worker.js"]);
   });
 
   it("a file that became a link to the same bytes is a difference", () => {
+    write(".open-next/assets/tr.html", "<html></html>");
     const text = made();
-    cpSync(path.join(dir, ".open-next/worker.js"), path.join(dir, ".open-next/assets/en.html"));
+    cpSync(path.join(dir, ".open-next/worker.js"), path.join(dir, ".open-next/assets/tr.html"));
     const again = made();
-    unlinkSync(path.join(dir, ".open-next/assets/en.html"));
-    symlinkSync("../worker.js", path.join(dir, ".open-next/assets/en.html"));
-    expect(check(again)).toEqual(["missing: assets/en.html", "extra: assets/en.html"]);
+    unlinkSync(path.join(dir, ".open-next/assets/tr.html"));
+    symlinkSync("../worker.js", path.join(dir, ".open-next/assets/tr.html"));
+    expect(check(again)).toEqual(["missing: assets/tr.html", "extra: assets/tr.html"]);
     expect(check(text)).toHaveLength(2);
   });
 
@@ -230,16 +232,6 @@ describe("the signature", () => {
     head = git("rev-parse", "HEAD");
     write(`${NEXT}/required-server-files.json`, JSON.stringify({ config: { env: { NEXT_PUBLIC_W8_EXPERIENCE: "1", NEXT_PUBLIC_JOURNEY_PAGES: "1", YULA_BUILD_SHA: head } } }));
     write(RECORD, buildRecord(dir, head));
-    // The line above a Turkish file is a function as text. vitest rewrites that text, so plain Node writes the files here, as in a real build.
-    const again = `import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-      import { rootAddresses, withLanguageLine } from "./scripts/cloudflare-root-address.mjs";
-      const cache = ".open-next/cache/b1/route-cache/APP_PAGE/";
-      const all = readdirSync(cache, { recursive: true });
-      for (const url of rootAddresses()) {
-        const entry = all.find((f) => f.endsWith("/$/tr" + url + ".cache"));
-        writeFileSync(".open-next/assets" + url + ".html", withLanguageLine(JSON.parse(readFileSync(cache + entry, "utf8")).html, url));
-      }`;
-    execFileSync(process.execPath, ["--input-type=module", "-e", again], { cwd: dir });
     const run = (...args: string[]) => spawnSync(process.execPath, [path.join(dir, "scripts/ops/release-list.mjs"), ...args], { encoding: "utf8" });
     const outside = mkdtempSync(path.join(tmpdir(), "yl084-out-"));
     try {

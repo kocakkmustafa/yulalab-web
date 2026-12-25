@@ -7,28 +7,28 @@ import { afterAll, describe, expect, it } from "vitest";
 import { LeadForm } from "@/components/contact/LeadForm";
 import { AccountDeletionRequestForm } from "@/components/legal/AccountDeletionRequestForm";
 import { LOCALE_LABELS } from "@/i18n/locales";
-import { listRootPages, plainPrerender, writeReadyFiles } from "../scripts/cloudflare-static-config.mjs";
-import { listRootAddresses, NAMES, ROOT_GROUPS, rootAddresses, writeRootAddresses } from "../scripts/cloudflare-root-address.mjs";
+import { copyStaticPages, listRootPages, plainPrerender, writeReadyFiles } from "../scripts/cloudflare-static-config.mjs";
+import { listRootAddresses, OTHER_LOCALES, ROOT_GROUPS, rootAddresses } from "../scripts/cloudflare-root-address.mjs";
 import { CONTACT_PAGE, DELETION_FORMS, READY_DIR, ROOT_STATIC_PAGES, rootPageProblems } from "../scripts/cloudflare-root-pages.mjs";
 import { buildRoot, rootPage } from "../scripts/ops/cut-over-rehearse.mjs";
-import messages from "../messages/tr.json";
+import messages from "../messages/en.json";
 import { goodRootPage, writeRootPage, writeRootPages } from "./helpers/root-pages";
 
-// The two /delete-account pages in a build with the forms open (LEADS_ENABLED=1): both lists of Turkish files take them
+// The two /delete-account pages in a build with the forms open (LEADS_ENABLED=1): both lists of root files take them
 // with exactly their own empty form, which here is the real component as the server renders it.
 
 const LIFEOS = "/delete-account/lifeos";
 const MOTION = "/delete-account/motion";
 const form = (product: "lifeos" | "motion") => renderToString(
-  <NextIntlClientProvider locale="tr" timeZone="Europe/Istanbul" messages={messages}>
-    <AccountDeletionRequestForm product={product} locale="tr" />
+  <NextIntlClientProvider locale="en" timeZone="Europe/Istanbul" messages={messages}>
+    <AccountDeletionRequestForm product={product} locale="en" />
   </NextIntlClientProvider>,
 );
 const withForm = (url: string, html: string) => goodRootPage(url).replace("</main>", () => `${html}</main>`);
 const lifeos = withForm(LIFEOS, form("lifeos"));
 const open = { formsOpen: true };
 const leadForm = (studioEnabled = true, intent?: "partnership") => renderToString(
-  <NextIntlClientProvider locale="tr" timeZone="Europe/Istanbul" messages={messages}>
+  <NextIntlClientProvider locale="en" timeZone="Europe/Istanbul" messages={messages}>
     <LeadForm studioEnabled={studioEnabled} intent={intent} products={[{ slug: "lifeos", name: "LifeOS" }]} />
   </NextIntlClientProvider>,
 );
@@ -48,7 +48,7 @@ function build() {
   writeRootPage(app, MOTION, withForm(MOTION, form("motion")));
   writeRootPage(app, CONTACT_PAGE, contact());
   const urls = [...new Set([...Object.keys(ROOT_STATIC_PAGES), ...rootAddresses(Object.keys(ROOT_GROUPS))])];
-  return { app, pages: Object.keys(NAMES).flatMap((l) => urls.map((url) => ({ url: `/${l}${url}` }))) };
+  return { app, pages: OTHER_LOCALES.flatMap((l) => urls.map((url) => ({ url: `/${l}${url}` }))) };
 }
 const htmlFiles = (dir: string) => readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".html"));
 
@@ -115,8 +115,8 @@ describe("the deletion pages while the forms are open", () => {
     const out = temp();
     const ready = listRootPages(app, open).pages;
     writeReadyFiles(app, out, ready, pages, LOCALE_LABELS);
-    writeRootAddresses(app, out, listRootAddresses(app, { ...options, ...open }));
-    // The page the server would send, form included, plus the block with the languages; and a form in no other file.
+    copyStaticPages(app, out, listRootAddresses(app, { ...options, ...open }));
+    // The page the server would send, form included, in the ready file with the block of the languages; and a form in no other file.
     for (const file of [`${LIFEOS.slice(1)}.html`, `${READY_DIR}${LIFEOS}.html`]) {
       expect(readFileSync(path.join(out, file), "utf8").replace(/<nav [\s\S]*?<\/nav>/, "")).toBe(lifeos);
     }
@@ -131,7 +131,7 @@ describe("the deletion pages while the forms are open", () => {
   });
 });
 
-// YL-091: the group `contact` is built and off; it runs here with the group given by hand.
+// YL-091: the group `contact` runs here with the group given by hand.
 describe("the contact page while the forms are open", () => {
   const page = contact();
   const own = /it does not hold exactly its own empty contact form/;
@@ -190,7 +190,7 @@ describe("the contact page while the forms are open", () => {
     ["the form in a switched-off group", around("<fieldset disabled>", "</fieldset>"), damaged],
     ["a field in a comment", page.replace(/<input [^>]*name="company"[^>]*>/, "<!--$&-->"), damaged],
     ["the button in a comment", page.replace(/<button type="submit"[\s\S]*?<\/button>/, "<!--$&-->"), damaged],
-    ["the end of the form in its middle", page.replace(/<div><label [^>]*>Konu/, "</form >$&"), damaged],
+    ["the end of the form in its middle", page.replace(/<div><label [^>]*>Subject/, "</form >$&"), damaged],
     ["labels without a text", page.replace(/(<label [^>]*>)[^<]+/g, "$1"), damaged],
     ["no text beside the box to tick", page.replace(/(name="consent"\/><span>)[\s\S]*?(<\/span>)/, "$1$2"), damaged],
     ["the same id twice", page.replace(/-email"/g, '-name"'), damaged],
@@ -214,13 +214,13 @@ describe("the contact page while the forms are open", () => {
     const options = { pages, isPlain: plainPrerender, ...open };
     expect(listRootAddresses(app, { ...options, groups: ["legal", "products"] }).map(({ url }) => url)).not.toContain(CONTACT_PAGE);
     const out = temp();
-    writeRootAddresses(app, out, listRootAddresses(app, { ...options, groups: ["contact"] }));
+    copyStaticPages(app, out, listRootAddresses(app, { ...options, groups: ["contact"] }));
     expect(htmlFiles(out)).toEqual(["contact.html"]);
     expect(readFileSync(path.join(out, "contact.html"), "utf8").replace(/<nav [\s\S]*?<\/nav>/, "")).toBe(page);
     expect(() => listRootAddresses(app, { ...options, formsOpen: false, groups: ["contact"] })).toThrow(/contact: holds a form$/);
   });
 
-  it("the page the rehearsal makes up is accepted too, so the group can be switched on", () => {
+  it("the page the rehearsal makes up is accepted too, so the group can be on", () => {
     for (const formsOpen of [true, false]) expect(rootPageProblems(rootPage(CONTACT_PAGE, formsOpen), CONTACT_PAGE, { formsOpen })).toEqual([]);
   });
 });

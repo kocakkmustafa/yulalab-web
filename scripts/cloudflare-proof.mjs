@@ -105,9 +105,9 @@ export function publishers(files) {
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const work = path.join(root, ".wrangler/proof");
 const bench = path.join(work, "checkout");
-const VERIFY = ["/data-request/verify", "/motion/consent"].flatMap((p) => [p, `/en${p}`]);
+const VERIFY = ["/data-request/verify", "/motion/consent"].flatMap((p) => [p, `/tr${p}`]);
 // Answers made at run time: every kind that is neither a file nor a prerendered page.
-const RUN_TIME = [...VERIFY, "/yok-boyle", "/en/yok-boyle", ...SUPPORTED_LOCALES.map((l) => localePath(l, `/${SOURCE_PAGE}`)), "/sv/privacy", "/x.txt", "/_next/static/none.js", "/_next/data/x/index.json", "/tr/privacy", "/EN/privacy", "/links", "/studio", "/en/studio",
+const RUN_TIME = [...VERIFY, "/yok-boyle", "/en/yok-boyle", "/tr/yok-boyle", ...SUPPORTED_LOCALES.map((l) => localePath(l, `/${SOURCE_PAGE}`)), "/sv/privacy", "/x.txt", "/_next/static/none.js", "/_next/data/x/index.json", "/en/", "/EN/privacy", "/links", "/studio", "/en/studio", "/tr/studio",
   "/privacy/", "/projects/burunfarki", "/%ff", "/api/health", "/api/health/deep", "/api/health/jobs", "/api/challenge?purpose=lead", "/api/leads", "/api/events", "/api/mail", "/api/purge", "/api/data-request", "/api/field-speed", "/api/none"];
 
 function run(command, args, options = {}) {
@@ -185,11 +185,11 @@ const FAULTS = {
   },
 };
 
-/** Every address of the build: files, prerendered pages (Turkish without prefix) and the run-time kinds. */
+/** Every address of the build: files, prerendered pages (English without prefix) and the run-time kinds. */
 function addresses(out) {
-  const files = filesOf(path.join(out, "assets")).filter((f) => !/^(_headers|_redirects|cdn-cgi\/.*)$/.test(f)).map((f) => `/${f.replace(/\.html$/, "").split("/").map(encodeURIComponent).join("/")}`);
+  const files = filesOf(path.join(out, "assets")).filter((f) => !/^(_headers|_redirects|cdn-cgi\/.*)$/.test(f)).map((f) => `/${f.replace(/(^index)?\.html$/, "").split("/").map(encodeURIComponent).join("/")}`);
   const pages = Object.keys(JSON.parse(readFileSync(path.join(out, "server-functions/default/.next/prerender-manifest.json"), "utf8")).routes)
-    .filter((r) => !r.startsWith("/_")).map((r) => r.replace(/^\/tr(?=\/|$)/, "") || "/");
+    .filter((r) => !r.startsWith("/_")).map((r) => r.replace(/^\/en(?=\/|$)/, "") || "/");
   return [...new Set([...files, ...pages, ...RUN_TIME])];
 }
 

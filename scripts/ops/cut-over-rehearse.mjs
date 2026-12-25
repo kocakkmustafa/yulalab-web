@@ -15,9 +15,10 @@ import { writeSampleServer } from "../cloudflare-late-server.mjs";
 import { makePrivatePages, PRIVATE_CALL, writePrivatePages } from "../cloudflare-private-pages.mjs";
 import { STATIC_ANSWERS } from "../cloudflare-static-answers.mjs";
 import { buildRecord, PROFILES, readProfile, RECORD } from "../cloudflare-profile.mjs";
-import { listRootPages, plainPrerender, writeReadyFiles } from "../cloudflare-static-config.mjs";
+import { LOCALE_LABELS, SUPPORTED_LOCALES } from "../../src/i18n/locales.ts";
+import { copyStaticPages, listRootPages, plainPrerender, writeReadyFiles } from "../cloudflare-static-config.mjs";
 import { SOURCE_PAGE, writeUnknownPages } from "../cloudflare-unknown-address.mjs";
-import { listRootAddresses, NAMES, rootAddresses, writeRootAddresses } from "../cloudflare-root-address.mjs";
+import { listRootAddresses, OTHER_LOCALES, rootAddresses } from "../cloudflare-root-address.mjs";
 import { CONTACT_PAGE, DELETION_FORMS, EMPTY_CONTACT_FORM, ROOT_STATIC_PAGES } from "../cloudflare-root-pages.mjs";
 import { checkCandidate, FORM_PAGES, languages, namesRead, rowsFor } from "./cut-over-check.mjs";
 import { SETTINGS, SHEET_PLACES, WORDS } from "./cut-over-list.mjs";
@@ -29,7 +30,7 @@ const SENDER = "src/data/mail-provider-switch.ts";
 const PLACES = "src/data/legal-places.ts";
 const FILE = PROFILES.production.file;
 const MAIL_TIMER = "workers/mail-trigger/wrangler.jsonc";
-const CONTACT = ".open-next/assets/en/contact.html";
+const CONTACT = ".open-next/assets/fr/contact.html";
 const SERVER = ".open-next/server-functions/default/.next/required-server-files.json";
 const PARTS = ["src", "messages", "public/manifest.webmanifest", "public/portfolio-registry.json", "workers", "netlify", ".github/workflows", "scripts/ops", "netlify.toml", "wrangler.jsonc", FILE, "next.config.mjs", "pnpm-lock.yaml"];
 
@@ -68,17 +69,17 @@ export function makeCandidate(sender = "sendgrid") {
   return root;
 }
 
-/** A made-up Turkish page that meets the rules of a real one; with the forms open the two deletion pages and the contact page hold their form. */
+/** A made-up English page that meets the rules of a real one; with the forms open the two deletion pages and the contact page hold their form. */
 export function rootPage(url, formsOpen) {
   const product = formsOpen && DELETION_FORMS[url];
   const form = product ? `<div class="x" data-account-deletion-request="true" data-product="${product}"><form method="post" noValidate="" class="x">`
     + '<input id="a-email" name="email" type="email" required="" maxLength="254" autoComplete="email" dir="ltr" class="x" aria-describedby="a-status"/></form></div>' : formsOpen && url === CONTACT_PAGE ? EMPTY_CONTACT_FORM : "";
-  return `<html lang="tr"><head><title>Example</title><link rel="canonical" href="https://yulalab.com${url}"/></head><body><main><h1>Example</h1>`
+  return `<html lang="en"><head><title>Example</title><link rel="canonical" href="https://yulalab.com${url}"/></head><body><main><h1>Example</h1>`
     + `<p>${"Example text. ".repeat(50)}</p><a href="mailto:support@yulalab.com">support@yulalab.com</a>${form}</main></body></html>`;
 }
 
 /**
- * The Turkish files of a build, made by the steps of the real one with its rules: a page the real build would refuse
+ * The files at the addresses without a language, made by the steps of the real one with its rules: a page the real build would refuse
  * stops the rehearsal too. Returns what the server has for each page.
  * @param {string} out the asset folder
  * @param {boolean} formsOpen LEADS_ENABLED=1 in the build
@@ -90,22 +91,21 @@ export function buildRoot(out, formsOpen, page = rootPage) {
     const urls = [...new Set([...Object.keys(ROOT_STATIC_PAGES), ...rootAddresses()])];
     const built = urls.map((url) => ({ url, html: page(url, formsOpen) }));
     for (const { url, html } of built) {
-      const file = path.join(app, `tr${url}`);
+      const file = path.join(app, `en${url}`);
       mkdirSync(path.dirname(file), { recursive: true });
       writeFileSync(`${file}.html`, html);
       writeFileSync(`${file}.meta`, JSON.stringify({ headers: { "x-nextjs-prerender": "1" } }));
     }
-    const pages = Object.keys(NAMES).flatMap((l) => urls.map((url) => ({ url: `/${l}${url}` })));
-    writeReadyFiles(app, out, listRootPages(app, { formsOpen }).pages, pages, NAMES);
-    writeRootAddresses(app, out, listRootAddresses(app, { pages, isPlain: plainPrerender, formsOpen }));
+    const pages = OTHER_LOCALES.flatMap((l) => urls.map((url) => ({ url: `/${l}${url}` })));
+    writeReadyFiles(app, out, listRootPages(app, { formsOpen }).pages, pages, LOCALE_LABELS);
+    copyStaticPages(app, out, listRootAddresses(app, { pages, isPlain: plainPrerender, formsOpen }));
     return built;
   } finally {
     rmSync(app, { recursive: true, force: true });
   }
 }
 
-const LANGUAGES = ["tr", ...Object.keys(NAMES)];
-const PRIVATE = await makePrivatePages(LANGUAGES);
+const PRIVATE = await makePrivatePages(SUPPORTED_LOCALES);
 
 /** The parts of a finished build that the check reads, in the places where the real one puts them. */
 function writeBuild(root, write, head) {
@@ -117,19 +117,21 @@ function writeBuild(root, write, head) {
   write(SERVER, JSON.stringify({ config: { env: { NEXT_PUBLIC_W8_EXPERIENCE: "1", NEXT_PUBLIC_JOURNEY_PAGES: "1", YULA_BUILD_SHA: head } } }));
   write(`${next}/routes-manifest.json`, JSON.stringify({ headers: [{ source: "/:path*", headers: [{ key: "X-A", value: "1" }] }] }));
   write(".open-next/worker.js", `${WRAPPED_WORKER}\n{ "X-A": "1" }\n${PRIVATE_CALL}\n`);
-  writePrivatePages(path.join(root, ".open-next"), path.join(root, ".open-next/assets"), PRIVATE, LANGUAGES);
+  writePrivatePages(path.join(root, ".open-next"), path.join(root, ".open-next/assets"), PRIVATE, SUPPORTED_LOCALES);
   write(".open-next/site-worker.js", "export default {};\n");
   writeSampleServer(root);
   write(".open-next/answer-rules.mjs", readFileSync(path.join(SOURCE, "scripts/cloudflare-answer-rules.mjs"), "utf8"));
   write(".open-next/cloudflare/next-env.mjs", "export const production = {};\nexport const development = {};\nexport const test = {};\n");
   write(".open-next/assets/_headers", `/*\n  X-A: 1\n${STATIC_ANSWERS.map((url) => `${url}\n  Content-Type: x\n`).join("")}`);
-  write(".open-next/assets/en.html", html);
+  write(".open-next/assets/index.html", html);
+  write(".open-next/assets/tr.html", html);
+  write(`${cache}/APP_PAGE/h0/$/en.cache`, JSON.stringify({ type: "app", html }));
   write(`${cache}/APP_PAGE/h0/$/tr.cache`, JSON.stringify({ type: "app", html }));
   // The setting the real build gets, from the same file (productionBuildEnv).
-  const turkish = buildRoot(path.join(root, ".open-next/assets"), readProfile(root, "production").vars?.LEADS_ENABLED === "1");
-  for (const [i, page] of turkish.entries()) write(`${cache}/APP_PAGE/l${i}/$/tr${page.url}.cache`, JSON.stringify({ type: "app", html: page.html }));
+  const english = buildRoot(path.join(root, ".open-next/assets"), readProfile(root, "production").vars?.LEADS_ENABLED === "1");
+  for (const [i, page] of english.entries()) write(`${cache}/APP_PAGE/l${i}/$/en${page.url}.cache`, JSON.stringify({ type: "app", html: page.html }));
   // YL-091: the not-found page of each language, in the page cache and in front of the site.
-  const unknown = ["tr", ...Object.keys(NAMES)].map((locale, i) => {
+  const unknown = SUPPORTED_LOCALES.map((locale, i) => {
     const file = `${cache}/APP_PAGE/u${i}/$/${locale}/${SOURCE_PAGE}`;
     write(`${file}.cache`, JSON.stringify({ type: "app", html }));
     write(`${file}.html`, html);
@@ -141,13 +143,15 @@ function writeBuild(root, write, head) {
   for (const url of STATIC_ANSWERS) write(`.open-next/assets${url}`, url === "/robots.txt" ? robots : "x");
   for (const l of languages(root)) {
     for (const [i, page] of FORM_PAGES.entries()) {
-      if (l === "tr" && turkish.some(({ url }) => url === `/${page}`)) continue;
-      if (l === "tr") write(`${cache}/APP_PAGE/p${i}/$/tr/${page}.cache`, JSON.stringify({ type: "app", html: form }));
-      else write(`.open-next/assets/${l}/${page}.html`, form);
+      if (l !== "en") write(`.open-next/assets/${l}/${page}.html`, form);
+      else if (!english.some(({ url }) => url === `/${page}`)) {
+        write(`${cache}/APP_PAGE/p${i}/$/en/${page}.cache`, JSON.stringify({ type: "app", html: form }));
+        write(`.open-next/assets/${page}.html`, form);
+      }
     }
   }
   // Left over from an earlier build: must not answer for this one.
-  write(".open-next/cache/b0/route-cache/APP_PAGE/p1/$/tr/consulting.cache", JSON.stringify({ type: "app", html: form }));
+  write(".open-next/cache/b0/route-cache/APP_PAGE/p1/$/en/consulting.cache", JSON.stringify({ type: "app", html: form }));
   write(RECORD, buildRecord(root, head));
 }
 
@@ -240,12 +244,14 @@ export const FAULTS = {
   "build made with other settings": { ...inFile(RECORD, swap('"NEXT_PUBLIC_ATTRIBUTION_ENABLED": "0"', '"NEXT_PUBLIC_ATTRIBUTION_ENABLED": "1"'), /made with other settings/), build: true },
   "build made by hand": { ...inFile(RECORD, null, /no record of its settings/), build: true },
   "a file of the build damaged": { ...inFile(SERVER, () => "made-up-value-7f3", /could not be read$/), build: true },
-  "a page of the build damaged": { ...inFile(".open-next/cache/b1/route-cache/APP_PAGE/p1/$/tr/consulting.cache", () => "made-up-value-7f3", /1 page\(s\) could not be read/), build: true },
-  "Turkish page without its form, an older build had one": { ...inFile(".open-next/cache/b1/route-cache/APP_PAGE/p1/$/tr/consulting.cache", swap(/<form.*<\/form>/, ""), /tr\/consulting was made without its form/), build: true },
+  "a page of the build damaged": { ...inFile(".open-next/cache/b1/route-cache/APP_PAGE/p1/$/en/consulting.cache", () => "made-up-value-7f3", /1 page\(s\) could not be read/), build: true },
+  "English page without its form, an older build had one": { ...inFile(".open-next/cache/b1/route-cache/APP_PAGE/p1/$/en/consulting.cache", swap(/<form.*<\/form>/, ""), /en\/consulting was made without its form/), build: true },
+  "file at the address without a language made without its form": { ...inFile(".open-next/assets/consulting.html", swap(/<form.*<\/form>/, ""), /page consulting was made without its form/), build: true },
+  "Turkish page without its form": { ...inFile(".open-next/assets/tr/consulting.html", swap(/<form.*<\/form>/, ""), /tr\/consulting was made without its form/), build: true },
   "German page without its form": { ...inFile(".open-next/assets/de/contact.html", swap(/<form.*<\/form>/, ""), /de\/contact was made without its form/), build: true },
   "a commit the go did not name": { commit: "f".repeat(40), only: [/not the one named with --expect-sha/], build: true },
-  "page made without its form": { ...inFile(CONTACT, swap(/<form.*<\/form>/, ""), /en\/contact was made without its form/), build: true },
-  "built page names the old host": { ...inFile(CONTACT, swap("<form", "Netlify, Inc.<form"), /name the old host, first en\/contact/), build: true },
+  "page made without its form": { ...inFile(CONTACT, swap(/<form.*<\/form>/, ""), /fr\/contact was made without its form/), build: true },
+  "built page names the old host": { ...inFile(CONTACT, swap("<form", "Netlify, Inc.<form"), /name the old host, first fr\/contact/), build: true },
   "build of another commit": { ...inFile(SERVER, swap(/"YULA_BUILD_SHA":"./, '"YULA_BUILD_SHA":"x'), /not made from the checked-out commit/), build: true },
 };
 
