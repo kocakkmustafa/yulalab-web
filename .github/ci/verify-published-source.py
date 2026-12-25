@@ -825,7 +825,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-104 (2026-12-25, Yulalab item brief): a light value for the fixed white borders, titles on phones sized by their longest word; the founder said yes to question 51 on 2026-12-25 (567aa83f… → cb2a2f55…, `shasum -a 256`).
     # YL-088: line height 1.3 for the large titles in Arabic and Hindi; home cards hold on a phone with letters twice as large.
     # YL-088: the footer's own rules moved in from Footer.tsx under two short names (`footer-links`, `break-any`); founder approval it is NOT.
-    "src/app/globals.css": "a2755bd484c99a3752ba82758656c3e2670625090c05f931466102b290cd0d20",
+    # YL-088: no blur on the panels and the phone menu, which only Safari drew; the ground behind the menu is blurred alike in every browser
+    # (a2755bd4… → 841d0ca7…, `shasum -a 256`); founder approval it is NOT.
+    "src/app/globals.css": "841d0ca75262ba0d5724022fe12c5ede34eb29b62274268ddbb68bd7f53832bb",
     # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): scroll cue on the other side in Arabic, a low window gets the plain page, "Skip intro" brighter, focus ring by the ground, a way out seen only with the focus (33ef6aa3… → 2435ab30…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the emblem hint and the phone's product card take the theme's own text and ground, the Arabic copy ends before the scroll cue on a phone; the look waits for the founder (2435ab30… → c18be5e7…, `shasum -a 256`).

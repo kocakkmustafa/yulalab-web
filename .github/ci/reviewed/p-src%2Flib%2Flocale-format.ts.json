@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/lib/locale-format.ts",
   "publishedSha256": null,
-  "candidateSha256": "294c170a8b29f193318cf30ad03b2072dda6d34375f6ffe0544d6e3aef371a8a",
+  "candidateSha256": "b5141f15c2c973f725dd6705746e985721f52f7642c8cbb9dc1935d63ca56dca",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-029b: Arabic arrow mirroring (rtl scale on back and forward arrows), locale-format helper for numbers, dates and money"
+  "reason": "YL-029b: Arabic arrow mirroring (rtl scale on back and forward arrows), locale-format helper for numbers, dates and money YL-088: numbers and dates ask for Latin digits by name, so the server and every browser write the same"
 }

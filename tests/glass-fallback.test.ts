@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 // `prefers-reduced-transparency` nor an engine without backdrop-filter, so the
 // fallback is proven on the stylesheet itself: both guarded blocks exist, come
 // after every glass definition (they must win the cascade), turn glass into a
-// flat opaque token surface with `backdrop-filter: none`, and add no colour.
+// flat opaque token surface, and add no colour. No glass rule blurs (YL-088).
 const css = readFileSync(join(__dirname, "..", "src", "app", "globals.css"), "utf8");
 
 function blockAfter(header: string): string {
@@ -39,11 +39,9 @@ describe("glass flat fallback (G5)", () => {
         expect(css.indexOf(header)).toBeGreaterThan(lastGlass);
       });
 
-      it(".glass is a flat opaque token surface with no backdrop-filter", () => {
+      it(".glass is a flat opaque token surface", () => {
         const rule = /\.glass\s*\{([^}]*)\}/.exec(block)?.[1] ?? "";
         expect(rule).toMatch(/background:\s*rgb\(var\(--yula-ink-850\)\)\s*;/);
-        expect(rule).toMatch(/(?<!-webkit-)backdrop-filter:\s*none\s*;/);
-        expect(rule).toMatch(/-webkit-backdrop-filter:\s*none\s*;/);
       });
 
       it(".glass-accent keeps the accent trace on the same token", () => {
@@ -60,8 +58,10 @@ describe("glass flat fallback (G5)", () => {
     });
   }
 
-  it("leaves the supported-case glass rules in place (blur 22px and 12px)", () => {
-    expect(css).toContain("backdrop-filter: blur(22px) saturate(150%);");
-    expect(css).toContain("backdrop-filter: blur(12px);");
+  it("no glass rule blurs, and no blur is written in Safari's spelling by hand (YL-088)", () => {
+    const rules = [...css.matchAll(/^\s*\.glass(?:-accent)?\s*\{([^}]*)\}/gm)].map((m) => m[1]);
+    expect(rules.length).toBeGreaterThanOrEqual(7);
+    expect(rules.filter((rule) => rule.includes("backdrop-filter"))).toEqual([]);
+    expect(css).not.toMatch(/-webkit-backdrop-filter:(?! blur\(1px\)\))/);
   });
 });

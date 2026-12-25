@@ -2,11 +2,12 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { _createCache, _createIntlFormatters, createTranslator } from "next-intl";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import nextConfig from "../next.config.mjs";
 import { CLIENT_MESSAGE_PATHS, pickMessages, SEGMENT_MESSAGE_PATHS, SHELL_MESSAGE_PATHS } from "@/i18n/client-namespaces";
 import formatInBrowser from "@/i18n/format-message.browser";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
+import { otherLanguageData } from "./helpers/other-language-data";
 
 type Values = Record<string, string | number>;
 const texts = (value: unknown, at = ""): [string, string][] =>
@@ -42,6 +43,24 @@ describe.each(SUPPORTED_LOCALES)("texts of the browser in %s", (locale) => {
       }
     }
     expect(filled).toBeGreaterThan(10);
+  });
+});
+
+// YL-088: the server's text and that of a browser whose language data gives the plain "ar" other digits.
+describe("a browser with other language data", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each(SUPPORTED_LOCALES)("writes the counts of the server in %s", (locale) => {
+    const counted = browserTexts(locale).filter(([, message]) => message.includes("{"));
+    expect(counted.length).toBeGreaterThan(0);
+    const counts = [0, 1, 2, 3, 7, 11, 21, 100, 1234.5];
+    const fill = (message: string, n: number) =>
+      Object.fromEntries([...message.matchAll(/\{\s*([\w-]+)\s*[,}]/g)].map((m) => [m[1], n]));
+    const server = counted.map(([, message]) => counts.map((n) => full(locale, message, fill(message, n))));
+    otherLanguageData();
+    const browser = { locale, formatters: _createIntlFormatters(_createCache()) };
+    expect(browser.formatters.getNumberFormat("ar").format(7)).toBe("٧");
+    expect(counted.map(([key, message]) => counts.map((n) => formatInBrowser(key, message, fill(message, n), browser)))).toEqual(server);
   });
 });
 
