@@ -38,6 +38,7 @@ import {
 import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
 import { studioEnabled } from "@/server/studio-surface";
 import { reportError } from "@/server/error-report";
+import { isStorable } from "@/server/intake-text";
 import { OnceClaimUnavailableError } from "@/server/once-claim";
 
 export const runtime = "nodejs";
@@ -166,6 +167,9 @@ function parse(input: unknown): Parsed {
 
   const company = str(body.company);
   if (company.length > LIMITS.company) return { ok: false, reason: "company" };
+  for (const [reason, text] of Object.entries({ name, email, message, company })) {
+    if (!isStorable(text)) return { ok: false, reason };
+  }
 
   const productSlug = str(body.productSlug);
   if (productSlug && !/^[a-z0-9-]{1,64}$/.test(productSlug)) {
