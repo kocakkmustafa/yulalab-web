@@ -144,6 +144,15 @@ it("forms that gave up waiting leave the database: a link still gets a connectio
   // Nothing of a refused form was stored, and the next one gets through.
   expect((await db.admin.query("SELECT (SELECT count(*)::int FROM leads WHERE message ~ '^made up [cd]') AS messages, (SELECT count(*)::int FROM data_requests WHERE email ~ '^r-[cd]') AS requests")).rows).toEqual([{ messages: 0, requests: 0 }]);
   expect((await servers[0].message("e"))[0], await why(lines)).toBe(201);
+  // The same forms sent again, twice, on another server each time: accepted, and stored once.
+  const again = (shift: number) => Promise.all(servers.flatMap((_, i) => {
+    const one = servers[(i + shift) % SERVERS];
+    return [one.message(`c${i}`), one.request(`c${i}`)];
+  }));
+  const [first, second] = [await again(1), await again(2)];
+  expect(first.map(([status]) => status), await why(lines)).toEqual(servers.flatMap(() => [201, 202]));
+  expect(second, await why(lines)).toEqual(first); // The same number for a message, the same words for a request.
+  expect((await db.admin.query("SELECT (SELECT count(*)::int FROM leads WHERE message ~ '^made up c') AS messages, (SELECT count(*)::int FROM data_requests WHERE email ~ '^r-c') AS requests")).rows).toEqual([{ messages: SERVERS, requests: SERVERS }]);
 });
 
 it("without the login for counting, or with a wrong one, only the counting is closed", async () => {
