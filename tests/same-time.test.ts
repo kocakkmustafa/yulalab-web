@@ -19,6 +19,7 @@ describe("what the time of an answer gives away", () => {
     ["nothing at all", []],
     ["one lucky answer, a trip faster", [(_s, _t, nth) => (nth === 8 ? { ms: 206 } : {})]],
     ["a busy computer: every fifth answer late, of both kinds", [(_s, _t, nth) => (nth % 5 ? {} : { ms: 390 }), (i) => (i % 5 ? {} : { ms: 420 })]],
+    ["a very busy computer: two of three answers late, by different times", [(_s, turn, nth) => (turn % 3 ? { ms: 270 + 7 * nth } : {}), (i) => (i % 3 ? { ms: 275 + 5 * i } : {})]],
   ])("sees nothing: %s", (_what, made) => {
     expect(tellsApart(...answers(...made))).toEqual([]);
   });
@@ -26,12 +27,13 @@ describe("what the time of an answer gives away", () => {
   it.each<[string, string, Parameters<typeof answers>]>([
     ["one single answer with a question less, at the usual time", "trips", [(_s, _t, nth) => (nth === 8 ? { trips: 5 } : {})]],
     ["one new address with a question more", "trips", [undefined, (i) => (i === 3 ? { trips: 7 } : {})]],
-    ["one state always faster", "usual time: sent", [(state) => (state === "sent" ? { ms: 206 } : {})]],
-    ["one state always slower", "usual time: expired", [(state) => (state === "expired" ? { ms: 287 } : {})]],
+    ["one state always faster", "early", [(state) => (state === "sent" ? { ms: 206 } : {})]],
+    ["one state always slower", "late: expired", [(state) => (state === "expired" ? { ms: 287 } : {})]],
     ["one state faster in a third of the cases", "early", [(state, turn) => (state === "sent" && turn % 3 === 0 ? { ms: 206 } : {})]],
     ["every known address faster in a third of the cases", "early", [(_s, turn) => (turn % 3 === 0 ? { ms: 206 } : {})]],
-    ["every known address slower in a third of the cases", "late", [(_s, turn) => (turn % 3 === 0 ? { ms: 287 } : {})]],
+    ["every known address slower in a third of the cases", "late: known", [(_s, turn) => (turn % 3 === 0 ? { ms: 287 } : {})]],
     ["new addresses faster in a third of the cases", "early", [undefined, (i) => (i % 3 === 0 ? { ms: 206 } : {})]],
+    ["new addresses always slower", "late: known", [undefined, () => ({ ms: 287 })]],
   ])("sees %s", (_what, reason, made) => {
     expect(tellsApart(...answers(...made)).join("\n")).toContain(reason);
   });
