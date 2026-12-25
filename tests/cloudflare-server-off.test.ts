@@ -12,7 +12,7 @@ type Ask = (url: string, headers?: Record<string, string>, method?: string) => P
 
 const own = turkishAddresses();
 /** As cloudflare-ready-check.mjs asks: the pages that are no file, so they must fail here. */
-const stillWorker = ["/", ...turkishAddresses(Object.keys(TURKISH_GROUPS)).filter((url) => !own.includes(url))];
+const stillWorker = ["/", "/consulting", ...turkishAddresses(Object.keys(TURKISH_GROUPS)).filter((url) => !own.includes(url))];
 const { redirectsFile } = await generate();
 const old: { from: string; to: string; status: number }[] = oldAddresses(redirectsFile, own);
 const FILE = { "cf-cache-status": "HIT", "cache-control": "public, max-age=0, must-revalidate" };
@@ -54,7 +54,7 @@ describe("the pages that open while the Worker is dead", () => {
     expect(old).toContainEqual({ from: "/projects/burunfarki", to: "/projects", status: 308 });
     // If the target asked the Worker, the old address would not count as open.
     expect(oldAddresses(redirectsFile, own.filter((url) => url !== "/projects")).map((o: { from: string }) => o.from)).not.toContain("/projects/burunfarki");
-    expect(oldAddresses("/a/* /privacy 308\n/b /contact 308\n# x\n/c /privacy", own)).toEqual([{ from: "/c", to: "/privacy", status: 302 }]);
+    expect(oldAddresses("/a/* /privacy 308\n/b /consulting 308\n# x\n/c /privacy", own)).toEqual([{ from: "/c", to: "/privacy", status: 302 }]);
   });
 
   it.each<[string, Ask, RegExp]>([
@@ -68,7 +68,7 @@ describe("the pages that open while the Worker is dead", () => {
     ["the project list fails", but((u) => u === "/projects", () => ({ status: 500 })), /\/projects answers 500/],
     ["a product page fails", but((u) => u === "/projects/lifeos", () => ({ status: 500 })), /\/projects\/lifeos answers 500/],
     ["the old store link fails", but((u) => u === "/projects/burunfarki", () => ({ status: 500, headers: {} })), /old address \/projects\/burunfarki answers 500/],
-    ["a page that chooses by language is a file as well", but((u) => u === "/contact", () => ({ status: 200, headers: FILE })), /\/contact answers 200; it should still ask the Worker/],
+    ["a page that chooses by language is a file as well", but((u) => u === "/consulting", () => ({ status: 200, headers: FILE })), /\/consulting answers 200; it should still ask the Worker/],
     ["the home page is a file as well", but((u) => u === "/", () => ({ status: 200, headers: FILE })), /\/ answers 200; it should still ask the Worker/],
   ])("names it when %s", async (_name, ask, text) => {
     const said = await problems(ask);

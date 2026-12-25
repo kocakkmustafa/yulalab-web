@@ -108,7 +108,7 @@ describe("the deletion pages while the forms are open", () => {
 
   it("both lists take the build with the forms open and stop it with the forms closed", () => {
     const { app, pages } = build();
-    const options = { pages, isPlain: plainPrerender };
+    const options = { pages, isPlain: plainPrerender, groups: ["legal", "products"] };
     expect(() => listTurkishPages(app)).toThrow(/lifeos: holds a form\n.*motion: holds a form$/);
     expect(() => listTurkishAddresses(app, options)).toThrow(/lifeos: holds a form\n.*motion: holds a form$/);
 
@@ -187,7 +187,7 @@ describe("the contact page while the forms are open", () => {
   it("with the group on, the file is the page with its form; with it off, there is none", () => {
     const { app, pages } = build();
     const options = { pages, isPlain: plainPrerender, ...open };
-    expect(listTurkishAddresses(app, options).map(({ url }) => url)).not.toContain(CONTACT_PAGE);
+    expect(listTurkishAddresses(app, { ...options, groups: ["legal", "products"] }).map(({ url }) => url)).not.toContain(CONTACT_PAGE);
     const out = temp();
     writeTurkishAddresses(app, out, listTurkishAddresses(app, { ...options, groups: ["contact"] }));
     expect(htmlFiles(out)).toEqual(["contact.html"]);
@@ -207,7 +207,7 @@ describe("the rehearsal of the cut-over makes these files as the real build does
       const out = temp();
       const built = buildTurkish(out, formsOpen);
       const withForms = htmlFiles(out).filter((f) => /<form\b/.test(readFileSync(path.join(out, f), "utf8"))).sort();
-      expect(withForms).toEqual(formsOpen ? [LIFEOS, MOTION].flatMap((url) => [`${READY_DIR}${url}.html`, `${url.slice(1)}.html`]).sort() : []);
+      expect(withForms).toEqual(formsOpen ? [LIFEOS, MOTION].flatMap((url) => [`${READY_DIR}${url}.html`, `${url.slice(1)}.html`]).concat(turkishAddresses().includes(CONTACT_PAGE) ? ["contact.html"] : []).sort() : []);
       expect(built.map((p) => p.url).sort()).toEqual([...new Set([...Object.keys(TURKISH_STATIC_PAGES), ...turkishAddresses()])].sort());
     }
   });

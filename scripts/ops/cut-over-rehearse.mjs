@@ -153,7 +153,7 @@ function writeBuild(root, write, head) {
     }
   }
   // Left over from an earlier build: must not answer for this one.
-  write(".open-next/cache/b0/route-cache/APP_PAGE/p0/$/tr/contact.cache", JSON.stringify({ type: "app", html: form }));
+  write(".open-next/cache/b0/route-cache/APP_PAGE/p1/$/tr/consulting.cache", JSON.stringify({ type: "app", html: form }));
   write(RECORD, buildRecord(root, head));
 }
 
@@ -246,8 +246,8 @@ export const FAULTS = {
   "build made with other settings": { ...inFile(RECORD, swap('"NEXT_PUBLIC_ATTRIBUTION_ENABLED": "0"', '"NEXT_PUBLIC_ATTRIBUTION_ENABLED": "1"'), /made with other settings/), build: true },
   "build made by hand": { ...inFile(RECORD, null, /no record of its settings/), build: true },
   "a file of the build damaged": { ...inFile(SERVER, () => "made-up-value-7f3", /could not be read$/), build: true },
-  "a page of the build damaged": { ...inFile(".open-next/cache/b1/route-cache/APP_PAGE/p0/$/tr/contact.cache", () => "made-up-value-7f3", /1 page\(s\) could not be read/), build: true },
-  "Turkish page without its form, an older build had one": { ...inFile(".open-next/cache/b1/route-cache/APP_PAGE/p0/$/tr/contact.cache", swap(/<form.*<\/form>/, ""), /tr\/contact was made without its form/), build: true },
+  "a page of the build damaged": { ...inFile(".open-next/cache/b1/route-cache/APP_PAGE/p1/$/tr/consulting.cache", () => "made-up-value-7f3", /1 page\(s\) could not be read/), build: true },
+  "Turkish page without its form, an older build had one": { ...inFile(".open-next/cache/b1/route-cache/APP_PAGE/p1/$/tr/consulting.cache", swap(/<form.*<\/form>/, ""), /tr\/consulting was made without its form/), build: true },
   "German page without its form": { ...inFile(".open-next/assets/de/contact.html", swap(/<form.*<\/form>/, ""), /de\/contact was made without its form/), build: true },
   "a commit the go did not name": { commit: "f".repeat(40), only: [/not the one named with --expect-sha/], build: true },
   "page made without its form": { ...inFile(CONTACT, swap(/<form.*<\/form>/, ""), /en\/contact was made without its form/), build: true },
