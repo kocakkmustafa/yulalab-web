@@ -71,6 +71,13 @@ describe("StaggerWords: first screen vs below the fold", () => {
     expect(html).toContain("transition-delay:180ms;animation-delay:180ms");
   });
 
+  it("the space stands between the words, so a word that fills the line leaves no empty line", () => {
+    placeAt(80, 220);
+    const { container } = render(<StaggerWords text="Alpha beta gamma" />);
+    expect(Array.from(container.querySelectorAll(".word"), (word) => word.textContent)).toEqual(["Alpha", "beta", "gamma"]);
+    expect(container.textContent).toBe("Alpha beta gamma");
+  });
+
   it("a title on the first screen is left as rendered: never hidden, no observer", () => {
     placeAt(80, 220);
     const { container } = render(<StaggerWords text="Alpha beta gamma" />);
