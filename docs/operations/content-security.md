@@ -23,7 +23,7 @@ One text, `contentSecurityPolicy()` in `next.config.mjs`. Next and Netlify send 
 Development (`next dev`) also gets `'unsafe-eval'` and inline `<style>` elements for hot reload.
 
 ## When something new is needed
-A new `<style>` element, worker, sound file, embedded page or outside address is stopped until its line is here. Prefer a style file. After a Next update `tests/content-security.test.ts` may turn red because Next changed the style of its error page: check the new text and put its fingerprint in. `tests/content-security-opening.test.tsx` turns red when a style text of the 3D opening changes, and prints the new fingerprint for `OPENING_STYLE_HASHES`. If the first part of the class names changes (style file moved, another bundler), the test stays green, but the browser spec of the 3D build and the Cloudflare step stop: take the new first part from the built page, put it into that test and renew the fingerprint. `scripts/cloudflare-static-config.mjs` stops the Cloudflare build when a copied ready page (every language but Turkish, same components) holds a `<style>` element the rule would stop.
+A new `<style>` element, worker, sound file, embedded page or outside address is stopped until its line is here. Prefer a style file. After a Next update `tests/content-security.test.ts` may turn red because Next changed the style of its error page: check the new text and put its fingerprint in. `tests/content-security-opening.test.tsx` turns red when a style text of the 3D opening changes, and prints the new fingerprint for `OPENING_STYLE_HASHES`. If the first part of the class names changes (style file moved, another bundler), the test stays green, but the browser spec of the 3D build and the Cloudflare step stop: take the new first part from the built page, put it into that test and renew the fingerprint. `scripts/cloudflare-static-config.mjs` stops the Cloudflare build when a copied ready page (all languages, same components) holds a `<style>` element the rule would stop.
 
 ## Proof
 - `tests/content-security.test.ts`: the exact rule, the rule per kind of page on both serving paths, the fingerprints from their sources.
@@ -37,7 +37,7 @@ Tried on 2026-12-22 in a throwaway copy (nonce set in the middleware, read in th
 | | ready pages (now) | with a nonce |
 | --- | --- | --- |
 | page addresses in `prerender-manifest.json` | 449 | 1 |
-| processor time per answer of `next start` (`/`, `/en`, `/projects/lifeos`, `/en/privacy`) | 3.8 to 6.3 ms | 17.5 to 27.8 ms |
+| processor time per answer of `next start` (`/`, `/en`, `/projects/lifeos`, `/en/privacy`; addresses of that time) | 3.8 to 6.3 ms | 17.5 to 27.8 ms |
 | `Cache-Control` | `s-maxage=31536000` | `private, no-cache, no-store` |
 | pages Cloudflare can answer as files, without a Worker call | 403 | 0 |
 

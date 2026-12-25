@@ -67,7 +67,9 @@ SURFACES = ("ios", "android", "web")
 REGIONS = ("us", "tr", "de")
 KEYS = ("product", "surface", "region", "url", "name", "version", "price", "currency", "source", "verifiedAt", "expiresAt")
 NOT_PUBLIC_KEYS = ("product", "surface", "url", "source", "verifiedAt", "expiresAt")
-SITE_KEYS = ("finalHost", "lang", "title")
+SITE_KEYS = ("finalHost", "lang", "rootLang", "title")
+# The languages of our own site, as they stand in an address.
+OWN_LANG = re.compile(r"/(tr|en|ar|de|es-419|fr|hi|id|it|ja|ko|pl|pt-BR|zh-Hans)(?=/|$)")
 KNOWN_KEYS = ("store", "product", "region", "language", "field", "standsToday", "wanted", "reason", "addedAt", "lastDay")
 KNOWN_FIELDS = ("name", "version", "price")
 # What the store itself writes behind the name in the title of its page. The German store joins its "App" to the name
@@ -169,8 +171,9 @@ def validate_manifest(manifest, today=None):
             problems.append(f"{name} must be an object")
     for host, site in (manifest.get("sites") or {}).items():
         if not isinstance(site, dict) or tuple(site) != SITE_KEYS or not site["finalHost"] or not isinstance(site["title"], str) \
-                or site["lang"] == "":
-            problems.append(f"sites {host}: keys must be exactly {list(SITE_KEYS)}; lang null means that the path says it")
+                or site["lang"] == "" or (site["lang"] is None) != (site["rootLang"] in ("tr", "en")):
+            problems.append(f"sites {host}: keys must be exactly {list(SITE_KEYS)}; lang null means that the path says it, "
+                            "and then rootLang (tr or en) is the language of a path that names none")
     if not isinstance(manifest.get("notPublic"), list):
         problems.append("notPublic must be a list")
     entries = manifest.get("entries")
@@ -550,13 +553,15 @@ def _same_address(a, b):
 
 
 def _expected_page(url, site):
-    """(final address, language) for a page a store holds. Turkish has no prefix on our own site."""
+    """(final address, language) for a page a store holds. On our own site one language has no prefix, `rootLang` of the manifest:
+    Turkish on the version before YL-LANG, English since. A stored address that names this language ends at the one without it."""
     path = urllib.parse.urlsplit(url).path
     if site["lang"]:
         return f"https://{site['finalHost']}{path}", site["lang"]
-    lang = re.match(r"/(tr|en|ar|de|es-419|fr|hi|id|it|ja|ko|pl|pt-BR|zh-Hans)(?=/|$)", path)
-    path = path[3:] if lang and lang.group(1) == "tr" else path
-    return f"https://{site['finalHost']}{path}", lang.group(1) if lang else "tr"
+    named = OWN_LANG.match(path)
+    lang = named.group(1) if named else site["rootLang"]
+    path = path[3:] if named and lang == site["rootLang"] else path
+    return f"https://{site['finalHost']}{path}", lang
 
 
 def _check_page(page, fetch):

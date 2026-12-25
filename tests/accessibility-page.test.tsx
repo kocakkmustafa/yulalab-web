@@ -68,7 +68,7 @@ describe.each(SUPPORTED_LOCALES)("accessibility statement SSR in %s", (locale) =
 
   it("sets a locale-aware canonical address", async () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ locale }) });
-    expect(metadata.alternates?.canonical).toBe(locale === "tr" ? "/accessibility" : `/${locale}/accessibility`);
+    expect(metadata.alternates?.canonical).toBe(locale === "en" ? "/accessibility" : `/${locale}/accessibility`);
     expect(String(metadata.title).length).toBeGreaterThan(0);
   });
 });

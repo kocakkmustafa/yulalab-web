@@ -41,7 +41,7 @@ State of this table: written 2026-12-23 against `main` `31971ca5`. This is a reh
 | Known vulnerabilities in the lockfile | OSV-Scanner clean | met (job `osv-scanner` on `pnpm-lock.yaml`, no ignore file in the repository; `tests/security-scan-workflow.test.ts`; CI 51355332917) |
 | Secrets in git history | gitleaks clean | met (job `gitleaks`, history of the checked-out commit, CI 51355332917; the four reviewed fingerprints in `.gitleaksignore` each carry their reason) |
 | Dependency audit | production high+ fails the build | met (CI steps "Dependency audit (production, high+)" and "Dependency audit (including build and deployment tools, high+)", CI 51355332917; the wider audit of build tools accepts exactly one known finding, braces GHSA-vfj7-8cjw-p6xm, `.github/ci/audit_gate.py`) |
-| Response headers (CSP, HSTS, etc.) | tests per route class | met (`tests/headers.test.ts`, both ways of serving a page, and the Turkish pages at the root; `docs/cloudflare-static-headers.md`; CI 51355332917) |
+| Response headers (CSP, HSTS, etc.) | tests per route class | met (`tests/headers.test.ts`, both ways of serving a page, and the pages at the root; `docs/cloudflare-static-headers.md`; CI 51355332917) |
 | Live header measurement | live equals tested | after switch: YL-050, YL-086 |
 | Production secrets in the host | entered, names only in repo | waits for founder: key: YL-037, YL-054, YL-055, YL-069, YL-070, YL-079, YL-094 |
 | `security.txt` | valid until 2027-11-01 | met (`public/.well-known/security.txt`, Expires 2027-11-01; `tests/security-txt.test.ts` raises the alarm 42 days before; the renewal is in the table of `maintenance.md`, YL-110; CI 51355332917) |

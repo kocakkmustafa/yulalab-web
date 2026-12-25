@@ -78,7 +78,7 @@ describe.each(SUPPORTED_LOCALES)("actual async contact/studio SSR in %s", (local
   it("keeps disabled Studio behind the corresponding locale contact route", async () => {
     controls.studio = false;
     await expect(StudioPage({ params: Promise.resolve({ locale }) })).rejects.toThrow(
-      `NEXT_REDIRECT:${locale === "tr" ? "" : "/" + locale}/contact`,
+      `NEXT_REDIRECT:${locale === "en" ? "" : "/" + locale}/contact`,
     );
   });
 });

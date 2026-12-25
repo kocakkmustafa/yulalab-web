@@ -168,7 +168,7 @@ describe("one canonical address per page", () => {
     expect(missing).toEqual([]);
   });
 
-  it("canonical is absolute, https, on the production host, no query or hash, Turkish without prefix, and is the page's own address", () => {
+  it("canonical is absolute, https, on the production host, no query or hash, English without prefix, and is the page's own address", () => {
     const wrong: string[] = [];
     for (const r of rows.filter(indexable)) {
       const url = new URL(r.canonical);
@@ -177,7 +177,7 @@ describe("one canonical address per page", () => {
         url.search === "" &&
         url.hash === "" &&
         r.canonical === expectedUrl(r.locale, r.page.route) &&
-        (r.locale !== "tr" || !/^\/tr(\/|$)/.test(url.pathname)) &&
+        (r.locale !== "en" || !/^\/en(\/|$)/.test(url.pathname)) &&
         (url.pathname === "/" || !url.pathname.endsWith("/"));
       if (!ok) wrong.push(`${r.locale}${r.page.route}: ${r.canonical}`);
     }
@@ -325,7 +325,7 @@ describe("sitemap lists exactly the indexable pages", () => {
         expect(answer.headers.get("x-robots-tag"), `${locale}${route}`).toMatch(/^noindex\b/);
       }
       expect(pageRouteSet.has(route), route).toBe(false);
-      for (const l of SUPPORTED_LOCALES) expect(listed.has(strip(`${l === "tr" ? "" : `/${l}`}${route}`)), `${l}${route}`).toBe(false);
+      for (const l of SUPPORTED_LOCALES) expect(listed.has(strip(`${l === "en" ? "" : `/${l}`}${route}`)), `${l}${route}`).toBe(false);
     }
   });
 });

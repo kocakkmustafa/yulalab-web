@@ -10,7 +10,7 @@ No page opens, or every page is an error, for more than two minutes and from two
 
 ```
 H=https://yulalab.com
-curl -sS -o /dev/null -w '%{http_code}\n' $H/en
+curl -sS -o /dev/null -w '%{http_code}\n' $H/de
 curl -sS -i $H/api/health
 curl -sS $H/version.json
 ```
@@ -61,8 +61,8 @@ broken, open it with `curl -sS -i` to read the error number.
 
 ## Done when
 
-- `$H/en` and `$H/api/health` answer 200 twice, five minutes apart.
-- `node scripts/verify-switch.mjs $H` ends with exit 0.
+- `$H/de` and `$H/api/health` answer 200 twice, five minutes apart.
+- `node scripts/verify-switch.mjs $H` ends with exit 0 (a version from before 2026-12-25: with `--turkish-root`).
 - The version that serves and the broken one are written down in the note of the incident.
 - The broken change is taken back in `main` in the same hour, or the next deploy brings it again: `git revert <sha you wrote down>` on a branch of
   its own (`git log` shows whether more than one commit came with it), then a pull request. You can do this during the five minutes.

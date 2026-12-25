@@ -10,10 +10,10 @@ const ORIGIN = `http://127.0.0.1:${port}`;
 const line = (page: Page) => page.locator("#read-here");
 const close = (page: Page) => line(page).getByRole("button");
 
-async function visit(browser: Browser, options: BrowserContextOptions, use: (page: Page) => Promise<void>) {
+async function visit(browser: Browser, options: BrowserContextOptions, look: (page: Page) => Promise<void>) {
   const context = await browser.newContext({ baseURL: ORIGIN, ...options });
   try {
-    await use(await context.newPage());
+    await look(await context.newPage());
   } finally {
     await context.close();
   }
