@@ -103,7 +103,8 @@ request. A report never goes into this repository.
 
 The machines a job gets are not alike, so one run of the new commit against one of the old on another day decides nothing.
 `compare.ts` runs one scenario against both on the same computer, in turns: old first, then new first, and so on, three
-rounds at least. The new commit's tool measures both. Before every run it takes a reference figure of the empty machine:
+rounds at least. The new commit's tool measures both; the old
+commit gets it after its build, whose type check would not know all it names. Before every run it takes a reference figure of the empty machine:
 fixed work on one core, on all cores at once, and small writes that wait for the disk. The processor's name and these
 figures stand in the result.
 
@@ -120,8 +121,8 @@ new minus old of the same round. A difference counts from 20 % of the old state'
 
 Only `not slower` is green. The limits above stay what they are and are shown for every run; a comparison does not replace them.
 
-By hand: the job below with `old_commit`, one name in `scenarios` and `rounds`. On a computer with two built checkouts, both
-with the same `scripts/ops/load/`: `pnpm exec tsx scripts/ops/load/compare.ts mixed --old <dir> --new <dir> --out <dir> --worker`.
+By hand: the job below with `old_commit`, one name in `scenarios` and `rounds`. On a computer with two built checkouts, the
+new `scripts/ops/load/` copied into the old one after its build: `pnpm exec tsx scripts/ops/load/compare.ts mixed --old <dir> --new <dir> --out <dir> --worker`.
 
 **A site that does not start** ends the run within 100 seconds. The tool then says what it waited for (the copy of the build,
 wrangler, the inspector of the runtime, the port, a good answer) and shows the last words of the site.

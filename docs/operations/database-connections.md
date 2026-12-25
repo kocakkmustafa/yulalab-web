@@ -46,7 +46,7 @@ A form is sent with a proof of work, a run of ours with a secret. Three requests
 | the link of a data request | the seal in the link; then 30 a minute for the same link | 3 s | 503, the page offers to try again |
 | a counted visit, a speed value | the visitor's yes, the closed list, 30 a minute for an address | 1 s, both share the places | 503, not counted; the visitor sees nothing |
 
-A link holds its token, its end and a seal made with the key of the row (`sealDataRequestLink` in `data-request-token.ts`). What is not sealed with our current
+A link holds its token, its end and a seal made with the key of the row (`sealDataRequestLink` in `data-request-seal.ts`). What is not sealed with our current
 or previous key, or is past its end, is answered "not confirmed" without the database, in the words an unknown one gets. The row alone still decides about a sealed one.
 
 - The end in the link is 25 hours after the last moment at which the mail could leave. The 24 hours a person has are counted in the row.
