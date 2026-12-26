@@ -1,12 +1,16 @@
 // YL-024 c / YL-108: the one command for the six real app screens (LifeOS and Braavolabs, iPhone simulator, made-up data).
 //
 //   node scripts/screens/intake.mjs [--from <folder>] [--facts <facts.json>] [--out <report folder>] [--site <checkout>]
-//        [--check-only] [--status-bar-looked-at]
+//        [--check-only] [--status-bar-looked-at] [--product lifeos|braavolabs]
 //
 // Folder in: six raw PNG named `<product>-<id>.png` (lifeos-today, lifeos-focus, lifeos-health-score, braavolabs-approval-queue,
 // braavolabs-activity-audit, braavolabs-settings-budget) and `facts.json`. Defaults: the folder `private/yl-024-screens` of the
 // workspace, `facts.json` inside it, the report next to them in `intake-out/`, the checkout this script lives in.
-// Files out (all six or none): public/projects/<product>/screens/<id>.png, its three WebP twins, and the records in
+// With `--product <word>` the command takes ONE product (its three places) and leaves the other product exactly as it is: its files,
+// its records, its facts. A missing or wrong picture of the chosen product still stops everything. Taking the second product later gives
+// the same files and the same records file, byte for byte, as taking both together. The command ends by naming the places that still
+// have no picture, so nobody takes the set for complete.
+// Files out (all of the asked places or none): public/projects/<product>/screens/<id>.png, its three WebP twins, and the records in
 // src/data/product-screens-records.json. Then the report: what was checked by the machine, and the short list of what a person
 // still has to look at (contact sheet in the report folder). Docs: docs/screens-intake.md.
 import { createHash } from "node:crypto";
@@ -23,6 +27,7 @@ export const SLOTS = [
   { slug: "braavolabs", id: "activity-audit", what: "activity and audit list" },
   { slug: "braavolabs", id: "settings-budget", what: "budget settings with limits" },
 ];
+export const PRODUCTS = ["lifeos", "braavolabs"];
 export const SIZE = { width: 1206, height: 2622 };
 export const MAX_PNG_BYTES = 1_800_000;
 export const TWIN_WIDTHS = [480, 828, 1206];
@@ -37,9 +42,9 @@ function loadSharp(site) {
 }
 
 /** The facts the records need; returns the problems (empty = fine). */
-export function factsProblems(facts) {
+export function factsProblems(facts, products = PRODUCTS) {
   const faults = [];
-  for (const slug of ["lifeos", "braavolabs"]) {
+  for (const slug of products) {
     const f = facts?.[slug] ?? {};
     for (const key of ["tool", "build", "usageConfirmedBy"]) if (!(typeof f[key] === "string" && f[key].trim().length >= 3)) faults.push(`facts ${slug}: ${key} missing`);
     // A day or a full time stamp; `files.<name>.capturedAt` may give its own day per picture.
@@ -79,13 +84,33 @@ function maskDifference(a, b) {
  * Checks everything a machine can check, then (unless checkOnly) writes the files. Returns
  * { faults, warnings, written, lookAt, records }. Either every picture passes or nothing is written.
  */
-export async function intake({ site, from, facts, out, checkOnly = false, statusBarLookedAt = false, now = new Date().toISOString().slice(0, 10) }) {
+/** @param {{ site: string, from: string, facts: unknown, out?: string, product?: string | null, checkOnly?: boolean, statusBarLookedAt?: boolean, now?: string }} options */
+export async function intake({ site, from, facts, out, product = null, checkOnly = false, statusBarLookedAt = false, now = new Date().toISOString().slice(0, 10) }) {
+  if (product !== null && product !== undefined && !PRODUCTS.includes(product)) return { faults: [`unknown product "${product}", use one of ${PRODUCTS.join(", ")}`], warnings: [], written: [], lookAt: [], records: {}, missing: [] };
   const sharp = loadSharp(site);
-  const faults = factsProblems(facts);
+  // One product: only its places are asked for, only its facts are read. The other product is not touched.
+  const slots = product ? SLOTS.filter((slot) => slot.slug === product) : SLOTS;
+  const faults = factsProblems(facts, product ? [product] : PRODUCTS);
   const warnings = [];
   const ready = [];
   const seen = new Map();
-  for (const slot of SLOTS) {
+  const recordsFile = path.join(site, "src/data/product-screens-records.json");
+  let existing = {};
+  try { existing = existsSync(recordsFile) ? JSON.parse(readFileSync(recordsFile, "utf8")) : {}; } catch { faults.push("src/data/product-screens-records.json cannot be read as JSON (repair it first, nothing is written)"); }
+  // The other product's pictures that are already in: the same picture must not come again, and its status bar counts in the
+  // comparison below, so that taking the products one after the other gives the same verdict as taking them together.
+  const others = [];
+  for (const slot of SLOTS.filter((s) => !slots.includes(s))) {
+    const rel = `/projects/${slot.slug}/screens/${slot.id}.png`;
+    const file = path.join(site, "public", rel);
+    if (!existing[rel] || !existsSync(file)) continue;
+    try {
+      const png = readFileSync(file);
+      seen.set(createHash("sha256").update(await sharp(png).raw().toBuffer()).digest("hex"), rel.slice(1));
+      others.push({ name: rel.slice(1), mask: await statusBarMask(sharp, png) });
+    } catch { faults.push(`${rel.slice(1)}: the picture already in cannot be read (repair it first, nothing is written)`); }
+  }
+  for (const slot of slots) {
     const name = `${slot.slug}-${slot.id}.png`;
     const file = path.join(from, name);
     if (!existsSync(file)) { faults.push(`missing: ${name}`); continue; }
@@ -108,17 +133,19 @@ export async function intake({ site, from, facts, out, checkOnly = false, status
     ready.push({ slot, name, png, mask: await statusBarMask(sharp, png), hadMetadata, f: facts?.[slot.slug] ?? {} });
   }
 
-  // The clock, the island and the icons must be the same in all six (status_bar override 9:41, full battery, same bars);
-  // a carrier name, another time or a notification dot makes one of them differ.
-  if (ready.length === SLOTS.length) {
-    const first = ready[0];
-    const different = ready.slice(1).filter((r) => maskDifference(first.mask, r.mask) > 0.06).map((r) => r.name);
-    if (different.length) {
-      const text = `status bar differs from ${first.name}: ${different.join(", ")} (override with xcrun simctl status_bar ... --time 9:41 ... and take them again)`;
+  // The clock, the island and the icons must be the same in all the pictures that make the set (status_bar override 9:41, full battery,
+  // same bars): every pair of the pictures taken now and those of the other product already in is compared, so the verdict is the same
+  // whether the products come together or one after the other. A carrier name, another time or a notification dot makes a pair differ.
+  if (ready.length === slots.length) {
+    const set = [...others, ...ready];
+    const pairs = [];
+    for (let i = 0; i < set.length; i++) for (let j = i + 1; j < set.length; j++) if (j >= others.length && maskDifference(set[i].mask, set[j].mask) > 0.06) pairs.push(`${set[i].name} / ${set[j].name}`);
+    if (pairs.length) {
+      const text = `status bar differs: ${pairs.join(", ")} (override with xcrun simctl status_bar ... --time 9:41 ... and take them again)`;
       if (statusBarLookedAt) warnings.push(`${text} - accepted after a person looked`); else faults.push(text);
     }
   }
-  if (faults.length) return { faults, warnings, written: [], lookAt: [], records: {} };
+  if (faults.length) return { faults, warnings, written: [], lookAt: [], records: {}, missing: [], missingText: "" };
 
   const records = {};
   const written = [];
@@ -150,49 +177,73 @@ export async function intake({ site, from, facts, out, checkOnly = false, status
       written.push(`public/projects/${slot.slug}/screens/${slot.id}-${w}w.webp`);
     }
   }
+  // The records file in the order of the places, whatever the order of the runs: the new records of this run, and every other
+  // record exactly as it stands.
+  const all = {};
+  for (const slot of SLOTS) {
+    const rel = `/projects/${slot.slug}/screens/${slot.id}.png`;
+    const record = records[rel] ?? existing[rel];
+    if (record) all[rel] = record;
+  }
   if (!checkOnly) {
-    writeFileSync(path.join(site, "src/data/product-screens-records.json"), `${JSON.stringify(records, null, 2)}\n`);
+    mkdirSync(path.dirname(recordsFile), { recursive: true });
+    writeFileSync(recordsFile, `${JSON.stringify(all, null, 2)}\n`);
     written.push("src/data/product-screens-records.json");
   }
+  const missing = SLOTS.filter((slot) => !all[`/projects/${slot.slug}/screens/${slot.id}.png`]).map((slot) => `${slot.slug}-${slot.id}`);
+  const missingText = missingPlaces(missing);
 
   // What a machine cannot tell: a contact sheet (all six, and the six status bars enlarged one above the other) and a list.
   const lookAt = [
-    "Open every one of the six at FULL size (not the sheet) and read it, once, against these, by somebody who did not take it if possible:",
+    `Open every one of the ${ready.length} at FULL size (not the sheet) and read it, once, against these, by somebody who did not take it if possible:`,
     "no name of a real person, company, address, bank or illness anywhere (entries, requests, audit lines, limits)",
     "no account, e-mail, avatar, no notification banner, no debug ribbon, no red error, no keyboard",
     "all words English (app language), nothing in another language, nothing misspelt",
     "NOTHING CUT OFF: no line, number or dot row clipped at the top under the header or at the bottom above the tab bar (the old three failed here)",
-    "status bar: 9:41, full battery, no carrier name (open status-bars.png: the six strips stand one above the other)",
+    "status bar: 9:41, full battery, no carrier name (open status-bars.png: the strips stand one above the other)",
     "the words are true for the alternative texts: made-up sample entries, session, values, requests, events, limits",
   ];
+  const tag = product ? `-${product}` : "";
   if (out) {
     mkdirSync(out, { recursive: true });
     const cell = 300;
     const cellH = Math.round((cell * SIZE.height) / SIZE.width);
-    const sheet = await sharp({ create: { width: cell * 6 + 7 * 10, height: cellH + 20, channels: 3, background: "#888888" } })
+    const sheet = await sharp({ create: { width: cell * ready.length + (ready.length + 1) * 10, height: cellH + 20, channels: 3, background: "#888888" } })
       .composite(await Promise.all(ready.map(async (r, i) => ({ input: await sharp(r.png).resize({ width: cell }).png().toBuffer(), left: 10 + i * (cell + 10), top: 10 })))).png().toBuffer();
-    writeFileSync(path.join(out, "contact-sheet.png"), sheet);
+    writeFileSync(path.join(out, `contact-sheet${tag}.png`), sheet);
     const stripW = 1206;
     const strips = await sharp({ create: { width: stripW, height: ready.length * (STATUS_BAR_ROWS + 6), channels: 3, background: "#ff00ff" } })
       .composite(await Promise.all(ready.map(async (r, i) => ({ input: await sharp(r.png).extract({ left: 0, top: 0, width: stripW, height: STATUS_BAR_ROWS }).png().toBuffer(), left: 0, top: i * (STATUS_BAR_ROWS + 6) })))).png().toBuffer();
-    writeFileSync(path.join(out, "status-bars.png"), strips);
+    writeFileSync(path.join(out, `status-bars${tag}.png`), strips);
     const report = [
       `# Screens intake ${now}`, "",
-      "## Checked by the command (all six passed)",
+      `## Checked by the command (all ${ready.length} passed${product ? `, product ${product} only` : ""})`,
       ...ready.map((r) => `- ${r.name}: PNG ${SIZE.width}x${SIZE.height}, opaque, not blank, not a duplicate, ${records[`/projects/${r.slot.slug}/screens/${r.slot.id}.png`].bytes} bytes (limit ${MAX_PNG_BYTES}), simulator notes removed${r.hadMetadata ? " (it had some)" : ""}`),
       "- facts: dates, build commit, the session that looked, no claim that the founder confirmed",
-      "- status bar equal in all six (clock, island, icons)",
+      `- status bar equal in all ${ready.length} (clock, island, icons)`,
       ...warnings.map((w) => `- WARNING: ${w}`), "",
       "## A person still has to look at",
       ...lookAt.map((l, i) => (i === 0 ? l : `- [ ] ${l}`)), "",
-      "Files: contact-sheet.png (overview only), status-bars.png.", "",
+      ...(missingText ? ["## NOT COMPLETE", missingText, ""] : []),
+      `Files: contact-sheet${tag}.png (overview only), status-bars${tag}.png.`, "",
     ].join("\n");
-    writeFileSync(path.join(out, "report.md"), report);
+    writeFileSync(path.join(out, `report${tag}.md`), report);
   }
-  return { faults, warnings, written, lookAt, records };
+  return { faults, warnings, written, lookAt, records, missing, missingText };
+}
+
+/** What stays without a picture, named by product and place, so that nobody takes the set for complete. */
+export function missingPlaces(missing) {
+  if (!missing.length) return "";
+  const by = {};
+  for (const m of missing) (by[m.split("-")[0]] ??= []).push(m.slice(m.indexOf("-") + 1));
+  const parts = Object.entries(by).map(([slug, ids]) => `${slug}: ${ids.length === 1 ? "1 app place" : `${ids.length} app places`} without a picture (${ids.join(", ")}) - its product page shows no app screens at all, nothing empty and no "coming soon"`);
+  return `NOT COMPLETE: the set of six is not complete. ${parts.join("; ")}. Taking pictures does not switch the press page on.`;
 }
 
 function arg(name, fallback) {
+  const joined = process.argv.find((a) => a.startsWith(`${name}=`));
+  if (joined) return joined.slice(name.length + 1);
   const i = process.argv.indexOf(name);
   return i >= 0 ? process.argv[i + 1] : fallback;
 }
@@ -203,15 +254,23 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const factsFile = path.resolve(arg("--facts", path.join(from, "facts.json")));
   const out = path.resolve(arg("--out", path.join(from, "intake-out")));
   if (!existsSync(factsFile)) { console.error(`no facts file: ${factsFile}`); process.exit(2); }
+  const product = arg("--product", null);
+  // A flag with no word after it must never fall back to "both products".
+  if ((process.argv.includes("--product") || process.argv.some((a) => a.startsWith("--product="))) && (typeof product !== "string" || product === "" || product.startsWith("--"))) {
+    console.error(`--product needs one word: ${PRODUCTS.join(" or ")}`);
+    process.exit(2);
+  }
   const result = await intake({
-    site, from, out, facts: JSON.parse(readFileSync(factsFile, "utf8")),
+    site, from, out, product, facts: JSON.parse(readFileSync(factsFile, "utf8")),
     checkOnly: process.argv.includes("--check-only"), statusBarLookedAt: process.argv.includes("--status-bar-looked-at"),
   });
   if (result.faults.length) {
     console.error(`REFUSED, nothing written (${result.faults.length}):\n- ${result.faults.join("\n- ")}`);
     process.exit(1);
   }
-  console.log(`OK: six pictures passed the machine checks${process.argv.includes("--check-only") ? " (check only, nothing written)" : `, ${result.written.length} files written`}.`);
+  const count = product ? "three" : "six";
+  console.log(`OK: ${count} pictures${product ? ` of ${product}` : ""} passed the machine checks${process.argv.includes("--check-only") ? " (check only, nothing written)" : `, ${result.written.length} files written`}.`);
   for (const w of result.warnings) console.log(`WARNING: ${w}`);
   console.log(`\nStill to look at (report and sheets in ${out}):\n${result.lookAt.map((l, i) => (i === 0 ? l : `  - ${l}`)).join("\n")}`);
+  if (result.missingText) console.log(`\n${result.missingText}`);
 }
