@@ -1,6 +1,7 @@
 import { contentPage } from "@/components/journey/content";
 import { LinkedHeading } from "@/components/journey/LinkedHeading";
 import { localeAlternates, localePath } from "@/i18n/locales";
+import { keepDates } from "@/lib/locale-format";
 import { text } from "@/lib/localized";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
@@ -67,7 +68,7 @@ function Accessibility() {
           <div className="mt-4 font-mono text-[11px] tracking-widest uppercase text-ink-400">
             {text(locale, "Son güncelleme", "Last updated")}: <time dateTime={LAST_UPDATED}>{LAST_UPDATED}</time>
             {" · "}
-            {text(locale, "Son ölçüm", "Last measured")}: {LAST_MEASURED}
+            {text(locale, "Son ölçüm", "Last measured")}: <time dateTime={LAST_MEASURED}>{LAST_MEASURED}</time>
           </div>
 
           <p className="mt-6 text-[15.5px] leading-[1.75] text-ink-300">
@@ -89,7 +90,7 @@ function Accessibility() {
 
             <Section id="what-we-measured" title={text(locale, "3. Ne ölçtük", "3. What we measured")}>
               <p>
-                {text(locale, "2026-12-01 tarihli otomatik denetimde 31 sayfa, üç dilde (Türkçe, İngilizce, Arapça), masaüstü genişliğinde taranıp ciddi ya da kritik bulgu çıkmadı. 3B sahne bu taramanın dışında kaldı. Diğer dillerde ve mobil genişlikte otomatik tarama yapılmadı.", "In the automated audit dated 2026-12-01, 31 pages were scanned in three languages (Turkish, English, Arabic) at desktop width, and no serious or critical findings came up. The 3D scene was left out of that scan. No automated scan was run in the other languages or at mobile width.")}
+                {keepDates(text(locale, "2026-12-01 tarihli otomatik denetimde 31 sayfa, üç dilde (Türkçe, İngilizce, Arapça), masaüstü genişliğinde taranıp ciddi ya da kritik bulgu çıkmadı. 3B sahne bu taramanın dışında kaldı. Diğer dillerde ve mobil genişlikte otomatik tarama yapılmadı.", "In the automated audit dated 2026-12-01, 31 pages were scanned in three languages (Turkish, English, Arabic) at desktop width, and no serious or critical findings came up. The 3D scene was left out of that scan. No automated scan was run in the other languages or at mobile width."), locale)}
               </p>
               <p className="mt-3">
                 {text(locale, "Otomatik denetim sorunların yalnızca bir kısmını yakalar. Bu sonuçlar, yardımcı teknoloji kullanan kişilerin yapacağı denemenin yerini tutmaz.", "An automated audit catches only part of the problems. These results do not replace testing by people who use assistive technology.")}

@@ -1,5 +1,6 @@
 import type { ExperienceClaim } from "@/components/experience/types";
 import { evidenceKindLabel } from "@/components/common/SourceStamp";
+import { keepDates } from "@/lib/locale-format";
 import { text } from "@/lib/localized";
 import { isClaimPresentable } from "@/lib/public-registry";
 import { presentClaims } from "@/lib/proof";
@@ -33,11 +34,11 @@ export function toExperienceClaims(
     return {
       id: claim.id,
       figure: presentable ? (claim.figures?.join(" · ") ?? null) : null,
-      statement: presentable ? text(locale, claim.statementTr, claim.statementEn) : "",
+      statement: presentable ? keepDates(text(locale, claim.statementTr, claim.statementEn), locale) : "",
       evidenceKind: claim.evidenceKind,
       evidenceLabel: evidenceKindLabel(claim.evidenceKind, locale),
       source: presentable && isPublicSource(claim.source) ? claim.source : "",
-      scope: presentable ? text(locale, claim.scopeTr, claim.scopeEn) : "",
+      scope: presentable ? keepDates(text(locale, claim.scopeTr, claim.scopeEn), locale) : "",
       verifiedAt: claim.verifiedAt,
       expiresAt: claim.expiresAt,
       // Present only when set, so presentable claims are byte-identical to before.
