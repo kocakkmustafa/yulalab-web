@@ -9,8 +9,9 @@ import { afterPaint } from "@/lib/after-paint";
  * over the page in its own small steps. Links, buttons and fields keep everything they had, and so does
  * every press outside the opening (one beside the open menu closes it).
  *
- * What listens on the window itself for the visitor's first gesture (the scene on a phone, which React may have before the
- * opening) is told of the press after the next frame, so that its work is not part of the press either.
+ * What waits on the window for the visitor's first gesture while the event rises (the scene on a phone, which React may have
+ * before the opening) is told of the press after the next frame, so that its work is not part of the press either. What listens
+ * there on the way down (after-first-view.ts, which only starts a download) hears the press itself.
  *
  * The browser's own part of a press (focus, selection, scrolling, following a link) does not depend on this. It ends by
  * itself as soon as the opening is taken over (`data-experience-mounted`).
