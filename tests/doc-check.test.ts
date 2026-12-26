@@ -3,6 +3,7 @@
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { NOT_COMPARED, checkDocuments, codeWords, readCheckout } from "../scripts/ops/doc-check.mjs";
+import { asPlainerVersion } from "./helpers/production-file";
 
 // Every look reads the whole checkout; on a busy machine that takes longer than the usual five seconds.
 vi.setConfig({ testTimeout: 180_000 });
@@ -28,6 +29,7 @@ describe("documents and code (YL-083)", () => {
   it("shows no difference in this checkout", () => {
     const { problems, report } = checkDocuments(real);
     expect(problems).toEqual([]);
+    expect(with_({ "wrangler.production.jsonc": asPlainerVersion(real.read("wrangler.production.jsonc")) })).toEqual([]); // nor on the commit of the plainer version
     expect(report.length).toBeGreaterThan(40);
     expect(report.reduce((n, r) => n + r.compared, 0)).toBeGreaterThan(5000);
   });

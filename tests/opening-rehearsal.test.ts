@@ -17,7 +17,7 @@ import {
   ACTS, type Count, countRecords, emptyRow, joinReports, judgeCount, judgePaths, type Kept, OWN_SITE, PATHS, pathsCsv, type PathRow, type Report, resultOf, type Told, toMarkdown, verdict,
 } from "../scripts/ops/rehearsal/record";
 import { askFront, HIDDEN, hideIn, linkIn, pagePath, readCookie, redirectTo, saidBy, startFront, tokenIn } from "../scripts/ops/rehearsal/stage";
-import { BUILD, CLOSED, halfSetsOf, orderOf, RESTING_BUILD, SENDER_SETTINGS, STAY_OFF } from "../scripts/ops/rehearsal/switches";
+import { BUILD, CLOSED, halfSetsOf, OLDEST_WAY_BACK, orderOf, RESTING_BUILD, SENDER_SETTINGS, STAY_OFF } from "../scripts/ops/rehearsal/switches";
 
 /** YL-080: when the opening rehearsal is red. Nothing here starts a site. */
 const rows = (): PathRow[] => PATHS.flatMap(({ id, form }, p) => SUPPORTED_LOCALES.map((locale, l) => {
@@ -100,14 +100,14 @@ describe("the report", () => {
     expect(verdict(report())).toEqual({ passed: true, lost: 0, red: [], notMeasured: [] });
     const short = report();
     short.acts.pop();
-    expect(verdict(short)).toMatchObject({ passed: false, red: ["other-sender: not walked"] });
+    expect(verdict(short)).toMatchObject({ passed: false, red: ["one-back: not walked"] });
     const lost = report();
     lost.acts[1].counts.end.lost = 1;
     expect(verdict(lost).lost).toBe(1);
   });
   describe("walked in parts (YL-092)", () => {
     const partOf = (...ids: string[]): Report => ({ ...report(), part: ids, paths: ids.includes("paths") ? rows() : [], acts: report().acts.filter(({ id }) => ids.includes(id)) });
-    const both = () => [partOf("staff", "closing", "half-sets"), partOf("paths", "forms", "mail-faults", "other-sender")];
+    const both = () => [partOf("staff", "closing", "half-sets"), partOf("paths", "forms", "mail-faults", "other-sender", "one-back")];
     it("a part is judged by its own acts and says so; the parts together are the whole report in its order", () => {
       expect(both().map((one) => verdict(one).red)).toEqual([[], []]);
       expect(toMarkdown(both()[0]).split("\n")[0]).toBe("# Opening rehearsal, only staff, closing, half-sets: PASSED");
@@ -117,7 +117,7 @@ describe("the report", () => {
       expect(joinReports(both(), report().commit)).toEqual(report());
     });
     it("a part that is missing is red, and nothing else is ever joined", () => {
-      expect(verdict(joinReports(both().slice(0, 1), report().commit)).red).toEqual(["paths: not walked", "forms: not walked", "mail-faults: not walked", "other-sender: not walked"]);
+      expect(verdict(joinReports(both().slice(0, 1), report().commit)).red).toEqual(["paths: not walked", "forms: not walked", "mail-faults: not walked", "other-sender: not walked", "one-back: not walked"]);
       expect(() => joinReports([], null)).toThrow("no part");
       expect(() => joinReports(both(), "f".repeat(40))).toThrow("not of the commit asked for");
       expect(() => joinReports([...both(), partOf("staff")], report().commit)).toThrow("in two parts");
@@ -352,4 +352,11 @@ describe("the command, started as the workflow starts it", { timeout: 60_000 }, 
   it("names the sender and leaves the switch of the commit alone", () => {
     expect(run("sender", "commit")).toMatchObject({ status: 0, stdout: expect.stringMatching(new RegExp(`^mail sender ${MAIL_PROVIDER}, the commit says (?:google|sendgrid)\n$`)) });
   });
+});
+
+it("YL-092: the page of the way back names the commit the act is walked with", () => {
+  expect(OLDEST_WAY_BACK).toMatch(/^[0-9a-f]{40}$/);
+  const page = readFileSync(path.resolve(import.meta.dirname, "../docs/operations/cloudflare-rollback.md"), "utf8");
+  const section = page.slice(page.indexOf("## 5. With open forms"));
+  expect(section.match(/\b[0-9a-f]{40}\b/g)).toEqual([OLDEST_WAY_BACK, OLDEST_WAY_BACK]);
 });

@@ -6,6 +6,11 @@ off. This page describes the procedure, not the state of any live system; it hol
 Roles: **founder** (accounts, DNS, secrets, every "go" and every "stop deleting / start deleting"), **operator** (runs the
 commands, reads back, writes the record outside this repository), **observer** (a second reader who did not run the steps).
 
+**The site moves first with its forms closed, and the forms open on a later day (founder's decision).** For that first move the plainer version takes the place of the
+resting version in steps 1 and 4, and [`plainer-version.md`](plainer-version.md) the place of "Stop and way back". In step 7, with `www` alone, it is put in place once and taken
+back once, before the root moves. Until the root has moved, `www` can still go back to its old record; after that the old host is no way back. Something visible that must not be
+public: card [Key leaked](cards/key-leaked.md).
+
 Rules that hold all day:
 - One change at a time. The next step starts only when the read-back of the last one is green and written down with its time.
 - Any doubt is a stop. A stop changes nothing; it is not yet a way back.
@@ -80,7 +85,7 @@ version comes later, on a day of its own, by the order below. The check knows bo
 - **The plainer version** of the same content (3D opening and product stories off), if one goes first: this check says red to it, on
   the 3D opening and the settings that differ, and that stays so. It asks for the version visitors get in the end; the plainer one
   is judged by the guard in the build and by the proof.
-- **Way back:** line 1 of "Stop and way back" has nothing to close here: no form is open and nothing is stored.
+- **Way back:** line 1 of "Stop and way back" has nothing to close here: no form is open and nothing is stored. The way back is the plainer version: [`plainer-version.md`](plainer-version.md).
 - A build with a made-up day, by hand: Actions, "Build and proof of one commit", `trial-first-move`.
 
 ## The order

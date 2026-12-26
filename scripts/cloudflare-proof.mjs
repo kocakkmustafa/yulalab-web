@@ -11,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { copyBuild, get, PORT, serve } from "./cloudflare-local.mjs";
 import { uploadSize } from "./cloudflare-late-server.mjs";
-import { CANDIDATE_VARS, checkSource, COUNTING_BINDING, DATABASE_BINDINGS, DEMO_FLAGS, NOINDEX_META, PREVIEW_BUILD, PROFILES, readProfile, SIGNED_LIST } from "./cloudflare-profile.mjs";
+import { CANDIDATE_VARS, checkSource, COUNTING_BINDING, DATABASE_BINDINGS, DEMO_FLAGS, NOINDEX_META, OPENING, PREVIEW_BUILD, PROFILES, readProfile, SIGNED_LIST } from "./cloudflare-profile.mjs";
 import { SOURCE_PAGE } from "./cloudflare-unknown-address.mjs";
 import { localePath, SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 
@@ -41,7 +41,7 @@ export const namesOfFile = (config) => ["ASSETS", ...Object.keys(config.vars ?? 
  * at all (CANDIDATE_VARS and the demo flags; the preview gets the flags alone), and the file may not widen that list by itself.
  */
 export function judgeNames(profile, given, file) {
-  const open = [...DEMO_FLAGS, ...(profile === "production" ? [...Object.keys(CANDIDATE_VARS), ...DATABASE_BINDINGS, COUNTING_BINDING] : [])];
+  const open = [...DEMO_FLAGS, ...(profile === "production" ? [...Object.keys(CANDIDATE_VARS), ...DATABASE_BINDINGS, COUNTING_BINDING, OPENING] : [])];
   return [...new Set([...given, ...file])].sort().flatMap((name) => {
     if (name === "ASSETS") return given.includes(name) ? [] : ["ASSETS is missing in the Worker"];
     return [
@@ -167,7 +167,7 @@ function firstDryRun(profile) {
 const settings = (change) => (profile) => [PROFILES[profile].file, () => JSON.stringify({ ...readProfile(root, profile), ...change })];
 const NEXT = ".open-next/server-functions/default/.next";
 const swap = (file, from, to) => () => [file, (text) => text.replace(from, to)];
-const threeD = (to) => swap(`${NEXT}/required-server-files.json`, /"NEXT_PUBLIC_W8_EXPERIENCE":\s*"1",?/, to);
+const threeD = (to) => swap(`${NEXT}/required-server-files.json`, /"NEXT_PUBLIC_W8_EXPERIENCE":\s*"([01])",?/, to);
 // fault -> [the change, what the guard must say]
 const FAULTS = {
   preview: {
@@ -179,8 +179,8 @@ const FAULTS = {
     "no noindex on Worker answers": [swap(".open-next/worker.js", /noindex/g, "all"), /Worker pages carry no noindex/],
   },
   production: {
-    "3D opening off": [threeD('"NEXT_PUBLIC_W8_EXPERIENCE":"0",'), /3D opening is off/],
-    "3D opening not stated": [threeD(""), /3D opening is off/],
+    "3D opening other than the file says": [threeD((_, is) => `"NEXT_PUBLIC_W8_EXPERIENCE":"${is === "1" ? "0" : "1"}",`), /3D opening is (?:not )?off/],
+    "3D opening not stated": [threeD(""), /3D opening is (?:not )?off/],
     "closed for search": [swap(".open-next/assets/_headers", /^/, "/*\n  X-Robots-Tag: noindex\n"), /marked noindex/],
     "an automatic route": [settings({ routes: ["yulalab.com/*"] }), /"routes" is not allowed/],
     "a timer": [settings({ triggers: { crons: ["* * * * *"] } }), /"triggers" is not allowed/],

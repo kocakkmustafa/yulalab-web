@@ -105,7 +105,7 @@ export function judgeCount(at: string, count: Count, { moving = false } = {}): C
 }
 
 export type Act = { id: string; title: string; seconds: number; checks: Check[]; counts: Record<string, Count>; lines: string[]; /** What this computer cannot show. It is never green. */ notMeasured?: string[] };
-export const ACTS = ["paths", "forms", "staff", "closing", "half-sets", "mail-faults", "other-sender"] as const;
+export const ACTS = ["paths", "forms", "staff", "closing", "half-sets", "mail-faults", "other-sender", "one-back"] as const;
 export type Report = { startedAt: string; commit: string | null; build: string; /** Who sends, and what the commit says. */ sender: string; /** The acts this walk was asked for, when it was not the whole. */ part?: string[]; paths: PathRow[]; acts: Act[] };
 
 export function verdict(report: Report): { passed: boolean; lost: number; red: string[]; notMeasured: string[] } {
