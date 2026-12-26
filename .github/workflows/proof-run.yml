@@ -8,6 +8,8 @@ name: Build and proof of one commit (manual, read-only)
 # trial    the production output with the forms on, from made-up facts of the day (scripts/ops/trial-candidate.mjs). The commit
 #          that is built exists only on the runner. Red on a commit without the repairs of YL-110: the build refuses the forms there.
 #
+# trial-first-move  the same for the other version, the finished site with its forms closed: the only made-up fact is the day of the move.
+#
 # By hand only. No secret, no write permission, no cache, no deploy: wrangler starts locally or as a dry run, without a login.
 # The tool that makes up the facts comes from the commit this run was started on, everything else from the commit asked for.
 'on':
@@ -19,11 +21,11 @@ name: Build and proof of one commit (manual, read-only)
         default: ''
         type: string
       kind:
-        description: preview = the preview build and its proof; trial = a made-up candidate with the forms on
+        description: preview = the preview build and its proof; trial = a made-up candidate with the forms on; trial-first-move = one with the forms closed
         required: true
         default: preview
         type: choice
-        options: [preview, trial]
+        options: [preview, trial, trial-first-move]
 permissions:
   contents: read
 concurrency:
@@ -41,6 +43,8 @@ jobs:
       LIFEOS_DEMO_ENABLED: '1'
       OSTINATO_DEMO_ENABLED: '1'
       COMMIT: ${{ inputs.commit || github.sha }}
+      # Empty, or the one word that names the other version. Used without quotes, so that empty is no word at all.
+      VERSION: ${{ inputs.kind == 'trial-first-move' && '--first-move' || '' }}
     defaults:
       run:
         shell: bash
@@ -82,22 +86,22 @@ jobs:
       run: node scripts/cloudflare-proof.mjs preview | tee "$RUNNER_TEMP/proof.txt"
 
     - name: Trial, take the tool that makes up the facts
-      if: ${{ inputs.kind == 'trial' }}
+      if: ${{ startsWith(inputs.kind, 'trial') }}
       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
         fetch-depth: 1
         persist-credentials: false
         path: tools
     - name: Trial, fill in made-up facts and commit them on this machine
-      if: ${{ inputs.kind == 'trial' }}
-      run: node "$GITHUB_WORKSPACE/tools/scripts/ops/trial-candidate.mjs" .
+      if: ${{ startsWith(inputs.kind, 'trial') }}
+      run: node "$GITHUB_WORKSPACE/tools/scripts/ops/trial-candidate.mjs" . $VERSION
     - name: Trial, build the production output (a copy, never deployed)
       id: built
-      if: ${{ inputs.kind == 'trial' }}
+      if: ${{ startsWith(inputs.kind, 'trial') }}
       run: node scripts/ops/clean-builds.mjs build
     - name: Trial, candidate check
-      if: ${{ inputs.kind == 'trial' }}
-      run: node scripts/ops/cut-over-check.mjs candidate --expect-sha "$(git rev-parse HEAD)"
+      if: ${{ startsWith(inputs.kind, 'trial') }}
+      run: node scripts/ops/cut-over-check.mjs candidate $VERSION --expect-sha "$(git rev-parse HEAD)"
     # Also after a red candidate check, so that one run tells everything; the job stays red then.
     - name: Trial, proof
       if: ${{ !cancelled() && steps.built.outcome == 'success' }}
