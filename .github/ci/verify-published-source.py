@@ -857,7 +857,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-088: the footer's own rules moved in from Footer.tsx under two short names (`footer-links`, `break-any`); founder approval it is NOT.
     # YL-088: no blur on the panels and the phone menu, which only Safari drew; the ground behind the menu is blurred alike in every browser
     # (a2755bd4… → 841d0ca7…, `shasum -a 256`); founder approval it is NOT.
-    "src/app/globals.css": "841d0ca75262ba0d5724022fe12c5ede34eb29b62274268ddbb68bd7f53832bb",
+    # YL-REST (2026-12-26, Yulalab item brief): home cards and the footer hold in German with letters twice as large; with normal letters nothing moves (841d0ca7… → 4b307f3f…, `shasum -a 256`); founder approval it is NOT.
+    "src/app/globals.css": "4b307f3f9433e1ab4d4ae0508b0680ded98da5850ddd4f6ccbe46b3aa0ee0c1c",
     # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): scroll cue on the other side in Arabic, a low window gets the plain page, "Skip intro" brighter, focus ring by the ground, a way out seen only with the focus (33ef6aa3… → 2435ab30…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the emblem hint and the phone's product card take the theme's own text and ground, the Arabic copy ends before the scroll cue on a phone; the look waits for the founder (2435ab30… → c18be5e7…, `shasum -a 256`).
@@ -906,7 +907,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-088: the menu button takes the focus when it is pressed, so that the closed menu gives it back in WebKit too.
     "src/components/layout/Header.tsx": "3ca177d9bf83a895b081e5e3a2bab860ff47c476cf82977ceb29d6e59014a118",
     # YL-029b (2026-12-22, Yulalab item brief): the stat value is formatted by formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat (same options, same output) (1f044347… → d387b216…, `shasum -a 256`); founder approval it is NOT.
-    "src/components/projects/StatCards.tsx": "d387b21605396c0b86731057f29df7349d9c6c0bb4579945c2b1a9738e161a9a",
+    # YL-REST (2026-12-26, Yulalab item brief): in Arabic the date below a figure keeps its order; the other languages get the same bytes (d387b216… → 59e99037…, `shasum -a 256`); founder approval it is NOT.
+    "src/components/projects/StatCards.tsx": "59e99037c3dae2e196914e94bae132035b50478f4cc95aa0394191a5c4b35f26",
     # YL-LANG2 (2026-12-25): one attribute, autocomplete="off": the list waits for the scripts again when Firefox loads the page again (f587b139… → 02cf051d…, `shasum -a 256`); not a founder approval.
     "src/components/theme/ThemeControl.tsx": "02cf051d36b3b02ebebf399d63e8d60e2ff9c798777480850aca91b4cdde2928",
     "src/components/theme/ThemeProvider.tsx": "474ae6ca7838c87ebc1d5693e02e55978aeb5348de31d7b30002755066decb09",
