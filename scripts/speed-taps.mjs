@@ -385,12 +385,14 @@ async function main() {
     if (recording) return await recordHome(browser, devices, out);
     for (const scenario of SETS[SET].scenarios) {
       let result = await visit(browser, devices, scenario);
+      const voids = [];
       // A press that came after the takeover measured nothing: another visit, at most two more. Every void one is told.
       for (let more = 2; result.tooLate && more > 0; more -= 1) {
         console.log(`${rowOf(scenario)}: void (${result.reason}), once more`);
+        voids.push(result.reason);
         result = await visit(browser, devices, scenario);
       }
-      writeFileSync(path.join(raw, `${rowOf(scenario).replace(/\W+/g, "") || "root"}.json`), JSON.stringify(result, null, 2) + "\n");
+      writeFileSync(path.join(raw, `${rowOf(scenario).replace(/\W+/g, "") || "root"}.json`), JSON.stringify(voids.length ? { ...result, voids } : result, null, 2) + "\n");
       console.log(`${rowOf(scenario)}: ${result.inp === null ? `failed (${result.reason})` : `${result.inp} ms`}; ${result.actions.map((a) => `${a.name} ${a.ms}${a.newDocument ? " (new document)" : ""}${a.parts ? ` (waiting ${a.parts.waiting}, own ${a.parts.own}, drawing ${a.parts.drawing})` : ""}`).join(", ")}`);
     }
   } finally {

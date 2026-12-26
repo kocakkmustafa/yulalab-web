@@ -45,7 +45,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); document.body.innerHTML = ""; });
 
-describe("the stored theme, told as a transition", () => {
+describe("the stored theme on a page without a waiting opening", () => {
   const list = () => screen.getByRole("combobox") as HTMLSelectElement;
 
   it("the button is never usable with another theme than the stored one, and the page has its colours at once", () => {
@@ -64,9 +64,9 @@ describe("the stored theme, told as a transition", () => {
     expect([list().disabled, list().value, document.documentElement.dataset.theme]).toEqual([false, "light", "light"]);
   });
 
-  it("a choice that comes before the transition is done stays: the later one wins, not the slower one", () => {
+  it("a choice that comes before the stored theme is drawn stays: the later one wins, not the slower one", () => {
     localStorage.setItem(THEME_STORAGE_KEY, "light");
-    // Its effect runs right after the provider's, in the same piece: the transition has been asked for and is not done.
+    // Its effect runs right after the provider's, in the same piece: the stored theme has been told and is not drawn.
     // The button is closed until then, so only another tab can be this early.
     let button: string | undefined;
     function OtherTab({ children }: { children: ReactNode }) {

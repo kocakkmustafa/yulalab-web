@@ -46,11 +46,11 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); document.body.innerHTML = ""; delete (document as { _reactListeningtest?: boolean })._reactListeningtest; });
 
 const OPENING = `<main><div data-yula-experience="true" data-experience-mounted="false">
-  <header><a href="#experience-hero">Yula Lab</a><details><summary aria-label="Menu"><i></i></summary></details></header>
+  <header><a href="#experience-hero">Yula Lab</a><a href="/lab">Lab</a><details><summary aria-label="Menu"><i></i></summary></details></header>
   <section id="experience-hero"><h1>Title</h1><a href="/consulting">Consulting</a><a href="#experience-portfolio">Works</a></section>
 </div></main>`;
 
-it("the first link is the one of the opening's text, not the logo above it", async () => {
+it("the first link is the one of the opening's text, not the logo or a link of the header above it", async () => {
   document.body.innerHTML = OPENING;
   expect((await step(LINK).run(page)).on).toBe("A /consulting");
 });

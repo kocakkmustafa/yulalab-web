@@ -578,11 +578,11 @@ describe("speed-taps.mjs", () => {
     const names = SCENARIOS.flatMap((s) => s.steps.map((step) => step.name));
     for (const name of ["tap during loading", "open the menu", "close the menu", "change the language", "tap the name field", "type in the name field"]) expect(names).toContain(name);
     // The one Enter stands on the language list, on the page without a form; the step runs nowhere else.
-    const [before, language, after, ...more] = readFileSync(path.join(ROOT, "scripts/speed-taps.mjs"), "utf8").split(/(?=const changeLanguage = )|(?=export const SCENARIOS)/);
+    const [before, language, press, after, ...more] = readFileSync(path.join(ROOT, "scripts/speed-taps.mjs"), "utf8").split(/(?=const changeLanguage = )|(?=const pressEarly = )|(?=export const SCENARIOS)/);
     expect(more).toEqual([]);
     expect(language.match(/"Enter"/g)).toHaveLength(1);
-    for (const part of [before, after]) expect(part).not.toMatch(/"Enter"/i);
-    expect([before, language, after].join("")).not.toMatch(/submit/i);
+    for (const part of [before, press, after]) expect(part).not.toMatch(/"Enter"/i);
+    expect([before, language, press, after].join("")).not.toMatch(/submit/i);
     expect(SCENARIOS.filter((s) => s.steps.some((step) => step.name === "change the language")).map((s) => s.asked)).toEqual(["/projects"]);
   });
 
