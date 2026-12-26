@@ -1,5 +1,5 @@
 {
- "_note": "Measured test seconds per spec file, from the logs of main CI run 51112654187 (2026-12-22). Used only by tests/ci-shard-balance.test.ts to judge how even the shards are. A file not listed here counts at the project mean. Refresh with the numbers of a newer run when the guard asks. The project w8-regression has the mean of two runs of all 412 tests, 51317993539 (one test red) and 51329907050 (green), 2026-12-23, on machines of usual speed; the numbers of the slow machine are no longer in this file, see README.md: time from the end of one test to the end of the next, so hooks and a new browser count too. `heavy` names single tests of 12 seconds or more, where the title is there only once in its file; the visits to the 3D scene have the same titles in every language and count with the mean of their file.",
+ "_note": "Measured test seconds per spec file, from the logs of main CI run 51112654187 (2026-12-22). Used only by tests/ci-shard-balance.test.ts to judge how even the shards are. A file not listed here counts at the project mean. Refresh with the numbers of a newer run when the guard asks. The project w8-regression has the mean of two runs of all 412 tests, 51317993539 (one test red) and 51329907050 (green), 2026-12-23, on machines of usual speed; the numbers of the slow machine are no longer in this file, see README.md: time from the end of one test to the end of the next, so hooks and a new browser count too. `heavy` names single tests of 12 seconds or more, where the title is there only once in its file; the visits to the 3D scene have the same titles in every language and count with the mean of their file. start-in-steps and experience-early-tap (YL-085): one local run of 2026-12-27 on a build with the opening on; the files measured on both sides took about the same time there as in CI. Take the CI numbers at the next refresh.",
  "projects": {
   "mobile": {
    "mean_seconds_per_test": 1.51,
@@ -81,10 +81,6 @@
   "production": {
    "mean_seconds_per_test": 0.721,
    "files": {
-    "page-transition.spec.ts": {
-     "tests": 3,
-     "seconds": 12.0
-    },
     "a11y-all-routes.spec.ts": {
      "tests": 3,
      "seconds": 177.1
@@ -273,6 +269,10 @@
      "tests": 1,
      "seconds": 1.1
     },
+    "page-transition.spec.ts": {
+     "tests": 3,
+     "seconds": 12.0
+    },
     "products-index.spec.ts": {
      "tests": 14,
      "seconds": 6.1
@@ -289,6 +289,10 @@
      "tests": 28,
      "seconds": 8.3
     },
+    "root-ready-pages.spec.ts": {
+     "tests": 23,
+     "seconds": 0.2
+    },
     "scene-persistence.spec.ts": {
      "tests": 2,
      "seconds": 8.8
@@ -300,6 +304,10 @@
     "skip-link.spec.ts": {
      "tests": 7,
      "seconds": 11.1
+    },
+    "start-in-steps.spec.ts": {
+     "tests": 15,
+     "seconds": 20.9
     },
     "start.spec.ts": {
      "tests": 8,
@@ -324,10 +332,6 @@
     "theme-interactions.spec.ts": {
      "tests": 16,
      "seconds": 20.6
-    },
-    "root-ready-pages.spec.ts": {
-     "tests": 23,
-     "seconds": 0.2
     },
     "yl-029b-direction.spec.ts": {
      "tests": 6,
@@ -362,6 +366,10 @@
     "experience-continuity.spec.ts": {
      "tests": 2,
      "seconds": 2.3
+    },
+    "experience-early-tap.spec.ts": {
+     "tests": 2,
+     "seconds": 1.2
     },
     "experience-everyone-contrast.spec.ts": {
      "tests": 16,
@@ -471,6 +479,10 @@
     "mobile-static-default.spec.ts": {
      "tests": 7,
      "seconds": 5.1
+    },
+    "start-in-steps.spec.ts": {
+     "tests": 17,
+     "seconds": 26.9
     }
    }
   }
