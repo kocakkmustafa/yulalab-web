@@ -160,7 +160,7 @@ export function legalDayProblems(
   for (const name of LEGAL_STEP_NAMES) if (steps[name] !== null) day(name, steps[name]);
   for (const [name, earlier] of Object.entries(LEGAL_STEP_AFTER) as [LegalStep, LegalStep][]) {
     const [from, base] = [steps[name], steps[earlier]];
-    if (from !== null && (base === null || from < base)) problems.push(`${name}: not before ${earlier}`);
+    if (from !== null && (base === null || from < base)) problems.push(`${name}: not before ${earlier}; give ${earlier} the same day or an earlier one`);
   }
   // Only days that are right can be compared.
   if (first !== null && problems.length === 0) problems.push(...termsStartProblems(first, steps, starts));
@@ -303,9 +303,13 @@ export function legalDoc(doc: LegalDocKey): LegalDoc {
     if (!docs.includes(doc) || day === null) continue;
     days.set(day, [...(days.get(day) ?? []), { tr: text.tr, en: text.en, all: text }]);
   }
-  const [current, ...earlier] = [...days].sort(([a], [b]) => (a < b ? 1 : -1)).map(([date, changes]) => ({ date, changes }));
+  const [newest, ...earlier] = [...days].sort(([a], [b]) => (a < b ? 1 : -1)).map(([date, changes]) => ({ date, changes }));
+  // Until new terms apply, a later step changes them once more. The box then still names, in every language, all that differs from the
+  // terms in force; the list of earlier versions alone would say it in Turkish and English.
+  const waiting = doc === "terms" ? TERMS_STARTS.find(({ day, from }) => day < newest.date && newest.date < from) : undefined;
+  const pending = waiting ? earlier.filter(({ date }) => date >= waiting.day).flatMap(({ changes }) => changes) : [];
   return {
-    current,
+    current: { ...newest, changes: [...newest.changes, ...pending] },
     archive: [...earlier.map(({ date, changes }) => ({ date, changes: changes.map(({ tr, en }) => [tr, en] as const) })), ...published.archive]
       .sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1)),
   };

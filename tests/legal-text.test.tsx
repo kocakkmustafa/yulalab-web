@@ -306,8 +306,8 @@ describe("the day", () => {
     ["a day of telling that is no day", {}, [{ day: FIRST, told: "", from: FROM[FIRST] }], [`terms of ${FIRST}: not a day: `]],
     ["two first days", {}, [{ day: FIRST, told: FIRST, from: FROM[FIRST] }, { day: FIRST, told: FIRST, from: FROM[FIRST] }], [`terms of ${FIRST}: two first days`, `terms of ${FIRST}: the terms before them do not apply yet`]],
     ["a first day for a change of words", { accountName: "2099-02-06" }, [{ day: FIRST, told: FIRST, from: FROM[FIRST] }, { day: "2099-02-06", told: "2099-02-06", from: "2099-03-20" }], ["terms of 2099-02-06: no significant change on this day"]],
-    ["a second significant change without its day", { ageLifeos: LATER }, [{ day: FIRST, told: FIRST, from: FROM[FIRST] }], [`terms of ${LATER}: no first day`]],
-    ["a second one before the first applies", { ageLifeos: LATER }, [{ day: FIRST, told: FIRST, from: "2099-02-06" }, { day: LATER, told: LATER, from: FROM[LATER] }], [`terms of ${LATER}: the terms before them do not apply yet`]],
+    ["a second significant change without its day", { accountName: FIRST, ageLifeos: LATER }, [{ day: FIRST, told: FIRST, from: FROM[FIRST] }], [`terms of ${LATER}: no first day`]],
+    ["a second one before the first applies", { accountName: FIRST, ageLifeos: LATER }, [{ day: FIRST, told: FIRST, from: "2099-02-06" }, { day: LATER, told: LATER, from: FROM[LATER] }], [`terms of ${LATER}: the terms before them do not apply yet`]],
   ])("refuses %s", (_name, steps, starts, expected) => {
     expect(legalDayProblems(FIRST, { ...NO_STEPS, ...steps }, places, TODAY, starts, FIRST, RECIPIENTS, COMPANIES)).toEqual(expected);
   });
@@ -370,14 +370,15 @@ describe("the day", () => {
 
   it("knows which step builds on which", () => {
     expect(LEGAL_STEP_AFTER).toEqual({
+      ageBraavolabs: "accountName", ageLifeos: "accountName",
       approvalByLink: "approvalRefusal", approvalCleanup: "approvalRecords", approvalRefusal: "approvalRecords", counterCleanup: "approvalRecords",
     });
   });
 
   it.each(Object.entries(LEGAL_STEP_AFTER) as [LegalStep, LegalStep][])("refuses %s without %s or before it", (step, earlier) => {
     const ready = Object.fromEntries(before(earlier).map((name) => [name, FIRST]));
-    expect(problems(FIRST, { ...ready, [step]: LATER })).toContain(`${step}: not before ${earlier}`);
-    expect(problems(FIRST, { ...ready, [earlier]: LATER, [step]: "2099-02-04" })).toEqual([`${step}: not before ${earlier}`]);
+    expect(problems(FIRST, { ...ready, [step]: LATER })).toContain(`${step}: not before ${earlier}; give ${earlier} the same day or an earlier one`);
+    expect(problems(FIRST, { ...ready, [earlier]: LATER, [step]: "2099-02-04" })).toEqual([`${step}: not before ${earlier}; give ${earlier} the same day or an earlier one`]);
     expect(problems(FIRST, { ...ready, [earlier]: LATER, [step]: LATER })).toEqual([]);
   });
 
@@ -460,6 +461,49 @@ describe("the terms until the new ones apply", () => {
 });
 
 describe("the list of versions", () => {
+  const noted = (step?: LegalStep) => LEGAL_TEXT.notes.filter((note) => note.docs.includes("terms") && note.step === step).map(({ text }) => text);
+
+  it("until the new terms apply, the box names all that differs from the terms in force, whatever step comes in between", async () => {
+    const between = "2099-01-20";
+    expect(FIRST < between && between < FROM[FIRST]).toBe(true);
+    // The refusal builds on the records, which the terms do not name.
+    switchOn({ ...NO_STEPS, accountName: between, approvalRecords: between, approvalRefusal: "2099-01-25" }, "2099-01-25", { line1: PLACE }, startsOf(NO_STEPS));
+    const { legalDoc } = await import("@/lib/legal-text");
+    const { current, archive } = legalDoc("terms");
+    expect(current.date).toBe("2099-01-25");
+    expect(current.changes.map(({ all }) => all)).toEqual([...noted("approvalRefusal"), ...noted("accountName"), ...noted()]);
+    expect(archive.map(({ date }) => date)).toEqual([between, FIRST, "2026-10-30"]);
+    // The other pages have no first day.
+    expect(legalDoc("privacy-motion").current.changes).toHaveLength(LEGAL_TEXT.notes.filter(({ docs, step }) => docs.includes("privacy-motion") && step === "approvalRefusal").length);
+    const { terms } = await render(["terms"]);
+    for (const locale of SUPPORTED_LOCALES) {
+      const box = /<aside[\s\S]*?(?=<details)/.exec(terms[locale])![0];
+      for (const text of [...noted(), ...noted("accountName"), ...noted("approvalRefusal")]) expect(box, locale).toContain(escaped(text[locale]));
+    }
+  }, 60_000);
+
+  it.each([["on the day they apply", FROM[FIRST]], ["after it", "2099-02-06"]])("a step %s has the box for itself", async (_name, day) => {
+    switchOn({ ...NO_STEPS, accountName: day }, FIRST, { line1: PLACE }, startsOf(NO_STEPS));
+    const { legalDoc } = await import("@/lib/legal-text");
+    expect(legalDoc("terms").current).toEqual({ date: day, changes: noted("accountName").map((all) => ({ tr: all.tr, en: all.en, all })) });
+  });
+
+  it("the page that shows the address and tax data says so, and the published one says nothing", async () => {
+    const said = LEGAL_TEXT.notes.filter(({ text }) => text.en.includes("business address and tax details"));
+    expect(said).toHaveLength(1);
+    const names = (Object.entries(DOC) as [PageName, LegalDocKey][]).filter(([, doc]) => said[0].docs.includes(doc)).map(([name]) => name);
+    switchOn(NO_STEPS);
+    const now = await render([...names, "deletion"]);
+    for (const locale of SUPPORTED_LOCALES) {
+      for (const name of names) expect([now[name][locale].includes(PLACE[locale]), now[name][locale].includes(escaped(said[0].text[locale]))], `${name} ${locale}`).toEqual([true, true]);
+      expect(now.deletion[locale]).not.toContain(PLACE[locale]);
+    }
+    vi.useRealTimers();
+    switchOff();
+    const published = await render(names);
+    for (const locale of SUPPORTED_LOCALES) for (const name of names) expect(published[name][locale]).not.toContain(escaped(said[0].text[locale]));
+  }, 60_000);
+
   it("a page that is changed by itself after a step has the newer date", async () => {
     const version = { date: LATER, afterTexts: true, changes: [{ tr: "Yeni", en: "New" }] };
     switchOn({ ...NO_STEPS, ageLifeosPage: FIRST });
@@ -547,7 +591,7 @@ describe("on", () => {
     const now = await render(names);
     const shared = ({ receipt: "motion.receipt", mailbox: "motion.support" } as Partial<Record<LegalStep, ParagraphId>>)[step];
     const deletion = shared ? (await render(["deletion"])).deletion : null;
-    const name = (locale: Locale, value: string) => escaped(step === "accountName" ? renamed(locale, value) : value);
+    const name = (locale: Locale, value: string) => escaped(active.includes("accountName") ? renamed(locale, value) : value);
     for (const locale of SUPPORTED_LOCALES) {
       for (const { id, text, ...part } of withText.filter((one) => names.includes(pageOf(one.id)))) {
         expect(now[pageOf(id)][locale].includes(name(locale, text[locale])), `${id} ${locale}`).toBe(shows(part, active));
@@ -743,7 +787,7 @@ describe("the wording", () => {
       const pairs = [...read(`src/app/[locale]/${source}/page.tsx`).matchAll(/\btext\(locale, ("(?:[^"\\]|\\.)*"), ("(?:[^"\\]|\\.)*")/g)].map((match) => [JSON.parse(match[1]), JSON.parse(match[2])] as const);
       return pairs.some(([tr, en]) => publishedText(locale, tr, en).includes(from));
     })));
-    const notes = LEGAL_TEXT.notes.filter(({ step, terms, docs }) => !step && terms === "words" && docs.some((doc) => doc !== "terms"));
+    const notes = LEGAL_TEXT.notes.filter(({ step, terms, docs }) => !step && terms === "words" && docs.includes("delete-motion"));
     expect(notes).toHaveLength(1);
     const [note] = notes;
     expect([...changed].map((name) => DOC[name]!).sort()).toEqual([...note.docs].sort());

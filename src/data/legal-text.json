@@ -1709,6 +1709,31 @@
   },
   {
    "docs": [
+    "terms",
+    "privacy-motion",
+    "privacy-lifeos",
+    "privacy-braavolabs"
+   ],
+   "terms": "words",
+   "text": {
+    "tr": "İletişim bölümündeki Yula Lab bilgilerine işletme adresi ve vergi bilgileri eklendi.",
+    "en": "The details of Yula Lab in the contact section now include the business address and tax details.",
+    "es-419": "Los datos de Yula Lab en la sección de contacto ahora incluyen la dirección comercial y los datos fiscales.",
+    "pt-BR": "Os dados da Yula Lab na seção de contato agora incluem o endereço comercial e os dados fiscais.",
+    "de": "Die Angaben zu Yula Lab im Abschnitt Kontakt enthalten jetzt auch die Geschäftsadresse und die Steuerangaben.",
+    "fr": "Les informations sur Yula Lab dans la section Contact indiquent désormais aussi l'adresse professionnelle et les données fiscales.",
+    "ja": "お問い合わせ欄の Yula Lab の情報に、事業所の住所と税務情報を追加しました。",
+    "ar": "أُضيف عنوان العمل والبيانات الضريبية إلى بيانات Yula Lab في قسم التواصل.",
+    "it": "I dati di Yula Lab nella sezione Contatti ora comprendono anche l'indirizzo dell'attività e i dati fiscali.",
+    "ko": "문의 항목의 Yula Lab 정보에 사업장 주소와 세무 정보를 추가했습니다.",
+    "id": "Informasi Yula Lab di bagian kontak kini juga mencantumkan alamat usaha dan data pajak.",
+    "pl": "Dane Yula Lab w sekcji kontaktowej zawierają teraz także adres firmy i dane podatkowe.",
+    "hi": "संपर्क अनुभाग में Yula Lab के विवरण में अब व्यवसाय का पता और कर संबंधी विवरण भी हैं।",
+    "zh-Hans": "联系部分的 Yula Lab 信息现包含营业地址和税务信息。"
+   }
+  },
+  {
+   "docs": [
     "privacy-motion"
    ],
    "text": {

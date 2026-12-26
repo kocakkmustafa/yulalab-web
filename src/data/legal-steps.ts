@@ -23,6 +23,9 @@ export type LegalSteps = Readonly<Record<LegalStep, string | null>>;
 
 /** A step whose texts build on those of another one: not without it and not before it; the same day is right. */
 export const LEGAL_STEP_AFTER: Readonly<Partial<Record<LegalStep, LegalStep>>> = {
+  // The next words of the terms on people under 18 speak of the renamed account.
+  ageBraavolabs: "accountName",
+  ageLifeos: "accountName",
   approvalByLink: "approvalRefusal",
   approvalCleanup: "approvalRecords",
   approvalRefusal: "approvalRecords",
