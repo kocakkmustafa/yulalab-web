@@ -142,8 +142,7 @@ writes the day of the move comes first; the table is read on it and follows as t
 switches are compared with the states of the first move. Of the table, the rows in `FIRST_MOVE_ROWS` are `not asked`, each with
 its reason: what needs a form, the database or mail, and three rows that belong to 2.0 as a whole (the corrections of the
 published texts, the sign-off on its last page, the monthly look at competitors). All others hold
-the first move too. One row, 1,000 visitors at once, is `not asked` only while it says itself that nothing but the forms and the mail run
-is left of it (`FIRST_MOVE_PARTS`); with other words it is open. A left out row that is met stays met, and a name the table does not have is open. A reading of
+the first move too. A left out row that is met stays met, and a name the table does not have is open. A reading of
 the first move says nothing about the full version: that one is read again, whole.
 
 ## Not proven here

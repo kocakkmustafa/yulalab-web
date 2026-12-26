@@ -79,7 +79,7 @@ version comes later, on a day of its own, by the order below. The check knows bo
 - **The day has to be today** when the version is made. One made later, a repair for instance, keeps the day of the move and names it:
   `--first-move --move-day <YYYY-MM-DD>`. The answer prints the day.
 - **Not asked,** and printed with the reason each time: the next notice, database, mail, timers in operation, counts
-  (`FIRST_MOVE_NOT_ASKED`); in the last reading also the rows of `FIRST_MOVE_ROWS` and, while its own words say so, the one of `FIRST_MOVE_PARTS`.
+  (`FIRST_MOVE_NOT_ASKED`); in the last reading also the rows of `FIRST_MOVE_ROWS`.
 - **Neither kind passes as the other.** The notice, the settings, the panel and the built pages each say no by themselves; the rehearsal
   asks both ways.
 - **The plainer version** of the same content (3D opening and product stories off), if one goes first: this check says red to it, on
