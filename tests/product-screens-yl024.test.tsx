@@ -52,6 +52,7 @@ function problemsOf(record: ScreenRecord | undefined, file: string, publicRoot =
   if (createHash("sha256").update(bytes).digest("hex") !== record.sha256) out.push("sha256 does not match the file");
   if (bytes.length < 24 || bytes.readUInt32BE(16) !== SCREEN_SIZE.width || bytes.readUInt32BE(20) !== SCREEN_SIZE.height) out.push("file pixel size is not the slot size");
   if (bytes.length > SCREEN_MAX_PNG_BYTES) out.push("file too heavy");
+  if (record.bytes !== bytes.length) out.push("bytes does not match the file");
   for (const w of SCREEN_TWIN_WIDTHS) if (!existsSync(path.join(publicRoot, previewWebpPath(record.path, w)))) out.push(`twin ${w}w missing`);
   return out;
 }
@@ -120,6 +121,7 @@ describe("files and records", () => {
       path: rel,
       sha256: createHash("sha256").update(bytes).digest("hex"),
       ...SCREEN_SIZE,
+      bytes: bytes.length,
       origin: "ios-simulator",
       tool: "Xcode Simulator, iPhone 17 Pro, iOS 26.1",
       build: "lifeos@abc1234",
@@ -147,6 +149,7 @@ describe("files and records", () => {
     bad({ capturedAt: "2999-01-01" }, "future");
     bad({ usageConfirmedAt: "2026-12-01" }, "before the capture");
     bad({ width: 100 }, "size");
+    bad({ bytes: 1 }, "bytes");
     bad({ origin: "stock" as "device" }, "origin");
     bad({ path: "/projects/lifeos/screens/missing.png" }, "file missing");
     expect(problemsOf(good, rel, path.join(tmp, "nowhere")).join()).toContain("file missing");

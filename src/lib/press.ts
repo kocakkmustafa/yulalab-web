@@ -1,5 +1,7 @@
 import { PRESS_FILES, type PressFile } from "@/data/press";
 import { publicRegistry, storeAddressReads } from "@/data/public-registry";
+import { SCREEN_RECORDS, SCREEN_SLOTS, screenPath, type ScreenAltKey, type ScreenRecord } from "@/data/product-screens";
+import { previewWebpPath } from "@/lib/preview-webp";
 import { formatNumber } from "@/lib/locale-format";
 import { sortByProductOrder } from "@/lib/product-index";
 import type { ProductLifecycle } from "@/lib/types";
@@ -28,6 +30,20 @@ export function pressProducts(): PressProduct[] {
       version: ios && read?.liveVersion && read.verifiedAt ? { value: read.liveVersion, readOn: read.verifiedAt } : null,
       files: PRESS_FILES.filter((f) => f.product === record.slug),
     };
+  });
+}
+
+/**
+ * A real app screen on the press page (YL-024 c / YL-108). It is the site's own file under public/projects/<slug>/screens
+ * (no second copy), shown only for a slot with a complete record; with no record there is no screen and the page does not change.
+ */
+export type PressScreen = { slug: string; id: string; altKey: ScreenAltKey; path: string; thumb: string; record: ScreenRecord };
+
+export function pressScreens(records: Readonly<Record<string, ScreenRecord>> = SCREEN_RECORDS): PressScreen[] {
+  return SCREEN_SLOTS.flatMap((slot) => {
+    const path = screenPath(slot);
+    const record = records[path];
+    return record ? [{ slug: slot.slug, id: slot.id, altKey: slot.altKey, path, thumb: previewWebpPath(path, 480), record }] : [];
   });
 }
 
