@@ -21,7 +21,7 @@ import { SOURCE_PAGE, writeUnknownPages } from "../cloudflare-unknown-address.mj
 import { listRootAddresses, OTHER_LOCALES, rootAddresses } from "../cloudflare-root-address.mjs";
 import { CONTACT_PAGE, DELETION_FORMS, EMPTY_CONTACT_FORM, ROOT_STATIC_PAGES } from "../cloudflare-root-pages.mjs";
 import { checkCandidate, FORM_PAGES, languages, namesRead, rowsFor } from "./cut-over-check.mjs";
-import { SETTINGS, SHEET_PLACES, WORDS } from "./cut-over-list.mjs";
+import { firstMoveDay, SETTINGS, SHEET_PLACES, WORDS } from "./cut-over-list.mjs";
 import { sampleTermsPage } from "./terms-in-force.mjs";
 
 const SOURCE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -29,6 +29,10 @@ const SWITCH = "src/data/privacy-notice-switch.ts";
 const FACTS = "src/data/privacy-facts.ts";
 const SENDER = "src/data/mail-provider-switch.ts";
 const PLACES = "src/data/legal-places.ts";
+const HOST_DAY = "src/data/host-move.ts";
+const HOST_TEXT = "src/data/host-text.json";
+/** Any day that is over. */
+const MOVE_DAY = "2026-12-26";
 const FILE = PROFILES.production.file;
 const MAIL_TIMER = "workers/mail-trigger/wrangler.jsonc";
 const CONTACT = ".open-next/assets/fr/contact.html";
@@ -39,24 +43,29 @@ const PARTS = ["src", "messages", "public/manifest.webmanifest", "public/portfol
  * A copy of this checkout as it has to be on the day. The privacy text itself is not written: only its switch. What the checkout
  * already holds of the day is written over, so the rehearsal is the same before and on it.
  * @param {"sendgrid" | "google"} [sender] the faults below are those of a candidate with the first
+ * @param {"full" | "first move"} [kind]
  */
-export function makeCandidate(sender = "sendgrid") {
+export function makeCandidate(sender = "sendgrid", kind = "full") {
+  const first = kind === "first move";
   const root = mkdtempSync(path.join(realpathSync(tmpdir()), "yl045-"));
   const at = (f) => path.join(root, f);
   const write = (f, text) => { mkdirSync(path.dirname(at(f)), { recursive: true }); writeFileSync(at(f), text); };
   const edit = (f, change) => writeFileSync(at(f), change(readFileSync(at(f), "utf8")));
   for (const f of PARTS) cpSync(path.join(SOURCE, f), at(f), { recursive: true });
 
-  const lines = SETTINGS.filter((r) => r.place === "file").map((r) => `    "${r.name}": "${r.day}",\n`).join("");
+  // In the first move the file names only what is on: what it does not name is off.
+  const lines = SETTINGS.filter((r) => r.place === "file" && (!first || r.name === "NEXT_PUBLIC_JOURNEY_PAGES")).map((r) => `    "${r.name}": "${r.day}",\n`).join("");
   edit(FILE, (s) => s.replace(/("vars": \{\n)[\s\S]*?(\s*"LIFEOS_DEMO_ENABLED")/, (_, open, rest) => `${open}${lines}${rest}`));
-  write(SWITCH, 'export const PRIVACY_NOTICE_LIVE: boolean = true;\nexport const NEXT_NOTICE_VERSION: string | null = "2000-01-01";\n');
+  write(SWITCH, first ? "export const PRIVACY_NOTICE_LIVE: boolean = false;\nexport const NEXT_NOTICE_VERSION: string | null = null;\n"
+    : 'export const PRIVACY_NOTICE_LIVE: boolean = true;\nexport const NEXT_NOTICE_VERSION: string | null = "2000-01-01";\n');
   const set = (f, pattern, to) => edit(f, (s) => {
     if (!pattern.test(s)) throw new Error(`the rehearsal does not find its place in ${f}`);
     return s.replace(pattern, () => to);
   });
-  set(PLACES, /= \{ line1: (?:null|\{[^{}]*\}) \};/, '= { line1: { tr: "Example" } };');
+  set(HOST_DAY, /HOST_MOVE_DAY: string \| null = [^;]+;/, `HOST_MOVE_DAY: string | null = ${first ? `"${MOVE_DAY}"` : "null"};`);
+  if (!first) set(PLACES, /= \{ line1: (?:null|\{[^{}]*\}) \};/, '= { line1: { tr: "Example" } };');
   set(SENDER, /MailProvider = "\w+";/, `MailProvider = "${sender}";`);
-  edit("src/server/mail-identity.ts", (s) => s.replace('fromName: "YULALAB"', 'fromName: "Yula Lab"'));
+  if (!first) edit("src/server/mail-identity.ts", (s) => s.replace('fromName: "YULALAB"', 'fromName: "Yula Lab"'));
 
   const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...args],
     { cwd: root, encoding: "utf8", env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_"))) }).trim();
@@ -66,7 +75,7 @@ export function makeCandidate(sender = "sendgrid") {
   git("add", "-A");
   git("commit", "-q", "-m", "candidate");
   git("update-ref", "refs/remotes/origin/main", "HEAD");
-  writeBuild(root, write, git("rev-parse", "HEAD"));
+  writeBuild(root, write, git("rev-parse", "HEAD"), first);
   return root;
 }
 
@@ -80,6 +89,12 @@ export function rootPage(url, formsOpen) {
   return `${head}<main><h1>Example</h1>`
     + `<p>${"Example text. ".repeat(50)}</p><a href="mailto:support@yulalab.com">support@yulalab.com</a>${form}</main></body></html>`;
 }
+
+const written = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll("'", "&#x27;");
+const HOST_PAGES = { "/privacy": "site", "/privacy/motion": "motion" };
+/** A made-up page of the first move: the sentence on the host on the two pages that say it, our mail address on every one. */
+const movedPage = (locale, url, texts) =>
+  `<html lang="${locale}"><body><main><p>${HOST_PAGES[url] ? written(texts[HOST_PAGES[url]][locale]) : "x"}</p><a href="mailto:support@yulalab.com">support@yulalab.com</a></main></body></html>`;
 
 /**
  * The files at the addresses without a language, made by the steps of the real one with its rules: a page the real build would refuse
@@ -111,7 +126,7 @@ export function buildRoot(out, formsOpen, page = rootPage) {
 const PRIVATE = await makePrivatePages(SUPPORTED_LOCALES);
 
 /** The parts of a finished build that the check reads, in the places where the real one puts them. */
-function writeBuild(root, write, head) {
+function writeBuild(root, write, head, first) {
   const next = path.dirname(SERVER);
   const html = "<html><head><title>x</title></head><body><main></main></body></html>";
   const form = "<html><body><form method=\"post\"></form></body></html>";
@@ -131,7 +146,10 @@ function writeBuild(root, write, head) {
   write(`${cache}/APP_PAGE/h0/$/en.cache`, JSON.stringify({ type: "app", html }));
   write(`${cache}/APP_PAGE/h0/$/tr.cache`, JSON.stringify({ type: "app", html }));
   // The setting the real build gets, from the same file (productionBuildEnv).
-  const english = buildRoot(path.join(root, ".open-next/assets"), readProfile(root, "production").vars?.LEADS_ENABLED === "1");
+  const texts = JSON.parse(readFileSync(path.join(root, HOST_TEXT), "utf8"));
+  const asEntry = (text) => JSON.stringify({ type: "app", html: text });
+  const page = (url, formsOpen) => (first && HOST_PAGES[url] ? rootPage(url, formsOpen).replace("</main>", () => `<p>${written(texts[HOST_PAGES[url]].en)}</p></main>`) : rootPage(url, formsOpen));
+  const english = buildRoot(path.join(root, ".open-next/assets"), readProfile(root, "production").vars?.LEADS_ENABLED === "1", page);
   for (const [i, page] of english.entries()) write(`${cache}/APP_PAGE/l${i}/$/en${page.url}.cache`, JSON.stringify({ type: "app", html: page.html }));
   for (const l of OTHER_LOCALES) write(`${cache}/APP_PAGE/t/$/${l}/terms.cache`, JSON.stringify({ type: "app", html: sampleTermsPage(l) }));
   // YL-091: the not-found page of each language, in the page cache and in front of the site.
@@ -145,8 +163,18 @@ function writeBuild(root, write, head) {
   const robots = "User-Agent: *\nAllow: /\nSitemap: https://yulalab.com/sitemap.xml\n";
   write(`${cache}/APP_ROUTE/h1/$/robots.txt.cache`, JSON.stringify({ type: "route", body: robots }));
   for (const url of STATIC_ANSWERS) write(`.open-next/assets${url}`, url === "/robots.txt" ? robots : "x");
+  // The page Next shows when all else failed holds a form of its own, the button "Reload", in every real build.
+  write(`${cache}/APP_PAGE/e/$/_global-error.cache`, asEntry(first ? form : html));
+  const closed = first ? [...Object.keys(HOST_PAGES), ...FORM_PAGES.map((name) => `/${name}`)] : [];
   for (const l of languages(root)) {
-    for (const [i, page] of FORM_PAGES.entries()) {
+    for (const url of closed) {
+      if (l !== "en") write(`.open-next/assets/${l}${url}.html`, movedPage(l, url, texts));
+      else if (!english.some((made) => made.url === url)) {
+        write(`${cache}/APP_PAGE/f/$/en${url}.cache`, asEntry(movedPage(l, url, texts)));
+        write(`.open-next/assets${url}.html`, movedPage(l, url, texts));
+      }
+    }
+    for (const [i, page] of (first ? [] : FORM_PAGES).entries()) {
       if (l !== "en") write(`.open-next/assets/${l}/${page}.html`, form);
       else if (!english.some(({ url }) => url === `/${page}`)) {
         write(`${cache}/APP_PAGE/p${i}/$/en/${page}.cache`, JSON.stringify({ type: "app", html: form }));
@@ -162,10 +190,11 @@ function writeBuild(root, write, head) {
 export const headOf = (root) => readFileSync(path.join(root, ".git/refs/heads/main"), "utf8").trim();
 
 /** A sheet on which everything is as the day needs it. */
-export function goodSheet(root, moment = "before") {
+export function goodSheet(root, moment = "before", kind = "full") {
   const rows = rowsFor(namesRead(root));
   const state = (r) => {
-    const day = typeof r.day === "string" ? r.day : r.day[moment];
+    const asked = kind === "full" ? r.day : firstMoveDay(r);
+    const day = typeof asked === "string" ? asked : asked[moment];
     return day === "either" ? WORDS[r.kind][0] : day;
   };
   const part = (place) => Object.fromEntries(rows.filter((r) => r.place === place).map((r) => [r.name, state(r)]));
@@ -188,10 +217,11 @@ export const FAULTS = {
   "privacy notice of a day that does not exist": inFile(SWITCH, swap("2000-01-01", "2000-02-30"), ...NOTICE),
   "privacy notice of a day to come": inFile(SWITCH, swap("2000-01-01", "2999-01-01"), ...NOTICE),
   "privacy notice not in the checkout": inFile(SWITCH, null, ...NOTICE),
-  "privacy notice names another host": inFile(FACTS, swap("Cloudflare", "Example"), /does not name Cloudflare/),
-  "privacy notice names the host by the way": inFile(FACTS, swap("Cloudflare", "Example, not Cloudflare"), /does not name Cloudflare/),
+  "privacy notice names another host": inFile(FACTS, swap('host: "Cloudflare"', 'host: "Example"'), /does not name Cloudflare/),
+  "privacy notice names the host by the way": inFile(FACTS, swap('host: "Cloudflare"', 'host: "Example, not Cloudflare"'), /does not name Cloudflare/),
   "privacy notice with an empty database provider": inFile(FACTS, swap('database: "Supabase"', 'database: " "'), /provider of the database/),
   "privacy notice without the database provider": inFile(FACTS, swap('database: "Supabase"', "database: null"), /provider of the database/),
+  "a day of the move that is still to come": inFile(HOST_DAY, swap("= null", '= "2999-01-01"'), /^code: the day of the move/),
   "the legal texts are not ready": inFile(PLACES, swap('{ tr: "Example" }', "null"), /the legal texts are not ready/),
   "a page names the old host outside a switched text": inFile("src/app/[locale]/privacy/motion/page.tsx", swap('nextText("motion.providers", locale, ', "String("), /name the old host, first src\/app/),
   "the next text names the old host": inFile("src/data/legal-text.json", swap("Cloudflare", "Netlify"), /name the old host, first src\/data\/legal-text/),
@@ -259,9 +289,67 @@ export const FAULTS = {
   "build of another commit": { ...inFile(SERVER, swap(/"YULA_BUILD_SHA":"./, '"YULA_BUILD_SHA":"x'), /not made from the checked-out commit/), build: true },
 };
 
-/** The reasons given for one fault. The candidate is put back afterwards. */
-export function withFault(root, fault) {
-  const sheet = goodSheet(root);
+const NO_FORM = /^build: 1 page\(s\) hold a form/;
+const NO_DAY = [/^code: the day of the move/, /name the old host, first src\//];
+const NOTICE_ON = /^code: the privacy notice is on/;
+const LOOK = '"NEXT_PUBLIC_JOURNEY_PAGES"';
+const switchedOn = (name, value, ...only) => inFile(FILE, swap(LOOK, `"${name}": "${value}",\n    ${LOOK}`), new RegExp(`^file ${name}: on, must be off`), ...only);
+const inBuild = (file, change, ...only) => ({ ...inFile(file, change, ...only), build: true });
+const EN_CONSULTING = ".open-next/cache/b1/route-cache/APP_PAGE/f/$/en/consulting.cache";
+/** The same for a candidate of the first move. */
+export const FIRST_MOVE_FAULTS = {
+  // The version of another day
+  "the next privacy notice on": inFile(SWITCH, swap("= false", "= true"), NOTICE_ON),
+  "privacy notice switch not readable": inFile(SWITCH, swap("= false", "= Boolean(1)"), NOTICE_ON),
+  "privacy notice switch not in the checkout": inFile(SWITCH, null, NOTICE_ON),
+  "no day of the move": inFile(HOST_DAY, swap(`"${MOVE_DAY}"`, "null"), ...NO_DAY),
+  "a day of the move still to come": inFile(HOST_DAY, swap(MOVE_DAY, "2999-01-01"), ...NO_DAY),
+  "a day of the move that does not exist": inFile(HOST_DAY, swap(MOVE_DAY, "2026-02-30"), ...NO_DAY),
+  "a language without its sentence on the host": inFile(HOST_TEXT, swap(/("site": \{[\s\S]*?"de": ")[^"]*"/, '$1"'), /^code: the sentence on the host .* de$/),
+  "a sentence that names another host": inFile(HOST_TEXT, swap(/("motion": \{[\s\S]*?"fr": "[^"]*?)Cloudflare, Inc\./, "$1Example, Inc."), /^code: the sentence on the host .* fr$/),
+  "a page names the old host beside the changed sentence": inFile("src/app/[locale]/privacy/motion/page.tsx", swap("hostProviders(locale, ", "String("), /name the old host, first src\/app/),
+  "the old host written into the recipients": inFile(FACTS, swap('HOST_MOVE_DAY === null ? "Netlify" : "Cloudflare"', '"Netlify"'), /name the old host, first src\/data\/privacy-facts/),
+  // Settings
+  "contact form on": switchedOn("LEADS_ENABLED", "1", /^contradiction: /),
+  "studio on": switchedOn("STUDIO_ENABLED", "true", /^contradiction: /),
+  "visit count on": switchedOn("NEXT_PUBLIC_ATTRIBUTION_ENABLED", "1", /^contradiction: /),
+  "error reports on": switchedOn("ERROR_REPORTS_ENABLED", "1"),
+  "the new look not on": inFile(FILE, swap(/.*"NEXT_PUBLIC_JOURNEY_PAGES".*\n/, ""), /^file NEXT_PUBLIC_JOURNEY_PAGES: NOT STATED, must be on/),
+  "a way to the database in the file": inFile(FILE, swap('"vars": {', `"hyperdrive": [{ "binding": "YULA_INTAKE_HYPERDRIVE", "id": "${"1".repeat(32)}" }, { "binding": "YULA_MAIL_HYPERDRIVE", "id": "${"2".repeat(32)}" }],\n  "vars": {`), /names a way to a database/),
+  "database access entered": onSheet("site", "YULA_INTAKE_DATABASE_URL", "there"),
+  "mail key entered": onSheet("site", "SENDGRID_API_KEY", "there", /mail on without the sender name/),
+  "health secret not entered": onSheet("site", "YULA_HEALTH_SECRET", "missing"),
+  "mail timer open": onSheet("trigger", "LEADS_ENABLED", "on", /^contradiction: the mail timer/),
+  "backup mail timer open": onSheet("github", "YULA_LEADS_ENABLED", "on", /^contradiction: the backup mail timer/),
+  "deletion timer open": onSheet("purge", "YULA_PURGE_ENABLED", "on", /^contradiction: the deletion timer/),
+  "forms of the old host on": onSheet("old", "LEADS_ENABLED", "on"),
+  "secret not stated": onSheet("site", "MAIL_CRON_SECRET", undefined),
+  // The finished build
+  "no build": inBuild(".open-next/worker.js", null, /^build: missing/),
+  "3D opening off in the build": inBuild(SERVER, swap('EXPERIENCE":"1"', 'EXPERIENCE":"0"'), /3D opening is off/),
+  "build made with other settings": inBuild(RECORD, swap(`${LOOK}: "1"`, `${LOOK}: "1",\n  "LEADS_ENABLED": "1"`), /made with other settings/),
+  "build made by hand": inBuild(RECORD, null, /no record of its settings/),
+  "build of another commit": inBuild(SERVER, swap(/"YULA_BUILD_SHA":"./, '"YULA_BUILD_SHA":"x'), /not made from the checked-out commit/),
+  "a commit the go did not name": { commit: "f".repeat(40), only: [/not the one named with --expect-sha/], build: true },
+  "a built page holds a form": inBuild(CONTACT, swap("</main>", '<form method="post"></form></main>'), NO_FORM),
+  "an English page in the page cache holds a form": inBuild(EN_CONSULTING, swap("</main>", "<form></form></main>"), NO_FORM),
+  "a page that never had a form holds one": inBuild(".open-next/assets/tr.html", swap("</main>", "<form></form></main>"), NO_FORM),
+  "no mail address where a form would be": inBuild(".open-next/assets/ja/delete-account/motion.html", swap(/mailto:/, "x:"), /^build: page ja\/delete-account\/motion shows no mail address of ours/),
+  "the mail address only outside the page's own part": inBuild(CONTACT, swap(/(<a href="mailto:.*?<\/a>)(<\/main>)/, "$2$1"), /^build: page fr\/contact shows no mail address of ours/),
+  "a page without the sentence on the host": inBuild(".open-next/assets/ko/privacy.html", swap(/<p>.*?<\/p>/, ""), /^build: page ko\/privacy does not say which company hosts/),
+  "a page with the sentence of another language": inBuild(".open-next/assets/it/privacy.html", swap(/<p>.*?<\/p>/, "<p>Cloudflare, Inc. (USA) hosts yulalab.com; when you open a page, your IP address and browser details are processed on this company&#x27;s servers.</p>"), /^build: page it\/privacy does not say which company hosts/),
+  "the sentence only in a script": inBuild(".open-next/assets/ko/privacy.html", swap(/<p>(.*?)<\/p>/, "<script>$1</script>"), /^build: page ko\/privacy does not say which company hosts/),
+  "a page is missing": inBuild(".open-next/assets/pl/privacy/motion.html", null, /^build: page pl\/privacy\/motion not found/),
+  "a page of the build damaged": inBuild(EN_CONSULTING, () => "made-up-value-7f3", /1 page\(s\) could not be read/),
+  "built page names the old host": inBuild(CONTACT, swap("</main>", "Netlify, Inc.</main>"), /name the old host, first fr\/contact/),
+};
+
+/**
+ * The reasons given for one fault. The candidate is put back afterwards.
+ * @param {"full" | "first move"} [kind]
+ */
+export function withFault(root, fault, kind = "full") {
+  const sheet = goodSheet(root, "before", kind);
   if (fault.moment) sheet.moment = fault.moment;
   if (fault.place) sheet[fault.place] = { ...sheet[fault.place], [fault.name]: fault.value, ...fault.extra };
   const target = fault.file && path.join(root, fault.file);
@@ -273,7 +361,7 @@ export function withFault(root, fault) {
       if (after === before) throw new Error(`the fault changed nothing in ${fault.file}`);
       writeFileSync(target, after);
     }
-    return checkCandidate(root, JSON.stringify(sheet, null, 1), { build: Boolean(fault.build), commit: fault.commit ?? headOf(root) }).red;
+    return checkCandidate(root, JSON.stringify(sheet, null, 1), { build: Boolean(fault.build), commit: fault.commit ?? headOf(root), kind }).red;
   } finally {
     if (target) writeFileSync(target, before);
   }
@@ -305,15 +393,35 @@ function main() {
     } finally {
       rmSync(google, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }
-    for (const [name, fault] of Object.entries(FAULTS)) {
-      const red = withFault(root, fault);
-      const wrong = judgeFault(fault, red);
-      say(!wrong.length, `${name}: ${red.length ? "RED" : "GREEN"}`, wrong.length ? wrong : red);
+    const faults = (at, list, kind) => {
+      for (const [name, fault] of Object.entries(list)) {
+        const red = withFault(at, fault, kind);
+        const wrong = judgeFault(fault, red);
+        say(!wrong.length, `${kind === "full" ? "" : `${kind}, `}${name}: ${red.length ? "RED" : "GREEN"}`, wrong.length ? wrong : red);
+      }
+    };
+    faults(root, FAULTS, "full");
+    const moved = makeCandidate("sendgrid", "first move");
+    try {
+      for (const moment of ["before", "after"]) {
+        const { red } = checkCandidate(moved, JSON.stringify(goodSheet(moved, moment, "first move")), { commit: headOf(moved), kind: "first move" });
+        say(!red.length, `complete first move, ${moment} the move: ${red.length ? "RED" : "GREEN"}`, red);
+      }
+      // Neither kind passes as the other, with neither sheet.
+      for (const [at, own, other] of [[moved, "first move", "full"], [root, "full", "first move"]]) {
+        for (const sheet of [own, other]) {
+          const { red } = checkCandidate(at, JSON.stringify(goodSheet(at, "before", sheet)), { commit: headOf(at), kind: other });
+          say(red.length > 0, `a "${own}" version asked as "${other}", sheet of "${sheet}": ${red.length ? "RED" : "GREEN"}`);
+        }
+      }
+      faults(moved, FIRST_MOVE_FAULTS, "first move");
+    } finally {
+      rmSync(moved, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-  console.log(`\n${Object.keys(FAULTS).length + 3} runs, ${failed} not as expected`);
+  console.log(`\n${Object.keys(FAULTS).length + Object.keys(FIRST_MOVE_FAULTS).length + 9} runs, ${failed} not as expected`);
   return failed ? 1 : 0;
 }
 
