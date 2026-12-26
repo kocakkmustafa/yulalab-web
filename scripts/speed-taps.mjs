@@ -85,6 +85,13 @@ const pressEarly = (name, selectors) => ({
   early: true,
   run: async (page) => {
     const at = await page.waitForFunction((wanted) => {
+      // When React had the opening. A finger set down before that and heard after it waited behind the takeover, and that wait counts.
+      const opening = document.querySelector("[data-yula-experience]");
+      const has = () => opening?.getAttribute("data-experience-mounted") === "true";
+      if (opening && !window.__speedTakeover) {
+        const takeover = window.__speedTakeover = { at: has() ? 0 : Infinity };
+        new MutationObserver(() => { if (has()) takeover.at = Math.min(takeover.at, performance.now()); }).observe(opening, { attributeFilter: ["data-experience-mounted"] });
+      }
       if (!Object.keys(document).some((key) => key.startsWith("_reactListening"))) return undefined;
       for (const el of document.querySelectorAll(wanted.find((selector) => document.querySelector(selector)) ?? "none")) {
         const box = el.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2;
@@ -92,8 +99,8 @@ const pressEarly = (name, selectors) => ({
         // What the press met, noted by the press itself: between this look and the touch the page goes on.
         window.addEventListener("pointerdown", (event) => {
           window.__speedPress = {
-            on: `${el.tagName} ${el.getAttribute("href") ?? el.textContent.trim()}`, hit: el.contains(event.target),
-            taken: document.querySelector("[data-yula-experience]")?.getAttribute("data-experience-mounted") === "true",
+            on: `${el.tagName} ${el.getAttribute("href") ?? el.getAttribute("aria-label") ?? el.textContent.trim()}`, hit: el.contains(event.target),
+            taken: (window.__speedTakeover?.at ?? Infinity) <= event.timeStamp,
           };
         }, { capture: true, once: true });
         return { x, y };
@@ -107,7 +114,8 @@ const pressEarly = (name, selectors) => ({
 });
 
 /**
- * Only a press on its control, while the opening still waits for React, measures what the row says. Any other makes the visit void.
+ * Only a press on its control, begun while the opening still waits for React, measures what the row says. Any other makes the
+ * visit void; one that only had to wait until React was done is no other, it is the slow case.
  * @param {{ on: string, hit: boolean, taken: boolean } | undefined} press
  */
 export function judgePress(press) {

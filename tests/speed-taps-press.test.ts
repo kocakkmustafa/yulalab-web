@@ -10,6 +10,8 @@ const LINK = "/ first link during loading", MENU = "/ menu during loading";
 let covering: Element | null;
 let looks: number;
 let beforeTouch: () => void;
+/** When the finger came down, if not at the moment the page hears of it. */
+let fingerAt: number | undefined;
 
 const page = {
   waitForFunction: async (look: (wanted: string[]) => unknown, wanted: string[]) => {
@@ -20,7 +22,10 @@ const page = {
   },
   touchscreen: { tap: async (x: number, y: number) => {
     beforeTouch();
-    document.elementFromPoint(x, y)!.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    await Promise.resolve(); // a MutationObserver speaks after the change
+    const press = new Event("pointerdown", { bubbles: true });
+    Object.defineProperty(press, "timeStamp", { value: fingerAt ?? performance.now() });
+    document.elementFromPoint(x, y)!.dispatchEvent(press);
   } },
   evaluate: async (read: () => unknown) => read(),
 };
@@ -29,8 +34,9 @@ beforeEach(() => {
   covering = null;
   looks = 0;
   beforeTouch = () => {};
+  fingerAt = undefined;
   Object.assign(document, { _reactListeningtest: true });
-  delete (window as { __speedPress?: unknown }).__speedPress;
+  for (const kept of ["__speedPress", "__speedTakeover"]) delete (window as unknown as Record<string, unknown>)[kept];
   // Every element a row of its own, 10 px high.
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
     return new DOMRect(0, [...document.querySelectorAll("*")].indexOf(this) * 10, 100, 10);
@@ -40,7 +46,7 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); document.body.innerHTML = ""; delete (document as { _reactListeningtest?: boolean })._reactListeningtest; });
 
 const OPENING = `<main><div data-yula-experience="true" data-experience-mounted="false">
-  <header><a href="#experience-hero">Yula Lab</a><details><summary>Menu</summary></details></header>
+  <header><a href="#experience-hero">Yula Lab</a><details><summary aria-label="Menu"><i></i></summary></details></header>
   <section id="experience-hero"><h1>Title</h1><a href="/consulting">Consulting</a><a href="#experience-portfolio">Works</a></section>
 </div></main>`;
 
@@ -79,4 +85,11 @@ it("a press that met something else, or came after the takeover, is void", async
   beforeTouch = () => { document.querySelector("[data-yula-experience]")!.setAttribute("data-experience-mounted", "true"); };
   await expect(step(LINK).run(page)).rejects.toMatchObject({ message: expect.stringContaining("before the press"), early: false });
   expect(() => judgePress(undefined)).toThrow("never arrived");
+});
+
+it("a finger set down before the takeover and heard after it counts: that wait is the slow case", async () => {
+  document.body.innerHTML = OPENING;
+  fingerAt = performance.now();
+  beforeTouch = () => { document.querySelector("[data-yula-experience]")!.setAttribute("data-experience-mounted", "true"); };
+  await expect(step(MENU).run(page)).resolves.toMatchObject({ on: "SUMMARY Menu", hit: true, taken: false });
 });
