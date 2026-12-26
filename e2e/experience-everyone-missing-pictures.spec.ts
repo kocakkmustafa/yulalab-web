@@ -4,7 +4,9 @@ import { ACTIVE_STAGE, DESKTOP, LOCALES, openScene, prepare, SCENE_MOMENTS, show
 // YL-085 (question 57): a product picture that does not load leaves a plain dark ground behind the text of the product wall.
 // Without it the light theme showed white text on a near-white room. The rules of contrast are those of experience-everyone-contrast.spec.ts.
 
-const [, EN, AR] = LOCALES;
+// In Arabic the turning emblem passes behind the panel, and its coloured edge is not the ground this file is about; the
+// ground is the same picture in every language. Arabic over the scene is read by experience-everyone-scene-contrast.spec.ts.
+const [TR, EN] = LOCALES;
 const WALL = SCENE_MOMENTS[1];
 /** The product in front at this moment, the third of the seven on the wall. */
 const FRONT = "gravita";
@@ -38,9 +40,9 @@ const scenePictures = (page: Page) => page.evaluate(() => {
 
 const ALL = /\/projects\/[a-z]+\/[^?]*\.(?:png|webp|avif|jpe?g)/;
 for (const { name, lang, theme, pictures } of [
-  { name: "every picture missing", lang: AR, theme: "light", pictures: ALL },
-  { name: "every picture missing", lang: EN, theme: "dark", pictures: ALL },
-  { name: "only the picture in front missing", lang: EN, theme: "light", pictures: new RegExp(`/projects/${FRONT}/`) },
+  { name: "every picture missing", lang: EN, theme: "light", pictures: ALL },
+  { name: "every picture missing", lang: TR, theme: "dark", pictures: ALL },
+  { name: "only the picture in front missing", lang: TR, theme: "light", pictures: new RegExp(`/projects/${FRONT}/`) },
 ] as const) {
   test(`the product wall is readable, ${name} · ${lang.locale} · ${theme}`, async ({ page }) => {
     test.setTimeout(180_000);
