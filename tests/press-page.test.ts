@@ -13,7 +13,7 @@ import { text } from "@/lib/localized";
 import { PressView } from "@/components/press/PressView";
 import { URL_MATRIX } from "./fixtures/url-matrix";
 
-vi.mock("next-intl/server", () => ({ setRequestLocale: () => undefined }));
+vi.mock("next-intl/server", () => ({ setRequestLocale: () => undefined, getTranslations: async () => (key: string) => key }));
 
 const root = join(__dirname, "..");
 const sha = (p: string) => createHash("sha256").update(readFileSync(p)).digest("hex");
