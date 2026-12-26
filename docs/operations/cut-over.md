@@ -60,8 +60,8 @@ version comes later, on a day of its own, by the order below. The check knows bo
 - **The day.** `src/data/host-move.ts` holds the day of the move, `null` until then. From that day on `/privacy` says who hosts the
   site, `/privacy/motion` names the new host and shows the change with its date; there, on `/delete-account/motion` and on `/privacy/lifeos` a dated entry names the fixed
   periods that no longer stand in the text; the one on `/privacy/motion` says too that later changes are announced on the page. Every language, `src/data/host-text.json`. A day
-  still to come stops the build, so the line is written on the day itself, in a commit that changes nothing else but its receipts and the
-  tree pin. The next privacy notice names the host by itself: when it goes on, these sentences leave the pages, and only the
+  still to come stops the build, so the line is written on the day itself, in a commit that changes nothing else but the rows of
+  [`legal-completeness.md`](../legal-completeness.md), its receipts and the tree pin. The next privacy notice names the host by itself: when it goes on, these sentences leave the pages, and only the
   dated line stays in the list of earlier versions. Its day (`LEGAL_TEXT_DAY`) is later than the day of the move.
 - **The settings file** needs no change: a switch that `wrangler.production.jsonc` does not name is off.
 - **Needed in the panel:** `YULA_HEALTH_SECRET`, and no other secret. Without a database `/api/health/deep` answers `503` `db_unavailable`
