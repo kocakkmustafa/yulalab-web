@@ -1,3 +1,4 @@
+import inForce from "@/data/terms-in-force.json";
 import type { Locale } from "@/i18n/locales";
 
 /**
@@ -116,20 +117,13 @@ const PRIVACY_MOTION_2026_12_02: LegalVersion = {
   ],
 };
 
+// Two notes of this day stand with the next texts, beside what they describe (2026-12-26).
 const TERMS_2026_12_02: LegalVersion = {
   date: "2026-12-02",
   changes: [
     {
       tr: "Şirket adı metin boyunca Yula Lab olarak yazılır.",
       en: "The company name is now written Yula Lab throughout.",
-    },
-    {
-      tr: "18 yaş altı ifadesi genişletildi: ebeveyn veya vasinin bilgisi ve onayı gerekebilir, Motion hesabı 13 yaş ve üzeri içindir ve ebeveynler taleplerini support@yulalab.com adresine iletebilir.",
-      en: "The under-18 wording was expanded: a parent's or guardian's knowledge and approval may be needed, a Motion account is for ages 13 and over, and parents can send requests to support@yulalab.com.",
-    },
-    {
-      tr: "Motion+ yalnız onu sunan Motion uygulamalarında geçerlidir ve Ostinato'da sunulmaz; çakışan Motion+ satın alımına ilişkin cümle kaldırıldı.",
-      en: "Motion+ applies only in Motion apps that offer it and is not offered in Ostinato; the sentence on overlapping Motion+ purchases was removed.",
     },
   ],
 };
@@ -159,6 +153,16 @@ const TERMS_2026_12_11: LegalVersion = {
     {
       tr: "Hesabın silinmesi artık tüm Motion uygulamalarında silinmesi olarak anlatılıyor.",
       en: "Deleting the account is now described as deleting it in all Motion apps.",
+    },
+  ],
+};
+
+const TERMS_2026_12_15: LegalVersion = {
+  date: "2026-12-15",
+  changes: [
+    {
+      tr: "Motion uygulamalarından bugün yalnız Ostinato'nun yayımlı olduğunu söylüyor.",
+      en: "States that, of the Motion apps, only Ostinato is published today.",
     },
   ],
 };
@@ -230,15 +234,10 @@ export const LEGAL_VERSIONS: Record<LegalDocKey, LegalDoc> = {
   },
   terms: {
     current: {
-      date: "2026-12-15",
-      changes: [
-        {
-          tr: "Motion uygulamalarından bugün yalnız Ostinato'nun yayımlı olduğunu söylüyor.",
-          en: "States that, of the Motion apps, only Ostinato is published today.",
-        },
-      ],
+      date: "2026-12-26",
+      changes: [inForce.motionNotSold, inForce.approvalPeriod].map((all) => ({ tr: all.tr, en: all.en, all })),
     },
-    archive: [archivedVersion(TERMS_2026_12_11), archivedVersion(TERMS_2026_12_02), TERMS_2026_10_30],
+    archive: [archivedVersion(TERMS_2026_12_15), archivedVersion(TERMS_2026_12_11), archivedVersion(TERMS_2026_12_02), TERMS_2026_10_30],
   },
   "delete-lifeos": {
     current: {

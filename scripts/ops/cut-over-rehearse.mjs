@@ -22,6 +22,7 @@ import { listRootAddresses, OTHER_LOCALES, rootAddresses } from "../cloudflare-r
 import { CONTACT_PAGE, DELETION_FORMS, EMPTY_CONTACT_FORM, ROOT_STATIC_PAGES } from "../cloudflare-root-pages.mjs";
 import { checkCandidate, FORM_PAGES, languages, namesRead, rowsFor } from "./cut-over-check.mjs";
 import { SETTINGS, SHEET_PLACES, WORDS } from "./cut-over-list.mjs";
+import { sampleTermsPage } from "./terms-in-force.mjs";
 
 const SOURCE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SWITCH = "src/data/privacy-notice-switch.ts";
@@ -74,7 +75,9 @@ export function rootPage(url, formsOpen) {
   const product = formsOpen && DELETION_FORMS[url];
   const form = product ? `<div class="x" data-account-deletion-request="true" data-product="${product}"><form method="post" noValidate="" class="x">`
     + '<input id="a-email" name="email" type="email" required="" maxLength="254" autoComplete="email" dir="ltr" class="x" aria-describedby="a-status"/></form></div>' : formsOpen && url === CONTACT_PAGE ? EMPTY_CONTACT_FORM : "";
-  return `<html lang="en"><head><title>Example</title><link rel="canonical" href="https://yulalab.com${url}"/></head><body><main><h1>Example</h1>`
+  const head = `<html lang="en"><head><title>Example</title><link rel="canonical" href="https://yulalab.com${url}"/></head><body>`;
+  if (url === "/terms") return `${head}${sampleTermsPage("en").replace("<p>", "<h1>").replace("</p>", "</h1>")}</body></html>`;
+  return `${head}<main><h1>Example</h1>`
     + `<p>${"Example text. ".repeat(50)}</p><a href="mailto:support@yulalab.com">support@yulalab.com</a>${form}</main></body></html>`;
 }
 
@@ -130,6 +133,7 @@ function writeBuild(root, write, head) {
   // The setting the real build gets, from the same file (productionBuildEnv).
   const english = buildRoot(path.join(root, ".open-next/assets"), readProfile(root, "production").vars?.LEADS_ENABLED === "1");
   for (const [i, page] of english.entries()) write(`${cache}/APP_PAGE/l${i}/$/en${page.url}.cache`, JSON.stringify({ type: "app", html: page.html }));
+  for (const l of OTHER_LOCALES) write(`${cache}/APP_PAGE/t/$/${l}/terms.cache`, JSON.stringify({ type: "app", html: sampleTermsPage(l) }));
   // YL-091: the not-found page of each language, in the page cache and in front of the site.
   const unknown = SUPPORTED_LOCALES.map((locale, i) => {
     const file = `${cache}/APP_PAGE/u${i}/$/${locale}/${SOURCE_PAGE}`;

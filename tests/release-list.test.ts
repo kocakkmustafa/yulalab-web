@@ -12,6 +12,7 @@ import { STATIC_ANSWERS } from "../scripts/cloudflare-static-answers.mjs";
 import { buildProduction, buildRecord, NOT_ON_MAIN, PROFILES, RECORD } from "../scripts/cloudflare-profile.mjs";
 import { makePrivatePages, PRIVATE_CALL, writePrivatePages } from "../scripts/cloudflare-private-pages.mjs";
 import { checkList, checkSignature, checkSigners, makeList, PURPOSE, readList, SIGNER, SIGNERS } from "../scripts/ops/release-list.mjs";
+import { sampleTermsPage } from "../scripts/ops/terms-in-force.mjs";
 import { writeUnknownBuild } from "./helpers/unknown-pages";
 
 /* YL-084: the file list of an output, the check against it, and the signature over it. Every key here is made up and thrown away. */
@@ -54,9 +55,11 @@ beforeEach(() => {
   write(".open-next/cache/b1/route-cache/APP_PAGE/h0/$/en.cache", JSON.stringify({ html: "<html></html>" }));
   const legal = "<html><body></body></html>"; // YL-039: the page of the Worker and the file, the same
   for (const [i, url] of rootAddresses().entries()) {
-    write(`.open-next/cache/b1/route-cache/APP_PAGE/l${i}/$/en${url}.cache`, JSON.stringify({ html: legal }));
-    write(`.open-next/assets${url}.html`, legal);
+    const html = url === "/terms" ? sampleTermsPage("en") : legal;
+    write(`.open-next/cache/b1/route-cache/APP_PAGE/l${i}/$/en${url}.cache`, JSON.stringify({ html }));
+    write(`.open-next/assets${url}.html`, html);
   }
+  for (const locale of SUPPORTED_LOCALES) if (locale !== "en") write(`.open-next/cache/b1/route-cache/APP_PAGE/t/$/${locale}/terms.cache`, JSON.stringify({ html: sampleTermsPage(locale) }));
   const robots = "User-Agent: *\nAllow: /\nSitemap: https://yulalab.com/sitemap.xml\n";
   write(`.open-next/${ROBOTS}`, JSON.stringify({ body: robots }));
   for (const url of STATIC_ANSWERS) write(`.open-next/assets${url}`, url === "/robots.txt" ? robots : "x");
@@ -235,7 +238,7 @@ describe("the signature", () => {
 
   it("through the command: signed is exit 0, a wrong signature or a rehearsal is not", () => {
     // The tool reads the checkout it lies in, so it is put into the made-up one, together with the made-up key.
-    for (const f of ["scripts/cloudflare-profile.mjs", "scripts/cloudflare-answer-rules.mjs", "scripts/cloudflare-late-server.mjs", "scripts/cloudflare-static-answers.mjs", "scripts/cloudflare-root-address.mjs", "scripts/cloudflare-root-pages.mjs", "scripts/cloudflare-private-pages.mjs", "scripts/cloudflare-private-answer.mjs", "scripts/cloudflare-unknown-address.mjs", "scripts/cloudflare-unknown-answer.mjs", "src/i18n/locales.ts", "src/data/motion-consent-config.ts", "scripts/ops/release-list.mjs", "scripts/ops/output-files.mjs"]) {
+    for (const f of ["scripts/cloudflare-profile.mjs", "scripts/cloudflare-answer-rules.mjs", "scripts/cloudflare-late-server.mjs", "scripts/cloudflare-static-answers.mjs", "scripts/cloudflare-root-address.mjs", "scripts/cloudflare-root-pages.mjs", "scripts/cloudflare-private-pages.mjs", "scripts/cloudflare-private-answer.mjs", "scripts/cloudflare-unknown-address.mjs", "scripts/cloudflare-unknown-answer.mjs", "src/i18n/locales.ts", "src/data/motion-consent-config.ts", "scripts/ops/release-list.mjs", "scripts/ops/output-files.mjs", "scripts/ops/terms-in-force.mjs", "scripts/ops/terms-in-force.json"]) {
       mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
       copyFileSync(path.join(root, f), path.join(dir, f));
     }

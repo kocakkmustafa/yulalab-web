@@ -120,13 +120,19 @@ describe("legal version data", () => {
       "This summary does not replace the text itself.",
       "Previous versions",
       "English",
-      ...DOCS.flatMap((doc) => LEGAL_VERSIONS[doc].current.changes.map((change) => change.en)),
+      ...DOCS.flatMap((doc) => LEGAL_VERSIONS[doc].current.changes.filter(({ all }) => !all).map((change) => change.en)),
     ];
+    // A change with all its languages beside it does not need the catalogues.
+    const complete = DOCS.flatMap((doc) => LEGAL_VERSIONS[doc].current.changes.flatMap(({ all }) => all ?? []));
     for (const locale of SUPPORTED_LOCALES.filter((candidate) => candidate !== "tr" && candidate !== "en")) {
       const messages = catalog(locale);
       for (const phrase of required) {
         expect(messages[phrase], `${locale}: ${phrase}`).toBeTruthy();
         expect(messages[phrase], `${locale} is only a copy of English: ${phrase}`).not.toBe(phrase);
+      }
+      for (const all of complete) {
+        expect(all[locale], `${locale}: ${all.en}`).toBeTruthy();
+        expect(all[locale], `${locale} is only a copy of English: ${all.en}`).not.toBe(all.en);
       }
     }
   });
@@ -169,7 +175,8 @@ describe.each(SUPPORTED_LOCALES)("WhatChanged box (%s)", (locale) => {
     expect(html).toContain(escaped(heading));
     expect(html).toContain(`dateTime="${lastUpdated(doc)}"`);
     for (const change of LEGAL_VERSIONS[doc].current.changes) {
-      const expected = locale === "tr" ? change.tr : locale === "en" ? change.en : messages[change.en];
+      const expected = locale === "tr" ? change.tr : locale === "en" ? change.en : change.all?.[locale] ?? messages[change.en];
+      expect(expected, change.en).toBeTruthy();
       expect(html).toContain(escaped(expected));
     }
   });

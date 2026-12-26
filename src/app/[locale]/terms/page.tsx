@@ -1,7 +1,8 @@
 import { contentPage } from "@/components/journey/content";
 import { LinkedHeading } from "@/components/journey/LinkedHeading";
-import { localeAlternates, localePath } from "@/i18n/locales";
+import { localeAlternates, localePath, type Locale } from "@/i18n/locales";
 import { motionPublishedSentence } from "@/data/motion-store-names";
+import inForce from "@/data/terms-in-force.json";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { useLocale } from "next-intl";
@@ -99,6 +100,7 @@ function Terms() {
 /**
  * The terms; with `before`, as they stood until that day. Both read the plain texts below, so while earlier terms are shown a
  * changed sentence goes through `legal-text.json`, never into a plain text.
+ * Two paragraphs are in `terms-in-force.json`, in the words people have today; `scripts/ops/terms-in-force.mjs` holds the whole page.
  */
 function TermsText({ before }: { before?: string }) {
   const { text, nextText } = legalPage("terms", before);
@@ -126,7 +128,7 @@ function TermsText({ before }: { before?: string }) {
         <Section id={id("acceptance")} as={before ? "h3" : "h2"} title={text(locale, "1. Kabul", "1. Acceptance")}>
           <p>
             {text(locale, "Hizmetleri kullanan, hesap oluşturan veya bir aboneliğe başlayan herkes bu şartları ve son kullanıcı lisans sözleşmesini (EULA) kabul eder. Şartları kabul etmiyorsanız Hizmetleri kullanmamalısınız.", "Anyone who uses the Services, creates an account, or starts a subscription accepts these terms and the end-user license agreement (EULA). If you do not accept them, you must not use the Services.")}{" "}
-            {nextText("terms.age", locale, text(locale, "18 yaşından küçükseniz, bu şartları ebeveyn veya vasinizin bilgisi ve onayıyla kabul etmeniz gerekebilir; Motion hesabı 13 yaş ve üzeri içindir. Bir ebeveyn veya vasi, çocuğunun hesabı ve satın almalarıyla ilgili taleplerini support@yulalab.com adresine iletebilir.", "If you are under 18, you may need to accept these terms with the knowledge and approval of a parent or guardian; a Motion account is for people aged 13 and over. A parent or guardian can send requests about their child's account and purchases to support@yulalab.com."))}
+            {nextText("terms.age", locale, inForce.age[locale as Locale])}
           </p>
         </Section>
 
@@ -154,7 +156,7 @@ function TermsText({ before }: { before?: string }) {
 
         <Section id={id("motion")} as={before ? "h3" : "h2"} title={text(locale, "5. Motion uygulamaları — özel şartlar", "5. Motion apps — special terms")}>
           <p data-motion-terms={before ? undefined : true}>
-            {nextText("terms.motion", locale, text(locale, "Choreia, Lissom, Gravita, JabLab ve Ostinato tek bir Motion hesabını paylaşır; hesap 13 yaş ve üzeri içindir ve bazı ülkelerde 18 yaşından küçükler için ebeveyn/vasi onayı gerekir. Bir uygulamada satın alınan bireysel abonelik yalnız o uygulamada geçerlidir; Motion+ yalnız onu sunan Motion uygulamalarında geçerlidir ve Ostinato'da sunulmaz. Abonelikler aylık veya yıllık olarak Apple App Store ya da Google Play üzerinden satın alınır ve otomatik yenilenir; yenileme ve iptal mağaza hesabınızdan yönetilir. Hesabı silmek tüm Motion uygulamalarındaki hesabı birlikte siler ancak Apple veya Google aboneliğini iptal etmez; aboneliği mağaza hesabınızdan ayrıca iptal etmelisiniz. Bu, veli reddi nedeniyle yapılan silmeler için de geçerlidir. Motion uygulamaları tıbbi cihaz değildir.", "Choreia, Lissom, Gravita, JabLab and Ostinato share one Motion account; the account is for people aged 13 and over, and in some countries users under 18 need a parent's or guardian's approval. An individual subscription bought in one app applies only to that app; Motion+ applies only in Motion apps that offer it and is not offered in Ostinato. Subscriptions are bought monthly or yearly through the Apple App Store or Google Play and renew automatically; you manage renewal and cancellation in your store account. Deleting the account deletes it in all Motion apps together but does not cancel an Apple or Google subscription; cancel it separately in your store account. This also applies when an account is deleted because a parent declines. The Motion apps are not medical devices."))}{" "}
+            {nextText("terms.motion", locale, inForce.motion[locale as Locale])}{" "}
             {/* WEB-237: the same sentence and app-name source as privacy/motion and delete-account/motion. It sits here, after
                 a sentence about the Motion apps only: the opening paragraph also lists LifeOS, Burun Farkı and Braavolabs, where
                 "of these, only Ostinato" would be untrue. */}

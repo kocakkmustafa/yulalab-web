@@ -674,7 +674,12 @@ describe("on", () => {
     const now = await render();
     for (const locale of SUPPORTED_LOCALES) {
       for (const { id, text, ...part } of withText) {
-        expect(now[pageOf(id)][locale].includes(escaped(renamed(locale, text[locale]))), `${id} ${locale}`).toBe(shows(part, LEGAL_STEP_NAMES));
+        const own = escaped(renamed(locale, text[locale]));
+        const shown = shows(part, LEGAL_STEP_NAMES);
+        // A later text can hold the whole of the one it replaces ("For Motion apps: ..."): the replaced one must not stand anywhere else.
+        const later = withText.filter((one) => one.id === id && one.text !== text && shows(one, LEGAL_STEP_NAMES)).map((one) => escaped(renamed(locale, one.text[locale])));
+        const page = shown ? now[pageOf(id)][locale] : later.filter((one) => one.includes(own)).reduce((left, one) => left.replaceAll(one, ""), now[pageOf(id)][locale]);
+        expect(page.includes(own), `${id} ${locale}`).toBe(shown);
       }
       for (const name of NAMES) {
         // The list of earlier versions keeps the words of its day.
