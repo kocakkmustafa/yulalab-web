@@ -72,6 +72,28 @@ const changeLanguage = {
   },
 };
 
+/**
+ * YL-085: a press on a control while the page loads. React answers a control at once, unlike the title, so it can be slow when
+ * the title is not. As soon as the control is the topmost thing at its place, whatever React has done by then.
+ * @param {string} name
+ * @param {string} selector
+ * @returns {{ name: string, early: boolean, run: (page: any) => Promise<void> }}
+ */
+const pressEarly = (name, selector) => ({
+  name,
+  early: true,
+  run: async (page) => {
+    const at = await page.waitForFunction((wanted) => {
+      for (const el of document.querySelectorAll(wanted)) {
+        const box = el.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+        if (box.width > 0 && el.contains(document.elementFromPoint(x, y))) return { x, y };
+      }
+    }, selector, { polling: 10 });
+    const { x, y } = await at.jsonValue();
+    await page.touchscreen.tap(x, y);
+  },
+});
+
 export const SCENARIOS = [
   {
     asked: "/",
@@ -98,7 +120,16 @@ export const SCENARIOS = [
     ],
   },
   { asked: "/projects", steps: [openMenu, changeLanguage] },
+  // Each a visit of its own: the first press of a visit takes the wait away from the second. Followed, the link would leave the
+  // page and could take the answer with it, so the page stays (`stay`); everything that listens for the press still hears it.
+  { asked: "/", row: "/ first link during loading", stay: true, steps: [pressEarly("first link during loading", "#experience-hero a[href], main a[href]")] },
+  { asked: "/", row: "/ menu during loading", steps: [pressEarly("menu during loading", MENU.replaceAll(":visible", ""))] },
 ];
+/**
+ * The name of a visit in the table: its page, or its own name where a page is visited more than once.
+ * @param {{ asked: string, row?: string }} scenario
+ */
+export const rowOf = ({ asked, row }) => row ?? asked;
 
 /** YL-104: the product list in the new look and in today's; the same touches fit both. */
 const openProduct = {
@@ -219,7 +250,8 @@ function longFrames() {
   }));
 }
 
-async function visit(browser, devices, { asked, steps }) {
+async function visit(browser, devices, scenario) {
+  const { asked, steps, stay } = scenario;
   const context = await browser.newContext({ ...devices["Pixel 7"], locale: "en-US" });
   const actions = [];
   const counter = interactionCounter();
@@ -249,6 +281,8 @@ async function visit(browser, devices, { asked, steps }) {
         new PerformanceObserver((list) => { if (list.getEntriesByName("first-contentful-paint").length) resolve(true); }).observe({ type: "paint", buffered: true });
       });
     }, SHORTEST_MS);
+    // Last of all listeners, and only the browser's own step.
+    if (stay) await page.addInitScript(() => addEventListener("click", (event) => { if (event.target.closest?.("a[href]")) event.preventDefault(); }));
     const early = steps[0].early === true;
     await page.goto(`http://localhost:${PORT}${asked}`, { waitUntil: early ? "commit" : "load" });
     if (early) await page.evaluate(() => window.__speedPainted);
@@ -279,7 +313,8 @@ async function visit(browser, devices, { asked, steps }) {
   } finally {
     await context.close();
   }
-  const result = readVisit(asked, { actions, planned: steps.length, counted, shown });
+  const row = rowOf(scenario);
+  const result = readVisit(row, { actions, planned: steps.length, counted, shown: shown === asked ? row : shown });
   return result.inp === null ? { ...result, reason: reason ?? `the browser counted no interaction for: ${steps.filter((_, i) => !(counted[i] > 0)).map((s) => s.name).join(", ")}` } : result;
 }
 
@@ -315,8 +350,8 @@ async function main() {
     if (recording) return await recordHome(browser, devices, out);
     for (const scenario of SETS[SET].scenarios) {
       const result = await visit(browser, devices, scenario);
-      writeFileSync(path.join(raw, `${scenario.asked.replace(/\W+/g, "") || "root"}.json`), JSON.stringify(result, null, 2) + "\n");
-      console.log(`${scenario.asked}: ${result.inp === null ? `failed (${result.reason})` : `${result.inp} ms`}; ${result.actions.map((a) => `${a.name} ${a.ms}${a.newDocument ? " (new document)" : ""}${a.parts ? ` (waiting ${a.parts.waiting}, own ${a.parts.own}, drawing ${a.parts.drawing})` : ""}`).join(", ")}`);
+      writeFileSync(path.join(raw, `${rowOf(scenario).replace(/\W+/g, "") || "root"}.json`), JSON.stringify(result, null, 2) + "\n");
+      console.log(`${rowOf(scenario)}: ${result.inp === null ? `failed (${result.reason})` : `${result.inp} ms`}; ${result.actions.map((a) => `${a.name} ${a.ms}${a.newDocument ? " (new document)" : ""}${a.parts ? ` (waiting ${a.parts.waiting}, own ${a.parts.own}, drawing ${a.parts.drawing})` : ""}`).join(", ")}`);
     }
   } finally {
     await browser?.close();

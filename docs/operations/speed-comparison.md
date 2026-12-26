@@ -71,7 +71,7 @@ The usual pages; with `journey_pages` 1 or `page_set` `products` the same tools 
 | modelled | `scripts/lighthouse.mjs` unchanged, up to eleven times per state with its three runs each, 33 values | its own list, phone and desktop: `/`, `/tr`, `/lab` |
 | http2 | the modelled phone once more per round, through `scripts/speed-http2.mjs`, which speaks HTTP/2 to the browser | `/`, `/tr`, `/lab`, phone |
 | applied | the same Lighthouse version with the slow line and processor really applied, one value per round, 11 values | `/`, `/tr`, `/lab`, phone |
-| taps | `scripts/speed-taps.mjs`: real touches and keys in Chrome, processor four times slower, one visit per page and round | `/` (a tap while the page loads, menu open and closed), `/lab` (menu), `/contact` (tap and type in the name field), `/projects` (menu, language) |
+| taps | `scripts/speed-taps.mjs`: real touches and keys in Chrome, processor four times slower, one visit per page and round | `/` (a tap on the title while the page loads, menu open and closed), `/` twice more, each a visit and a row of its own (the first link, the menu button, pressed while the page loads), `/lab` (menu), `/contact` (tap and type in the name field), `/projects` (menu, language) |
 
 After 195 minutes no new round starts, and the comparison counts the rounds that ended. The first round also keeps the
 browser's recordings of one phone run per page (`traced-1`), to look into a surprise; they are not part of the numbers.
