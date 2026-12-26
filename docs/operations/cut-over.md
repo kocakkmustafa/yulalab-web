@@ -6,6 +6,11 @@ off. This page describes the procedure, not the state of any live system; it hol
 Roles: **founder** (accounts, DNS, secrets, every "go" and every "stop deleting / start deleting"), **operator** (runs the
 commands, reads back, writes the record outside this repository), **observer** (a second reader who did not run the steps).
 
+**The site moves first with its forms closed, and the forms open on a later day (founder's decision).** For that first move the plainer version takes the place of the
+resting version in steps 1 and 4, and [`plainer-version.md`](plainer-version.md) the place of "Stop and way back". In step 7, with `www` alone, it is put in place once and taken
+back once, before the root moves. Until the root has moved, `www` can still go back to its old record; after that the old host is no way back. Something visible that must not be
+public: card [Key leaked](cards/key-leaked.md).
+
 Rules that hold all day:
 - One change at a time. The next step starts only when the read-back of the last one is green and written down with its time.
 - Any doubt is a stop. A stop changes nothing; it is not yet a way back.
@@ -22,6 +27,7 @@ node scripts/ops/cut-over-check.mjs sheet > ../sheet.json    # empty sheet, kept
 node scripts/ops/cut-over-check.mjs candidate --expect-sha <commit>             # file, code and build only
 node scripts/ops/cut-over-check.mjs check ../sheet.json --expect-sha <commit>   # all, with the panels: GREEN or RED
 node scripts/ops/cut-over-check.mjs lines                    # the settings for wrangler.production.jsonc
+node scripts/ops/cut-over-check.mjs candidate --first-move --expect-sha <commit>   # the first move, see below; check takes the word too
 node scripts/ops/cut-over-check.mjs triggers                 # every timer and trigger, with file and line
 node scripts/ops/cut-over-rehearse.mjs                       # dry run with made-up settings, needs nothing
 ```
@@ -49,6 +55,38 @@ variables by the file's. The build takes its switches from the same file. Everyt
 **Secret**, also where the content is not secret (template ids, key names, an end date): only secrets survive a deploy.
 
 Both sets in one build, driven in a browser: `scripts/ops/candidate.playwright.config.ts` (its header has the three commands).
+
+## The first move
+
+A second kind of version: the finished site at the new host with forms, database, mail, counting and Studio **closed**. The full
+version comes later, on a day of its own, by the order below. The check knows both kinds and each has its own answer; without
+`--first-move` it always means the full one.
+
+- **The day.** `src/data/host-move.ts` holds the day of the move, `null` until then. From that day on `/privacy` says who hosts the
+  site, `/privacy/motion` names the new host and shows the change with its date; there, on `/delete-account/motion` and on `/privacy/lifeos` a dated entry names the fixed
+  periods that no longer stand in the text; the one on `/privacy/motion` says too that later changes are announced on the page. Every language, `src/data/host-text.json`. A day
+  still to come stops the build, so the line is written on the day itself, in a commit that changes nothing else but the rows of
+  [`legal-completeness.md`](../legal-completeness.md), its receipts and the tree pin. The next privacy notice names the host by itself: when it goes on, these sentences leave the pages, and only the
+  dated line stays in the list of earlier versions. Its day (`LEGAL_TEXT_DAY`) is later than the day of the move.
+- **The settings file** needs no change: a switch that `wrangler.production.jsonc` does not name is off.
+- **Needed in the panel:** `YULA_HEALTH_SECRET`, and no other secret. Without a database `/api/health/deep` answers `503` `db_unavailable`
+  to the right secret, and that is the good answer here; `401` means a wrong one. The timers stay closed. The sheet is the same; only the wanted
+  states differ, and the check compares with the right ones.
+- **Read in the finished build:** no page holds a form or a field (the sliders of the LifeOS demo send nothing); contact, consulting and both
+  deletion pages show their mail addresses and no button; `/privacy` and `/privacy/motion` carry their sentence on the host; the pages
+  with a version of that day show the day and their entries. In every language, in the language of the address, and in every copy the
+  build holds as a page; not in the data beside the pages. No page names the old host.
+- **The day has to be today** when the version is made. One made later, a repair for instance, keeps the day of the move and names it:
+  `--first-move --move-day <YYYY-MM-DD>`. The answer prints the day.
+- **Not asked,** and printed with the reason each time: the next notice, database, mail, timers in operation, counts
+  (`FIRST_MOVE_NOT_ASKED`); in the last reading also the rows of `FIRST_MOVE_ROWS`.
+- **Neither kind passes as the other.** The notice, the settings, the panel and the built pages each say no by themselves; the rehearsal
+  asks both ways.
+- **The plainer version** of the same content (3D opening and product stories off), if one goes first: this check says red to it, on
+  the 3D opening and the settings that differ, and that stays so. It asks for the version visitors get in the end; the plainer one
+  is judged by the guard in the build and by the proof.
+- **Way back:** line 1 of "Stop and way back" has nothing to close here: no form is open and nothing is stored. The way back is the plainer version: [`plainer-version.md`](plainer-version.md).
+- A build with a made-up day, by hand: Actions, "Build and proof of one commit", `trial-first-move`.
 
 ## The order
 
@@ -136,7 +174,8 @@ Before the go, `check` is red while a public text or a built page still names it
 
 | When | Places |
 |---|---|
-| in the candidate, before step 1 | nothing by hand: the switch of the privacy notice changes the recipients (`src/data/privacy-facts.ts`) and the sentence of `src/app/[locale]/privacy/motion/page.tsx`; any other public text is found by the check |
+| on the day of the first move | the one line of `src/data/host-move.ts`: it changes the published sentence on `/privacy/motion` and the recipients |
+| in the full candidate, before step 1 | nothing by hand: the switch of the privacy notice changes the recipients (`src/data/privacy-facts.ts`) and the sentence of `src/app/[locale]/privacy/motion/page.tsx`; any other public text is found by the check |
 | after the 72-hour reading, in one change | `README.md`, `CLAUDE.md`, `AGENTS.md` (deploy sections), `docs/operations/runbook.md` (sections on the old host's deploy, credits and scheduled functions), `production-profile.md`, `docs/legal-completeness.md`, `docs/purge-kill-switch.md`, `docs/security/components-and-exceptions.md`, `error-reports.md`, `content-security.md`, `registry-expiry.md`, `acceptance-2.0.md`, `.env.example`, comments in `src/app/api/purge/route.ts`, `src/server/purge-switch.ts`, `src/data/motion-consent-config.ts`, `next.config.mjs` |
 | only when the old target is given up | `netlify.toml`, `netlify/`, `.github/netlify/`, the plugin in `package.json` and its CI contract, the host branches in `src/server/platform.ts`, `src/server/rate-limit.ts`, `src/lib/preview-robots.ts`, `src/middleware.ts` |
 | never | `NOTICE` and other notes about what was true at the time |

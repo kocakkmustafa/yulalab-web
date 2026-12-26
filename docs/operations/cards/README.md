@@ -3,18 +3,23 @@
 One card per incident of the site on Cloudflare. A new session, or a person who has never seen this repository, takes the one card that fits
 and needs nothing else. Every card has the same six parts: You see, First look, Do, Stop when, Done when, Only the founder.
 
+From the first move until the forms open there is one page for "the site is broken": [`plainer-version.md`](../plainer-version.md). It sends you to a card where one fits.
+
+Forms fail or mails stop: first `curl -sS -i https://yulalab.com/api/health`. The number `1103` in the body decides between two cards that look alike.
+
 | You see | Card |
 |---|---|
 | no page opens, or every page is an error | [Site down](site-down.md) |
 | a warning about the name or the certificate, before any page | [Domain or certificate](domain-or-certificate.md) |
 | the site opens but is wrong since the last deploy or panel change | [Wrong deploy](wrong-deploy.md) |
+| pages open, everything that needs the Worker answers `1103` | [Spending limit](spending-limit.md) |
 | pages open, every form fails | [Database away](database-away.md) |
 | forms work, mails do not arrive | [Mail stuck](mail-stuck.md) |
 | rows past their date are still there | [Purge stopped](purge-stopped.md) |
 | somebody saw a secret, or it lies in a public place | [Key leaked](key-leaked.md) |
 | no new copy, or the data is lost | [Backup needed](backup-needed.md) |
 
-Two at once: a leaked key first, then the site, then the database, then the rest. If a card sends you to another card, finish the other one first.
+Two at once: a leaked key first, then the site, then the database, then the rest. If a card sends you to another card, finish the other one first, unless the card says when.
 
 ## Rules on every card
 
@@ -43,6 +48,7 @@ and the time a change needs to arrive are not proven. The files, the SQL and the
 | Key leaked | three secrets in a public commit, a stranger is connected | 1st session; again after the review, 2nd session: every old value dead, every new one in; it left out the test form because a stop rule was not clear |
 | Backup needed | copies stop because of a new table; the database is lost | 1st session; 2nd session |
 | Domain or certificate | the certificate ended, a `CAA` record stops the new one, `www` has no record | 1st session |
+| Spending limit | not tried on a copy: the block exists only at the host. Written from the host's own pages and read once by a session that did not know it | - |
 
 Of the sessions that did not get there, three met a fault of the copy itself (mail twice, purge once), two a fault of the card (lost database: what the new admin
 must be able to do; purge: a stop rule that fitted a healthy table).

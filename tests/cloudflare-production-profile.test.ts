@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { previewRobots } from "@/lib/preview-robots";
 import { rootAddresses } from "../scripts/cloudflare-root-address.mjs";
+import { sampleTermsPage } from "../scripts/ops/terms-in-force.mjs";
 import { READY_DIR, ROOT_STATIC_PAGES } from "../scripts/cloudflare-root-pages.mjs";
 import { WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
 import { writeSampleServer } from "../scripts/cloudflare-late-server.mjs";
@@ -14,6 +15,7 @@ import { STATIC_ANSWERS } from "../scripts/cloudflare-static-answers.mjs";
 import { buildRecord, CANDIDATE_VARS, checkConfig, clearBuildOutput, guard, productionBuildEnv, PROFILES, readProfile, RECORD, SIGNED_LIST } from "../scripts/cloudflare-profile.mjs";
 import { makePrivatePages, PRIVATE_CALL, writePrivatePages } from "../scripts/cloudflare-private-pages.mjs";
 import { makeList, PURPOSE, SIGNER, SIGNERS } from "../scripts/ops/release-list.mjs";
+import { asFullVersion, asPlainerVersion } from "./helpers/production-file";
 import { writeUnknownBuild } from "./helpers/unknown-pages";
 
 // YL-031: production and preview profiles. Every guard test starts from a synthetic checkout and build
@@ -54,6 +56,8 @@ const DOTENV = ".open-next/cloudflare/next-env.mjs";
 const PRIVATE = await makePrivatePages(SUPPORTED_LOCALES);
 const READY = `.open-next/assets/${READY_DIR}`;
 
+const termsFile = (locale: string) => `.open-next/cache/b1/route-cache/APP_PAGE/t/$/${locale}/terms.cache`;
+
 /** The files of a finished build that the guards read, for one profile. */
 function writeBuild(profile: Profile) {
   const noindex = profile === "preview";
@@ -74,9 +78,11 @@ function writeBuild(profile: Profile) {
   // YL-039: the pages that are files at their own address, the page the Worker holds.
   const legal = `${html.replace("</html>", "<body></body></html>")}`;
   for (const [i, url] of rootAddresses().entries()) {
-    write(`.open-next/cache/b1/route-cache/APP_PAGE/l${i}/$/en${url}.cache`, JSON.stringify({ type: "app", html: legal }));
-    write(`.open-next/assets${url}.html`, legal);
+    const page = url === "/terms" ? legal.replace("<body>", () => `<body>${sampleTermsPage("en")}`) : legal;
+    write(`.open-next/cache/b1/route-cache/APP_PAGE/l${i}/$/en${url}.cache`, JSON.stringify({ type: "app", html: page }));
+    write(`.open-next/assets${url}.html`, page);
   }
+  for (const locale of SUPPORTED_LOCALES) if (locale !== "en") write(termsFile(locale), JSON.stringify({ type: "app", html: legal.replace("<body>", () => `<body>${sampleTermsPage(locale)}`) }));
   write(WORKER, `${WRAPPED_WORKER}\n{ "X-A": "1"${noindex ? ', "X-Robots-Tag": "noindex, nofollow"' : ""} }\n${PRIVATE_CALL}\n`);
   writePrivatePages(path.join(dir, ".open-next"), path.join(dir, ".open-next/assets"), PRIVATE, SUPPORTED_LOCALES);
   write(".open-next/site-worker.js", "export default {};\n");
@@ -93,7 +99,8 @@ function writeBuild(profile: Profile) {
 beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), "yl031-"));
   git("init", "-q", "-b", "main");
-  for (const { file } of Object.values(PROFILES)) copyFileSync(path.join(root, file), path.join(dir, file));
+  copyFileSync(path.join(root, PROFILES.preview.file), path.join(dir, PROFILES.preview.file));
+  write(PROFILES.production.file, asFullVersion(readFileSync(path.join(root, PROFILES.production.file), "utf8")));
   write(".gitignore", ".open-next/\n/node_modules/\n/public/_img/\n.env*\n.dev.vars*\n");
   write("pnpm-lock.yaml", "next: 2\n");
   write("node_modules/.pnpm/lock.yaml", "next: 2\n");
@@ -124,6 +131,20 @@ describe("production guard", () => {
   it.each(["0", ""])("refuses a build with NEXT_PUBLIC_W8_EXPERIENCE %j", (value) => {
     edit(`${NEXT}/required-server-files.json`, (s) => s.replace('EXPERIENCE":"1"', `EXPERIENCE":"${value}"`));
     expect(run()).toEqual([expect.stringMatching(/3D opening is off/)]);
+  });
+
+  it("lets the plainer version through only when the reviewed file says so: opening off in the file and in the build", () => {
+    const off = (s: string) => s.replace('EXPERIENCE":"1"', 'EXPERIENCE":"0"');
+    edit(PROFILES.production.file, asPlainerVersion);
+    git("commit", "-qam", "plainer");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    writeBuild("production");
+    edit(`${NEXT}/required-server-files.json`, (s) => s.replace('JOURNEY_PAGES":"1"', 'JOURNEY_PAGES":"0"'));
+    expect(run()).toEqual([expect.stringMatching(/^build: the 3D opening is not off, as the file says/)]);
+    edit(`${NEXT}/required-server-files.json`, off);
+    expect(run()).toEqual(UNSIGNED);
+    edit(`${NEXT}/required-server-files.json`, (s) => s.replace('"NEXT_PUBLIC_W8_EXPERIENCE":"0",', ""));
+    expect(run()).toEqual([expect.stringMatching(/^build: the 3D opening is not off/)]);
   });
 
   it("refuses today's look while the file asks for the new one, and the new one while it does not (YL-104)", () => {
@@ -183,6 +204,16 @@ describe("production guard", () => {
     expect(run()).toEqual(refused);
     writeBuild("production");
     write(".open-next/answer-rules.mjs", "// of an older build\n");
+    expect(run()).toEqual(refused);
+  });
+
+  it("refuses terms that differ from the ones in force and have no first day, and a language without its page", () => {
+    edit(termsFile("de"), (s) => s.replace("Motion+", "Motion"));
+    rmSync(path.join(dir, termsFile("fr")));
+    const refused = [
+      expect.stringMatching(/^build: terms \(de\): differs from the terms in force and has no first day: /),
+      "build: terms (fr): no finished page",
+    ];
     expect(run()).toEqual(refused);
   });
 
@@ -439,7 +470,7 @@ describe("the new look", () => {
   });
 
   it("is on in the production file, which may take it back but may not name the scene", () => {
-    const config = readProfile(root, "production");
+    const config = readProfile(dir, "production");
     const look = (name: string, value: string) => checkConfig("production", { ...config, vars: { ...config.vars, [name]: value } });
     expect(config.vars).toEqual({ LIFEOS_DEMO_ENABLED: "1", OSTINATO_DEMO_ENABLED: "1", BRAAVOLABS_DEMO_ENABLED: "1", NEXT_PUBLIC_JOURNEY_PAGES: "1" });
     expect(look("NEXT_PUBLIC_JOURNEY_PAGES", "0")).toEqual([]);
@@ -638,21 +669,36 @@ describe("settings of the candidate", () => {
     }
   });
 
+  it("the file may name the 3D opening only to switch it off, and the preview not at all", () => {
+    expect(withVar("production", "NEXT_PUBLIC_W8_EXPERIENCE", "0")).toEqual([]);
+    for (const value of ["1", "", "off"]) expect(withVar("production", "NEXT_PUBLIC_W8_EXPERIENCE", value), value).toEqual([expect.stringMatching(/holds a value/)]);
+    expect(withVar("preview", "NEXT_PUBLIC_W8_EXPERIENCE", "0")).toEqual([expect.stringMatching(/three demo flags only/)]);
+  });
+
   it("the committed file holds only what the founder has opened so far, or on the day of the move every one, and nothing else", () => {
     const demos = ["BRAAVOLABS_DEMO_ENABLED", "LIFEOS_DEMO_ENABLED", "OSTINATO_DEMO_ENABLED"];
     const names = Object.keys(readProfile(root, "production").vars).sort();
-    const opened = ["NEXT_PUBLIC_JOURNEY_PAGES"]; // YL-104, 2026-12-25
+    const vars = readProfile(root, "production").vars;
+    // The commit of the plainer version (docs/operations/plainer-version.md): the opening named, both looks off.
+    const plainer = "NEXT_PUBLIC_W8_EXPERIENCE" in vars;
+    if (plainer) expect(vars.NEXT_PUBLIC_JOURNEY_PAGES).toBe("0");
+    const text = readFileSync(path.join(root, PROFILES.production.file), "utf8");
+    expect(text).toBe((plainer ? asPlainerVersion : asFullVersion)(text)); // the made-up builds above stand on these two forms
+    const opened = ["NEXT_PUBLIC_JOURNEY_PAGES", ...(plainer ? ["NEXT_PUBLIC_W8_EXPERIENCE"] : [])]; // YL-104, 2026-12-25
     if (names.length > demos.length + opened.length) expect(names).toEqual([...demos, ...Object.keys(CANDIDATE_VARS)].sort());
     else expect(names).toEqual([...demos, ...opened].sort());
   });
 
   it("the build gets the switches the pages are made with from the file, never from the shell, and nothing else", () => {
     const env = productionBuildEnv({ LEADS_ENABLED: "0", STUDIO_ENABLED: "false", NEXT_PUBLIC_W8_EXPERIENCE: "0" }, "a".repeat(40),
-      { LEADS_ENABLED: "1", ALTCHA_ENABLED: "1", YULA_FROM_NAME: "Yula Lab", SOMETHING: "1", NEXT_PUBLIC_W8_EXPERIENCE: "0" });
+      { LEADS_ENABLED: "1", ALTCHA_ENABLED: "1", YULA_FROM_NAME: "Yula Lab", SOMETHING: "1" });
     expect(env).toEqual({
       LEADS_ENABLED: "1", ALTCHA_ENABLED: "1", NEXT_PUBLIC_W8_EXPERIENCE: "1", YULA_BUILD_SHA: "a".repeat(40),
       LIFEOS_DEMO_ENABLED: "1", OSTINATO_DEMO_ENABLED: "1", BRAAVOLABS_DEMO_ENABLED: "1",
     });
+    // The opening goes off by the file alone, and by nothing else in it.
+    expect(productionBuildEnv({}, "", { NEXT_PUBLIC_W8_EXPERIENCE: "0" }).NEXT_PUBLIC_W8_EXPERIENCE).toBe("0");
+    for (const vars of [{}, undefined, { NEXT_PUBLIC_W8_EXPERIENCE: "" }]) expect(productionBuildEnv({}, "", vars).NEXT_PUBLIC_W8_EXPERIENCE).toBe("1");
   });
 });
 
@@ -668,7 +714,7 @@ describe("nothing deploys production by itself", () => {
   it("a refused build-production leaves no artifact that could be deployed later", () => {
     mkdirSync(path.join(dir, "scripts"));
     mkdirSync(path.join(dir, "scripts/ops"));
-    for (const f of ["cloudflare-profile", "cloudflare-root-address", "cloudflare-root-pages", "cloudflare-answer-rules", "cloudflare-late-server", "cloudflare-static-answers", "cloudflare-private-pages", "cloudflare-private-answer", "cloudflare-unknown-address", "cloudflare-unknown-answer", "ops/release-list", "ops/output-files"].map((n) => `scripts/${n}.mjs`)) copyFileSync(path.join(root, f), path.join(dir, f));
+    for (const f of ["cloudflare-profile", "cloudflare-root-address", "cloudflare-root-pages", "cloudflare-answer-rules", "cloudflare-late-server", "cloudflare-static-answers", "cloudflare-private-pages", "cloudflare-private-answer", "cloudflare-unknown-address", "cloudflare-unknown-answer", "ops/release-list", "ops/output-files", "ops/terms-in-force"].map((n) => `scripts/${n}.mjs`).concat("scripts/ops/terms-in-force-texts.json")) copyFileSync(path.join(root, f), path.join(dir, f));
     for (const f of ["src/i18n/locales.ts", "src/data/motion-consent-config.ts"]) {
       mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
       copyFileSync(path.join(root, f), path.join(dir, f));
@@ -680,7 +726,12 @@ describe("nothing deploys production by itself", () => {
     // `dir` is itself behind a symlink on macOS: the command must still run, and refuse (untracked files here).
     expect([r.status, r.stderr]).toEqual([1, expect.stringMatching(/not clean/)]);
     expect(readdirSync(dir)).not.toContain(".open-next");
-  });
+    // The last line of the command tells the plainer version from the one that serves.
+    const last = () => spawnSync(process.execPath, [path.join(dir, "scripts/cloudflare-profile.mjs"), "guard-production"], { encoding: "utf8" }).stdout;
+    expect(last()).not.toContain("PLAINER VERSION");
+    edit(PROFILES.production.file, asPlainerVersion);
+    expect(last()).toMatch(/PLAINER VERSION, 3D opening off/);
+  }, 60_000);
 
   it("the command exits 1 on a refusal and 2 on a wrong mode", () => {
     const script = path.join(root, "scripts/cloudflare-profile.mjs");
@@ -688,7 +739,7 @@ describe("nothing deploys production by itself", () => {
     const refused = spawnSync(process.execPath, [script, "guard-production"], { encoding: "utf8", env });
     expect([refused.status, refused.stdout]).toEqual([1, expect.stringMatching(/REFUSED/)]);
     expect(spawnSync(process.execPath, [script, "deploy"], { env }).status).toBe(2);
-  });
+  }, 60_000);
 });
 
 describe("robots tag of a preview build", () => {

@@ -1,4 +1,5 @@
 import { DEV_PREVIEW_WIDTHS } from "@/lib/preview-webp";
+import records from "./product-screens-records.json";
 
 /**
  * YL-024: the places for the REAL screens of LifeOS and Braavolabs (iPhone simulator, made-up data).
@@ -9,8 +10,9 @@ import { DEV_PREVIEW_WIDTHS } from "@/lib/preview-webp";
  * refuses a file under `public/projects/<slug>/screens/` without such a record, and a record that does not
  * match its file. Until the founder's captures exist both lists are empty and no page changes.
  *
- * To fill a slot: put `<id>.png` (exactly SCREEN_SIZE) and its three WebP twins
- * (`<id>-480w.webp`, `-828w.webp`, `-1206w.webp`) into `public/projects/<slug>/screens/`, then add the record.
+ * To fill the slots: `node scripts/screens/intake.mjs` (docs/screens-intake.md) checks the six raw captures, writes the PNGs
+ * and their three WebP twins (`<id>-480w.webp`, `-828w.webp`, `-1206w.webp`) into `public/projects/<slug>/screens/` and the
+ * records into `product-screens-records.json`. Nobody types a record by hand.
  */
 export const SCREEN_SIZE = { width: 1206, height: 2622 } as const;
 export const SCREEN_TWIN_WIDTHS = DEV_PREVIEW_WIDTHS;
@@ -44,6 +46,8 @@ export type ScreenRecord = {
   path: string;
   /** sha256 (hex) of the PNG bytes. */
   sha256: string;
+  /** Size of the PNG in bytes (the press page shows it next to the download). */
+  bytes: number;
   width: number;
   height: number;
   /** How the capture was made. */
@@ -65,5 +69,5 @@ export type ScreenRecord = {
   usageConfirmedBy: string;
 };
 
-/** Empty until the real captures exist (they need a simulator run with made-up data). */
-export const SCREEN_RECORDS: Readonly<Record<string, ScreenRecord>> = {};
+/** Empty until the real captures exist (they need a simulator run with made-up data); written by scripts/screens/intake.mjs. */
+export const SCREEN_RECORDS: Readonly<Record<string, ScreenRecord>> = records as unknown as Readonly<Record<string, ScreenRecord>>;

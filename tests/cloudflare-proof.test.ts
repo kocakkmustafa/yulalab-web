@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { CANDIDATE_VARS, COUNTING_BINDING, DATABASE_BINDINGS, DEMO_FLAGS } from "../scripts/cloudflare-profile.mjs";
+import { CANDIDATE_VARS, COUNTING_BINDING, DATABASE_BINDINGS, DEMO_FLAGS, OPENING } from "../scripts/cloudflare-profile.mjs";
 import { foreignNames, judgeBuilt, judgeNames, judgeSearch, namesOfFile, pressProblem, publishers, SECRET_NAMES, onlyUnsigned } from "../scripts/cloudflare-proof.mjs";
 
 // YL-031b: the judgements of the proof command. The proof itself runs on a finished build:
@@ -61,12 +61,13 @@ describe("judgeNames", () => {
   const file = ["ASSETS", "BRAAVOLABS_DEMO_ENABLED", "LIFEOS_DEMO_ENABLED", "OSTINATO_DEMO_ENABLED"];
   it("takes what the profile file says, also with every open setting of the day in it", () => {
     expect(judgeNames("preview", file, file)).toEqual([]);
-    const all = [...file, ...Object.keys(CANDIDATE_VARS)];
+    const all = [...file, ...Object.keys(CANDIDATE_VARS), OPENING]; // OPENING: the plainer version
     expect(judgeNames("production", all, all)).toEqual([]);
   });
   it.each<[string, "preview" | "production", string[], string[], RegExp]>([
     ["a name outside the fixed list, also when the file has it", "production", ["NEW_SWITCH"], ["NEW_SWITCH"], /^NEW_SWITCH is not on the list/],
     ["a form setting in the preview", "preview", ["LEADS_ENABLED"], ["LEADS_ENABLED"], /^LEADS_ENABLED is not on the list/],
+    ["the opening of the plainer version in the preview", "preview", [OPENING], [OPENING], /^NEXT_PUBLIC_W8_EXPERIENCE is not on the list/],
     ["a known secret", "production", ["SENDGRID_API_KEY"], ["SENDGRID_API_KEY"], /^SENDGRID_API_KEY looks like a secret/],
     ["an unknown secret", "production", ["NEW_TOKEN"], ["NEW_TOKEN"], /^NEW_TOKEN looks like a secret/],
     ["a database address", "production", ["OTHER_DATABASE_URL"], ["OTHER_DATABASE_URL"], /^OTHER_DATABASE_URL looks like a secret or a database/],

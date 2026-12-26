@@ -4,7 +4,7 @@ Durum: 2026-12-02 itibarıyla geçerli. Kapsam: Netlify kredi takibi, deploy kap
 
 **Bu belge `main`'dedir.** 2.0 yayını `main` üzerindeki aday committen yapılır ([`final-candidate.md`](final-candidate.md)); yayın ayrı bir daldan yapılmaz ve belge başka bir dala taşınmaz (YL-084, YL-099). Taşınma günü: [`cut-over.md`](cut-over.md).
 
-**Cloudflare'deki site için olay kartları** (İngilizce, olay başına tek sayfa: site kapalı, posta takıldı, veritabanı yok, yanlış yayın, silme durdu, anahtar sızdı, yedek gerekli, alan adı/sertifika): [`cards/README.md`](cards/README.md). Aşağıdaki bölümler taşınmaya kadar eski sunucuyu anlatır.
+**Cloudflare'deki site için olay kartları** (İngilizce, olay başına tek sayfa: site kapalı, posta takıldı, veritabanı yok, yanlış yayın, silme durdu, anahtar sızdı, yedek gerekli, alan adı/sertifika, harcama sınırı): [`cards/README.md`](cards/README.md). Aşağıdaki bölümler taşınmaya kadar eski sunucuyu anlatır.
 
 2.0 kabul tablosu (on iki alan, satır satır kanıt): [`acceptance-2.0.md`](acceptance-2.0.md).
 
@@ -18,6 +18,7 @@ Durum: 2026-12-02 itibarıyla geçerli. Kapsam: Netlify kredi takibi, deploy kap
 |---|---|
 | yulalab.com 503 / `usage_exceeded` | §2 Kredi |
 | Upptime issue'su açıldı (`🛑 … is down`) | §4 Uptime, sonra belirtiye göre §2/§5 |
+| Sayfalar açılıyor, formlar ve `/api/health` `1103` diyor (Cloudflare) | [Harcama sınırı kartı](cards/spending-limit.md); sürüm geri alınmaz |
 | Beklenmedik üretim derlemesi | §3 Deploy kapısı |
 | Yayın yaptık, ilk 10 dakika | §3 "Yayından sonraki 10 dakika" |
 | Yayın sonrası sayfa bozuk / mağaza adresi açılmıyor | §5 Geri alma |
@@ -263,7 +264,7 @@ Mağaza panellerinde (App Store Connect / Google Play) girili adres listesi **ok
 | 0004 yeniden uygulandı → purge çalışmıyor (`main`) | `REVOKE ALL ON ALL FUNCTIONS` purge rolünün EXECUTE'unu aldı. Not: 0008 uygulandıktan sonra 0004 kendi son kontrolünde reddeder (0008'in eklediği dört politikayı görür) | 0010 uygulanmamışsa 0007'yi yeniden uygula (başlığında yazılı); **0010 uygulanmışsa 0010'u yeniden uygula** (0007/0008/0009 yeniden koşulmaz); **0012 ya da 0013 uygulanmışsa yalnız 0013'ü uygula** (0010 ve 0012 yeniden koşulmaz: 90 günlük sınırı kaldırırlar); **0017 uygulanmışsa önce 0013 (EXECUTE'u geri verir), hemen ardından 0017 ve 0018, uygulanmışsa 0021, 0022 ve 0025** (bunlar EXECUTE vermez, EXECUTE yoksa kendini reddeder); aralarında silme koşulmaz |
 
 **Kalan boşluklar (öneri işler):**
-1. Zamanlı işlev hatalarını bildirim kanalına bağlamak. **Kısmen kapandı (A):** `purge-daily` başarısızlıkta 500 döner; `mail-drain` yalnız 401'de 500 döner (yukarıdaki gerekçe). Upptime adresleri yalnız sayfa/kayıt dosyasıdır; herkese açık `/api/*` sağlık rotası **bilerek yoktur**. Kalan: (B) rotaların bitişte yazdığı ek (additive) nabız tablosu + yalnız SELECT'li görünüm; (C) `cron-watch.yml`: görünümü salt-okur rolle okuyup bayat işte `cron-alarm` etiketli `gh issue` açar/günceller. Depo herkese açıktır ve Actions koşar; (C) **yalnız kurucunun rol + Actions sırrı + migration uygulaması adımıyla** etkinleşir, sır yoksa "atla" ile yeşil biter. Netlify panelinde bildirim kurulu mu: **doğrulanmadı**.
+1. Zamanlı işlev hatalarını bildirim kanalına bağlamak. **Kısmen kapandı (A):** `purge-daily` başarısızlıkta 500 döner; `mail-drain` yalnız 401'de 500 döner (yukarıdaki gerekçe). Upptime adresleri yalnız sayfa/kayıt dosyasıdır; herkese açık `/api/health` yalnız kodun çalıştığını söyler (taşınmayla listeye eklenir, §6b), işlerin yaşını herkese söyleyen bir adres **bilerek yoktur**. Kalan: (B) rotaların bitişte yazdığı ek (additive) nabız tablosu + yalnız SELECT'li görünüm; (C) `cron-watch.yml`: görünümü salt-okur rolle okuyup bayat işte `cron-alarm` etiketli `gh issue` açar/günceller. Depo herkese açıktır ve Actions koşar; (C) **yalnız kurucunun rol + Actions sırrı + migration uygulaması adımıyla** etkinleşir, sır yoksa "atla" ile yeşil biter. Netlify panelinde bildirim kurulu mu: **doğrulanmadı**.
 2. Etkinleştirmeden sonra `purge-daily` zamanlamasını kaldırmak (`netlify-contract.py` `SCHEDULED` ile birlikte, küçük PR).
 3. (Kapandı: ara yayın dalı kalktığı için saatlik/`LEADS_ENABLED` kapılı `mail-drain` ve `purge-db`/0007 başka dala taşınmaz; ikisi de `main`'dedir.)
 4. `purge-db` için zamanlama yalnız Actions politikasına uygun olduğunda ve herkese açık geçmişte sır taraması kanıtı varken; silme sırrı (`YULA_PURGE_DATABASE_URL`) girişi ve gerçek silme kurucu sözüdür (ilk girilecek sır silme yetkisiz sayım sırrıdır, §6).
@@ -295,11 +296,12 @@ without the option a healthy old version looks broken. The commit in `/version.j
    waits for them, counts from the third minute and is green after two clean runs in a row. Never go back for one old
    answer before that. A 5xx of the new host, no answer or another site is red at once. Answers of the old host
    (known by their headers, a 5xx too) are waited out for the given minutes; with that option "no answer" is red in the second run in a row (once the count has begun, one such run is waited out and the next is red); exit 3 means "not decided from this network", never
-   "go back". When it ends red: first a Workers rollback, then if needed the DNS return (`cloudflare-rollback.md` sections 1 and 3).
+   "go back". When it ends red: from the first move until the forms open [`plainer-version.md`](plainer-version.md), without any DNS return; later first a Workers rollback, then if needed the DNS return (`cloudflare-rollback.md` sections 1 and 3).
 3. Mail out (manual): with forms open, one test request produces its receipt mail within about 5 minutes (the
    mail trigger below), and the `Mail drain` backup run (Run workflow) is green.
 4. Mail in (manual): a mail to `support@yulalab.com` arrives (MX records must not change with the switch).
-5. Uptime alarm (manual): the Upptime status page shows every address up after the switch, and one
+5. Uptime alarm (manual): add `https://yulalab.com/api/health` to the list of the status repository. The pages are ready files and
+   stay up when the Worker is blocked or broken, so without this address that alarm stays silent. The status page shows every address up after the switch, and one
    deliberately opened test issue reaches the founder (section 4).
 6. 72 h watch (manual): twice a day for three days, the verify-switch table, the `yulalab-mail-trigger`
    Worker logs and the `Mail drain` backup runs, the

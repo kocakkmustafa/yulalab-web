@@ -1,6 +1,6 @@
 # Card: site down
 
-For the site on Cloudflare (Worker `yulalab-web`).
+For the site on Cloudflare (Worker `yulalab-web`). **From the first move until the forms open: [`plainer-version.md`](../plainer-version.md) instead of this card.**
 
 ## You see
 
@@ -23,10 +23,11 @@ broken, open it with `curl -sS -i` to read the error number.
 |---|---|---|
 | no connection, name not found, certificate error | the way to the site is broken, not the site | card [Domain or certificate](domain-or-certificate.md) |
 | pages 200, `/api/health` 200, only forms fail | the database | card [Database away](database-away.md) |
-| 5xx, or a page with `Error 1101` | the code throws an error | Do, A |
+| `1103` in the body, whatever the status is | almost always a spending limit, not the code: no rollback | card [Spending limit](spending-limit.md) |
+| 5xx without `1103` in the body, or a page with `Error 1101` | the code throws an error | Do, A |
 | `Error 1102` | the code used more processor time than allowed | Do, A |
 | `Error 1027` | the free number of requests for today is used up | Do, B |
-| 5xx, but the list of A, step 1, shows no change since the site was last well | maybe the provider | Do, C |
+| 5xx without `1103`, but the list of A, step 1, shows no change since the site was last well | maybe the provider | Do, C |
 
 ## Do
 

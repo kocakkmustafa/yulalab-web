@@ -13,10 +13,10 @@ It walks twice, side by side: under Node (`next start`) and as the Worker in the
 The last two jobs, `Opening rehearsal (node)` and `(worker)`, are the answer: each summary shows the whole report; the artifact
 `opening-rehearsal-<runtime>` holds `rehearsal.md`, `paths.csv` and `rehearsal.json` for 90 days.
 
-No job takes over ten minutes. Each of the three builds is made once and handed on; the acts are walked in parts side by side,
-each part against the same three builds. The last job joins them (`run.ts join`) and is green only when every act was walked
+No job takes over ten minutes. Each of the four builds is made once and handed on; the acts are walked in parts side by side,
+each part against the same builds. The last job joins them (`run.ts join`) and is green only when every act was walked
 once, all on one commit and one build, and none is red. A part that is missing is red as "not walked". The commit has to hold
-`--part` and `join` (since YL-092).
+`scripts/ops/rehearsal/back-act.ts` (since 2026-12-26).
 
 On a computer with PostgreSQL 17 or 18, Chromium for Playwright and no `.env` file next to the code:
 
@@ -28,14 +28,17 @@ env $(pnpm exec tsx scripts/ops/rehearsal/run.ts build resting) pnpm build
 # In a third, with the other mail sender (this changes the switch file of that checkout; throw it away afterwards):
 pnpm exec tsx scripts/ops/rehearsal/run.ts sender other
 env $(pnpm exec tsx scripts/ops/rehearsal/run.ts build) pnpm build
+# In a checkout of the oldest commit that may go back in place (`run.ts before` names it), after its own
+# `pnpm install --frozen-lockfile` and with the `src/data/mail-provider-switch.ts` of the first:
+env $(pnpm exec tsx scripts/ops/rehearsal/run.ts build) YULA_BUILD_SHA="$(git rev-parse HEAD)" pnpm build
 # Back in the first:
-pnpm exec tsx scripts/ops/rehearsal/run.ts walk --out <directory> --resting <second checkout> --other <third checkout>
+pnpm exec tsx scripts/ops/rehearsal/run.ts walk --out <directory> --resting <second checkout> --other <third checkout> --before <fourth checkout>
 ```
 
-`--act paths|forms|staff|closing|half-sets|mail-faults|other-sender` walks one act, to look at a fault; the whole is then never "passed". `--part paths,forms` walks some acts and judges only them,
+`--act paths|forms|staff|closing|half-sets|mail-faults|other-sender|one-back` walks one act, to look at a fault; the whole is then never "passed". `--part paths,forms` walks some acts and judges only them,
 for `join --out <directory> <directory of each part ...>`.
 
-`--worker` walks the same acts against the Worker. Each of the three checkouts is then built with
+`--worker` walks the same acts against the Worker. Each of the four checkouts is then built with
 `pnpm exec opennextjs-cloudflare build`,
 `node scripts/cloudflare-static-config.mjs --out .open-next/assets --static-pages .next/server/app --root-pages` and
 `node scripts/cloudflare-late-server.mjs split production` in the place of `pnpm build`.
@@ -100,7 +103,7 @@ finished mail, and answers in the form of Google's documentation. Nothing in it 
 | the sender is away: it answers 503, which is "not taken" | the sender is away: no connection. Its 503 leaves open whether the mail was taken, and is a fault of its own in `mail-faults` |
 | delivery reports: not part of the rehearsal | there are none |
 
-## The seven acts
+## The eight acts
 
 Each has a database and a day of its own, because the site has daily mail limits.
 
@@ -113,6 +116,7 @@ Each has a database and a day of its own, because the site has daily mail limits
 | `half-sets` | twelve starts (with Google fourteen) with one switch or setting missing or misspelled, then everything on | the site takes something it cannot finish, or closes although it need not |
 | `mail-faults` | the sender has every fault once while both forms are sent: key or token refused, silent, limit reached, account refused, one mail refused, slow, answer too late, connection cut after the mail was taken, 503 | a form that does not answer honestly, a green timer over a mail that did not leave, a mail sent again that must not be, a queue that does not go on. A fault a sender does not have is named in the report |
 | `other-sender` | the sender reaches its limit with one note held, one proof mail open and two mails waiting; the other sender takes over in the middle of traffic, and later hands back | a mail lost or sent through both, the old sender asked after the change, a request from before that cannot be finished |
+| `one-back` | 48 people send while an earlier commit takes over, serves alone and hands back; at each change both answer in turn. Then, in both directions: a mail one version left waiting is sent by the other, a link one mailed is opened in the other, both timers are called at once, a note and a proof mail with an open outcome change over, somebody sends the same again to the other version | a mail lost or sent twice, two runners at once, a link that does not confirm in the other version, a held note sent again, a second record for the same message, a build of another commit than the two asked for |
 
 ## Lost records: 0
 
@@ -158,10 +162,18 @@ Walked in `other-sender`, in both directions. The way is a build with the other 
 - A proof mail with an open outcome goes again through the new sender after a quarter of an hour, with the same link. Until
   then the link of the first mail does not confirm, and the page says so.
 
+## One version back with open forms
+
+Walked in `one-back`. The rule for the day, and why it begins at that commit: [`cloudflare-rollback.md`](cloudflare-rollback.md), section 5.
+The version before is a build of an earlier commit (`OLDEST_WAY_BACK` in `switches.ts`) with its own code, packages and build
+settings. Two things are those of the commit walked: who sends the mails, and the settings the site is started with. So the act
+does not show a version that was uploaded with other settings. The database has every migration of the commit walked. Links, waiting
+mails and closing are walked twice: before and after the second step of `0023` (`db/operations/second-step-0023-request-rights.sql`).
+
 ## What it does not prove
 
 - The real senders: whether Google or SendGrid takes our key, how it words an answer, its real limits.
-- The host: how long a version change takes there, its limits, its timer. That is the walk on the preview and the live site.
+- The host: its own way of going one version back (here a front of ours changes over), how long a version change takes there, its limits, its timer. That is the walk on the preview and the live site.
 - A real inbox: whether a mail arrives, and how it looks in a mail program.
 - The deletion on the Braavolabs site, and deletion inside the apps.
 - Load. That is [the load scenarios](load-scenarios.md).

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/cut-over-check.mjs",
   "publishedSha256": null,
-  "candidateSha256": "c0b1c4b4ebdb2b1bdc60b9928f5e1731f1a24de924606f624740eae6149b472a",
+  "candidateSha256": "7550f7ff0f56e6ef35e68eee1300fe588ccd8c2c078f153bab428fd837c585e0",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer YL-025 (2026-12-23): paragraphs of the legal pages pass through src/lib/legal-text.ts, which gives back the published text while src/data/privacy-notice-switch.ts is off; pages unchanged in all 14 languages YL-094: second mail sender (Google Workspace) behind a switch, off; read by two fresh sessions YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered"
+  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer YL-025 (2026-12-23): paragraphs of the legal pages pass through src/lib/legal-text.ts, which gives back the published text while src/data/privacy-notice-switch.ts is off; pages unchanged in all 14 languages YL-094: second mail sender (Google Workspace) behind a switch, off; read by two fresh sessions YL-LANG: an address without a language is English until the visitor chooses; Turkish stands at /tr, one quiet line offers the visitor's own language, the choice is remembered YL-MOVE1: the version of the first move. Without a day in src/data/host-move.ts (none is set) no page names another host; from that day on two pages name the next host and three get a dated entry. The two by-hand tools know this version as a kind of its own. Italian and Hindi: one word each put right on the two Motion pages."
 }

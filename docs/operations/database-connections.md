@@ -26,6 +26,8 @@ The rest is the same on both: one access per role, the schema check, a verified 
 On the Worker a request that uses the database holds one connection per role for as long as it runs, so the number open
 at once = requests per second x seconds each. The database's own limit is the ceiling; beyond it a login is refused, the
 form answers 503 and the browser keeps what was typed. There is no queue in between.
+PostgreSQL calls the limit of a login approximate: of two connections that ask for the last place in the same instant it may refuse
+both. The place is free then, and the next connection gets it.
 
 Read at the providers on 2026-12-24, not tried on an account:
 

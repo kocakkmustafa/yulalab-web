@@ -426,7 +426,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (6e42bd3d… → c3184a22…, `shasum -a 256`); not a founder or legal approval.
     # YL-092 (2026-12-25, Yulalab item brief): the subject lines of the four claim cards on the transparency page, new keys only; written by an AI session, not checked by a native speaker
     # (c3184a22… → d58d894c…, `shasum -a 256`); not a founder or legal approval.
-    "messages/content-hi.json": "d58d894c0cee5691c30bd8d3a8151a313082fe522fb4f4c33f77b47af410c6ff",
+    # YL-MOVE1 (2026-12-26, ordered by the Yulalab Orchestration): on the two Motion pages "some time" reads "a short time" as in the Turkish and English text; read by no native speaker; founder approval it is NOT (d58d894c… → 1db2f0d6…, `shasum -a 256`).
+    "messages/content-hi.json": "1db2f0d62e79974744b5bd7c014de494e532e46fabf3df130e94227d3196881f",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (d8ac25f5… → e8c94e33…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (e8c94e33… → 735faf01…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (7e5facf4… → ef4498ec…, `shasum -a 256`).
@@ -442,7 +443,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (b3bf9858… → 6e97689b…, `shasum -a 256`); not a founder or legal approval.
     # YL-092 (2026-12-25, Yulalab item brief): the subject lines of the four claim cards on the transparency page, new keys only; written by an AI session, not checked by a native speaker
     # (6e97689b… → ad3da00e…, `shasum -a 256`); not a founder or legal approval.
-    "messages/content-it.json": "ad3da00ef4c9ceb03668e7d57c5b29c9e1bcc8cfb8101b7a95d38cf972192ee4",
+    # YL-MOVE1 (2026-12-26, ordered by the Yulalab Orchestration): on the two Motion pages "we commit to" reads "we aim to" as in the Turkish and English text; read by no native speaker; founder approval it is NOT (ad3da00e… → 5e0e4f20…, `shasum -a 256`).
+    "messages/content-it.json": "5e0e4f2076cfed01c482a6548140659476566a29f938cc343bef390c504fc6f2",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (d7656821… → bcad5a30…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (bcad5a30… → 01b7a180…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (316b2b56… → ce1844ed…, `shasum -a 256`).
@@ -812,7 +814,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-105 (2026-12-23, Yulalab item brief): four label lines go through LinkedHeading and the page through contentPage; with NEXT_PUBLIC_JOURNEY_PAGES off the markup is the same, with it on not one word differs
     # (ed213d7b… → a148f16b…, `shasum -a 256`); not a founder or legal approval.
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): its addresses come from localeAlternates; no text changed (a148f16b… → d436d7d0…, `shasum -a 256`).
-    "src/app/[locale]/privacy/page.tsx": "d436d7d090b453de2357c8652e31b26fc259236ef71173e22f7970d3c7808f10",
+    # YL-MOVE1 (2026-12-26, Yulalab item brief): from the day of the move on, one sentence says which company hosts the site; without that day the page is the same; the founder decided the move, he did not read the sentence (d436d7d0… → cd26beda…, `shasum -a 256`).
+    "src/app/[locale]/privacy/page.tsx": "cd26beda10a102e5bba7e9bbcaabe93ecea527f813a8df96292f1ffe2defd173",
     # WEB-200 (2026-12-15): 404 OG/twitter adresi 308 yerine dogrudan statik PNG (a9d32171… → 0f75bf2a…, `shasum -a 256`). Yulalab Orchestration karari (WEB-200); bagimsiz inceleme bekliyor; kurucu ya da hukuk onayi DEGILDIR.
     # WEB-226 (2026-12-16): 404 OG karti bilerek Turkce kalir; yalniz gerekce yorum satiri eklendi (0f75bf2a… → c5c91bd2…, `shasum -a 256`). Yulalab Orchestration karari (WEB-226).
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): falls back to the default language and has the line (c5c91bd2… → ea76eb40…, `shasum -a 256`).
@@ -866,8 +869,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): the Arabic scroll cue clear of the sound question, 24 px for the fold button, links fade to 0.98, header shown when it has the focus; on phones the cue clear of the question too, up to 1399 px the question is the band on the lower edge (3514a2a4… → 61cce308…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): the Arabic scroll cue clear of the sound question, 24 px for the fold button, links fade to 0.98, header shown when it has the focus; on phones the cue clear of the question too, up to 1399 px the question is the band on the lower edge; on a tablet the round sound button (61cce308… → 85358dc2…, `shasum -a 256`).
     # YL-104 (2026-12-25, founder's yes of 01:34 ("Üçüne de evet", question 43), this one entry only): the big product name no longer names "Hanken Grotesk" after the font list of the page's language, so Arabic, Hindi, Japanese, Korean and Chinese ask for no Latin file (85358dc2… → dd411112…, `shasum -a 256`).
-    # YL-085 (question 53, the founder's yes: HIS-WORDS-53, HIS-TIME-53): a soft veil behind the small line over the hero's title, from 768 px on (dd411112… → f9bfc831…, `shasum -a 256`).
-    # YL-085 (question 54, the founder's yes: HIS-WORDS-54, HIS-TIME-54): the blur behind the boxes, nine places, which only Safari drew, is gone; nothing else changed (f9bfc831… → 0346d24d…, `shasum -a 256`).
+    # YL-085 (question 53, the founder's yes: "Hepsi önerdiğin gibi", 2026-12-26): a soft veil behind the small line over the hero's title, from 768 px on (dd411112… → f9bfc831…, `shasum -a 256`).
+    # YL-085 (question 54, the founder's yes: "Hepsi önerdiğin gibi", 2026-12-26): the blur behind the boxes, nine places, which only Safari drew, is gone; nothing else changed (f9bfc831… → 0346d24d…, `shasum -a 256`).
     "src/components/experience/Experience.module.css": "0346d24d795913ee5f11b8925307883e8b9f3fe6f3235c3a9c5e0e0103cab1c2",
     # WEB-133 (2026-12-13, Yulalab.com Design W8 alan sahibi izni 15:43): WEB-132 guarded r3f pointer events düzeltmesi main'e tasindi (8c0374da… → 5d38244d…, `shasum -a 256`).
     # YL-085 (2026-12-25, Yulalab item brief; the founder said yes to question 48 on 2026-12-25; taken back if a quiet Mac shows no gain): behind the opening card the scene is put up in four steps, one drawn frame each, instead of in one long piece; an opened scene stands whole at once; no new look; the look itself was not put to the founder (5d38244d… → 6bce3bd3…, `shasum -a 256`).

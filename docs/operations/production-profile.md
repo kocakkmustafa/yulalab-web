@@ -11,7 +11,7 @@ Status 2026-12-22: defined, never deployed. The live site stays on Netlify. No s
 | Address | workers.dev, public, noindex | none: `workers_dev` off, no route, no domain |
 | Build | `pnpm cf:build` | `node scripts/cloudflare-profile.mjs build-production` |
 | Search | closed: header on Worker pages and static files, robots tag in the HTML | open |
-| 3D opening | as the build variable says | must be on |
+| 3D opening | as the build variable says | on; off only in the plainer version, when the reviewed file says so ([`plainer-version.md`](plainer-version.md)) |
 | Token variable | not needed (Workers Builds) | `CLOUDFLARE_PRODUCTION_API_TOKEN` |
 
 `robots.txt` stays open on the preview on purpose: a crawler that may not fetch a page never sees its noindex.
@@ -23,7 +23,7 @@ Each profile file names its guard as wrangler's `build` command, so wrangler run
 and `--dry-run`; a refusal stops the command. The guard reads the built files, not the shell's claims about them.
 
 Production is refused when:
-- the 3D opening is off in the build (`NEXT_PUBLIC_W8_EXPERIENCE`);
+- the 3D opening of the build is not what the file says (`NEXT_PUBLIC_W8_EXPERIENCE`): on when the file does not name it, off when it holds `"0"`; no other value is allowed;
 - the build carries noindex in its site-wide headers or on the two sampled home pages (`/`, `/tr`), or its `robots.txt` (the file and the copy in the page cache) closes the site or names another host;
 - `robots.txt`, the sitemap, a feed or `/version.json` is not in the asset folder, so the Worker would have to answer it (YL-039);
 - the checkout is not clean, its commit is not on main's own line (local `origin/main`), or the build is of another commit;
@@ -54,7 +54,8 @@ Adding a binding is a change of the list in `checkConfig`, with review. One is p
 a value the code knows; the preview file may not. `build-production` gives the switches among them to the build, so the
 pages and the Worker cannot disagree. Today the file holds one of them, the new look of the products list and the text pages
 (`NEXT_PUBLIC_JOURNEY_PAGES`, YL-104); every form is off. The closed preview gets the same look from `pnpm cf:build`. The guard reads
-the look out of the finished build and refuses another one, and the scroll scene in both; the Netlify site is built without it. Which state each must have on the day of
+the look out of the finished build and refuses another one, and the scroll scene in both; the Netlify site is built without it. It also reads the
+terms in every language and refuses new ones without their first day ([`data-recipients-and-periods.md`](data-recipients-and-periods.md)). Which state each must have on the day of
 the move, and the check for it: [`cut-over.md`](cut-over.md).
 
 ## What the founder does (only after his word "geç"; order matters)
@@ -109,7 +110,8 @@ node scripts/cloudflare-profile.mjs build-production && node scripts/cloudflare-
 Without a free machine: Actions, "Build and proof of one commit" (`.github/workflows/proof-run.yml`), Run workflow, by hand. `preview` runs the
 first line above on the commit asked for. `trial` fills made-up facts of the day into the copy on the runner (`scripts/ops/trial-candidate.mjs`),
 builds the production output with the forms on, and runs the candidate check and the proof. It says nothing about the real facts,
-publishes nothing and keeps no output; the table stands on the page of the run.
+publishes nothing and keeps no output; the table stands on the page of the run. `trial-first-move` does the same for the first move
+([`cut-over.md`](cut-over.md), "The first move"): forms closed, and the day of the move is the only made-up fact.
 
 It prints one line per row and `N rows, 0 failed` (exit 0). Any `FAIL`: do not publish; the reason stands below the row.
 
@@ -118,7 +120,7 @@ It prints one line per row and `N rows, 0 failed` (exit 0). Any `FAIL`: do not p
 | Source | clean checkout, packages of the lockfile, no local `.env`; the build names the checked-out commit | the same, and the commit is on main |
 | Search | every address of the build answers, with the noindex header, every page also with the tag | every address answers and none is closed, except the two private pages and error pages; every sitemap page answers 200 and is open |
 | Names | the Worker gets `ASSETS` and the three demo flags, nothing else; no file of the upload names the production Worker, token variable or profile, or holds a value for a secret | the same against the preview; it also gets `NEXT_PUBLIC_JOURNEY_PAGES`, the new look |
-| Refused | copies broken on purpose: production Worker name, a binding to it, a production variable, a live route, noindex missing on files or on Worker answers | 3D opening off, 3D opening not stated, closed for search, a route, a timer, the preview name |
+| Refused | copies broken on purpose: production Worker name, a binding to it, a production variable, a live route, noindex missing on files or on Worker answers | 3D opening other than the file says, 3D opening not stated, closed for search, a route, a timer, the preview name |
 | Publishing | no workflow, script or setting in the repository holds a command that publishes or changes a Worker (known spellings, `publishers` in the script) | the same |
 | Foreign pictures | the Worker fetches no picture of another site; a control past our wrapper shows that the row can fail | the same |
 | Small enough to start in time | the Worker's first file and the whole upload stay under `SIZE_LIMITS` (`scripts/cloudflare-late-server.mjs`) | the same |

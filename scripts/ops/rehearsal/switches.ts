@@ -43,6 +43,14 @@ export const BUILD: Readonly<Record<string, string>> = {
 };
 /** The same build with the forms closed: the resting version of cut-over.md. */
 export const RESTING_BUILD: Readonly<Record<string, string>> = { ...BUILD, LEADS_ENABLED: "0", STUDIO_ENABLED: "false" };
+/**
+ * YL-092: with open forms no version older than this one goes back in place (docs/operations/cloudflare-rollback.md). It is
+ * the first on main whose links in the mails are the ones of today and whose counting has a login of its own; it runs on
+ * every migration there is. opening-rehearsal.yml builds it and walks the act "one-back" with it. When that act turns red
+ * because of a new migration or a new form of a link, a later commit belongs here, and the page says why.
+ * The act counts no visits: a migration that touches the counting is read by hand.
+ */
+export const OLDEST_WAY_BACK = "916e66ce238124044a43d89d4cd810de51a68d23";
 /** Closing without a build: line 1 of "Stop and way back". */
 export const CLOSED = { LEADS_ENABLED: "0", STUDIO_ENABLED: "false" } as const;
 

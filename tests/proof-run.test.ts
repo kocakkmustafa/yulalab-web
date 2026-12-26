@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { checkConfig, readProfile } from "../scripts/cloudflare-profile.mjs";
 import { SETTINGS } from "../scripts/ops/cut-over-list.mjs";
-import { facts, fill, refusals } from "../scripts/ops/trial-candidate.mjs";
+import { facts, fill, firstMoveFacts, refusals } from "../scripts/ops/trial-candidate.mjs";
 
 /* YL-110: the build and the proof of one commit on a runner, by hand; and the tool that makes up a candidate for it. */
 
@@ -26,7 +26,7 @@ describe("proof-run.yml", () => {
   it("starts by hand only, may only read, holds no secret and keeps no output", () => {
     expect(Object.keys(flow.on)).toEqual(["workflow_dispatch"]);
     expect(Object.keys(flow.on.workflow_dispatch.inputs)).toEqual(["commit", "kind"]); // No address.
-    expect(flow.on.workflow_dispatch.inputs.kind.options).toEqual(["preview", "trial"]);
+    expect(flow.on.workflow_dispatch.inputs.kind.options).toEqual(["preview", "trial", "trial-first-move"]);
     expect(flow.permissions).toEqual({ contents: "read" });
     expect(Object.keys(flow.jobs)).toEqual(["proof"]);
     expect([flow.jobs.proof.permissions, flow.jobs.proof.if]).toEqual([undefined, undefined]);
@@ -61,8 +61,20 @@ describe("proof-run.yml", () => {
     expect(order[0]).toBeGreaterThan(0);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     for (const s of steps.filter((x) => /^(Preview|Trial)/.test(x.name))) {
-      expect(s.if, s.name).toMatch(s.name === "Trial, proof" ? /steps\.built\.outcome == 'success'/ : s.name.startsWith("Preview") ? /kind == 'preview'/ : /kind == 'trial'/);
+      expect(s.if, s.name).toMatch(s.name === "Trial, proof" ? /steps\.built\.outcome == 'success'/ : s.name.startsWith("Preview") ? /kind == 'preview'/ : /^\$\{\{ startsWith\(inputs\.kind, 'trial'\) \}\}$/);
     }
+  });
+});
+
+describe("the trial of the first move", () => {
+  it("takes the same way, and only its name chooses the other version", () => {
+    const { parse } = createRequire(import.meta.url)("../node_modules/.pnpm/node_modules/yaml") as { parse: (text: string) => unknown };
+    const { env, steps } = (parse(readFileSync(path.join(ROOT, ".github/workflows/proof-run.yml"), "utf8")) as { jobs: { proof: { env: Record<string, string>; steps: { run?: string }[] } } }).jobs.proof;
+    expect(env.VERSION).toBe("${{ inputs.kind == 'trial-first-move' && '--first-move' || '' }}");
+    expect(steps.filter((s) => s.run?.includes("$VERSION")).map((s) => s.run)).toEqual([
+      'node "$GITHUB_WORKSPACE/tools/scripts/ops/trial-candidate.mjs" . $VERSION',
+      'node scripts/ops/cut-over-check.mjs candidate $VERSION --expect-sha "$(git rev-parse HEAD)"',
+    ]);
   });
 });
 
@@ -102,6 +114,20 @@ describe("trial-candidate.mjs", () => {
       expect((await load("src/data/terms-starts.ts", n)).TERMS_STARTS).toEqual([{ day, told: day, from }]);
       expect((await load("src/data/mail-provider-switch.ts", n)).MAIL_PROVIDER).toBe("google");
     }
+  });
+
+  it("first move: only the day of the move is made up, also over the facts of the full version", async () => {
+    expect(Object.keys(firstMoveFacts({ day: "", lines: "" })).filter((f) => !FILES.includes(f))).toEqual([]);
+    await fill(root, new Date("2027-01-10T12:00:00Z"));
+    const head = await fill(root, new Date("2027-01-11T12:00:00Z"), "first move");
+    expect(git("rev-parse", "refs/remotes/origin/main")).toBe(head);
+    const profile = readProfile(root, "production");
+    expect(checkConfig("production", profile)).toEqual([]);
+    expect(Object.keys(profile.vars).filter((name) => !name.endsWith("_DEMO_ENABLED"))).toEqual(["NEXT_PUBLIC_JOURNEY_PAGES"]);
+    expect(await load("src/data/privacy-notice-switch.ts", 3)).toMatchObject({ PRIVACY_NOTICE_LIVE: false, NEXT_NOTICE_VERSION: null });
+    expect((await load("src/data/host-move.ts", 3)).HOST_MOVE_DAY).toBe("2027-01-11");
+    await fill(root, new Date("2027-01-12T12:00:00Z"));
+    expect((await load("src/data/host-move.ts", 4)).HOST_MOVE_DAY).toBeNull();
   });
 
   it("stops when a place is not found or the checkout is not clean", async () => {
