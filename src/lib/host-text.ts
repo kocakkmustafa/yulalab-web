@@ -28,13 +28,23 @@ function moved(day: string | null): string | null {
   return day;
 }
 
+/**
+ * What the day adds to "What changed". The first version at the next host is also the first with texts that lost some fixed periods,
+ * so the day names them in every language; the older entries on them stand in Turkish and English only.
+ */
+const ENTRIES: Partial<Record<LegalDocKey, readonly Readonly<Record<Locale, string>>[]>> = {
+  [DOC]: [texts.change, texts.periods],
+  "delete-motion": [texts.deletionPeriods],
+};
+
 /** The published versions of a page, with the one the move adds. */
 export function withHostMove(doc: LegalDocKey, published: LegalDoc, move = HOST_MOVE_DAY): LegalDoc {
   const day = moved(move);
-  if (day === null || doc !== DOC) return published;
+  const entries = ENTRIES[doc];
+  if (day === null || !entries) return published;
   const { current, archive } = published;
   return {
-    current: { date: day, changes: [{ tr: texts.change.tr, en: texts.change.en, all: texts.change }] },
+    current: { date: day, changes: entries.map((all) => ({ tr: all.tr, en: all.en, all })) },
     archive: [{ date: current.date, changes: current.changes.map(({ tr, en }) => [tr, en] as const) }, ...archive],
   };
 }

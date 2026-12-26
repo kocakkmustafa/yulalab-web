@@ -58,7 +58,8 @@ version comes later, on a day of its own, by the order below. The check knows bo
 `--first-move` it always means the full one.
 
 - **The day.** `src/data/host-move.ts` holds the day of the move, `null` until then. From that day on `/privacy` says who hosts the
-  site, `/privacy/motion` names the new host and shows the change with its date, in every language (`src/data/host-text.json`). A day
+  site, `/privacy/motion` names the new host and shows the change with its date; there and on `/delete-account/motion` a dated entry names the fixed periods that no
+  longer stand in the text. Every language, `src/data/host-text.json`. A day
   still to come stops the build, so the line is written on the day itself, in a commit that changes nothing else but its receipts and the
   tree pin. The next privacy notice names the host by itself: when it goes on, these sentences leave the pages, and only the
   dated line stays in the list of earlier versions. Its day (`LEGAL_TEXT_DAY`) is later than the day of the move.

@@ -50,7 +50,7 @@ const PAGES = {
   terms: () => import("@/app/[locale]/terms/page"),
 };
 type Name = keyof typeof PAGES;
-const OTHERS: Name[] = ["lifeos", "braavolabs", "deletion", "lifeosDeletion", "terms"];
+const OTHERS: Name[] = ["lifeos", "braavolabs", "lifeosDeletion", "terms"];
 
 /** One page in every language, with this day of the move and with or without the next texts. */
 async function render(name: Name, day: string | null, notice = false): Promise<Record<Locale, string>> {
@@ -85,8 +85,22 @@ const escaped = (value: string) => renderToStaticMarkup(<>{value}</>);
 const count = (html: string, value: string) => html.split(value).length - 1;
 const BOX = /<aside[\s\S]*?<\/aside>/;
 
+const { periods, deletionPeriods, ...hostTexts } = texts;
+const listed = (html: string, value: string) => count(html, `<li>${escaped(value)}</li>`);
+
 describe("the texts", () => {
-  it.each(Object.entries(texts))("%s: whole in every language, names the company and never the one before", (name, text) => {
+  it("the periods that go: the same numbers in every language, the ones of the text before, and no company", () => {
+    for (const [text, numbers] of [[periods, [30, 30, 60, 90, 120]], [deletionPeriods, [30, 90, 120]]] as const) {
+      expect(languageProblems("periods", text)).toEqual([]);
+      for (const locale of SUPPORTED_LOCALES) {
+        // "10代" is the Japanese word for teenagers.
+        expect((text[locale].replace("10代", "").match(/\p{Nd}+/gu) ?? []).map(Number), locale).toEqual(numbers);
+        expect(text[locale], locale).not.toMatch(/netlify|cloudflare/i);
+      }
+    }
+  });
+
+  it.each(Object.entries(hostTexts))("%s: whole in every language, names the company and never the one before", (name, text) => {
     expect(languageProblems(name, text)).toEqual([]);
     for (const locale of SUPPORTED_LOCALES) {
       expect(count(text[locale], "Cloudflare, Inc."), locale).toBe(1);
@@ -136,9 +150,10 @@ describe("the day", () => {
     await expect(render("privacy", "2999-01-01")).rejects.toThrow("The day of the move is not right");
   });
 
-  it("changes the versions of one page only", () => {
+  it("changes the versions of two pages only, and comes after the newest version of both", () => {
     for (const doc of Object.keys(LEGAL_VERSIONS) as LegalDocKey[]) {
-      if (doc !== "privacy-motion") expect(withHostMove(doc, LEGAL_VERSIONS[doc], DAY)).toBe(LEGAL_VERSIONS[doc]);
+      if (doc === "privacy-motion" || doc === "delete-motion") expect(LEGAL_VERSIONS[doc].current.date <= published.current.date, doc).toBe(true);
+      else expect(withHostMove(doc, LEGAL_VERSIONS[doc], DAY)).toBe(LEGAL_VERSIONS[doc]);
     }
   });
 });
@@ -160,12 +175,22 @@ describe("the next texts off", () => {
     for (const locale of SUPPORTED_LOCALES) {
       const [box] = BOX.exec(on[locale])!;
       expect(box, locale).toContain(`dateTime="${DAY}"`);
-      expect(box, locale).toContain(`<li>${escaped(texts.change[locale])}</li>`);
+      expect([listed(box, texts.change[locale]), listed(box, periods[locale])], locale).toEqual([1, 1]);
       expect(box, locale).toContain('dateTime="2026-12-17"');
       expect(on[locale], locale).not.toMatch(/netlify/i);
       const rest = (html: string) => html.replace(BOX, "");
       expect(count(rest(on[locale]), escaped(texts.motion[locale])), locale).toBe(1);
       expect(rest(on[locale]).replaceAll("Cloudflare", "Netlify").replaceAll(DAY, "2026-12-17"), locale).toBe(rest(off[locale]));
+    }
+  }, 60_000);
+
+  it("the deletion page: the day and a dated entry on the periods that went, nothing else", async () => {
+    const [off, on] = [await render("deletion", null), await render("deletion", DAY)];
+    for (const locale of SUPPORTED_LOCALES) {
+      const [box] = BOX.exec(on[locale])!;
+      expect(listed(box, deletionPeriods[locale]), locale).toBe(1);
+      expect([...box.matchAll(/dateTime="([^"]+)"/g)].map(([, day]) => day).slice(0, 3), locale).toEqual([DAY, "2026-12-11", "2026-12-02"]);
+      expect(on[locale].replace(BOX, "").replaceAll(DAY, "2026-12-11"), locale).toBe(off[locale].replace(BOX, ""));
     }
   }, 60_000);
 
@@ -196,6 +221,16 @@ describe("the next texts on after the day", () => {
       const days = [...box.matchAll(/dateTime="([^"]+)"/g)].map(([, day]) => day);
       expect(days.slice(0, 3), locale).toEqual([FIRST, DAY, "2026-12-17"]);
       expect(count(box, escaped(texts.change[locale === "tr" ? "tr" : "en"])), locale).toBe(1);
+    }
+  }, 60_000);
+
+  it("the deletion page differs in the list of earlier versions only", async () => {
+    const [without, on] = [await render("deletion", null, true), await render("deletion", DAY, true)];
+    for (const locale of SUPPORTED_LOCALES) {
+      expect(on[locale].replace(BOX, ""), locale).toBe(without[locale].replace(BOX, ""));
+      const [box] = BOX.exec(on[locale])!;
+      expect([...box.matchAll(/dateTime="([^"]+)"/g)].map(([, day]) => day).slice(0, 3), locale).toEqual([FIRST, DAY, "2026-12-11"]);
+      expect(count(box, escaped(deletionPeriods[locale === "tr" ? "tr" : "en"])), locale).toBe(1);
     }
   }, 60_000);
 
