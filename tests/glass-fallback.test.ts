@@ -64,4 +64,10 @@ describe("glass flat fallback (G5)", () => {
     expect(rules.filter((rule) => rule.includes("backdrop-filter"))).toEqual([]);
     expect(css).not.toMatch(/-webkit-backdrop-filter:(?! blur\(1px\)\))/);
   });
+
+  it("no box of the 3D opening blurs what lies behind it, in any browser (YL-085)", () => {
+    const opening = readFileSync(join(__dirname, "..", "src", "components", "experience", "Experience.module.css"), "utf8");
+    expect(opening).toContain(".soundPrompt");
+    expect(opening).not.toContain("backdrop-filter");
+  });
 });
