@@ -610,6 +610,7 @@
   {
    "id": "name",
    "kind": "words",
+   "why": "the same company, the name as it is written today",
    "all": [
     "YULA Lab",
     "Yula Lab"
@@ -618,6 +619,7 @@
   {
    "id": "all-apps",
    "kind": "words",
+   "why": "the same apps; the paragraph names them",
    "texts": {
     "tr": [
      "Hesabı silmek beş uygulamadaki hesabı birlikte siler ancak Apple veya Google aboneliğini iptal etmez; aboneliği mağaza hesabınızdan ayrıca iptal etmelisiniz.",
@@ -680,6 +682,7 @@
   {
    "id": "refusal-only",
    "kind": "corrected",
+   "why": "one of two examples went; that deleting an account cancels no subscription still stands",
    "texts": {
     "tr": [
      "Bu, veli reddi veya onay süresinin dolması nedeniyle yapılan silmeler için de geçerlidir.",
@@ -742,6 +745,7 @@
   {
    "id": "not-sold",
    "kind": "fact",
+   "why": "a fact beside the sentence on Motion+, which stays as it is",
    "texts": {
     "tr": [
      "Bir uygulamada satın alınan bireysel abonelik yalnız o uygulamada geçerlidir; Motion+ beş uygulamayı kapsar.",
@@ -804,6 +808,7 @@
   {
    "id": "published-today",
    "kind": "fact",
+   "why": "a fact on the stores; nothing is promised or taken",
    "texts": {
     "tr": [
      "Motion uygulamaları tıbbi cihaz değildir.",

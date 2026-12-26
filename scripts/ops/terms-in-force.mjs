@@ -6,13 +6,17 @@
  * `terms-in-force.json`:
  *   texts    the terms as people have them today, line by line, 14 languages
  *   frame    the words around them: link, label, title, "Last updated"
- *   changes  what a build may show differently without a first day, per language `[from, to]`; each has its class:
+ *   changes  what a build may show differently without a first day, per language `[from, to]`; each has its reason (`why`) and class:
  *            `words` (the same rights and duties), `fact` (a fact beside them), `better` (to the advantage of people),
  *            `corrected` (the sentence is more exact, and nobody loses a right by it)
  *   next     fingerprint of the terms behind the switch as they were read last (tests/terms-in-force.test.tsx)
  *
  * A significant change has no class here: it goes through `legal-text.json` with a note that says `wait` and gets its day in
- * `terms-starts.ts`. When new terms apply, `texts` becomes these terms and `changes` becomes empty, in the same commit.
+ * `terms-starts.ts`. The page keeps the earlier terms below, also after that day, so nothing changes here until the next significant
+ * change: then `texts` becomes the terms that apply at that time and `changes` becomes empty, in the same commit.
+ *
+ * What it does not judge: whether a class is right (a reader does), whether people were told, and the words of new terms (`next` and
+ * `legal-text.ts` hold those).
  *
  * Read by the guard of a production deploy (scripts/cloudflare-profile.mjs) and by tests/terms-in-force.test.tsx.
  */
@@ -52,9 +56,10 @@ export function expectedTerms(locale, terms = TERMS) {
   const problems = [];
   let text = terms.texts[locale]?.join("\n") ?? "";
   if (!text) problems.push("no text in the list");
-  for (const { id, kind, all, texts } of terms.changes) {
+  for (const { id, kind, why, all, texts } of terms.changes) {
     const [from, to] = all ?? texts?.[locale] ?? [];
     if (!CLASSES.includes(kind)) problems.push(`${id}: ${kind} is no class of the list; a significant change needs its first day`);
+    else if (!why) problems.push(`${id}: no reason`);
     else if (!from || to === undefined) problems.push(`${id}: not in this language`);
     else if (all ? !text.includes(from) : text.split(from).length !== 2) problems.push(`${id}: its sentence is not there${all ? "" : " once"}`);
     else text = text.replaceAll(from, () => to);
@@ -73,6 +78,10 @@ const firstDifference = (seen, wanted) => {
   return JSON.stringify(line.slice(Math.max(0, letter - 40), letter + 80));
 };
 
+// Words that stand in the page but that a reader does not see, or sees struck out.
+const UNSEEN = /<(?:del|s|strike|iframe|template|noscript)\b|<[^>]*\s(?:hidden(?=[\s=>"])|style="[^"]*(?:display:\s*none|visibility:\s*hidden))/i;
+const realDay = (day) => { const at = new Date(`${day}T00:00:00Z`); return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(day); };
+
 /** What is wrong with one finished page of the terms; empty when it shows the terms in force, or new ones with their first day. */
 export function termsPageProblems(html, locale, terms = TERMS) {
   const { lines: wanted, problems } = expectedTerms(locale, terms);
@@ -82,6 +91,7 @@ export function termsPageProblems(html, locale, terms = TERMS) {
   const box = whole && without(whole, "aside", 'aria-labelledby="what-changed-terms"');
   if (!box) return ["the page or its list of changes was not found"];
   let page = box[0];
+  if (UNSEEN.test(page)) return ["words that a reader does not see, or sees struck out"];
   const [marked, kept] = [page.includes("data-terms-start"), page.includes("data-earlier-terms")];
   if (marked !== kept) return ["new terms need both: their first day and the earlier terms"];
   let seen;
@@ -91,13 +101,14 @@ export function termsPageProblems(html, locale, terms = TERMS) {
     if (!earlier) return ["the first day or the earlier terms were not found once"];
     page = earlier[0];
     const day = /data-terms-start="(\d{4}-\d{2}-\d{2})"/.exec(start[1])?.[1];
-    if (!day || !linesOf(start[1]).join(" ").includes(day)) return ["the first day is not readable"];
+    if (!day || !realDay(day) || !linesOf(start[1]).join(" ").includes(day)) return ["the first day is not readable"];
     seen = linesOf(earlier[1]).slice(1); // without the line that opens them
   }
   const lines = linesOf(page);
   const frame = lines.slice(0, terms.frame[locale].length).map((line) => line.replace(/\d{4}-\d{2}-\d{2}$/, "DAY"));
   const around = firstDifference(frame, terms.frame[locale]);
   if (around) return [`other words above the terms: ${around}`];
+  if (seen && !firstDifference(lines.slice(frame.length), wanted)) return ["a first day, but no new terms"];
   const difference = firstDifference(seen ?? lines.slice(frame.length), wanted);
   if (!difference) return [];
   return [seen ? `the earlier terms are not the ones in force: ${difference}` : `differs from the terms in force and has no first day: ${difference}`];

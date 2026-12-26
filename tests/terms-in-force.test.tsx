@@ -110,6 +110,10 @@ describe("refused", () => {
     ["other earlier terms", on, /(data-earlier-terms[\s\S]*)covers all five/, "$1covers all six", EARLIER],
     ["earlier terms with a sentence less", on, /(data-earlier-terms[\s\S]*)Payment is charged to your store account\. /, "$1", EARLIER],
     ["no earlier terms", on, /<details[^>]*data-earlier-terms[\s\S]*<\/details>/, "", /need both/],
+    ["a first day that is no day", on, new RegExp(FROM, "g"), "2099-02-31", /first day is not readable/],
+    ["a first day without new terms", on, /(data-terms-start="[\s\S]*?<\/p>)[\s\S]*?(<details[^>]*data-earlier-terms[^>]*>\s*<summary[\s\S]*?<\/summary>)([\s\S]*)(<\/details>)/, "$1$3$2$3$4", /no new terms/],
+    ["words nobody sees", off, "The Motion apps are not medical devices.", '<span hidden="">The Motion apps are not medical devices.</span>', /does not see/],
+    ["words struck out", off, "The Motion apps are not medical devices.", "<del>The Motion apps are not medical devices.</del>", /does not see/],
     ["a first day that nobody can read", on, new RegExp(`(data-terms-start="${FROM}">[^<]*)${FROM}`), "$1soon", /first day is not readable/],
   ])("%s", async (_name, make, from, to, problem) => {
     const html = await make();
@@ -133,11 +137,12 @@ describe("refused", () => {
     ]);
   }, 60_000);
 
-  it("a change that calls itself something else than a class of the list, or misses a language", () => {
+  it("a change that calls itself something else than a class of the list, has no reason, or misses a language", () => {
     const list = (change: object) => ({ ...TERMS, changes: [change] });
-    expect(expectedTerms("en", list({ id: "x", kind: "wait", all: ["YULA Lab", "Yula Lab"] })).problems).toEqual(["x: wait is no class of the list; a significant change needs its first day"]);
-    expect(expectedTerms("en", list({ id: "x", kind: "words", texts: { tr: ["a", "b"] } })).problems).toEqual(["x: not in this language"]);
-    expect(expectedTerms("en", list({ id: "x", kind: "words", texts: { en: ["Not in the terms.", "b"] } })).problems).toEqual(["x: its sentence is not there once"]);
+    expect(expectedTerms("en", list({ id: "x", kind: "words", all: ["YULA Lab", "Yula Lab"] })).problems).toEqual(["x: no reason"]);
+    expect(expectedTerms("en", list({ id: "x", kind: "wait", why: "x", all: ["YULA Lab", "Yula Lab"] })).problems).toEqual(["x: wait is no class of the list; a significant change needs its first day"]);
+    expect(expectedTerms("en", list({ id: "x", kind: "words", why: "x", texts: { tr: ["a", "b"] } })).problems).toEqual(["x: not in this language"]);
+    expect(expectedTerms("en", list({ id: "x", kind: "words", why: "x", texts: { en: ["Not in the terms.", "b"] } })).problems).toEqual(["x: its sentence is not there once"]);
   });
 });
 
