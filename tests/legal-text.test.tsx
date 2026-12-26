@@ -1,3 +1,4 @@
+import "./helpers/host-before";
 import "./helpers/sender-sendgrid";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";

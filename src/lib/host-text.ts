@@ -1,6 +1,6 @@
 import { HOST_MOVE_DAY } from "@/data/host-move";
 import texts from "@/data/host-text.json";
-import type { LegalDoc, LegalDocKey } from "@/data/legal-versions";
+import { LEGAL_VERSIONS, type LegalDoc, type LegalDocKey } from "@/data/legal-versions";
 import type { Locale } from "@/i18n/locales";
 import { siteDate } from "@/lib/public-registry";
 
@@ -20,12 +20,19 @@ export function hostDayProblems(day: string, published: string, today = siteDate
   return day <= published ? [`not after ${published}, the version of ${DOC}`] : [];
 }
 
-/** The published versions of a page, with the one the move adds. A day that is not right stops the build. */
-export function withHostMove(doc: LegalDocKey, published: LegalDoc, day = HOST_MOVE_DAY): LegalDoc {
+/** The day, or `null` before the move. One that is not right stops the build on every page that asks. */
+function moved(day: string | null): string | null {
+  if (day === null) return null;
+  const problems = hostDayProblems(day, LEGAL_VERSIONS[DOC].current.date);
+  if (problems.length > 0) throw new Error(`The day of the move is not right: ${problems.join(", ")}`);
+  return day;
+}
+
+/** The published versions of a page, with the one the move adds. */
+export function withHostMove(doc: LegalDocKey, published: LegalDoc, move = HOST_MOVE_DAY): LegalDoc {
+  const day = moved(move);
   if (day === null || doc !== DOC) return published;
   const { current, archive } = published;
-  const problems = hostDayProblems(day, current.date);
-  if (problems.length > 0) throw new Error(`The day of the move is not right: ${problems.join(", ")}`);
   return {
     current: { date: day, changes: [{ tr: texts.change.tr, en: texts.change.en, all: texts.change }] },
     archive: [{ date: current.date, changes: current.changes.map(({ tr, en }) => [tr, en] as const) }, ...archive],
@@ -33,7 +40,7 @@ export function withHostMove(doc: LegalDocKey, published: LegalDoc, day = HOST_M
 }
 
 /** The sentence of the Motion page on who sends account mail and who hosts the site; `published` is the one before the move. */
-export const hostProviders = (locale: string, published: string): string => (HOST_MOVE_DAY === null ? published : texts.motion[locale as Locale]);
+export const hostProviders = (locale: string, published: string): string => (moved(HOST_MOVE_DAY) ? texts.motion[locale as Locale] : published);
 
 /** The sentence of the site's own privacy page; `null` before the move. */
-export const hostSentence = (locale: string): string | null => (HOST_MOVE_DAY === null ? null : texts.site[locale as Locale]);
+export const hostSentence = (locale: string): string | null => (moved(HOST_MOVE_DAY) ? texts.site[locale as Locale] : null);

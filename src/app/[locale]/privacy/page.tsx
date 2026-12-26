@@ -18,6 +18,7 @@ import { CURRENT_NOTICE_VERSION } from "@/lib/consent";
 import { PrivacyNoticeSections } from "@/components/legal/PrivacyNoticeSections";
 import { attributionEnabled } from "@/lib/analytics/client";
 import { fieldSpeedEnabled } from "@/lib/field-speed";
+import { hostSentence } from "@/lib/host-text";
 import { legalPage } from "@/lib/legal-text";
 import { livePrivacyNotice, openingEnabled } from "@/lib/privacy-notice";
 import { withShareCard } from "@/lib/share-card";
@@ -65,6 +66,8 @@ function PrivacyIndex({ formOpen }: { formOpen: boolean }) {
   const locale = useLocale();
   // YL-073: null while the switch is off; then the published text below is shown, word for word.
   const notice = livePrivacyNotice();
+  // YL-MOVE1: null until the site has moved; the next notice names the host itself.
+  const host = hostSentence(locale);
 
   return (
     <div className="page-enter relative">
@@ -179,6 +182,7 @@ function PrivacyIndex({ formOpen }: { formOpen: boolean }) {
           </div>
 
           <p className="mt-5 text-sm leading-relaxed text-ink-200" data-language-storage-notice>{LANGUAGE_STORAGE_COPY[locale as Locale]}</p>
+          {host && <p className="mt-5 text-sm leading-relaxed text-ink-200" data-site-host>{host}</p>}
 
           {/* Contact data. Written from the schema, column by column — every
               field named here exists in db/migrations/0002, and every column
