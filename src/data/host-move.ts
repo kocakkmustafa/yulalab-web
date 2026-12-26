@@ -8,4 +8,4 @@
  * On: the day of the move here, in a commit of its own, not before that day (a day still to come stops the build).
  * Kept apart from the texts: `src/lib/consent.ts` is in the browser bundle, the fourteen languages must not be.
  */
-export const HOST_MOVE_DAY: string | null = "2026-12-31";
+export const HOST_MOVE_DAY: string | null = "2026-12-26";
