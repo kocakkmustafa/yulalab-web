@@ -1,9 +1,10 @@
 import { execFile } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 
 // YL-081d: Playwright cuts `--shard=N/M` by test COUNT. The e2e jobs set PWTEST_SHARD_WEIGHTS so the slices follow measured
 // time instead. This guard keeps that true: every test is in exactly one shard, and the shards stay even in measured seconds.
@@ -101,8 +102,25 @@ export const suggestWeights = (project: string, all: TestId[], n: number): numbe
 };
 
 const run = promisify(execFile);
+
+// Playwright keeps the compiled spec files and their line maps in one cache folder and writes them without a lock. Lists that
+// fill it side by side can read a file whose map is just being written, and then name the line of the compiled file (45 for 40).
+// So each project has a folder of its own, its full list runs once and fills it, and only then the shard lists read it.
+const cacheRoot = mkdtempSync(path.join(tmpdir(), "ci-shard-balance-"));
+afterAll(() => rmSync(cacheRoot, { recursive: true, force: true }));
+const fullLists = new Map<string, Promise<TestId[]>>();
+const listAll = (project: string): Promise<TestId[]> => {
+  const list = fullLists.get(project) ?? listTests(project);
+  fullLists.set(project, list);
+  return list;
+};
+const listShards = async (project: string, weights: number[]): Promise<TestId[][]> => {
+  await listAll(project);
+  return Promise.all(weights.map((_, i) => listTests(project, { current: i + 1, weights })));
+};
+
 const listTests = async (project: string, shard?: { current: number; weights: number[] }): Promise<TestId[]> => {
-  const env: NodeJS.ProcessEnv = { ...process.env };
+  const env: NodeJS.ProcessEnv = { ...process.env, PWTEST_CACHE_DIR: path.join(cacheRoot, project) };
   delete env.CI;
   delete env.PWTEST_SHARD_WEIGHTS;
   delete env.NEXT_PUBLIC_W8_EXPERIENCE; // the w8-unit job sets it; each project is listed with its own CI value
@@ -235,7 +253,7 @@ describe("single heavy tests (YL-081)", () => {
   });
 
   it.concurrent("w8-regression: each named heavy test is in the real list, once", async () => {
-    const all = await listTests("w8-regression");
+    const all = await listAll("w8-regression");
     for (const [file, { heavy = {} }] of Object.entries(durations.projects["w8-regression"].files)) {
       for (const title of Object.keys(heavy)) expect(all.filter((t) => t.file === file && t.id.endsWith(`:${title}`)), title).toHaveLength(1);
     }
@@ -262,9 +280,9 @@ describe("the real Playwright shards (listed, nothing is run)", () => {
       `${project}: every test is in exactly one shard and the shards are even in measured time`,
       async () => {
         const weights = weightsOf(job);
-        const all = await listTests(project);
+        const all = await listAll(project);
         expect(all.length).toBeGreaterThan(0);
-        const shards = await Promise.all(weights.map((_, i) => listTests(project, { current: i + 1, weights })));
+        const shards = await listShards(project, weights);
         expect(partitionProblems(all, shards)).toEqual([]);
         // The slices are exactly what the arithmetic above says (a Playwright upgrade that changes sharding turns this red).
         // A `serial` spec file is one group and moves whole, so a slice may differ from the arithmetic by a few tests.
