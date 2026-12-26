@@ -18,7 +18,11 @@ import { afterPaint } from "@/lib/after-paint";
  * Called from src/instrumentation-client.ts, before React begins: one press before the hold is there takes over everything.
  */
 const CONTROLS = 'a[href],button,input,select,textarea,summary,label,audio,video,iframe,[role="button"],[contenteditable],[tabindex="0"]';
-const PRESSES = ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend", "click"] as const;
+/** Every event of a finger or a mouse that React answers by taking over; a swipe ends in pointercancel, a long press in contextmenu. */
+const PRESSES = ["pointerdown", "pointerup", "pointercancel", "mousedown", "mouseup", "touchstart", "touchend", "touchcancel", "click", "auxclick", "dblclick",
+  "contextmenu", "dragstart", "dragend"] as const;
+/** The header's open menu closes with a press beside it, also with one on the opening. */
+const OPEN_MENU = '[data-site-doors-trigger][aria-expanded="true"]';
 
 export function holdEarlyTaps(): void {
   const waiting = () => document.querySelector('[data-yula-experience][data-experience-mounted="false"]');
@@ -32,7 +36,7 @@ export function holdEarlyTaps(): void {
       for (const press of PRESSES) window.removeEventListener(press, hold, true);
       return;
     }
-    if (event.target instanceof Element && opening.contains(event.target) && !event.target.closest(CONTROLS)) {
+    if (event.target instanceof Element && opening.contains(event.target) && !event.target.closest(CONTROLS) && !document.querySelector(OPEN_MENU)) {
       event.stopPropagation();
       // Sent to the window, it does not pass the document, where React listens.
       if (event.type === "pointerdown") afterPaint(() => window.dispatchEvent(new Event("pointerdown")));

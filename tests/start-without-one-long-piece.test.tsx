@@ -11,6 +11,12 @@ import { ThemeControl } from "@/components/theme/ThemeControl";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 
+/** Transitions that React cannot finish yet, as while the opening card draws every frame. */
+const transition = vi.hoisted(() => ({ stuck: false, asked: 0 }));
+vi.mock("react", async (original) => {
+  const react = await original<typeof import("react")>();
+  return { ...react, startTransition: (scope: () => void) => { transition.asked += 1; if (!transition.stuck) react.startTransition(scope); } };
+});
 vi.mock("@/lib/smooth-scroll", () => ({ startSiteSmoothScroll: () => () => {} }));
 vi.mock("@/lib/anchor-entries", () => ({ startAnchorEntries: () => () => {} }));
 
@@ -23,6 +29,8 @@ const nextFrame = () => act(async () => {
 
 beforeEach(() => {
   frames = [];
+  transition.stuck = false;
+  transition.asked = 0;
   reduced = false;
   localStorage.clear();
   document.documentElement.removeAttribute("data-theme");
@@ -73,6 +81,48 @@ describe("the stored theme, told as a transition", () => {
     );
     expect(button).toBe("closed");
     expect([list().value, document.documentElement.dataset.theme]).toEqual(["dark", "dark"]);
+  });
+});
+
+describe("the theme while the 3D opening waits for React", () => {
+  const show = () => render(<NextIntlClientProvider locale="en" messages={{}} timeZone="UTC"><ThemeProvider><ThemeControl /></ThemeProvider></NextIntlClientProvider>);
+  const list = () => screen.getByRole("combobox") as HTMLSelectElement;
+  const opening = () => {
+    const element = document.body.appendChild(document.createElement("div"));
+    element.dataset.yulaExperience = "true";
+    element.dataset.experienceMounted = "false";
+    return element;
+  };
+  beforeEach(() => localStorage.setItem(THEME_STORAGE_KEY, "light"));
+
+  it("on a page without the opening it is there at once, as before", () => {
+    transition.stuck = true;
+    show();
+    expect([transition.asked, list().disabled, list().value]).toEqual([0, false, "light"]);
+  });
+
+  it("is a transition until React has the opening, and then waits for one frame, not for the transition", async () => {
+    transition.stuck = true;
+    const element = opening();
+    show();
+    await nextFrame();
+    expect([transition.asked, list().disabled]).toEqual([1, true]);
+    element.dataset.experienceMounted = "true";
+    await act(async () => {});
+    expect(list().disabled).toBe(true);
+    await nextFrame();
+    expect([list().disabled, list().value]).toEqual([false, "light"]);
+  });
+
+  it("a choice made meanwhile is not taken back by it", async () => {
+    transition.stuck = true;
+    const element = opening();
+    show();
+    await act(async () => { window.dispatchEvent(new StorageEvent("storage", { key: THEME_STORAGE_KEY, newValue: "system", storageArea: localStorage })); });
+    element.dataset.experienceMounted = "true";
+    await act(async () => {});
+    await nextFrame();
+    expect([list().value, document.documentElement.dataset.theme]).toEqual(["system", "dark"]);
   });
 });
 

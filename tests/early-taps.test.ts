@@ -4,7 +4,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { holdEarlyTaps } from "@/lib/early-taps";
 
-const PRESSES = ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend", "click"];
+const PRESSES = ["pointerdown", "pointerup", "pointercancel", "mousedown", "mouseup", "touchstart", "touchend", "touchcancel", "click", "auxclick", "dblclick",
+  "contextmenu", "dragstart", "dragend"];
 const heard = vi.fn((event: Event) => event.type);
 const opening = () => document.querySelector<HTMLElement>("[data-yula-experience]")!;
 const press = (selector: string, type = "pointerdown") => {
@@ -46,6 +47,14 @@ describe("a press while the opening loads", () => {
   it("outside the opening reaches it as before, also beside a control", () => {
     holdEarlyTaps();
     expect([press("header"), press("body")]).toEqual([1, 1]);
+  });
+
+  it("on the title reaches it while the header's menu is open, which closes with it", () => {
+    document.querySelector("header")!.insertAdjacentHTML("beforeend", '<button data-site-doors-trigger="true" aria-expanded="true"></button>');
+    holdEarlyTaps();
+    expect(press("h1")).toBe(1);
+    document.querySelector("[data-site-doors-trigger]")!.setAttribute("aria-expanded", "false");
+    expect(press("h1")).toBe(0);
   });
 
   it("that began before the takeover and ends after it is let go, not kept half", () => {

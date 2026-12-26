@@ -5,6 +5,7 @@ import {
   applyThemeToDocument, DEFAULT_THEME_PREFERENCE, isThemePreference, resolveTheme, THEME_STORAGE_KEY,
   type ResolvedTheme, type ThemePreference,
 } from "@/lib/theme";
+import { afterPaint } from "@/lib/after-paint";
 
 type ThemeState = {
   preference: ThemePreference;
@@ -28,12 +29,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   });
   const preferenceRef = useRef<ThemePreference>(DEFAULT_THEME_PREFERENCE);
   const sessionOnlyRef = useRef(false);
-  const update = useCallback((preference: ThemePreference, systemDark: boolean, sessionOnly = sessionOnlyRef.current) => {
+  const update = useCallback((preference: ThemePreference, systemDark: boolean, sessionOnly = sessionOnlyRef.current, tell = (state: () => void) => state()) => {
     preferenceRef.current = preference;
     sessionOnlyRef.current = sessionOnly;
     const resolved = resolveTheme(preference, systemDark);
     applyThemeToDocument(document, preference, resolved);
-    setState({ preference, resolved, ready: true, sessionOnly });
+    tell(() => setState({ preference, resolved, ready: true, sessionOnly }));
   }, []);
 
   useEffect(() => {
@@ -42,9 +43,26 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
       if (isThemePreference(saved)) preference = saved;
     } catch { /* System CSS remains usable when storage is blocked. */ }
-    // YL-085: the document has its colours already. Told as a transition, or every reader of the theme that React has not taken
-    // over yet (the whole 3D opening) is taken over at once and in one piece, and a tap in that moment waits for it.
-    startTransition(() => update(preference, systemIsDark()));
+    // YL-085: the document has its colours already. While the 3D opening still waits for React, the state is told as a transition,
+    // or React takes the whole opening over at once and in one piece, and a tap in that moment waits for it. The transition is done
+    // only when React has the rest of the page too, and the opening card, which draws every frame, can hold that up for seconds;
+    // the scene waits for the theme. So from the first frame after the takeover the state is told once more, at once.
+    let finish = () => {};
+    const opening = document.querySelector('[data-yula-experience][data-experience-mounted="false"]');
+    if (!opening) update(preference, systemIsDark());
+    else {
+      update(preference, systemIsDark(), undefined, startTransition);
+      const taken = new MutationObserver(() => {
+        taken.disconnect();
+        finish = afterPaint(() => {
+          const known = preferenceRef.current;
+          const told = { preference: known, resolved: resolveTheme(known, systemIsDark()), ready: true, sessionOnly: sessionOnlyRef.current };
+          setState((now) => (now.ready ? now : told));
+        });
+      });
+      taken.observe(opening, { attributeFilter: ["data-experience-mounted"] });
+      finish = () => taken.disconnect();
+    }
 
     let media: MediaQueryList | undefined;
     const onSystem = (event: MediaQueryListEvent) => {
@@ -63,6 +81,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     };
     window.addEventListener("storage", onStorage);
     return () => {
+      finish();
       media?.removeEventListener?.("change", onSystem);
       window.removeEventListener("storage", onStorage);
     };

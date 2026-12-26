@@ -132,12 +132,15 @@ const watchFooter = (page: Page) => page.addInitScript(() => {
 });
 const neverGoesAway = async (page: Page) => {
   await expect(page.locator("footer[data-reveal]")).toHaveAttribute("data-reveal-state", "in");
-  await page.waitForTimeout(1_000); // longer than the entrance of 800 ms
-  const seen = await page.evaluate(() => (window as unknown as { __footer: number[] }).__footer);
+  const read = () => page.evaluate(() => (window as unknown as { __footer: number[] }).__footer);
+  await expect.poll(async () => (await read()).at(-1)).toBe(1);
+  await page.waitForTimeout(500);
+  const seen = await read();
   expect(seen.length).toBeGreaterThan(5);
   for (let i = 1; i < seen.length; i += 1) expect(seen[i], `frame ${i}: ${seen.slice(Math.max(0, i - 2), i + 1).join(" -> ")}`).toBeGreaterThanOrEqual(seen[i - 1] - 0.001);
-  expect(seen.at(-1)).toBe(1);
 };
+/** The browser's own report of a scroll would make the header solid too: here only its first look can. */
+const noScrollEvent = (page: Page) => page.addInitScript(() => addEventListener("scroll", (event) => event.stopImmediatePropagation(), true));
 const solidHeader = (page: Page) => expect(page.locator("[data-site-header]")).toHaveClass(/backdrop-blur/);
 
 test("back to the end of a page, as a new document: the header is solid without a scroll, and what the window shows does not go away", async ({ page }) => {
@@ -148,6 +151,7 @@ test("back to the end of a page, as a new document: the header is solid without 
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   await solidHeader(page);
   await page.goto("/terms");
+  await noScrollEvent(page);
   await page.goBack();
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
   await solidHeader(page);
@@ -156,6 +160,7 @@ test("back to the end of a page, as a new document: the header is solid without 
 
 test("opened at a section by its address: the header is solid without a scroll, the section stands in the window", async ({ page }) => {
   await page.setViewportSize(PHONE);
+  await noScrollEvent(page);
   await page.goto("/consulting#consulting-contact");
   await solidHeader(page);
   await expect(page.locator("#consulting-contact")).toBeInViewport();
@@ -180,6 +185,12 @@ test("3D opening: the first touch of a phone on the title while the page loads r
       const w = window as unknown as { __asked: number; __presses: number };
       w.__asked = 0;
       w.__presses = 0;
+      // On every machine the same: no graphics card, so the opening is the plain page and draws nothing of its own.
+      const parameter = WebGL2RenderingContext.prototype.getParameter;
+      WebGL2RenderingContext.prototype.getParameter = function (name: number) {
+        const value = parameter.call(this, name);
+        return typeof value === "string" && /ANGLE|Google|Metal/i.test(value) ? "SwiftShader" : value;
+      };
       const original = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
         if (args[0] === "webgl2") w.__asked += 1;
@@ -207,4 +218,36 @@ test("3D opening: the first touch of a phone on the title while the page loads r
   const without = await asked(false), after = await asked(true);
   expect(after.presses).toBeGreaterThan(0);
   expect(after.asked).toBe(without.asked + 1);
+});
+
+test("3D opening: while the card draws, the theme is there within a few frames of the takeover, on a slow phone too", async ({ browser }) => {
+  // The scene is asked for only with the theme; the card gives up after 9 seconds and leaves the plain page.
+  const context = await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const parameter = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (name: number) {
+      const value = parameter.call(this, name);
+      return typeof value === "string" && /swiftshader|llvmpipe|software/i.test(value) ? "Test GPU" : value;
+    };
+    const w = window as unknown as { __between: number; __card: boolean };
+    w.__between = 0;
+    const tick = () => {
+      if (document.querySelector('[data-experience-mounted="true"]')) {
+        w.__card ||= document.querySelector('[data-first-view="card"]') !== null;
+        if (!document.querySelector<HTMLSelectElement>(".theme-control select")!.disabled) return;
+        w.__between += 1;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 6 });
+  await page.goto("/");
+  await expect(page.locator(".theme-control select").first()).toBeEnabled({ timeout: 60_000 });
+  const { between, card } = await page.evaluate(() => { const w = window as unknown as { __between: number; __card: boolean }; return { between: w.__between, card: w.__card }; });
+  console.log(`frames between takeover and theme: ${between}`);
+  expect(card, "the card ran").toBe(true);
+  expect(between).toBeLessThanOrEqual(6);
+  await context.close();
 });

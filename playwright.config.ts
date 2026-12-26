@@ -54,7 +54,7 @@ const FLAG_ON_ONLY_TESTS: ReadonlyArray<{ file: string; tests: readonly string[]
     file: "mobile-static-default",
     tests: ["without WebGL the linear document is the fallback", "desktop keeps 3D as the default"],
   },
-  { file: "start-in-steps", tests: ["3D opening: the first touch of a phone"] },
+  { file: "start-in-steps", tests: ["3D opening: "] },
 ];
 
 // Phone project (`mobile`): the production build (flag off), a Chromium phone profile, and a bounded set of the specs

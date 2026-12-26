@@ -27,7 +27,9 @@ for (const { name, target, inside } of [
         // React marks the document once it listens there; an earlier press goes nowhere.
         if (element && Object.keys(document).some((key) => key.startsWith("_reactListening"))) {
           seen.presses += 1;
-          element.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerType: "touch" }));
+          // A tap, a swipe and a long press begin alike and end in one of these.
+          for (const type of ["pointerdown", "pointerup", "pointercancel"]) element.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: "touch" }));
+          for (const type of ["mousedown", "mouseup", "contextmenu"]) element.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
           if (mounted()) seen.inside = true;
         }
         setTimeout(() => port2.postMessage(0), 0);
