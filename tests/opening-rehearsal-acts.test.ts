@@ -12,12 +12,15 @@ import { requireTestDatabaseUrl } from "./helpers/attribution-db";
  * YL-110: with Google, the sender chosen for the opening (`mail-provider-switch.ts` may still name the other one), and in the act "other-sender" with SendGrid too: the mails change over and
  * back. Every act with SendGrid from the start is walked by opening-rehearsal.yml, `sender` = `sendgrid`: twice the whole
  * set was four minutes of every pull request.
+ *
+ * YL-092: the version before is this same commit here, because the test gate has no other one at hand. This holds the act and
+ * its count; whether an EARLIER commit passes is asked by opening-rehearsal.yml, which builds one.
  */
 const standIn = (sender: string) => ["--import", "tsx", "tests/helpers/rehearsal-site.ts", sender];
-const ACTS = ["staff", "closing", "half-sets", "mail-faults", "other-sender"];
+const ACTS = ["staff", "closing", "half-sets", "mail-faults", "other-sender", "one-back"];
 let acts: Act[];
 beforeAll(async () => {
-  ({ acts } = await walk({ postgres: requireTestDatabaseUrl(), sender: "google", browser: null, resting: standIn("google"), other: standIn("sendgrid"), command: standIn("google"), only: ACTS }));
+  ({ acts } = await walk({ postgres: requireTestDatabaseUrl(), sender: "google", browser: null, resting: standIn("google"), other: standIn("sendgrid"), before: standIn("google"), command: standIn("google"), only: ACTS }));
 }, 600_000);
 
 describe("acts without a page, mails through google", () => {
@@ -31,7 +34,7 @@ describe("acts without a page, mails through google", () => {
 describe("YL-092: a site that stands still", () => {
   // Holds its port and never answers, as a runtime does that hangs.
   const silent = ["-e", "require('node:http').createServer(() => {}).listen(Number(process.argv.at(-1)), '127.0.0.1')"];
-  const stuck = { postgres: requireTestDatabaseUrl(), sender: "google", browser: null, resting: null, other: null, command: silent } as const;
+  const stuck = { postgres: requireTestDatabaseUrl(), sender: "google", browser: null, resting: null, other: null, before: null, command: silent } as const;
   it("the act ends by itself, names where it stood, and the next one is walked", async () => {
     const { acts: walked } = await walk({ ...stuck, only: ["half-sets", "mail-faults"], limitMs: 20_000 });
     expect(walked.map(({ id }) => id)).toEqual(["half-sets", "mail-faults"]);

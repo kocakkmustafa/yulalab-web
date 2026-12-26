@@ -39,7 +39,7 @@ const reports = (day: Day) => day.log().filter((line) => line.includes('"event":
 
 type Queued = { id: string; attempts: number; started: boolean; delivered: boolean };
 /** The first mail of a form in the queue, by the made-up address of its person. */
-async function rowOf(day: Day, key: string): Promise<Queued> {
+export async function rowOf(day: Day, key: string): Promise<Queued> {
   const { rows } = await day.database.admin.query<Queued>(`
     SELECT id::text, attempts, send_started_at IS NOT NULL AS started, delivered_at IS NOT NULL AS delivered FROM event_outbox
      WHERE event_type <> 'data_request_staff_notice' AND aggregate_id IN (SELECT id FROM leads WHERE email = $1 UNION ALL SELECT id FROM data_requests WHERE email = $1)`, [key]);
@@ -47,19 +47,19 @@ async function rowOf(day: Day, key: string): Promise<Queued> {
   return rows[0];
 }
 /** Minutes pass by moving the mark of the started mails, not the clock. */
-const minutesPass = (day: Day, minutes: number) =>
+export const minutesPass = (day: Day, minutes: number) =>
   day.database.admin.query("UPDATE event_outbox SET send_started_at = send_started_at - interval '1 minute' * $1 WHERE delivered_at IS NULL", [minutes]);
 
-const byHand = (day: Day, what: Parameters<typeof byRecoveryPage>[2], id: string) => byRecoveryPage(day.database.mail, day.on.YULA_DATABASE_SCHEMA, what, [id]);
+export const byHand = (day: Day, what: Parameters<typeof byRecoveryPage>[2], id: string) => byRecoveryPage(day.database.mail, day.on.YULA_DATABASE_SCHEMA, what, [id]);
 
 type Run = { status: number; body: Record<string, unknown> };
-async function run(day: Day): Promise<Run> {
+export async function run(day: Day): Promise<Run> {
   const { status, body } = await day.mailRun();
   return { status, body: body ? JSON.parse(body) as Record<string, unknown> : {} };
 }
-const says = ({ status, body }: Run) => `${status}: ${["delivered", "transient", "failed", "uncertain", "held", "retrying", "remaining"].map((name) => `${name} ${String(body[name])}`).join(", ")}`;
-const leadNote = (receipt: string) => (mail: Mail) => mail.to === STAFF.leads && mail.data.receiptId === receipt;
-const receiptOf = (day: Day, key: string) => day.told.find((one) => one.key === key)?.receipt ?? "none";
+export const says = ({ status, body }: Run) => `${status}: ${["delivered", "transient", "failed", "uncertain", "held", "retrying", "remaining"].map((name) => `${name} ${String(body[name])}`).join(", ")}`;
+export const leadNote = (receipt: string) => (mail: Mail) => mail.to === STAFF.leads && mail.data.receiptId === receipt;
+export const receiptOf = (day: Day, key: string) => day.told.find((one) => one.key === key)?.receipt ?? "none";
 
 /** Act 6: the sender has every fault once. Expected each time: honest answers, no mail lost silently, none twice, and the queue goes on. */
 export async function actMailFaults(day: Day): Promise<Notes> {
