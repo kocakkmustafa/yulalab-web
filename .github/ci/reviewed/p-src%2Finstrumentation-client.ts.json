@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/instrumentation-client.ts",
+  "publishedSha256": null,
+  "candidateSha256": "dae463babd9b4c30e090fa5fbb552da756d8396f7b6aae66c2a3f1242dd35d9f",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-085 (2026-12-27, Yulalab item brief): a press on plain text of the 3D opening while it loads is answered before React takes the page over, the first work after the takeover is cut into pieces, and the tap tool presses the first link and the menu while the page loads. No new look; founder approval it is NOT."
+}
