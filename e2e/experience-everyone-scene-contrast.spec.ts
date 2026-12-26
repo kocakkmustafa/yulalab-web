@@ -15,6 +15,18 @@ for (const { lang, theme } of [{ lang: EN, theme: "dark" }, { lang: AR, theme: "
   });
 }
 
+// YL-085: the ground of the opening moves; at this second of its cycle one of its lightest tiles lies behind the small line.
+test("the hero's text is readable where the moving ground is light", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.setViewportSize(DESKTOP);
+  await prepare(page, "dark");
+  await openScene(page, EN, SCENE_MOMENTS[0], 44.78);
+  const { inside, weak } = await weakTexts(page, ACTIVE_STAGE);
+  expect(inside).toBeGreaterThan(0);
+  expect(showWeak(weak)).toEqual([]);
+});
+
 test("the theme \"system\" ends in one of the two drawn themes over the scene", async ({ page }) => {
   test.setTimeout(180_000);
   await page.emulateMedia({ colorScheme: "light" });
