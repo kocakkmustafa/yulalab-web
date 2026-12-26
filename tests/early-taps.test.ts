@@ -88,6 +88,17 @@ describe("a press while the opening loads", () => {
     expect(press("h1")).toBe(1);
   });
 
+  it("begins before the opening is in the page, while the page is still being read", () => {
+    const state = vi.spyOn(document, "readyState", "get").mockReturnValue("loading");
+    const late = opening();
+    late.remove();
+    holdEarlyTaps();
+    expect(press("#in-link")).toBe(1);
+    document.body.append(late);
+    expect(press("h1")).toBe(0);
+    state.mockRestore();
+  });
+
   it("does not begin on a page React already has, or on one without the opening", () => {
     opening().dataset.experienceMounted = "true";
     holdEarlyTaps();

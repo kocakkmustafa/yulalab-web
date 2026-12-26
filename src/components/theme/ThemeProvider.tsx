@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   applyThemeToDocument, DEFAULT_THEME_PREFERENCE, isThemePreference, resolveTheme, THEME_STORAGE_KEY,
   type ResolvedTheme, type ThemePreference,
@@ -42,7 +42,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
       if (isThemePreference(saved)) preference = saved;
     } catch { /* System CSS remains usable when storage is blocked. */ }
-    update(preference, systemIsDark());
+    // YL-085: the document has its colours already. Told as a transition, or every reader of the theme that React has not taken
+    // over yet (the whole 3D opening) is taken over at once and in one piece, and a tap in that moment waits for it.
+    startTransition(() => update(preference, systemIsDark()));
 
     let media: MediaQueryList | undefined;
     const onSystem = (event: MediaQueryListEvent) => {
