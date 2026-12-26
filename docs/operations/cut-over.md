@@ -22,6 +22,7 @@ node scripts/ops/cut-over-check.mjs sheet > ../sheet.json    # empty sheet, kept
 node scripts/ops/cut-over-check.mjs candidate --expect-sha <commit>             # file, code and build only
 node scripts/ops/cut-over-check.mjs check ../sheet.json --expect-sha <commit>   # all, with the panels: GREEN or RED
 node scripts/ops/cut-over-check.mjs lines                    # the settings for wrangler.production.jsonc
+node scripts/ops/cut-over-check.mjs candidate --first-move --expect-sha <commit>   # the first move, see below; check takes the word too
 node scripts/ops/cut-over-check.mjs triggers                 # every timer and trigger, with file and line
 node scripts/ops/cut-over-rehearse.mjs                       # dry run with made-up settings, needs nothing
 ```
@@ -49,6 +50,29 @@ variables by the file's. The build takes its switches from the same file. Everyt
 **Secret**, also where the content is not secret (template ids, key names, an end date): only secrets survive a deploy.
 
 Both sets in one build, driven in a browser: `scripts/ops/candidate.playwright.config.ts` (its header has the three commands).
+
+## The first move
+
+A second kind of version: the finished site at the new host with forms, database, mail, counting and Studio **closed**. The full
+version comes later, on a day of its own, by the order below. The check knows both kinds and each has its own answer; without
+`--first-move` it always means the full one.
+
+- **The day.** `src/data/host-move.ts` holds the day of the move, `null` until then. From that day on `/privacy` says who hosts the
+  site, `/privacy/motion` names the new host and shows the change with its date, in every language (`src/data/host-text.json`). A day
+  still to come stops the build, so the line is written on the day itself, in a commit that changes nothing else but its receipts and the
+  tree pin. The next privacy notice names the host by itself: when it goes on, these sentences leave the pages, and only the
+  dated line stays in the list of earlier versions. Its day (`LEGAL_TEXT_DAY`) is later than the day of the move.
+- **The settings file** needs no change: a switch that `wrangler.production.jsonc` does not name is off.
+- **Needed in the panel:** `YULA_HEALTH_SECRET`, and no other secret. The timers stay closed. The sheet is the same; only the wanted
+  states differ, and the check compares with the right ones.
+- **Read in the finished build:** no page holds a form; contact, consulting and both deletion pages show our mail address, in every
+  language and in every copy; both privacy pages carry their sentence on the host in their own language; no page names the old host.
+- **Not asked,** and printed with the reason each time: the next notice, database, mail, timers in operation, counts
+  (`FIRST_MOVE_NOT_ASKED`); in the last reading also the rows of `FIRST_MOVE_ROWS`.
+- **Neither kind passes as the other.** The notice, the settings, the panel and the built pages each say no by themselves; the rehearsal
+  asks both ways.
+- **Way back:** line 1 of "Stop and way back" has nothing to close here: no form is open and nothing is stored.
+- A build with a made-up day, by hand: Actions, "Build and proof of one commit", `trial-first-move`.
 
 ## The order
 
@@ -136,7 +160,8 @@ Before the go, `check` is red while a public text or a built page still names it
 
 | When | Places |
 |---|---|
-| in the candidate, before step 1 | nothing by hand: the switch of the privacy notice changes the recipients (`src/data/privacy-facts.ts`) and the sentence of `src/app/[locale]/privacy/motion/page.tsx`; any other public text is found by the check |
+| on the day of the first move | the one line of `src/data/host-move.ts`: it changes the published sentence on `/privacy/motion` and the recipients |
+| in the full candidate, before step 1 | nothing by hand: the switch of the privacy notice changes the recipients (`src/data/privacy-facts.ts`) and the sentence of `src/app/[locale]/privacy/motion/page.tsx`; any other public text is found by the check |
 | after the 72-hour reading, in one change | `README.md`, `CLAUDE.md`, `AGENTS.md` (deploy sections), `docs/operations/runbook.md` (sections on the old host's deploy, credits and scheduled functions), `production-profile.md`, `docs/legal-completeness.md`, `docs/purge-kill-switch.md`, `docs/security/components-and-exceptions.md`, `error-reports.md`, `content-security.md`, `registry-expiry.md`, `acceptance-2.0.md`, `.env.example`, comments in `src/app/api/purge/route.ts`, `src/server/purge-switch.ts`, `src/data/motion-consent-config.ts`, `next.config.mjs` |
 | only when the old target is given up | `netlify.toml`, `netlify/`, `.github/netlify/`, the plugin in `package.json` and its CI contract, the host branches in `src/server/platform.ts`, `src/server/rate-limit.ts`, `src/lib/preview-robots.ts`, `src/middleware.ts` |
 | never | `NOTICE` and other notes about what was true at the time |

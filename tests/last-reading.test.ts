@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { checkCandidate } from "../scripts/ops/cut-over-check.mjs";
-import { ASK, codeSwitches, CONDITIONS, GATES, jobNames, mergedHead, NAMED_OPEN, onlyTableSince, readAcceptance, readExceptions, readGates, readItems, readKey, readNamed, readReceipts, readSwitches, reasonsLeftBehind, ROWS, verdict } from "../scripts/ops/last-reading.mjs";
+import { FIRST_MOVE_NOT_ASKED } from "../scripts/ops/cut-over-list.mjs";
+import { ASK, codeSwitches, CONDITIONS, FIRST_MOVE_ROWS, GATES, jobNames, mergedHead, NAMED_OPEN, onlyTableSince, readAcceptance, readExceptions, readGates, readItems, readKey, readNamed, readReceipts, readSwitches, reasonsLeftBehind, ROWS, verdict } from "../scripts/ops/last-reading.mjs";
 
 /* YL-084: the reading list says "ok" only for what it was shown and found good. Not given is "NOT READ", everything else is open. */
 
@@ -281,6 +282,57 @@ it("reads the switches that lie in the code", () => {
   expect(codeSwitches({ "a.ts": "export const A_LIVE = false;\nexport const B_ON: boolean = true;\nexport const n = true;\nconst C_X = true;" })).toEqual(["A_LIVE = false (a.ts:1)", "B_ON = true (a.ts:2)"]);
 });
 
+describe("the first move", () => {
+  const C40 = "c".repeat(40);
+  const doc = readFileSync(path.join(root, "docs/operations/acceptance-2.0.md"), "utf8");
+  const titles = (points: { text: string }[]) => points.map((p) => p.text.split(" › ")[1]?.split(": ")[0]).filter(Boolean);
+
+  it("leaves out only the named rows, each with its reason, and asks every other one as before", () => {
+    const [full, first] = [readAcceptance(doc, () => true, ROWS), readAcceptance(doc, () => true, ROWS, FIRST_MOVE_ROWS)];
+    expect(first).toHaveLength(full.length);
+    const changed = first.filter((p, i) => p.text !== full[i].text || p.state !== full[i].state);
+    expect(changed.every((p) => p.state === "not asked")).toBe(true);
+    expect(titles(changed).every((t) => Object.keys(FIRST_MOVE_ROWS).some((name) => name.startsWith(t)))).toBe(true);
+    for (const [name, reason] of Object.entries(FIRST_MOVE_ROWS)) {
+      expect(reason.length, name).toBeGreaterThan(20);
+      expect(first.some((p) => p.text.includes(` › ${name}: ${p.state === "not asked" ? reason : "met"}`)), name).toBe(true);
+    }
+    // What this version needs like the other one is not on the list.
+    for (const kept of ["3D opening (W8)", "Browser e2e, production mode", "Real-device checks (iOS Safari, Android Chrome, text zoom)", "Known vulnerabilities in the lockfile", "Response headers (CSP, HSTS, etc.)", "Rollback", "Cloudflare static preview", "14 languages, no missing keys, RTL", "1,000 concurrent users, API p95 500 ms read / 1 s write"]) {
+      expect(Object.keys(FIRST_MOVE_ROWS), kept).not.toContain(kept);
+      expect(doc).toContain(`| ${kept} |`);
+    }
+  });
+
+  it("a left out row that is met stays met; one the table does not have, or has twice, is open", () => {
+    const table = (...rows: [string, string][]) => `State of this table: written 2026-12-16 against \`main\` \`ccccccc\` (x)\n## 1. Scope\n${rows.map(([t, s]) => `| ${t} | t | ${s} |`).join("\n")}`;
+    const at = () => true;
+    expect(states(readAcceptance(table(["a", "met"], ["b", "open: x"]), at, 2, { a: "no a" }))).toEqual(["ok", "ok", "OPEN"]);
+    expect(readAcceptance(table(["a", "open: x"], ["b", "met"]), at, 2, { a: "no a" })[1]).toEqual({ state: "not asked", text: "1. Scope › a: no a. In the table: open: x" });
+    expect(states(readAcceptance(table(["b", "met"]), at, 1, { a: "no a" }))).toEqual(["ok", "ok", "OPEN"]);
+    expect(states(readAcceptance(table(["a", "open: x"], ["a", "open: y"]), at, 2, { a: "no a" }))).toEqual(["ok", "not asked", "not asked", "OPEN"]);
+    expect(states(readAcceptance(table(["b", "met"]), at, 1, { constructor: "x" }))).toContain("OPEN");
+  });
+
+  it("asks the check of the day about this version, and shows what that does not ask", () => {
+    const { red } = checkCandidate(root, null, { build: false, commit: C40, kind: "first move" });
+    const points = readSwitches(root, null, C40, undefined, "first move");
+    expect(points.filter((p) => p.state === "OPEN" && !p.text.startsWith("signing key"))).toHaveLength(red.length);
+    expect(points.filter((p) => p.state === "not asked")).toHaveLength(FIRST_MOVE_NOT_ASKED.length);
+    expect(readSwitches(root, null, C40).some((p) => p.state === "not asked")).toBe(false);
+  }, 60_000);
+
+  it("its answer has a name of its own and never the words of the full version", () => {
+    const parts = (...s: string[]) => [{ title: "t", points: s.map((state) => ({ state, text: "x" })) }];
+    const good = verdict(parts("ok", "not asked"), true, "first move");
+    expect(good).toEqual({ green: true, line: "FIRST MOVE · NOTHING OPEN · 1 not asked in this version, each with its reason; this says nothing about the full version" });
+    expect(verdict(parts("ok", "OPEN", "not asked"), true, "first move")).toMatchObject({ green: false, line: expect.stringMatching(/^FIRST MOVE · NOT READY · 1 open, 0 not read/) });
+    expect(verdict(parts("ok"), false, "first move").line).toMatch(/^REHEARSAL of the first move, not the candidate · /);
+    // The full version has no such state: one that turns up there is not good.
+    expect(verdict(parts("ok", "not asked"), true).green).toBe(false);
+  });
+});
+
 describe("the answer", () => {
   const parts = (...s: string[]) => [{ title: "t", points: s.map((state) => ({ state, text: "x" })) }];
   it("is good only when nothing is open and nothing unread, and names a rehearsal", () => {
@@ -295,7 +347,7 @@ describe("the answer", () => {
     // A merge is asked for together with the head it merged.
     expect(ASK(C, "d".repeat(40))).toContain(`for sha in ${C} ${"d".repeat(40)}; do`);
     expect(ASK(C, "d".repeat(40))).not.toMatch(/--method|-X |POST|PUT|DELETE/);
-    for (const args of [[], ["read"], ["read", "main"], ["ask", C, "x"], ["read", C, "--github", "/none"], ["read", C, "--green"]]) expect(run(...args).status, args.join(" ")).toBe(2);
+    for (const args of [[], ["read"], ["read", "main"], ["ask", C, "x"], ["read", C, "--github", "/none"], ["read", C, "--green"], ["ask", C, "--first-move"], ["read", C, "--first-move", "--first-move"]]) expect(run(...args).status, args.join(" ")).toBe(2);
     expect(readFileSync(path.join(root, "scripts/ops/last-reading.mjs"), "utf8")).not.toMatch(/fetch\(|https?:\/\/|execFileSync\("gh"/);
   }, 60_000);
 });
