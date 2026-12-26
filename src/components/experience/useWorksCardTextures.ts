@@ -1,5 +1,6 @@
 "use client";
 
+import { invalidate } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import { CanvasTexture, DataTexture, LinearFilter, SRGBColorSpace, type Texture } from "three";
 
@@ -46,7 +47,7 @@ function cardTexture(image: HTMLImageElement): Texture | null {
 }
 
 /**
- * YL-085 (question 57, founder's yes of 2026-12-26): a picture that does not load leaves a plain dark ground, as dark as the
+ * YL-085 (questions 57 and 58): a picture that does not load, or not yet, leaves a plain dark ground, as dark as the
  * edges behind a real picture. Without it the room stayed as it was, and in the light theme white text stood on a near-white room.
  */
 function darkGround(): Texture {
@@ -55,39 +56,50 @@ function darkGround(): Texture {
   return texture;
 }
 
-/** One small texture per product, the plain dark ground where the picture fails; empty while loading. Loads only once enabled. */
+/**
+ * One texture per product: the plain dark ground from the start, the small picture as soon as it is in (YL-085, question 58);
+ * empty until enabled. The list keeps its identity and is filled in place: a picture that comes asks for one more frame of
+ * the scene, not for a new render. GridRoom fades it in.
+ */
 export function useWorksCardTextures(products: readonly ExperienceProduct[], enabled: boolean): readonly Texture[] {
   const [requested, setRequested] = useState(false);
-  const [loaded, setLoaded] = useState<readonly Texture[]>([]);
   // The product list may be a new array on every render; only a change of the card pictures reloads.
   const key = products.map((product) => worksCardPath(product) ?? "").join("|");
   const productsRef = useRef(products);
   productsRef.current = products;
   useEffect(() => { if (enabled) setRequested(true); }, [enabled]);
-  // The set currently handed out. A new set replaces it first and only then is the old one disposed, so `loaded` never
-  // holds disposed textures while the next set is still loading; unmount disposes what is left.
-  const currentRef = useRef<Texture[]>([]);
-  useEffect(() => () => { currentRef.current.forEach((texture) => texture.dispose()); currentRef.current = []; }, []);
+  const [textures] = useState<Texture[]>(() => []);
+  // One dark ground for all products of this scene, so it is sent to the card once; it is freed with the scene.
+  const darkRef = useRef<Texture | null>(null);
+  useEffect(() => () => {
+    new Set(textures).forEach((texture) => texture.dispose());
+    darkRef.current?.dispose();
+    darkRef.current = null;
+    textures.length = 0;
+  }, [textures]);
   useEffect(() => {
     if (!requested) return;
     let active = true;
-    const requests = productsRef.current.map((product) => new Promise<HTMLImageElement | null>((resolve) => {
+    const dark = darkRef.current ??= darkGround();
+    const put = (index: number, texture: Texture) => {
+      const previous = textures[index];
+      textures[index] = texture;
+      if (previous && previous !== dark && previous !== texture) previous.dispose();
+      invalidate();
+    };
+    const list = productsRef.current;
+    textures.splice(list.length).forEach((texture) => { if (texture !== dark) texture.dispose(); });
+    list.forEach((product, index) => {
+      // After a change of the pictures the old one stays until the new one is decided.
+      if (!textures[index]) put(index, dark);
       const path = worksCardPath(product);
-      if (!path) { resolve(null); return; }
+      if (!path) { put(index, dark); return; }
       const image = new window.Image();
-      image.onload = () => resolve(image);
-      image.onerror = () => resolve(null);
+      image.onload = () => { if (active) put(index, cardTexture(image) ?? dark); };
+      image.onerror = () => { if (active) put(index, dark); };
       image.src = presentationImageUrl(path);
-    }));
-    void Promise.all(requests).then((images) => {
-      if (!active) return;
-      const next = images.map((image) => (image && cardTexture(image)) ?? darkGround());
-      const previous = currentRef.current;
-      currentRef.current = next;
-      setLoaded(next);
-      previous.forEach((texture) => texture.dispose());
     });
     return () => { active = false; };
-  }, [requested, key]);
-  return loaded;
+  }, [requested, key, textures]);
+  return textures;
 }
