@@ -109,5 +109,6 @@ On the preview the older version answered steadily after 15 to 20 s, the newer o
 **Not proven:** the change on `yulalab-web` itself. It has to be tried there with `www`, once to the plainer version and once forward, before the root moves,
 with step 3 after each and `H=https://www.yulalab.com`, because the root still answers from the old host then; date and seconds go into the record of the day. Without that trial the root does not move. The comparison above
 was made before the texts of the move were in: it is made again on the real two commits (`/privacy` shows one paragraph only with the opening on, once the new notice is live).
-`cut-over-check.mjs` and `last-reading.mjs` know only a version with open forms: until they have a word for these two, both are red there. Also not proven: whether the one-Worker key may do the
+`cut-over-check.mjs` says red to the plainer version, and that stays so ([`cut-over.md`](cut-over.md)): its checks
+are the guard, the proof and `verify-switch.mjs`. Also not proven: whether the one-Worker key may do the
 rollback (their page names deploying, not this), and the minutes of the clicks.

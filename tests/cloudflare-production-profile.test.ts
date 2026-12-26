@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { previewRobots } from "@/lib/preview-robots";
 import { rootAddresses } from "../scripts/cloudflare-root-address.mjs";
+import { sampleTermsPage } from "../scripts/ops/terms-in-force.mjs";
 import { READY_DIR, ROOT_STATIC_PAGES } from "../scripts/cloudflare-root-pages.mjs";
 import { WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
 import { writeSampleServer } from "../scripts/cloudflare-late-server.mjs";
@@ -55,6 +56,8 @@ const DOTENV = ".open-next/cloudflare/next-env.mjs";
 const PRIVATE = await makePrivatePages(SUPPORTED_LOCALES);
 const READY = `.open-next/assets/${READY_DIR}`;
 
+const termsFile = (locale: string) => `.open-next/cache/b1/route-cache/APP_PAGE/t/$/${locale}/terms.cache`;
+
 /** The files of a finished build that the guards read, for one profile. */
 function writeBuild(profile: Profile) {
   const noindex = profile === "preview";
@@ -75,9 +78,11 @@ function writeBuild(profile: Profile) {
   // YL-039: the pages that are files at their own address, the page the Worker holds.
   const legal = `${html.replace("</html>", "<body></body></html>")}`;
   for (const [i, url] of rootAddresses().entries()) {
-    write(`.open-next/cache/b1/route-cache/APP_PAGE/l${i}/$/en${url}.cache`, JSON.stringify({ type: "app", html: legal }));
-    write(`.open-next/assets${url}.html`, legal);
+    const page = url === "/terms" ? legal.replace("<body>", () => `<body>${sampleTermsPage("en")}`) : legal;
+    write(`.open-next/cache/b1/route-cache/APP_PAGE/l${i}/$/en${url}.cache`, JSON.stringify({ type: "app", html: page }));
+    write(`.open-next/assets${url}.html`, page);
   }
+  for (const locale of SUPPORTED_LOCALES) if (locale !== "en") write(termsFile(locale), JSON.stringify({ type: "app", html: legal.replace("<body>", () => `<body>${sampleTermsPage(locale)}`) }));
   write(WORKER, `${WRAPPED_WORKER}\n{ "X-A": "1"${noindex ? ', "X-Robots-Tag": "noindex, nofollow"' : ""} }\n${PRIVATE_CALL}\n`);
   writePrivatePages(path.join(dir, ".open-next"), path.join(dir, ".open-next/assets"), PRIVATE, SUPPORTED_LOCALES);
   write(".open-next/site-worker.js", "export default {};\n");
@@ -199,6 +204,16 @@ describe("production guard", () => {
     expect(run()).toEqual(refused);
     writeBuild("production");
     write(".open-next/answer-rules.mjs", "// of an older build\n");
+    expect(run()).toEqual(refused);
+  });
+
+  it("refuses terms that differ from the ones in force and have no first day, and a language without its page", () => {
+    edit(termsFile("de"), (s) => s.replace("Motion+", "Motion"));
+    rmSync(path.join(dir, termsFile("fr")));
+    const refused = [
+      expect.stringMatching(/^build: terms \(de\): differs from the terms in force and has no first day: /),
+      "build: terms (fr): no finished page",
+    ];
     expect(run()).toEqual(refused);
   });
 
@@ -699,7 +714,7 @@ describe("nothing deploys production by itself", () => {
   it("a refused build-production leaves no artifact that could be deployed later", () => {
     mkdirSync(path.join(dir, "scripts"));
     mkdirSync(path.join(dir, "scripts/ops"));
-    for (const f of ["cloudflare-profile", "cloudflare-root-address", "cloudflare-root-pages", "cloudflare-answer-rules", "cloudflare-late-server", "cloudflare-static-answers", "cloudflare-private-pages", "cloudflare-private-answer", "cloudflare-unknown-address", "cloudflare-unknown-answer", "ops/release-list", "ops/output-files"].map((n) => `scripts/${n}.mjs`)) copyFileSync(path.join(root, f), path.join(dir, f));
+    for (const f of ["cloudflare-profile", "cloudflare-root-address", "cloudflare-root-pages", "cloudflare-answer-rules", "cloudflare-late-server", "cloudflare-static-answers", "cloudflare-private-pages", "cloudflare-private-answer", "cloudflare-unknown-address", "cloudflare-unknown-answer", "ops/release-list", "ops/output-files", "ops/terms-in-force"].map((n) => `scripts/${n}.mjs`).concat("scripts/ops/terms-in-force-texts.json")) copyFileSync(path.join(root, f), path.join(dir, f));
     for (const f of ["src/i18n/locales.ts", "src/data/motion-consent-config.ts"]) {
       mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
       copyFileSync(path.join(root, f), path.join(dir, f));

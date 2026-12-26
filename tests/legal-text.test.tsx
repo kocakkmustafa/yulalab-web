@@ -1,3 +1,4 @@
+import "./helpers/host-before";
 import "./helpers/sender-sendgrid";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -178,6 +179,7 @@ describe("off", () => {
       accountName: (_locale: string, published: string) => published,
       accountSubject: (published: string) => published,
       legalPage: () => ({ text: publishedText, nextText: (_id: string, _locale: string, published: string) => published, addedText: () => null }),
+      showsNext: () => false,
       termsStart: () => null,
       legalDoc: (doc: LegalDocKey) => LEGAL_VERSIONS[doc],
       lastUpdated: (doc: LegalDocKey) => LEGAL_VERSIONS[doc].current.date,
@@ -431,7 +433,8 @@ describe("the terms until the new ones apply", () => {
     switchOn(NO_STEPS);
     const { terms } = await render(["terms"]);
     for (const locale of SUPPORTED_LOCALES) {
-      const published = words(before[locale].slice(before[locale].indexOf("</aside>")).split("</section></div>")[0]);
+      const published = words(before[locale].slice(before[locale].indexOf("</time></div>")).split("</section></div>")[0]);
+      expect(before[locale]).not.toContain("<aside");
       expect(published.length).toBeGreaterThan(2000);
       const earlier = EARLIER.exec(terms[locale])![0];
       expect(words(earlier), locale).toBe(`${words(start("earlier", locale, FROM[FIRST]))} ${published}`);
@@ -674,7 +677,12 @@ describe("on", () => {
     const now = await render();
     for (const locale of SUPPORTED_LOCALES) {
       for (const { id, text, ...part } of withText) {
-        expect(now[pageOf(id)][locale].includes(escaped(renamed(locale, text[locale]))), `${id} ${locale}`).toBe(shows(part, LEGAL_STEP_NAMES));
+        const own = escaped(renamed(locale, text[locale]));
+        const shown = shows(part, LEGAL_STEP_NAMES);
+        // A later text can hold the whole of the one it replaces ("For Motion apps: ..."): the replaced one must not stand anywhere else.
+        const later = withText.filter((one) => one.id === id && one.text !== text && shows(one, LEGAL_STEP_NAMES)).map((one) => escaped(renamed(locale, one.text[locale])));
+        const page = shown ? now[pageOf(id)][locale] : later.filter((one) => one.includes(own)).reduce((left, one) => left.replaceAll(one, ""), now[pageOf(id)][locale]);
+        expect(page.includes(own), `${id} ${locale}`).toBe(shown);
       }
       for (const name of NAMES) {
         // The list of earlier versions keeps the words of its day.
@@ -721,7 +729,9 @@ describe("the wording", () => {
     for (const { page, locale, from, to } of rules) {
       const where = `${page} ${locale} ${from}`;
       const mine = pagesOf(page);
-      expect(mine.some((name) => published[name][locale].includes(escaped(from))) || next.includes(from), where).toBe(true);
+      // The terms write the name of the company as they were published, until the next texts.
+      const written = (name: PageName) => escaped(name === "terms" ? from.replaceAll("Yula Lab", "YULA Lab") : from);
+      expect(mine.some((name) => published[name][locale].includes(written(name))) || next.includes(from), where).toBe(true);
       expect(on.some((pages) => mine.some((name) => own(pages[name][locale]).includes(escaped(to)))), where).toBe(true);
       for (const pages of on) for (const name of mine) expect(own(pages[name][locale]).includes(escaped(from)), `${where} on ${name}`).toBe(false);
     }
@@ -734,7 +744,9 @@ describe("the wording", () => {
       const pairs = [...read(`src/app/[locale]/${source}/page.tsx`).matchAll(/\btext\(locale, ("(?:[^"\\]|\\.)*"), ("(?:[^"\\]|\\.)*")/g)].map((match) => [JSON.parse(match[1]), JSON.parse(match[2])] as const);
       return pairs.some(([tr, en]) => publishedText(locale, tr, en).includes(from));
     })));
-    const [note] = LEGAL_TEXT.notes.filter(({ step, terms }) => !step && terms === "words");
+    const notes = LEGAL_TEXT.notes.filter(({ step, terms, docs }) => !step && terms === "words" && docs.some((doc) => doc !== "terms"));
+    expect(notes).toHaveLength(1);
+    const [note] = notes;
     expect([...changed].map((name) => DOC[name]!).sort()).toEqual([...note.docs].sort());
     switchOn(ALL_STEPS);
     const { deletion, lifeosDeletion } = await render(["deletion", "lifeosDeletion"]);

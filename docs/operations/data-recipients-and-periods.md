@@ -131,6 +131,16 @@ One switch, `PRIVACY_NOTICE_LIVE` in `src/data/privacy-notice-switch.ts` (off), 
   holds the day the last person was told (`told`) and the first day the new terms apply (`from`), more than 30 days after it;
   without it the build stops. The page names that day and keeps the earlier terms readable at its end. If telling people takes
   longer than planned, write the real day and move `from`.
+- **The terms in force, with the switch off too.** `scripts/ops/terms-in-force-texts.json` holds the terms people have today in 14 languages.
+  While the switch is off the page shows exactly these. `changes` is empty; it could name what a build may show differently without a first day. The guard of a production deploy
+  (`cloudflare-profile.mjs`) reads the finished page of every language and refuses one that says anything else, unless it names the first day
+  of new terms and keeps the terms in force below them. `tests/terms-in-force.test.tsx` asks the same of the source.
+  - A change of the terms: a new text in `legal-text.json` with a `wait` note. No significant change: the plain text of the page, a line in
+    `changes` with its reason and class (`words`, `fact`, `better`, `corrected`), and a version in `legal-versions.ts`.
+  - `src/data/terms-in-force.json` holds the two paragraphs and the spelling of the name that the plain texts of the page no longer have.
+  - After `from` nothing is to be done: the earlier terms stay readable below. With the next significant change `texts` becomes the terms that
+    apply at that time and `changes` becomes empty, in the same commit.
+  - It does not judge whether a class is right or whether people were told. A build outside `build-production` has only the test.
 - `LEGAL_TEXT_DAY` in `legal-steps.ts` is the day the texts are first shown. It never changes; only the site notice gets newer
   versions (`NEXT_NOTICE_VERSION`).
 - The texts are read on the server only (`tests/client-content-catalogue.test.ts`).
