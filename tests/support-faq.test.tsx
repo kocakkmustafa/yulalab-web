@@ -194,11 +194,11 @@ describe("support product questions", () => {
     ja: "すべてのMotionアプリ（*）に共通することは何ですか？",
     ar: "ما الذي ينطبق على جميع تطبيقات Motion \u2066(*)\u2069؟",
     it: "Che cosa vale per tutte le app Motion (*)?",
-    ko: "모든 Motion 앱에 공통으로 적용되는 내용은 무엇인가요 (*)?",
+    ko: "모든 Motion 앱(*)에 공통으로 적용되는 내용은 무엇인가요?",
     id: "Apa yang berlaku untuk semua aplikasi Motion (*)?",
     pl: "Co dotyczy wszystkich aplikacji Motion (*)?",
     hi: "सभी Motion ऐप (*) पर क्या लागू होता है?",
-    "zh-Hans": "所有 Motion 应用（*）有哪些共同点？",
+    "zh-Hans": "哪些内容适用于所有 Motion 应用（*）？",
   };
   it.each(SUPPORTED_LOCALES)("%s: the first question can be understood without one before it", async (locale) => {
     const { container } = await show(locale);
