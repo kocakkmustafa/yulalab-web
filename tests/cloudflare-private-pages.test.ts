@@ -40,7 +40,7 @@ describe("the files", () => {
     const { "content-security-policy": a, ...same } = Object.fromEntries(r.headers);
     expect({ ...same, "content-security-policy": policy }).toEqual(file.headers);
     expect(a).not.toMatch(/unsafe|sha256/);
-    expect(policy).toMatch(/^default-src 'none'; script-src 'sha256-[\w+/]{43}='(?: 'sha256-[\w+/]{43}=')+; style-src 'sha256-[\w+/]{43}='; connect-src (?!.*(?:\*|unsafe))/);
+    expect(policy).toMatch(/^default-src 'none'; script-src 'sha256-[\w+/]{43}='(?: 'sha256-[\w+/]{43}=')+; style-src 'sha256-[\w+/]{43}='; connect-src (?!.*(?:\*|unsafe))[^;]+; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'$/);
     // The English page also holds the saved choice and the line to another language.
     expect(policy.match(/script-src ([^;]*)/)![1].split(" ")).toHaveLength(l === "en" ? 4 : 2);
   });
@@ -172,7 +172,7 @@ describe("the answer", () => {
     const file = path.join(dir, "private-pages.mjs");
     const text = readFileSync(file, "utf8");
     const at = text.indexOf('"verify/de"');
-    for (const [from, to] of [["'sha256-", "'sha256-A"], ["; style-src", " 'unsafe-inline'; style-src"], ["connect-src 'self'", "connect-src *"], ["no-store", "public"], ["'self'", MOTION_CONSENT_ENDPOINT!], ["no-referrer", "origin"], ["noindex", "index"]]) {
+    for (const [from, to] of [["'sha256-", "'sha256-A"], ["; style-src", " 'unsafe-inline'; style-src"], ["connect-src 'self'", "connect-src *"], ["img-src 'self'", "img-src *"], ["img-src 'self'; ", ""], ["no-store", "public"], ["'self'", MOTION_CONSENT_ENDPOINT!], ["no-referrer", "origin"], ["noindex", "index"]]) {
       writeFileSync(file, text.slice(0, at) + text.slice(at).replace(from, to));
       expect(problems(), to).toEqual(wrong);
     }

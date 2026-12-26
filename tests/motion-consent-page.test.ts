@@ -117,6 +117,7 @@ describe("Motion parental-consent capability route", () => {
     expect(csp).toContain(`script-src 'nonce-${nonces[0]}'`);
     expect(csp).toContain(`style-src 'nonce-${nonces[0]}'`);
     expect(csp).toContain("default-src 'none'");
+    expect(csp.match(/img-src[^;]*/g)).toEqual(["img-src 'self'"]); // the tab icon and nothing from elsewhere
     expect(csp).toContain(`connect-src ${LIVE_ENDPOINT}`);
     expect(csp.replace(LIVE_ENDPOINT, "")).not.toMatch(/unsafe-inline|unsafe-eval|https?:\/\//);
     // The visible copy names "Apple or Google" accounts (Ek D), so match Google hosts, not the word.
