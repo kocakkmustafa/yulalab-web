@@ -946,7 +946,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-041 (2026-12-23): the source of a claim is expected in the page data only when it is a public address, else empty; every other check as before
     # (a69253a8… → cafdea67…, `shasum -a 256`); not a founder approval.
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (cafdea67… → 140ccb50…, `shasum -a 256`).
-    "tests/content-locale-wiring.test.tsx": "140ccb507bf9b5bb75f990d74b36085a2ef9acc221b0e58f181d8b202682bc45",
+    # YL-REST (2026-12-26, Yulalab item brief): in Arabic the claims are expected with the signs that keep a date in its order; nothing else is expected differently (140ccb50… → 8b79bc53…, `shasum -a 256`); founder approval it is NOT.
+    "tests/content-locale-wiring.test.tsx": "8b79bc531d60b3aaf61149b4c8095773fa4a0c7f437e9a218ac43f11049f0b79",
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (5bd26431… → 7b35c241…, `shasum -a 256`).
     # YL-092 (2026-12-25, Yulalab item brief): the link in the test has the length of today's links, 104 characters; every check as before
     # (5bd26431… → ecae71c7…, `shasum -a 256`); not a founder approval.
