@@ -7,6 +7,7 @@
 -- 2) `visit_day_places` holds eight counters for each day in Istanbul. A trigger of `attributions` takes one place before a visit is stored.
 --    It takes a counter that nobody holds at that moment (SKIP LOCKED), so visits do not queue behind each other; two exceptions:
 --    the first visit of a day makes the eight rows, and when almost no place is left a visit waits for the one that may take the last.
+--    Who waits holds no counter, so visits stored one in a transaction, as the site does, cannot block each other for good.
 --    A place is counted up under its row lock and in the transaction that stores the visit. So a day never holds more visits than
 --    `day_limit` below: exceeded by 0, whatever the number of servers. When no place is left the row is not stored and there is
 --    no error (INSERT 0 0). THE NUMBER STANDS IN ONE PLACE, `day_limit` in take_visit_place(); a later file changes it there.
@@ -152,32 +153,45 @@ DECLARE
     in_place constant integer := day_limit / 8;
     of_day constant date := (NEW.created_at AT TIME ZONE 'Europe/Istanbul')::date;
     mine smallint;
+    taken integer;
+    wait_for smallint; -- NULL: take a counter that nobody holds
     counters integer;
-    with_room integer;
 BEGIN
     LOOP
-        -- The emptiest counter nobody holds, so that all eight end together.
-        SELECT p.place INTO mine FROM %1$I.visit_day_places AS p
-         WHERE p.day = of_day AND p.stored < in_place ORDER BY p.stored, p.place LIMIT 1 FOR UPDATE SKIP LOCKED;
-        IF mine IS NULL THEN
-            -- Nothing free: the others hold what is left. Wait for them.
-            SELECT p.place INTO mine FROM %1$I.visit_day_places AS p
-             WHERE p.day = of_day AND p.stored < in_place ORDER BY p.place LIMIT 1 FOR UPDATE;
-        END IF;
-        IF mine IS NOT NULL THEN
-            -- The row is held, and a new statement sees its newest version.
-            UPDATE %1$I.visit_day_places AS p
-               SET stored = p.stored + 1, full_at = CASE WHEN p.stored + 1 >= in_place THEN clock_timestamp() END
-             WHERE p.day = of_day AND p.place = mine;
-            RETURN NEW;
-        END IF;
+        -- A row that turns out to be full once it is locked stays locked, to the end of the transaction. A visit that got no place leaves
+        -- this block by its own error, which gives such locks back: it waits only while it holds no counter, so two never wait for each other.
+        BEGIN
+            IF wait_for IS NULL THEN
+                -- The emptiest one, so that all eight end together.
+                SELECT p.place, p.stored INTO mine, taken FROM %1$I.visit_day_places AS p
+                 WHERE p.day = of_day AND p.stored < in_place ORDER BY p.stored, p.place LIMIT 1 FOR UPDATE SKIP LOCKED;
+            ELSE
+                SELECT p.place, p.stored INTO mine, taken FROM %1$I.visit_day_places AS p WHERE p.day = of_day AND p.place = wait_for FOR UPDATE;
+            END IF;
+            IF taken < in_place THEN
+                -- The row is held, and a new statement sees its newest version.
+                UPDATE %1$I.visit_day_places AS p
+                   SET stored = p.stored + 1, full_at = CASE WHEN p.stored + 1 >= in_place THEN clock_timestamp() END
+                 WHERE p.day = of_day AND p.place = mine;
+                RETURN NEW;
+            END IF;
+            RAISE EXCEPTION USING ERRCODE = 'YL027';
+        EXCEPTION WHEN SQLSTATE 'YL027' THEN
+            IF wait_for IS NOT NULL THEN
+                wait_for := NULL; -- The one waited for is full: another may be free by now, so nobody queues at the next one.
+                CONTINUE;
+            END IF;
+        END;
+        -- Nothing was free.
         -- One question for both, so with one view of the table: another first visit may have made the counters since the question above.
-        SELECT count(*), count(*) FILTER (WHERE p.stored < in_place) INTO counters, with_room FROM %1$I.visit_day_places AS p WHERE p.day = of_day;
-        IF counters > 0 AND with_room = 0 THEN
+        SELECT count(*), min(p.place) FILTER (WHERE p.stored < in_place) INTO counters, wait_for FROM %1$I.visit_day_places AS p WHERE p.day = of_day;
+        IF counters > 0 AND wait_for IS NULL THEN
             RETURN NULL; -- Full: the visit is not stored, and that is no error.
         ELSIF counters = 0 THEN
-            -- The first visit of the day.
-            DELETE FROM %1$I.visit_day_places AS p WHERE p.day < (now() AT TIME ZONE 'Europe/Istanbul')::date - 31 AND p.day <> of_day;
+            -- The first visit of the day. Old rows somebody else holds are left to them: a DELETE of several rows has no fixed order.
+            DELETE FROM %1$I.visit_day_places AS p WHERE (p.day, p.place) IN (
+                SELECT o.day, o.place FROM %1$I.visit_day_places AS o
+                 WHERE o.day < (now() AT TIME ZONE 'Europe/Istanbul')::date - 31 AND o.day <> of_day FOR UPDATE SKIP LOCKED);
             INSERT INTO %1$I.visit_day_places (day, place) SELECT of_day, n FROM generate_series(1, 8) AS n ON CONFLICT DO NOTHING;
         END IF;
     END LOOP;

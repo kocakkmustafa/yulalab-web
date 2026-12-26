@@ -6,6 +6,7 @@
  *   node scripts/ops/cut-over-check.mjs sheet                          empty sheet for what only the panels know
  *   node scripts/ops/cut-over-check.mjs check <sheet> --expect-sha <the commit of the go> | --settings-only
  *   node scripts/ops/cut-over-check.mjs candidate --expect-sha <commit>   the same without the panels, before anything is entered there
+ *   … check | candidate … --first-move                                 the other kind: the finished site with forms, database, mail and counting closed
  *   node scripts/ops/cut-over-check.mjs lines                          the settings for the reviewed production file
  *   node scripts/ops/cut-over-check.mjs env                            the same as NAME=value, with the 3D opening (test build)
  *   node scripts/ops/cut-over-check.mjs triggers                       every timer and trigger, with file and line
@@ -18,8 +19,9 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 import { CANDIDATE_VARS, checkArtifact, checkBuildRecord, checkConfig, checkSource, PROFILES, productionBuildEnv, readProfile } from "../cloudflare-profile.mjs";
-import { FOR_A_PERSON, MOMENTS, NOT_A_SETTING, SETTINGS, SHEET_PLACES, WORDS } from "./cut-over-list.mjs";
+import { FIRST_MOVE_NOT_ASKED, firstMoveDay, FOR_A_PERSON, FOR_A_PERSON_FIRST_MOVE, KINDS, MOMENTS, NOT_A_SETTING, SETTINGS, SHEET_PLACES, WORDS } from "./cut-over-list.mjs";
 import { triggerProblems, triggerTable } from "./cut-over-triggers.mjs";
+import { linesOf } from "./terms-in-force.mjs";
 
 const OLD_HOST = /netlify/i;
 const read = (root, file) => (existsSync(path.join(root, file)) ? readFileSync(path.join(root, file), "utf8") : null);
@@ -163,30 +165,46 @@ export function namesRead(root) {
   };
 }
 
-/** The published paragraphs a page gives up for one of `legal-text.json` while the notice is live, and their English words. */
-function replacedTexts(root) {
+/** The published words in `text(locale, tr, en)`, or in `hostProviders(locale, text(…))` around it. */
+const englishOf = (node) => {
+  if (!node || !ts.isCallExpression(node)) return undefined;
+  if (node.expression.getText() === "hostProviders") return englishOf(node.arguments[1]);
+  const english = node.arguments[2];
+  return english && ts.isStringLiteralLike(english) ? english.text : undefined;
+};
+
+/**
+ * What a page gives up, and its English words: while the notice is live the paragraphs that `legal-text.json` has whole, and from
+ * the day of the move on the published sentence on the host and the host of today in the recipients (src/lib/host-text.ts).
+ */
+function replacedTexts(root, live, moved) {
   const { paragraphs = {} } = JSON.parse(read(root, "src/data/legal-text.json") ?? "{}");
   const whole = (id) => paragraphs[id]?.length > 0 && !paragraphs[id].some((part) => part.published);
   const words = new Set();
-  const isReplaced = (node) => {
-    if (!ts.isCallExpression(node) || node.expression.getText() !== "nextText") return false;
-    const [id, , published] = node.arguments;
-    if (!id || !ts.isStringLiteral(id) || !whole(id.text)) return false;
-    const english = published && ts.isCallExpression(published) ? published.arguments[2] : undefined;
-    if (english && ts.isStringLiteralLike(english)) words.add(english.text);
+  const giveUp = (published) => {
+    const english = englishOf(published);
+    if (english !== undefined) words.add(english);
     return true;
   };
-  return { words, isReplaced };
+  const isReplaced = (node) => {
+    if (live && ts.isVariableDeclaration(node) && node.name.getText() === "PUBLISHED_RECIPIENTS") return true;
+    if (!ts.isCallExpression(node)) return false;
+    const [id, , published] = node.arguments;
+    if (live && node.expression.getText() === "nextText" && id && ts.isStringLiteral(id) && whole(id.text)) return giveUp(published);
+    return moved && node.expression.getText() === "hostProviders" && giveUp(node);
+  };
+  /** `HOST_MOVE_DAY === null ? <today> : <after the move>`: only its first half is given up. */
+  const givenUpHalf = (node) => (moved && ts.isConditionalExpression(node) && node.condition.getText() === "HOST_MOVE_DAY === null" ? node.whenTrue : undefined);
+  return { words, isReplaced, givenUpHalf };
 }
 
 /**
  * Public words that name the old host: messages and every text of a page, its parts and its data. Comments do not count,
- * and with the notice live neither does what its switch takes off the pages.
+ * and neither does what the notice, when live, or the day of the move, when it has come, takes off the pages.
  */
-export function oldHostNamed(root, live = false) {
+export function oldHostNamed(root, live = false, moved = false) {
   const out = [];
-  const replaced = replacedTexts(root);
-  const switched = (node) => live && (replaced.isReplaced(node) || (ts.isVariableDeclaration(node) && node.name.getText() === "PUBLISHED_RECIPIENTS"));
+  const replaced = replacedTexts(root, live, moved);
   for (const f of filesIn(root, "public", /(^|\/)[^.]+$|\.(txt|json|webmanifest|xml|html|svg|md)$/)) if (OLD_HOST.test(read(root, f))) out.push(f);
   for (const dir of ["src/app", "src/components", "src/data", "src/content", "src/lib", "src/i18n", "src/server"]) {
     // Of the server code only what writes mail: the rest names the old host as a platform it can run on.
@@ -195,10 +213,11 @@ export function oldHostNamed(root, live = false) {
       if (!OLD_HOST.test(text)) continue;
       const file = ts.createSourceFile(f, text, ts.ScriptTarget.Latest, true, f.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
       const visit = (node) => {
-        if (switched(node)) return;
+        if (replaced.isReplaced(node)) return;
         const words = ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node);
         if (words && OLD_HOST.test(node.text)) out.push(`${f}:${file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1}`);
-        ts.forEachChild(node, visit);
+        const half = replaced.givenUpHalf(node);
+        ts.forEachChild(node, (child) => { if (child !== half) visit(child); });
       };
       if (/\.(json|mdx?)$/.test(f)) out.push(f);
       else visit(file);
@@ -248,10 +267,10 @@ export function languages(root) {
   return [...list.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 }
 
-/** Every ready-made page and text of THIS finished build: `address -> text`, or null when it cannot be read. */
+/** Every ready-made page and text of THIS finished build, `[address, text]`, or null when it cannot be read. A page that lies in front of the site and in the page cache comes twice. */
 export function builtPages(root) {
-  const pages = new Map();
-  for (const f of filesIn(root, ".open-next/assets", /\.(html|txt|xml|webmanifest)$/)) pages.set(f.replace(/^\.open-next\/assets\/|\.html$/g, ""), read(root, f));
+  const pages = [];
+  for (const f of filesIn(root, ".open-next/assets", /\.(html|txt|xml|webmanifest)$/)) pages.push([f.replace(/^\.open-next\/assets\/|\.html$/g, ""), read(root, f)]);
   const id = read(root, ".open-next/server-functions/default/.next/BUILD_ID")?.trim();
   if (!id) return pages;
   for (const f of filesIn(root, `.open-next/cache/${id}`, /\/\$\/.*\.cache$/)) {
@@ -259,14 +278,87 @@ export function builtPages(root) {
     try {
       const entry = JSON.parse(read(root, f));
       const text = entry.html ?? entry.body;
-      if (typeof text === "string") pages.set(page, text);
-    } catch { pages.set(page, null); }
+      if (typeof text === "string") pages.push([page, text]);
+    } catch { pages.push([page, null]); }
   }
   return pages;
 }
 
-/** What is wrong with the finished build, compared with the settings it should have been made with. */
-export function checkBuild(root, commit) {
+const HOLDS_FORM = /<form[\s>]/i;
+/** What takes something in without a form tag. The page of LifeOS has a demo with sliders that send nothing. */
+const TAKES_IN = /<(?:input|textarea|iframe|object|embed)\b|<[^>]*\s(?:formaction|contenteditable)\b/i;
+const DEMO_PAGE = /(?:^|\/)projects\/lifeos$/;
+/** Words that stand in a page and that nobody sees, or sees struck out. */
+const UNSEEN = /<(?:del|s|strike|template|noscript)\b|<[^>]*\s(?:hidden(?=[\s=>"])|style="[^"]*(?:display:\s*none|visibility:\s*hidden)|class="(?:[^"]*\s)?(?:hidden|invisible)(?=[\s"]))/i;
+/** The page Next shows when all else failed: its only button, "Reload", stands in a form of its own and sends nothing. */
+const NEXT_OWN = "_global-error";
+/** Pages that say which company hosts the site, from the day of the move on, and which text of `host-text.json`. */
+export const HOST_PAGES = { privacy: "site", "privacy/motion": "motion" };
+/** Pages with a version of that day, and which entries of `host-text.json` stand under "What changed" there (`src/lib/host-text.ts`). */
+export const MOVED_PAGES = { privacy: [], "privacy/motion": ["change", "periods", "notice"], "delete-account/motion": ["deletionPeriods"], "privacy/lifeos": ["supportPeriods"] };
+/** Where a form would be: which address of ours stands there, and how often at least. `studio` leads to the contact page while it is closed. */
+const CLOSED_PLACES = { contact: { support: 3, yula: 1 }, consulting: { yula: 1 }, "delete-account/lifeos": { support: 2 }, "delete-account/motion": { support: 1 } };
+const NEW_HOST = "Cloudflare, Inc.";
+const hostTexts = (root) => { try { return JSON.parse(read(root, "src/data/host-text.json") ?? "{}"); } catch { return {}; } };
+const mainOf = (html) => html.match(/<main\b[^>]*>([\s\S]*)<\/main>/i)?.[1] ?? "";
+const allOf = (names) => [...new Set(names)].join(", ");
+
+/** The full version: every page that has a form holds it, in every language and in every copy. */
+function formsMissing(root, pages) {
+  const forms = languages(root).flatMap((l) => FORM_PAGES.map((p) => `${l}/${p}`));
+  // What a visitor gets at the address without a language: the file, where there is one.
+  forms.push(...FORM_PAGES.filter((p) => pages.some(([page]) => page === p)));
+  return forms.flatMap((name) => {
+    const copies = pages.filter(([page]) => page === name);
+    if (!copies.length) return [`build: page ${name} not found`];
+    return copies.some(([, text]) => text !== null && !HOLDS_FORM.test(text)) ? [`build: page ${name} was made without its form`] : [];
+  });
+}
+
+/** The first move: no page takes anything in, the places of the forms show our mail address, and the pages of that day say what the day brings, each in its language. */
+function firstMovePages(root, pages, day) {
+  const out = [];
+  const holding = pages.filter(([page, text]) => page !== NEXT_OWN && (HOLDS_FORM.test(text ?? "") || (!DEMO_PAGE.test(page) && TAKES_IN.test(mainOf(text ?? ""))))).map(([page]) => page);
+  if (holding.length) out.push(`build: ${holding.length} page(s) hold a form, first ${holding.slice(0, 3).join(", ")}`);
+  const texts = hostTexts(root);
+  const locales = languages(root);
+  const closed = Object.keys(CLOSED_PLACES);
+  const names = [...new Set([...closed, ...Object.keys(MOVED_PAGES)])];
+  for (const name of locales.flatMap((l) => names.map((p) => `${l}/${p}`))) if (!pages.some(([page]) => page === name)) out.push(`build: page ${name} not found`);
+  // Every copy, also those at the addresses without a language and the ones kept for a failing Worker.
+  const last = (page, list) => list.find((p) => page === p || page.endsWith(`/${p}`));
+  for (const [page, text] of pages) {
+    const place = last(page, closed);
+    const about = last(page, Object.keys(MOVED_PAGES).reverse());
+    if (text === null || (!place && !about)) continue;
+    const main = mainOf(text);
+    // The address decides the language; one without a language is English.
+    const locale = locales.find((l) => page.startsWith(`${l}/`)) ?? "en";
+    if (/<html\b[^>]*\blang="([^"]+)"/.exec(text)?.[1] !== locale) out.push(`build: page ${page} is not in the language of its address`);
+    if (place) {
+      const shown = (name) => main.match(new RegExp(`<a\\b[^>]*\\bhref="mailto:${name}@yulalab\\.com["?]`, "g"))?.length ?? 0;
+      if (Object.entries(CLOSED_PLACES[place]).some(([name, times]) => shown(name) < times)) out.push(`build: page ${page} shows no mail address of ours where its form would be, or not every one`);
+      if (/<button\b/i.test(main)) out.push(`build: page ${page} has a button where its form would be`);
+    }
+    if (!about) continue;
+    const lines = linesOf(main);
+    const says = (name) => Boolean(texts[name]?.[locale]) && lines.some((line) => line.includes(texts[name][locale]));
+    if (UNSEEN.test(main)) out.push(`build: page ${page} holds words nobody sees`);
+    if (HOST_PAGES[about] && !says(HOST_PAGES[about])) out.push(`build: page ${page} does not say which company hosts the site`);
+    if (!lines.some((line) => line.includes(String(day)))) out.push(`build: page ${page} does not show the day of the move`);
+    if (!MOVED_PAGES[about].every(says)) out.push(`build: page ${page} does not list what changed on that day`);
+  }
+  return out;
+}
+
+/**
+ * What is wrong with the finished build, compared with the settings it should have been made with.
+ * @param {string} root
+ * @param {string | null | undefined} commit
+ * @param {"full" | "first move"} [kind]
+ * @param {string | null} [day] the day of the move that the source names
+ */
+export function checkBuild(root, commit, kind = "full", day = null) {
   const source = checkSource(root);
   const out = [...source.problems];
   if (source.head !== commit) out.push("source: the checked-out commit is not the one named with --expect-sha");
@@ -274,30 +366,30 @@ export function checkBuild(root, commit) {
   try { out.push(...checkArtifact("production", root, source.head)); } catch { out.push("build: a file of the build could not be read"); }
   try { out.push(...checkBuildRecord(root, source.head)); } catch { out.push("build: the record of its settings could not be read"); }
   const pages = builtPages(root);
-  const forms = languages(root).flatMap((l) => FORM_PAGES.map((p) => `${l}/${p}`));
-  // What a visitor gets at the address without a language: the file, where there is one.
-  if (forms.length) forms.push(...FORM_PAGES.filter((p) => pages.has(p)));
-  if (!forms.length) out.push("build: the languages of the site could not be read");
-  for (const page of forms) {
-    if (!pages.has(page)) out.push(`build: page ${page} not found`);
-    else if (pages.get(page) !== null && !/<form[\s>]/.test(pages.get(page))) out.push(`build: page ${page} was made without its form`);
-  }
-  const damaged = [...pages].filter(([, text]) => text === null).map(([page]) => page);
+  if (!languages(root).length) out.push("build: the languages of the site could not be read");
+  else out.push(...(kind === "full" ? formsMissing(root, pages) : firstMovePages(root, pages, day)));
+  const damaged = pages.filter(([, text]) => text === null).map(([page]) => page);
   if (damaged.length) out.push(`build: ${damaged.length} page(s) could not be read, first ${damaged.slice(0, 3).join(", ")}`);
-  const named = [...pages].filter(([, text]) => OLD_HOST.test(text ?? "")).map(([page]) => page);
+  const named = pages.filter(([, text]) => OLD_HOST.test(text ?? "")).map(([page]) => page);
   if (named.length) out.push(`build: ${named.length} page(s) name the old host, first ${named.slice(0, 3).join(", ")}`);
   return out;
 }
 
 /** The settings of the mail sender that the switch does not name decide nothing. */
-const wanted = (row, moment, provider) => (row.provider ? (row.provider === provider ? "there" : "either") : typeof row.day === "string" ? row.day : row.day[moment]);
+const wanted = (row, moment, provider, kind) => {
+  if (kind === "full" && row.provider) return row.provider === provider ? "there" : "either";
+  const day = kind === "full" ? row.day : firstMoveDay(row);
+  return typeof day === "string" ? day : day[moment];
+};
 
-/** A real day that is not in the future, in the time zone of the notice. */
+const siteToday = (now = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+
+/** A real day that is not in the future, in the time zone of the notice. The day of the move has to be one too. */
 export function noticeDay(text, now = new Date()) {
   if (typeof text !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
   const day = new Date(`${text}T00:00:00Z`);
   if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== text) return false;
-  return text <= new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  return text <= siteToday(now);
 }
 
 /** The code reads each switch exactly: `true` is not "on" for a switch that expects `1`. */
@@ -378,13 +470,43 @@ export function contradictions(is) {
   return out;
 }
 
+/** The sender name the mail code expects. */
+const senderExpected = (root) => constant(read(root, "src/server/mail-identity.ts"), "APPROVED_MAIL_IDENTITY", "fromName");
+
+/** What the full version needs in the code instead of a setting. */
+function fullCode(root, notice, live) {
+  const out = [];
+  if (!live) out.push(`code: the privacy notice is ${notice === null ? "not in this checkout" : "off, or its date is missing, not a day or still to come"}`);
+  const facts = read(root, "src/data/privacy-facts.ts");
+  if (!["Cloudflare", "Cloudflare, Inc."].includes(constant(facts, "NEXT_RECIPIENTS", "host"))) out.push("code: the privacy notice does not name Cloudflare as the host");
+  if (!/\p{L}{2}/u.test(constant(facts, "NEXT_RECIPIENTS", "database") ?? "")) out.push("code: the privacy notice does not name the provider of the database");
+  if (!/\bline1: \{/.test(read(root, "src/data/legal-places.ts") ?? "")) out.push("code: the legal texts are not ready");
+  if (senderExpected(root) !== "Yula Lab") out.push("code: the mail code does not expect the sender name Yula Lab");
+  return out;
+}
+
+/** What the first move needs in the code instead of a setting; what it leaves out stands in `FIRST_MOVE_NOT_ASKED`. */
+function firstMoveCode(root, notice, profile) {
+  const out = [];
+  if (constant(notice, "PRIVACY_NOTICE_LIVE") !== false) out.push("code: the privacy notice is on, or its switch could not be read; it belongs to the full version");
+  if (profile.hyperdrive) out.push(`${PROFILES.production.file}: names a way to a database, and this version has none`);
+  const texts = hostTexts(root);
+  const without = languages(root).filter((l) => Object.values(HOST_PAGES).some((part) => !texts[part]?.[l]?.includes(NEW_HOST)));
+  if (without.length) out.push(`code: the sentence on the host is missing or does not name ${NEW_HOST} in ${allOf(without)}`);
+  return out;
+}
+
 /**
  * The whole verdict: `{ red: [...], rows: [...] }`. `sheetText` null: the panels are not judged, only file, code and build. `build: false` leaves the finished build out; the caller must say so.
+ * `kind`: which version the candidate says it is. Each kind asks for the opposite of the other at the notice, the forms, their secrets and the built pages.
  * @param {string} root
  * @param {string | null} sheetText
- * @param {{ build?: boolean, commit?: string | null }} [options]
+ * @param {{ build?: boolean, commit?: string | null, kind?: "full" | "first move", moveDay?: string }} [options] `moveDay`: the day the
+ *   first move happened, when this version is built later than that; without it the source has to name today
  */
-export function checkCandidate(root, sheetText, { build = true, commit } = {}) {
+export function checkCandidate(root, sheetText, { build = true, commit, kind = "full", moveDay } = {}) {
+  if (!KINDS.includes(kind)) throw new Error(`the kind of a candidate is one of ${KINDS.join(", ")}`);
+  const first = kind === "first move";
   const red = [];
   const names = namesRead(root);
   const all = rowsFor(names);
@@ -411,21 +533,23 @@ export function checkCandidate(root, sheetText, { build = true, commit } = {}) {
   }
   const sender = read(root, "src/data/mail-provider-switch.ts");
   const provider = sender === null ? "sendgrid" : constant(sender, "MAIL_PROVIDER");
-  if (!["sendgrid", "google"].includes(provider)) red.push("code: the switch of the mail sender names none that is known");
+  if (!first && !["sendgrid", "google"].includes(provider)) red.push("code: the switch of the mail sender names none that is known");
   // Without a sheet the panels count as filled in rightly, so that only the candidate itself can be red.
   const sheet = sheetText !== null ? readSheet(sheetText, rows)
-    : { moment: "before", problems: [], states: new Map(all.filter((r) => r.place !== "file").map((r) => [`${r.place} ${r.name}`, wanted(r, "before", provider)])) };
+    : { moment: "before", problems: [], states: new Map(all.filter((r) => r.place !== "file").map((r) => [`${r.place} ${r.name}`, wanted(r, "before", provider, kind)])) };
   red.push(...sheet.problems);
 
   const shown = [];
   for (const row of rows) {
-    const want = wanted(row, sheet.moment ?? "before", provider);
+    const want = wanted(row, sheet.moment ?? "before", provider, kind);
     const have = row.place === "file" ? vars[row.name] : sheet.states.get(`${row.place} ${row.name}`);
-    const word = have === undefined ? "NOT STATED"
+    // In the first move the file may leave out what is closed: the code reads a missing switch as off, and nothing uses a missing text.
+    const left = first && row.place === "file" && have === undefined && want !== "1" && want !== "true";
+    const word = left ? (row.kind === "text" ? "not there" : "off") : have === undefined ? "NOT STATED"
       : row.place !== "file" ? have
-        : row.kind === "text" ? (have === want ? "right" : "wrong") : switchWord(row.name, have);
-    const ok = have !== undefined && (want === "either" || have === want);
-    shown.push({ ok, place: row.place, name: row.name, word, why: row.why });
+        : row.kind === "text" ? (have === row.day ? "right" : "wrong") : switchWord(row.name, have);
+    const ok = left || (have !== undefined && (row.place === "file" && row.kind === "text" ? have === row.day : want === "either" || have === want));
+    shown.push({ ok, place: row.place, name: row.name, word, why: first && want !== row.day ? `${want === "either" ? "decides nothing in this version" : "closed in this version"} (${row.why})` : row.why });
     if (!ok) red.push(`${row.place} ${row.name}: ${word}, must be ${row.place === "file" ? (row.kind === "text" ? "right" : switchWord(row.name, want)) : want === "either" ? "stated" : want}`);
   }
 
@@ -437,17 +561,17 @@ export function checkCandidate(root, sheetText, { build = true, commit } = {}) {
   // What lies in the code instead of a setting.
   const notice = read(root, "src/data/privacy-notice-switch.ts");
   const live = constant(notice, "PRIVACY_NOTICE_LIVE") === true && noticeDay(constant(notice, "NEXT_NOTICE_VERSION"));
-  if (!live) red.push(`code: the privacy notice is ${notice === null ? "not in this checkout" : "off, or its date is missing, not a day or still to come"}`);
-  const facts = read(root, "src/data/privacy-facts.ts");
-  if (!["Cloudflare", "Cloudflare, Inc."].includes(constant(facts, "NEXT_RECIPIENTS", "host"))) red.push("code: the privacy notice does not name Cloudflare as the host");
-  if (!/\p{L}{2}/u.test(constant(facts, "NEXT_RECIPIENTS", "database") ?? "")) red.push("code: the privacy notice does not name the provider of the database");
-  if (!/\bline1: \{/.test(read(root, "src/data/legal-places.ts") ?? "")) red.push("code: the legal texts are not ready");
-  const expected = constant(read(root, "src/server/mail-identity.ts"), "APPROVED_MAIL_IDENTITY", "fromName");
-  if (expected !== "Yula Lab") red.push("code: the mail code does not expect the sender name Yula Lab");
-  const old = oldHostNamed(root, Boolean(live));
+  const day = constant(read(root, "src/data/host-move.ts"), "HOST_MOVE_DAY");
+  const moved = noticeDay(day);
+  if (!moved && (first || day !== null)) red.push("code: the day of the move is missing, not a day or still to come, so the pages do not say who hosts the site");
+  if (first && moved && day !== (moveDay ?? siteToday())) red.push(`code: the day of the move is ${day}, not ${moveDay ?? "today"}; a version built after the move names its day with --move-day`);
+  if (first) red.push(...firstMoveCode(root, notice, profile));
+  else red.push(...fullCode(root, notice, live));
+  const old = oldHostNamed(root, Boolean(live), moved);
   if (old.length) red.push(`text: ${old.length} public text(s) name the old host, first ${old.slice(0, 3).join(", ")}`);
   red.push(...triggerProblems(root), ...mailTimer(root), ...deletionTimer(root));
 
+  const expected = senderExpected(root);
   red.push(...contradictions({
     on: (name) => vars[name] === "1" || vars[name] === "true",
     state: (key) => sheet.states.get(key),
@@ -456,8 +580,8 @@ export function checkCandidate(root, sheetText, { build = true, commit } = {}) {
     senderName: expected !== undefined && vars.YULA_FROM_NAME === expected,
     moment: sheet.moment,
   }));
-  if (build) red.push(...checkBuild(root, commit));
-  return { red, rows: shown, moment: sheet.moment };
+  if (build) red.push(...checkBuild(root, commit, kind, day));
+  return { red, rows: shown, moment: sheet.moment, day: moved ? day : null };
 }
 
 /** Empty sheet. The question marks are refused by `check`, so nothing can be forgotten. */
@@ -488,24 +612,33 @@ function main(args) {
     for (const p of problems) console.error(`  x ${p}`);
     return problems.length ? 1 : 0;
   }
+  const first = ["check", "candidate"].includes(mode) && rest.includes("--first-move");
+  if (first) rest.splice(rest.indexOf("--first-move"), 1);
+  const named = first ? rest.indexOf("--move-day") : -1;
+  const moveDay = named >= 0 && noticeDay(rest[named + 1]) ? rest.splice(named, 2)[1] : undefined;
   const noPanels = mode === "candidate" && rest.length === 2;
   if (noPanels) rest.unshift("");
   const settingsOnly = rest.length === 2 && rest[1] === "--settings-only";
   const commit = rest.length === 3 && rest[1] === "--expect-sha" && /^[0-9a-f]{40}$/.test(rest[2]) ? rest[2] : null;
   if (!(noPanels && commit) && (mode !== "check" || !(settingsOnly || commit) || !existsSync(rest[0]))) {
-    console.error("usage: node scripts/ops/cut-over-check.mjs sheet | check <sheet> (--expect-sha <40 characters> | --settings-only) | candidate --expect-sha <40 characters> | lines | env | triggers");
+    console.error("usage: node scripts/ops/cut-over-check.mjs sheet | check <sheet> (--expect-sha <40 characters> | --settings-only) | candidate --expect-sha <40 characters> | lines | env | triggers; check and candidate also with --first-move, and that with --move-day <YYYY-MM-DD> for a version built after the move");
     return 2;
   }
-  const { red, rows, moment } = checkCandidate(root, noPanels ? null : readFileSync(rest[0], "utf8"), { build: !settingsOnly, commit });
+  const { red, rows, moment, day } = checkCandidate(root, noPanels ? null : readFileSync(rest[0], "utf8"), { build: !settingsOnly, commit, kind: first ? "first move" : "full", moveDay });
   for (const r of rows) console.log(`${r.ok ? "ok " : "RED"}  ${r.place.padEnd(7)} ${r.name.padEnd(46)} ${r.word.padEnd(10)} ${r.why}`);
   for (const p of red) console.error(`  x ${p}`);
+  if (first) {
+    console.log("\nNot asked in the first move, and why:");
+    for (const [what, why] of FIRST_MOVE_NOT_ASKED) console.log(`  - ${what}: ${why}`);
+  }
   console.log("\nNot covered, a person answers for it:");
-  for (const p of FOR_A_PERSON) console.log(`  - ${p}`);
-  const scope = `${rows.length} settings, ${moment ?? "unknown moment"} the move`;
-  if (red.length) console.log(`\nRED (${red.length}) · ${scope}`);
-  else if (noPanels) console.log(`\nCANDIDATE GREEN · ${scope} · commit ${commit} · the panels were NOT read: no go for the domain`);
-  else if (settingsOnly) console.log(`\nSETTINGS GREEN · ${scope} · the finished build was NOT read: this is no go`);
-  else console.log(`\nGREEN · ${scope} · finished build read · commit ${commit}`);
+  for (const p of first ? FOR_A_PERSON_FIRST_MOVE : FOR_A_PERSON) console.log(`  - ${p}`);
+  const scope = `${rows.length} settings, ${moment ?? "unknown moment"} the move${first ? ` · day of the move on the pages: ${day ?? "none"} · forms, database, mail, counting and Studio closed: this says nothing about the full version` : ""}`;
+  const name = first ? "FIRST MOVE " : "";
+  if (red.length) console.log(`\n${name}RED (${red.length}) · ${scope}`);
+  else if (noPanels) console.log(`\n${name}CANDIDATE GREEN · ${scope} · commit ${commit} · the panels were NOT read: no go for the domain`);
+  else if (settingsOnly) console.log(`\n${name}SETTINGS GREEN · ${scope} · the finished build was NOT read: this is no go`);
+  else console.log(`\n${name}GREEN · ${scope} · finished build read · commit ${commit}`);
   return red.length ? 1 : 0;
 }
 

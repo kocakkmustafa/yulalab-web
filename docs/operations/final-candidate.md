@@ -137,6 +137,14 @@ sheet they are read here. Rows that can only be read after the signature or the 
 apart and do not hold the candidate back. The state of a job and the words in the tables are taken as they stand: the command does not
 judge whether a "met" is true. It shows every met row with its evidence, and those are read by a person before the signature.
 
+**The first move** ([`cut-over.md`](cut-over.md)) is read with `--first-move` beside `--candidate`; good is `FIRST MOVE · NOTHING OPEN`. The commit that
+writes the day of the move comes first; the table is read on it and follows as the last commit, both on that day. Gates, tasks, exceptions, receipts and the signature are asked as for the full version. The
+switches are compared with the states of the first move. Of the table, the rows in `FIRST_MOVE_ROWS` are `not asked`, each with
+its reason: what needs a form, the database or mail, and three rows that belong to 2.0 as a whole (the corrections of the
+published texts, the sign-off on its last page, the monthly look at competitors). All others hold
+the first move too. A left out row that is met stays met, and a name the table does not have is open. A reading of
+the first move says nothing about the full version: that one is read again, whole.
+
 ## Not proven here
 
 - That nothing changes between the guard's answer and the upload a moment later: the guard refuses an unsigned output, but step 8 is done by

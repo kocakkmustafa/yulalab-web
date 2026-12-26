@@ -1,3 +1,4 @@
+import { HOST_MOVE_DAY } from "@/data/host-move";
 import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 
 /**
@@ -19,6 +20,7 @@ import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-
  * tests anchor the pairing. The next notice brings its own version with the same
  * switch that shows it (YL-073).
  */
-const PUBLISHED_NOTICE_VERSION = "2026-10-20";
+/** The page names the company that hosts the site from the day of the move on, so that day is a version of its own. */
+const PUBLISHED_NOTICE_VERSION: string = HOST_MOVE_DAY ?? "2026-10-20";
 export const CURRENT_NOTICE_VERSION: string =
   PRIVACY_NOTICE_LIVE && NEXT_NOTICE_VERSION ? NEXT_NOTICE_VERSION : PUBLISHED_NOTICE_VERSION;

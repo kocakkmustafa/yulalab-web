@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { HOST_MOVE_DAY } from "@/data/host-move";
 import { MAIL_PROVIDER } from "@/data/mail-provider-switch";
 import { MOTION_CONSENT_ENDPOINT } from "@/data/motion-consent-config";
 import { NEXT_RECIPIENTS, PRIVACY_PERIODS, PRIVACY_RECIPIENTS, PUBLISHED_RECIPIENTS } from "@/data/privacy-facts";
@@ -94,7 +95,8 @@ describe("the recipients a notice names are the recipients of the code", () => {
   });
 
   it("the host", () => {
-    expect(PUBLISHED_RECIPIENTS.host).toBe("Netlify");
+    // From the day of the move on the published pages name the next host too (host-text.test.tsx).
+    expect(PUBLISHED_RECIPIENTS.host).toBe(HOST_MOVE_DAY === null ? "Netlify" : "Cloudflare");
     expect(read("netlify.toml")).toContain("[build]");
     expect(NEXT_RECIPIENTS.host).toBe("Cloudflare");
     expect(read("workers/purge/wrangler.jsonc")).toContain('"crons"');

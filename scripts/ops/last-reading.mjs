@@ -5,7 +5,10 @@
  * was not given is said as NOT READ, never as green. docs/operations/final-candidate.md
  *
  *   node scripts/ops/last-reading.mjs ask <commit>       the commands that write the file for --github
- *   node scripts/ops/last-reading.mjs read <commit> [--github <file>] [--items <file>] [--sheet <file>] [--candidate]
+ *   node scripts/ops/last-reading.mjs read <commit> [--github <file>] [--items <file>] [--sheet <file>] [--candidate] [--first-move]
+ *
+ * --first-move: the other version, the finished site with forms, database, mail and counting closed (cut-over-list.mjs). It asks for the
+ * same, except for the rows of `FIRST_MOVE_ROWS`, and shows each of them with its reason. Its answer never counts for the full version.
  *
  * Exit 0 nothing open and all read, 1 otherwise, 2 wrong use. Without --candidate it calls itself a rehearsal.
  */
@@ -17,6 +20,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { checkSource, productionBuildEnv, readProfile } from "../cloudflare-profile.mjs";
 import { checkCandidate } from "./cut-over-check.mjs";
+import { FIRST_MOVE_NOT_ASKED } from "./cut-over-list.mjs";
 import { checkSigners, SIGNERS } from "./release-list.mjs";
 
 /** Workflows whose jobs must be green on the last commit: the checks of main, and the two clean outputs. */
@@ -30,11 +34,28 @@ export const CONDITIONS = ["YL-030", "YL-042", "YL-043", "YL-044", "YL-045", "YL
 export const NAMED_OPEN = ["YL-095", "YL-096", "YL-097", "YL-103", "YL-109"];
 /** Rows of the acceptance table. A row that is gone would be missed by nobody, so a change of the number is a change here too. */
 export const ROWS = 70;
+/**
+ * Rows of the acceptance table that say nothing about the first move, and why. Every other row is asked as for the full version, and so
+ * is one of these as soon as it is met. A new name here is a decision, not a repair; one that the table does not have is open.
+ */
+export const FIRST_MOVE_ROWS = Object.freeze({
+  "Forms and data requests work for users": "every form is closed and shows our mail address; the built pages are read for it",
+  "Production secrets in the host": "of all of them this version needs the health secret alone; `cut-over-check.mjs check … --first-move` asks for it, and for the absence of the others",
+  "Live schema equals repo (every file of `migration-order.json`)": "the site has no way to a database",
+  "Backup": "the site stores nothing, so there is nothing to copy",
+  "Timed restore drill": "the site stores nothing, so there is nothing to restore",
+  "Account deletion end to end (3 products x 14 languages)": "the page gives our mail address, as today; the form comes with the full version",
+  "Scheduled-job heartbeat alarm": "the jobs of the site, mail and deletion, are closed; the others it watches (store readings, renewals) run on GitHub, and the move does not touch them",
+  "Mail scheduler on GitHub Actions": "the site sends no mail",
+  "Ostinato legal text corrections": "the published texts stay as they are, word for word; corrections come with the next notice",
+  "Legal accuracy sign-off": "it stands on the last page of 2.0, which is written after the full version",
+  "Competitor watch": "a look once a month, no part of a version",
+});
 const RECEIPTS = ".github/ci/reviewed";
 const TABLE = "docs/operations/acceptance-2.0.md";
 
 const point = (state, text) => ({ state, text });
-const [OK, OPEN, UNREAD, LATER] = ["ok", "OPEN", "NOT READ", "later"];
+const [OK, OPEN, UNREAD, LATER, LEFT_OUT] = ["ok", "OPEN", "NOT READ", "later", "not asked"];
 const gitIn = (root) => (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 29 });
 const yaml = (text) => createRequire(import.meta.url)("../../node_modules/.pnpm/node_modules/yaml").parse(text);
 
@@ -124,10 +145,13 @@ const DOUBT = /\b(open|not|un(?:met|verified|tested|known)|yet|still|wait\w*|pen
  * The rows of the acceptance table. Met is only `met` or `met (evidence)`; any word more is for a person, and so is a word of doubt
  * inside the brackets. No list of words is complete, so every met row is shown with its evidence, for a person to read.
  * `readAt(hash)`: may a table that was read at this commit speak for the one asked about? `rows`: how many rows it must have.
+ * `leftOut`: rows this version does not ask, with the reason.
  * @param {number} [rows]
+ * @param {Readonly<Record<string, string>>} [leftOut]
  */
-export function readAcceptance(text, readAt, rows) {
+export function readAcceptance(text, readAt, rows, leftOut = {}) {
   const out = [];
+  const titles = [];
   let part = "";
   let met = 0;
   for (const line of text.split("\n")) {
@@ -138,13 +162,21 @@ export function readAcceptance(text, readAt, rows) {
     const status = cells[3];
     if (cells.length !== 5 || cells[0] || cells[4]) { out.push(point(OPEN, `${part}: a row could not be read: ${line.slice(0, 120)}`)); continue; }
     if ((cells[1] === "Row" && status === "Status") || cells.slice(1, 4).every((c) => /^:?-+:?$/.test(c))) continue;
+    titles.push(cells[1]);
     const words = status.replace(/`[^`]*`|"[^"]*"/g, "");
     const rest = DOUBT.test(words);
     if (!rest && !/\(\s*\)/.test(status) && /^(met|not applicable|not required)( \((?:[^()]|\([^()]*\))*\))?$/.test(status)) { met += 1; out.push(point(OK, `${part} › ${cells[1]}: ${status}`)); }
+    // Its words are shown whole, so that nothing new in them is missed; a fault that stops a release stops this one too.
+    else if (Object.hasOwn(leftOut, cells[1]) && !/\bP[01]\b/.test(status)) out.push(point(LEFT_OUT, `${part} › ${cells[1]}: ${leftOut[cells[1]]}. In the table: ${status}`));
     else out.push(point(!rest && /^after (switch|signature)(:[^;]*| \([^;]*\))?$/.test(status) ? LATER : OPEN, `${part} › ${cells[1]}: ${status.slice(0, 160)}`));
   }
   if (!out.length) return [point(OPEN, "acceptance table: no row could be read")];
-  if (rows !== undefined && out.length !== rows) out.unshift(point(OPEN, `acceptance table: ${out.length} rows, ${rows} expected`));
+  const found = out.length;
+  for (const name of Object.keys(leftOut)) {
+    const times = titles.filter((t) => t === name).length;
+    if (times !== 1) out.push(point(OPEN, `"${name}" is left out by name, and the table has it ${times ? `${times} times` : "not"}`));
+  }
+  if (rows !== undefined && found !== rows) out.unshift(point(OPEN, `acceptance table: ${found} rows, ${rows} expected`));
   const written = /State of this table: written (\S+) against `main` `([0-9a-f]{7,40})`/.exec(text);
   if (!written || !readAt(written[2])) out.unshift(point(OPEN, `acceptance table: its ${met} met rows were read ${written ? `on ${written[1]} at ${written[2]}` : "at an unknown commit"}, not at this one`));
   else out.unshift(point(OK, `acceptance table: ${met} rows met, read at ${written[2]}; nothing but the table has changed since`));
@@ -238,12 +270,14 @@ export function codeSwitches(files) {
   })).sort();
 }
 
-export function readSwitches(root, sheet, commit, git = gitIn(root)) {
-  const { red, rows } = checkCandidate(root, sheet, { build: false, commit });
+/** @param {"full" | "first move"} [kind] */
+export function readSwitches(root, sheet, commit, git = gitIn(root), kind = "full") {
+  const { red, rows } = checkCandidate(root, sheet, { build: false, commit, kind });
   const { vars } = readProfile(root, "production");
   const out = rows.map((r) => point(r.ok ? OK : OPEN, `${r.place} ${r.name}: ${r.place !== "file" ? r.word : vars[r.name] ?? "not in the file, so off"}`));
   const said = new Set(rows.filter((r) => !r.ok).map((r) => `${r.place} ${r.name}`));
   out.push(...red.filter((r) => ![...said].some((s) => r.startsWith(`${s}: `))).map((r) => point(OPEN, r)));
+  if (kind === "first move") out.push(...FIRST_MOVE_NOT_ASKED.map(([what, why]) => point(LEFT_OUT, `${what}: ${why}`)));
   const fixed = productionBuildEnv({}, commit);
   out.push(...Object.keys(fixed).filter((k) => k !== "YULA_BUILD_SHA").map((k) => point(OK, `build ${k}: ${fixed[k]}`)));
   const files = git("ls-files", "src").split("\n").filter((f) => /\.tsx?$/.test(f));
@@ -274,8 +308,13 @@ export function onlyTableSince(root, hash, commit) {
   } catch { return false; }
 }
 
-/** The whole reading: `[{ title, points }]`. */
-export function read(root, commit, { github = null, items = null, sheet = null, today }) {
+/**
+ * The whole reading: `[{ title, points }]`.
+ * @param {string} root
+ * @param {string} commit
+ * @param {{ github?: any, items?: string | null, sheet?: string | null, today: string, kind?: "full" | "first move" }} given
+ */
+export function read(root, commit, { github = null, items = null, sheet = null, today, kind = "full" }) {
   const file = (f) => readFileSync(path.join(root, f), "utf8");
   const { problems, head } = checkSource(root);
   const source = problems.map((p) => point(OPEN, p));
@@ -286,23 +325,26 @@ export function read(root, commit, { github = null, items = null, sheet = null, 
     { title: `Gates on GitHub${github?.read ? `, read ${github.read}` : ""}`, points: readGates(expected, github, commit, mergedHead(root, commit)) },
     { title: "Conditions: tasks", points: readItems(items) },
     { title: "Open under the last page, by name", points: readNamed(items) },
-    { title: "Conditions: acceptance table", points: readAcceptance(file(TABLE), (hash) => onlyTableSince(root, hash, commit), ROWS) },
-    { title: "Switches and their values", points: readSwitches(root, sheet, commit) },
+    { title: "Conditions: acceptance table", points: readAcceptance(file(TABLE), (hash) => onlyTableSince(root, hash, commit), ROWS, kind === "full" ? {} : FIRST_MOVE_ROWS) },
+    { title: "Switches and their values", points: readSwitches(root, sheet, commit, gitIn(root), kind) },
     { title: "Named exceptions", points: readExceptions(JSON.parse(file("docs/security/components.json")).exceptions ?? [], today) },
     { title: "Review receipts", points: readReceipts(root) },
   ];
 }
 
-export function verdict(parts, candidate) {
+/** @param {"full" | "first move"} [kind] */
+export function verdict(parts, candidate, kind = "full") {
   const count = (state) => parts.flatMap((p) => p.points).filter((p) => p.state === state).length;
-  const [open, unread, later] = [count(OPEN), count(UNREAD), count(LATER)];
-  const what = candidate ? "CANDIDATE" : "REHEARSAL, not the candidate";
-  const after = later ? ` · ${later} for later: after the signature, on the day or after the move` : "";
-  return { green: !open && !unread, line: open || unread ? `${what} · NOT READY · ${open} open, ${unread} not read${after}` : `${what} · NOTHING OPEN${after}` };
+  const [open, unread, later, leftOut] = [count(OPEN), count(UNREAD), count(LATER), count(LEFT_OUT)];
+  const first = kind === "first move";
+  const bad = open || unread || (!first && leftOut); // The full version leaves nothing out.
+  const what = candidate ? (first ? "FIRST MOVE" : "CANDIDATE") : `REHEARSAL${first ? " of the first move" : ""}, not the candidate`;
+  const after = (first ? ` · ${leftOut} not asked in this version, each with its reason; this says nothing about the full version` : "") + (later ? ` · ${later} for later: after the signature, on the day or after the move` : "");
+  return { green: !bad, line: bad ? `${what} · NOT READY · ${open} open, ${unread} not read${after}` : `${what} · NOTHING OPEN${after}` };
 }
 
 function main([mode, commit, ...rest]) {
-  const usage = () => (console.error("usage: node scripts/ops/last-reading.mjs ask <40 characters> | read <40 characters> [--github <file>] [--items <file>] [--sheet <file>] [--candidate]"), 2);
+  const usage = () => (console.error("usage: node scripts/ops/last-reading.mjs ask <40 characters> | read <40 characters> [--github <file>] [--items <file>] [--sheet <file>] [--candidate] [--first-move]"), 2);
   if (!/^[0-9a-f]{40}$/.test(commit ?? "")) return usage();
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
   if (mode === "ask" && !rest.length) return console.log(ASK(commit, mergedHead(root, commit))), 0;
@@ -311,18 +353,19 @@ function main([mode, commit, ...rest]) {
   while (rest.length) {
     const key = rest.shift();
     if (key === "--candidate") given.candidate = true;
+    else if (key === "--first-move" && !given.kind) given.kind = "first move";
     else if (["--github", "--items", "--sheet"].includes(key) && existsSync(rest[0] ?? "") && !(key.slice(2) in given)) given[key.slice(2)] = readFileSync(rest.shift(), "utf8");
     else return usage();
   }
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   let github = null;
   try { if (given.github !== undefined) github = JSON.parse(given.github); } catch { github = { commit: null }; }
-  const parts = read(root, commit, { github, items: given.items ?? null, sheet: given.sheet ?? null, today });
-  const { green, line } = verdict(parts, given.candidate);
+  const parts = read(root, commit, { github, items: given.items ?? null, sheet: given.sheet ?? null, today, kind: given.kind });
+  const { green, line } = verdict(parts, given.candidate, given.kind);
   console.log(`# Reading of ${commit}, ${today}\n\n${line}`);
   for (const { title, points } of parts) {
     console.log(`\n## ${title}\n`);
-    for (const p of points) console.log(`- ${p.state.padEnd(8)} ${p.text}`);
+    for (const p of points) console.log(`- ${p.state.padEnd(9)} ${p.text}`);
   }
   return green ? 0 : 1;
 }
