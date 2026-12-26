@@ -91,5 +91,5 @@ it("a finger set down before the takeover and heard after it counts: that wait i
   document.body.innerHTML = OPENING;
   fingerAt = performance.now();
   beforeTouch = () => { document.querySelector("[data-yula-experience]")!.setAttribute("data-experience-mounted", "true"); };
-  await expect(step(MENU).run(page)).resolves.toMatchObject({ on: "SUMMARY Menu", hit: true, taken: false });
+  await expect(step(MENU).run(page)).resolves.toMatchObject({ on: "SUMMARY Menu", hit: true, had: false, taken: false });
 });

@@ -100,6 +100,8 @@ const pressEarly = (name, selectors) => ({
         window.addEventListener("pointerdown", (event) => {
           window.__speedPress = {
             on: `${el.tagName} ${el.getAttribute("href") ?? el.getAttribute("aria-label") ?? el.textContent.trim()}`, hit: el.contains(event.target),
+            // Not a judgement, for reading: React may have the control a frame before the opening says so.
+            had: Object.keys(el).some((key) => key.startsWith("__reactProps$")),
             taken: (window.__speedTakeover?.at ?? Infinity) <= event.timeStamp,
           };
         }, { capture: true, once: true });
@@ -116,7 +118,7 @@ const pressEarly = (name, selectors) => ({
 /**
  * Only a press on its control, begun while the opening still waits for React, measures what the row says. Any other makes the
  * visit void; one that only had to wait until React was done is no other, it is the slow case.
- * @param {{ on: string, hit: boolean, taken: boolean } | undefined} press
+ * @param {{ on: string, hit: boolean, had?: boolean, taken: boolean } | undefined} press
  */
 export function judgePress(press) {
   if (!press) throw new Error("the press never arrived");
