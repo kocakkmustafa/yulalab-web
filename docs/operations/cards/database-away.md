@@ -26,6 +26,7 @@ printf 'header = "Authorization: Bearer %s"\n' "$HS" | curl -sS -K - $H/api/heal
 | `db_unavailable` | `ages_unavailable` | the whole database, or the network to it: Do, A |
 | `db_unavailable` | `ok` | only the login of the forms (`YULA_INTAKE_DATABASE_URL`): Do, B |
 | `ok` | `ages_unavailable` | only the login of the mail run (`YULA_MAIL_DATABASE_URL`), or a missing migration: Do, B |
+| `1103` in the body | the same | almost always a spending limit, not the database: card [Spending limit](spending-limit.md) |
 | `disabled` or `unauthorized` | the same | the health secret, not the database: ask the founder |
 
 ## Do
