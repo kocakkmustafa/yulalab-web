@@ -10,6 +10,7 @@ the table `event_outbox` first. A timer asks the site every 5 minutes to send wh
 
 ## First look
 
+0. `curl -sS -i https://yulalab.com/api/health` needs no secret. `1103` in the body: card [Spending limit](spending-limit.md), nothing here helps.
 1. How long does it wait? Whole minutes, `null` = nothing. The founder has the values of the secrets and types them. A session without a hidden prompt lets the founder run these lines and tell the answer: it holds
    no secret.
 
@@ -35,7 +36,7 @@ the table `event_outbox` first. A timer asks the site every 5 minutes to send wh
 
 | Log of the timer | Meaning | Do |
 |---|---|---|
-| no line at all in ten minutes | the timer is not deployed or has no schedule | A |
+| no line at all in ten minutes | first open `$H/api/health`: `1103` in the body is almost always a spending limit, which stops the timers too. Otherwise the timer is not deployed or has no schedule | card [Spending limit](spending-limit.md), or A |
 | `mail-trigger skipped: leads_closed` or `not_configured` | the timer is closed | A |
 | `GET /api/mail: 401` | timer and site have different secrets | B |
 | `GET /api/mail: 503` | the site tried and something failed | C |
