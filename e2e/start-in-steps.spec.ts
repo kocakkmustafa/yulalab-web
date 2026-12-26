@@ -1,0 +1,210 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// YL-085: what the page does when React starts was cut into smaller pieces, on every page: the theme as a transition, the scan of
+// the rising blocks and the header's first look after the next frame, presses on the opening's text kept from React. A visitor
+// must not notice any of it. Runs on both builds; without a frame and with the pieces one by one: tests/start-without-one-long-piece.test.tsx.
+const KEY = "yula.appearance.v1";
+const PHONE = { width: 412, height: 839 };
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/*", (route) =>
+    ["localhost", "127.0.0.1"].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
+});
+
+const store = (page: Page, theme: string) => page.addInitScript(([key, value]) => {
+  if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem(key, value); }
+}, [KEY, theme]);
+
+type Frame = { theme: string; ground: string; lists: string[] };
+
+for (const route of ["/", "/consulting"]) {
+  for (const { stored, system, shown } of [
+    { stored: "light", system: "dark", shown: "light" },
+    { stored: "dark", system: "light", shown: "dark" },
+    { stored: "system", system: "light", shown: "light" },
+  ] as const) {
+    test(`${route}, stored ${stored}, system ${system}: one theme in every frame, and a usable theme list always shows the stored one`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.emulateMedia({ colorScheme: system });
+      await store(page, stored);
+      await page.addInitScript(() => {
+        const frames: Frame[] = [];
+        (window as unknown as { __frames: Frame[] }).__frames = frames;
+        const tick = () => {
+          if (document.querySelector("main h1")) frames.push({
+            theme: document.documentElement.dataset.theme ?? "none",
+            ground: [document.documentElement, document.body].map((el) => getComputedStyle(el).backgroundColor).join(" "),
+            lists: Array.from(document.querySelectorAll<HTMLSelectElement>(".theme-control select"), (list) => (list.disabled ? "closed" : list.value)),
+          });
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+      await page.goto(route);
+      await expect(page.locator(".theme-control select").first()).toBeEnabled();
+      await page.waitForTimeout(1_000);
+      const frames = await page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames);
+      expect(frames.length).toBeGreaterThan(5);
+      expect([...new Set(frames.map((frame) => frame.theme))]).toEqual([shown]);
+      expect([...new Set(frames.map((frame) => frame.ground))], "colours of the ground").toHaveLength(1);
+      expect([...new Set(frames.flatMap((frame) => frame.lists))].filter((value) => value !== "closed")).toEqual([stored]);
+    });
+  }
+
+  test(`${route}: a theme chosen in the first moment the list can be used stays`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await store(page, "light");
+    await page.addInitScript(() => {
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = () => {
+        const list = document.querySelector<HTMLSelectElement>(".theme-control select");
+        if (list && !list.disabled) {
+          (window as unknown as { __before: string }).__before = list.value;
+          list.value = "dark";
+          list.dispatchEvent(new Event("change", { bubbles: true }));
+          return;
+        }
+        setTimeout(() => port2.postMessage(0), 0);
+      };
+      port2.postMessage(0);
+    });
+    await page.goto(route);
+    await page.waitForFunction(() => "__before" in window);
+    await page.waitForTimeout(1_000);
+    expect(await page.evaluate((key) => [
+      (window as unknown as { __before: string }).__before, document.documentElement.dataset.theme, localStorage.getItem(key),
+      document.querySelector<HTMLSelectElement>(".theme-control select")!.value,
+    ], KEY)).toEqual(["light", "dark", "dark", "dark"]);
+  });
+
+  test(`${route}: with reduced motion nothing waits for a scroll`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(route);
+    await expect(page.locator(".theme-control select").first()).toBeEnabled();
+    await page.waitForTimeout(500);
+    await expect(page.locator("[data-reveal]").first()).toBeAttached();
+    await expect(page.locator("[data-reveal-state]")).toHaveCount(0);
+  });
+
+  test(`${route}: opened in a tab in the background, everything is there, and the first look makes the page live`, async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await store(page, "light");
+    // A tab nobody looks at gets no frame. Headless Chrome has no such tab, so the frames are kept back until the first look.
+    await page.addInitScript(() => {
+      const native = window.requestAnimationFrame.bind(window), cancel = window.cancelAnimationFrame.bind(window);
+      const waiting = new Map<number, FrameRequestCallback>();
+      let id = 1_000_000;
+      window.requestAnimationFrame = (callback) => { waiting.set(++id, callback); return id; };
+      window.cancelAnimationFrame = (frame) => { waiting.delete(frame); cancel(frame); };
+      (window as unknown as { __look: () => void }).__look = () => {
+        window.requestAnimationFrame = native;
+        for (const callback of waiting.values()) native(callback);
+        waiting.clear();
+      };
+    });
+    await page.goto(route);
+    const list = page.locator(".theme-control select").first();
+    await expect(list).toBeEnabled();
+    await expect(list).toHaveValue("light");
+    await page.waitForTimeout(500);
+    await expect(page.locator("[data-reveal-state]")).toHaveCount(0);
+    await expect(page.locator("footer[data-reveal]")).toHaveCSS("opacity", "1");
+    await page.evaluate(() => (window as unknown as { __look: () => void }).__look());
+    await expect(page.locator("footer[data-reveal]")).toHaveAttribute("data-reveal-state", "pending");
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await expect(page.locator("footer[data-reveal]")).toHaveAttribute("data-reveal-state", "in");
+  });
+}
+
+/** Of every frame: how visible the footer is while it stands in the window. */
+const watchFooter = (page: Page) => page.addInitScript(() => {
+  const seen: number[] = [];
+  (window as unknown as { __footer: number[] }).__footer = seen;
+  const tick = () => {
+    const footer = document.querySelector<HTMLElement>("footer[data-reveal]");
+    const first = footer?.firstElementChild;
+    if (footer && first && footer.getBoundingClientRect().top < innerHeight) {
+      seen.push(Math.min(parseFloat(getComputedStyle(footer).opacity), parseFloat(getComputedStyle(first).opacity)));
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+});
+const neverGoesAway = async (page: Page) => {
+  await expect(page.locator("footer[data-reveal]")).toHaveAttribute("data-reveal-state", "in");
+  await page.waitForTimeout(1_000); // longer than the entrance of 800 ms
+  const seen = await page.evaluate(() => (window as unknown as { __footer: number[] }).__footer);
+  expect(seen.length).toBeGreaterThan(5);
+  for (let i = 1; i < seen.length; i += 1) expect(seen[i], `frame ${i}: ${seen.slice(Math.max(0, i - 2), i + 1).join(" -> ")}`).toBeGreaterThanOrEqual(seen[i - 1] - 0.001);
+  expect(seen.at(-1)).toBe(1);
+};
+const solidHeader = (page: Page) => expect(page.locator("[data-site-header]")).toHaveClass(/backdrop-blur/);
+
+test("back to the end of a page, as a new document: the header is solid without a scroll, and what the window shows does not go away", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await watchFooter(page);
+  await page.goto("/consulting");
+  await expect(page.locator("[data-reveal-state]").first()).toBeAttached();
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await solidHeader(page);
+  await page.goto("/terms");
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+  await solidHeader(page);
+  await neverGoesAway(page);
+});
+
+test("opened at a section by its address: the header is solid without a scroll, the section stands in the window", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto("/consulting#consulting-contact");
+  await solidHeader(page);
+  await expect(page.locator("#consulting-contact")).toBeInViewport();
+  await page.waitForTimeout(500);
+  await expect(page.locator("#consulting-contact")).toBeInViewport();
+});
+
+test("a window that shows the whole page: the footer is never hidden", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 6_000 });
+  await watchFooter(page);
+  await page.goto("/consulting");
+  await neverGoesAway(page);
+});
+
+// Only the build with the 3D opening (playwright.config.ts).
+test("3D opening: the first touch of a phone on the title while the page loads reaches the scene", async ({ browser }) => {
+  /** How often the graphics card is asked for: once by the opening, once more by the scene when it hears of a gesture. */
+  const asked = async (touch: boolean) => {
+    const context = await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await page.addInitScript((pressing) => {
+      const w = window as unknown as { __asked: number; __presses: number };
+      w.__asked = 0;
+      w.__presses = 0;
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
+        if (args[0] === "webgl2") w.__asked += 1;
+        return (original as (...all: unknown[]) => unknown).apply(this, args);
+      } as typeof original;
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = () => {
+        const opening = document.querySelector("[data-yula-experience]");
+        if (opening?.getAttribute("data-experience-mounted") === "true" || !pressing) return;
+        if (opening && Object.keys(document).some((key) => key.startsWith("_reactListening"))) {
+          w.__presses += 1;
+          document.querySelector("main h1")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerType: "touch" }));
+        }
+        setTimeout(() => port2.postMessage(0), 0);
+      };
+      port2.postMessage(0);
+    }, touch);
+    await page.goto("/");
+    await expect(page.locator("[data-yula-experience]")).toHaveAttribute("data-experience-mounted", "true");
+    await page.waitForTimeout(1_000);
+    const result = await page.evaluate(() => { const w = window as unknown as { __asked: number; __presses: number }; return { asked: w.__asked, presses: w.__presses }; });
+    await context.close();
+    return result;
+  };
+  const without = await asked(false), after = await asked(true);
+  expect(after.presses).toBeGreaterThan(0);
+  expect(after.asked).toBe(without.asked + 1);
+});
