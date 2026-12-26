@@ -15,7 +15,7 @@ test("the two private pages keep their own, single rule and run without a violat
     expect(rules[0].value, path).toMatch(/^default-src 'none'/);
     expect(rules[0].value, path).toMatch(/script-src 'nonce-/);
     expect(rules[0].value, path).not.toContain("unsafe-inline");
-    // The tab icon: without this line Firefox refuses it and writes an error.
+    // The tab icon, and no picture from elsewhere.
     expect(rules[0].value.match(/img-src[^;]*/g), path).toEqual(["img-src 'self'"]);
   }
   expect(await stopped()).toEqual([]);
