@@ -113,7 +113,7 @@ State of this table: written 2026-12-23 against `main` `31971ca5`. This is a reh
 ## 11. Documentation
 | Row | Threshold | Status |
 |---|---|---|
-| Operations handbook | incident, rollback, secrets, founder cards | met (`runbook.md` for the host of today, with rollback §5, secrets §8 and founder cards §11; `cards/README.md` with eight incident cards, `cut-over.md` and `cloudflare-rollback.md` for the next one) |
+| Operations handbook | incident, rollback, secrets, founder cards | met (`runbook.md` for the host of today, with rollback §5, secrets §8 and founder cards §11; `cards/README.md` with nine incident cards, `cut-over.md` and `cloudflare-rollback.md` for the next one) |
 | Backup, health, migration docs | present | met (`backup-restore.md`, `health-and-version.md`, `migration-runner.md`) |
 | README and CLAUDE.md match the site | no stale claims | after switch: YL-089 (read against the code on 2026-12-23, stale lines repaired, the lines on deployment change after the 72 hours, `cut-over.md`) |
 | Unverified items collected | list in runbook §9 | met (runbook §9, 18 points) |
