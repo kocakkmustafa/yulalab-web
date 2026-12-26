@@ -130,7 +130,7 @@ Pinned by tests, so a rehearsal or rollback cannot start a purge:
 **While a form is open, no version older than `916e66ce238124044a43d89d4cd810de51a68d23` (main, 2026-12-25) goes back in place.**
 The same commit stands as `OLDEST_WAY_BACK` in `scripts/ops/rehearsal/switches.ts`; a test holds the two together.
 
-Older code still stores what is sent, but:
+The version just before it (`6a2b835f`) still stores what is sent, but:
 
 - **links:** since this commit the link of a proof mail carries its end and a seal. An older version does not confirm such a link,
   and today's version does not confirm an older one. The request is stored, and the link in the mail does not finish it.
@@ -142,12 +142,16 @@ Before the way back, read of the version that is to serve:
 1. its commit is the one above or later: `git merge-base --is-ancestor 916e66ce238124044a43d89d4cd810de51a68d23 <commit>` ends with 0;
 2. it was uploaded with the forms open. A version with closed forms loses nothing, but it takes nothing either;
 3. it sends through the same mail sender: `git show <commit>:src/data/mail-provider-switch.ts`. With the other one, follow
-   [`opening-rehearsal.md`](opening-rehearsal.md), "Changing the mail sender in the middle of the day".
+   [`opening-rehearsal.md`](opening-rehearsal.md), "Changing the mail sender in the middle of the day". The commit above sends through SendGrid as committed: once
+   the site sends through Google, the oldest version that may go back is the first one uploaded with Google;
+4. nothing it needs was changed since its upload: secrets (above all the key of the links), variables, bindings, legal texts. Section 1,
+   steps 0 and 3, but with `wrangler.production.jsonc`.
 
-If the first does not hold, close the forms ("Stop and way back" in [`cut-over.md`](cut-over.md)) or go forward with a new
+If 1 or 4 does not hold, close the forms ("Stop and way back" in [`cut-over.md`](cut-over.md)) or go forward with a new
 version. The database never goes back: every migration up to `0027` stays applied, and this commit runs on all of them,
 before and after the second step of `0023`.
 
 The act `one-back` of [the opening rehearsal](opening-rehearsal.md) walks this with a build of this commit each time that tool
 changes. A new migration or a new form of a link can move the limit: walk the act for it, and if it is red, write
-the later commit here and in `switches.ts`, with the reason.
+the later commit here and in `switches.ts`, with the reason. The act counts no visits: for a migration that touches the counting,
+read by hand what the older version does. While this commit serves, `/api/health/jobs` does not name the notes that are held.

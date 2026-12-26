@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dsrBody, leadBody, send } from "./helpers/forms-requests";
 
 /**
- * YL-092: after the move the old host still has a version of this site. Two things keep its forms from writing, and each is
- * enough alone: the switch LEADS_ENABLED, and an address of the database. The file of the old host here gives it neither.
+ * YL-092: after the move the old host still has a version of this site. Two things keep its forms from taking a new message or
+ * request, and each is enough alone: the switch LEADS_ENABLED, and an address of the database. The other routes (a link of a
+ * mail, counting, mail run, deletion, closing) do not ask that switch: they are held by the missing address. The file of the old host here gives it neither.
  * What was typed into the host's own settings page is not in this repository and is not shown by this test.
  */
 const opened = vi.hoisted(() => vi.fn());

@@ -167,8 +167,8 @@ Walked in `other-sender`, in both directions. The way is a build with the other 
 Walked in `one-back`. The rule for the day, and why it begins at that commit: [`cloudflare-rollback.md`](cloudflare-rollback.md), section 5.
 The version before is a build of an earlier commit (`OLDEST_WAY_BACK` in `switches.ts`) with its own code, packages and build
 settings. Two things are those of the commit walked: who sends the mails, and the settings the site is started with. So the act
-does not show a version that was uploaded with other settings. The database has every migration of the commit walked. The second
-half is walked twice: before and after the second step of `0023` (`db/operations/second-step-0023-request-rights.sql`).
+does not show a version that was uploaded with other settings. The database has every migration of the commit walked. Links, waiting
+mails and closing are walked twice: before and after the second step of `0023` (`db/operations/second-step-0023-request-rights.sql`).
 
 ## What it does not prove
 
