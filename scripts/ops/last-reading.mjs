@@ -8,7 +8,7 @@
  *   node scripts/ops/last-reading.mjs read <commit> [--github <file>] [--items <file>] [--sheet <file>] [--candidate] [--first-move]
  *
  * --first-move: the other version, the finished site with forms, database, mail and counting closed (cut-over-list.mjs). It asks for the
- * same, except for the rows of `FIRST_MOVE_ROWS`, and shows each of them with its reason. Its answer never counts for the full version.
+ * same, except for the rows of `FIRST_MOVE_ROWS` and `FIRST_MOVE_PARTS`, and shows each of them with its reason. Its answer never counts for the full version.
  *
  * Exit 0 nothing open and all read, 1 otherwise, 2 wrong use. Without --candidate it calls itself a rehearsal.
  */
@@ -50,6 +50,16 @@ export const FIRST_MOVE_ROWS = Object.freeze({
   "Ostinato legal text corrections": "the published texts stay as they are, word for word; corrections come with the next notice",
   "Legal accuracy sign-off": "it stands on the last page of 2.0, which is written after the full version",
   "Competitor watch": "a look once a month, no part of a version",
+});
+/**
+ * Rows of which only a closed part is left. They are left out only while the table says so itself, with exactly these words at the start;
+ * with any other words the row is asked like every other one, so a new fault in the part that does move holds the move.
+ */
+export const FIRST_MOVE_PARTS = Object.freeze({
+  "1,000 concurrent users, API p95 500 ms read / 1 s write": {
+    words: "open for the forms and the mail run only: YL-039 (",
+    why: "every form and the mail run are closed in this version; what the row has read of the pages and the other reads stands in it",
+  },
 });
 const RECEIPTS = ".github/ci/reviewed";
 const TABLE = "docs/operations/acceptance-2.0.md";
@@ -145,11 +155,12 @@ const DOUBT = /\b(open|not|un(?:met|verified|tested|known)|yet|still|wait\w*|pen
  * The rows of the acceptance table. Met is only `met` or `met (evidence)`; any word more is for a person, and so is a word of doubt
  * inside the brackets. No list of words is complete, so every met row is shown with its evidence, for a person to read.
  * `readAt(hash)`: may a table that was read at this commit speak for the one asked about? `rows`: how many rows it must have.
- * `leftOut`: rows this version does not ask, with the reason.
+ * `leftOut`: rows this version does not ask, with the reason. `parts`: rows it does not ask while they say these words.
  * @param {number} [rows]
  * @param {Readonly<Record<string, string>>} [leftOut]
+ * @param {Readonly<Record<string, { words: string, why: string }>>} [parts]
  */
-export function readAcceptance(text, readAt, rows, leftOut = {}) {
+export function readAcceptance(text, readAt, rows, leftOut = {}, parts = {}) {
   const out = [];
   const titles = [];
   let part = "";
@@ -168,11 +179,12 @@ export function readAcceptance(text, readAt, rows, leftOut = {}) {
     if (!rest && !/\(\s*\)/.test(status) && /^(met|not applicable|not required)( \((?:[^()]|\([^()]*\))*\))?$/.test(status)) { met += 1; out.push(point(OK, `${part} › ${cells[1]}: ${status}`)); }
     // Its words are shown whole, so that nothing new in them is missed; a fault that stops a release stops this one too.
     else if (Object.hasOwn(leftOut, cells[1]) && !/\bP[01]\b/.test(status)) out.push(point(LEFT_OUT, `${part} › ${cells[1]}: ${leftOut[cells[1]]}. In the table: ${status}`));
+    else if (Object.hasOwn(parts, cells[1]) && status.startsWith(parts[cells[1]].words) && !/\bP[01]\b/.test(status)) out.push(point(LEFT_OUT, `${part} › ${cells[1]}: ${parts[cells[1]].why}. In the table: ${status}`));
     else out.push(point(!rest && /^after (switch|signature)(:[^;]*| \([^;]*\))?$/.test(status) ? LATER : OPEN, `${part} › ${cells[1]}: ${status.slice(0, 160)}`));
   }
   if (!out.length) return [point(OPEN, "acceptance table: no row could be read")];
   const found = out.length;
-  for (const name of Object.keys(leftOut)) {
+  for (const name of [...Object.keys(leftOut), ...Object.keys(parts)]) {
     const times = titles.filter((t) => t === name).length;
     if (times !== 1) out.push(point(OPEN, `"${name}" is left out by name, and the table has it ${times ? `${times} times` : "not"}`));
   }
@@ -325,7 +337,7 @@ export function read(root, commit, { github = null, items = null, sheet = null, 
     { title: `Gates on GitHub${github?.read ? `, read ${github.read}` : ""}`, points: readGates(expected, github, commit, mergedHead(root, commit)) },
     { title: "Conditions: tasks", points: readItems(items) },
     { title: "Open under the last page, by name", points: readNamed(items) },
-    { title: "Conditions: acceptance table", points: readAcceptance(file(TABLE), (hash) => onlyTableSince(root, hash, commit), ROWS, kind === "full" ? {} : FIRST_MOVE_ROWS) },
+    { title: "Conditions: acceptance table", points: readAcceptance(file(TABLE), (hash) => onlyTableSince(root, hash, commit), ROWS, ...(kind === "full" ? [] : [FIRST_MOVE_ROWS, FIRST_MOVE_PARTS])) },
     { title: "Switches and their values", points: readSwitches(root, sheet, commit, gitIn(root), kind) },
     { title: "Named exceptions", points: readExceptions(JSON.parse(file("docs/security/components.json")).exceptions ?? [], today) },
     { title: "Review receipts", points: readReceipts(root) },

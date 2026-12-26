@@ -6,7 +6,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { checkCandidate } from "../scripts/ops/cut-over-check.mjs";
 import { FIRST_MOVE_NOT_ASKED } from "../scripts/ops/cut-over-list.mjs";
-import { ASK, codeSwitches, CONDITIONS, FIRST_MOVE_ROWS, GATES, jobNames, mergedHead, NAMED_OPEN, onlyTableSince, readAcceptance, readExceptions, readGates, readItems, readKey, readNamed, readReceipts, readSwitches, reasonsLeftBehind, ROWS, verdict } from "../scripts/ops/last-reading.mjs";
+import { ASK, codeSwitches, CONDITIONS, FIRST_MOVE_PARTS, FIRST_MOVE_ROWS, GATES, jobNames, mergedHead, NAMED_OPEN, onlyTableSince, readAcceptance, readExceptions, readGates, readItems, readKey, readNamed, readReceipts, readSwitches, reasonsLeftBehind, ROWS, verdict } from "../scripts/ops/last-reading.mjs";
 
 /* YL-084: the reading list says "ok" only for what it was shown and found good. Not given is "NOT READ", everything else is open. */
 
@@ -302,6 +302,22 @@ describe("the first move", () => {
       expect(Object.keys(FIRST_MOVE_ROWS), kept).not.toContain(kept);
       expect(doc).toContain(`| ${kept} |`);
     }
+  });
+
+  it("a row with only a closed part left is left out by its own words alone", () => {
+    const [[name, { words, why }], ...others] = Object.entries(FIRST_MOVE_PARTS);
+    expect([name, others]).toEqual(["1,000 concurrent users, API p95 500 ms read / 1 s write", []]);
+    const table = (status: string, title = name) => `State of this table: written 2026-12-16 against \`main\` \`ccccccc\` (x)\n## 6. Scale\n| ${title} | t | ${status} |`;
+    const read = (status: string, title = name) => readAcceptance(table(status, title), () => true, 1, {}, FIRST_MOVE_PARTS);
+    expect(read(`${words}x)`)[1]).toEqual({ state: "not asked", text: `6. Scale › ${name}: ${why}. In the table: ${words}x)` });
+    for (const other of ["open: YL-039", "open: YL-039 (open for the forms and the mail run only)", `also ${words}x)`, "open for the forms only: YL-039 (x)", `${words}a P1: pages fail)`]) expect(read(other)[1].state, other).toBe("OPEN");
+    expect(read("met (x)")[1].state).toBe("ok");
+    // The full version asks for all of it, and a row that lost its name is missed.
+    expect(readAcceptance(table(`${words}x)`), () => true, 1)[1].state).toBe("OPEN");
+    expect(states(read(`${words}x)`, "another"))).toEqual(["ok", "OPEN", "OPEN"]);
+    // The table of today says what is not proven, too.
+    const row = doc.split("\n").find((l) => l.startsWith(`| ${name} |`))!;
+    expect(row).toMatch(/Not proven: .*many visitors at once/);
   });
 
   it("a left out row that is met stays met; one the table does not have, or has twice, is open", () => {
