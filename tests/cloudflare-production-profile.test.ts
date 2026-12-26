@@ -683,7 +683,7 @@ describe("nothing deploys production by itself", () => {
   it("a refused build-production leaves no artifact that could be deployed later", () => {
     mkdirSync(path.join(dir, "scripts"));
     mkdirSync(path.join(dir, "scripts/ops"));
-    for (const f of ["cloudflare-profile", "cloudflare-root-address", "cloudflare-root-pages", "cloudflare-answer-rules", "cloudflare-late-server", "cloudflare-static-answers", "cloudflare-private-pages", "cloudflare-private-answer", "cloudflare-unknown-address", "cloudflare-unknown-answer", "ops/release-list", "ops/output-files", "ops/terms-in-force"].map((n) => `scripts/${n}.mjs`).concat("scripts/ops/terms-in-force.json")) copyFileSync(path.join(root, f), path.join(dir, f));
+    for (const f of ["cloudflare-profile", "cloudflare-root-address", "cloudflare-root-pages", "cloudflare-answer-rules", "cloudflare-late-server", "cloudflare-static-answers", "cloudflare-private-pages", "cloudflare-private-answer", "cloudflare-unknown-address", "cloudflare-unknown-answer", "ops/release-list", "ops/output-files", "ops/terms-in-force"].map((n) => `scripts/${n}.mjs`).concat("scripts/ops/terms-in-force-texts.json")) copyFileSync(path.join(root, f), path.join(dir, f));
     for (const f of ["src/i18n/locales.ts", "src/data/motion-consent-config.ts"]) {
       mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
       copyFileSync(path.join(root, f), path.join(dir, f));

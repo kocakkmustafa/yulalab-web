@@ -131,7 +131,7 @@ One switch, `PRIVACY_NOTICE_LIVE` in `src/data/privacy-notice-switch.ts` (off), 
   holds the day the last person was told (`told`) and the first day the new terms apply (`from`), more than 30 days after it;
   without it the build stops. The page names that day and keeps the earlier terms readable at its end. If telling people takes
   longer than planned, write the real day and move `from`.
-- **The terms in force, with the switch off too.** `scripts/ops/terms-in-force.json` holds the terms people have today in 14 languages.
+- **The terms in force, with the switch off too.** `scripts/ops/terms-in-force-texts.json` holds the terms people have today in 14 languages.
   While the switch is off the page shows exactly these. `changes` is empty; it could name what a build may show differently without a first day. The guard of a production deploy
   (`cloudflare-profile.mjs`) reads the finished page of every language and refuses one that says anything else, unless it names the first day
   of new terms and keeps the terms in force below them. `tests/terms-in-force.test.tsx` asks the same of the source.

@@ -3,7 +3,7 @@
  * days before it applies. `src/lib/legal-text.ts` holds that for the texts behind the switch; this holds it for every word of
  * the page, whatever the switch says, by reading the finished page.
  *
- * `terms-in-force.json`:
+ * `terms-in-force-texts.json`:
  *   texts    the terms as people have them today, line by line, 14 languages
  *   updated  their day; frame: the words above them: link, label, title, "Last updated"
  *   changes  what a build may show differently without a first day, per language `[from, to]`; each has its reason (`why`) and class:
@@ -22,7 +22,7 @@
  */
 import { readFileSync } from "node:fs";
 
-export const TERMS = JSON.parse(readFileSync(new URL("./terms-in-force.json", import.meta.url), "utf8"));
+export const TERMS = JSON.parse(readFileSync(new URL("./terms-in-force-texts.json", import.meta.url), "utf8"));
 export const CLASSES = ["words", "fact", "better", "corrected"];
 
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
