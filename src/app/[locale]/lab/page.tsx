@@ -1,4 +1,5 @@
 import { localeAlternates, localePath } from "@/i18n/locales";
+import { keepDates } from "@/lib/locale-format";
 import { text } from "@/lib/localized";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
@@ -93,7 +94,7 @@ function Lab() {
             <p className="mt-3 text-[15px] leading-relaxed text-ink-300" data-testid="lab-notes-meta">
               {text(locale, "{count} giriş · son giriş {date}", "{count} entries · latest {date}", {
                 count: notes.length,
-                date: latestNote,
+                date: keepDates(latestNote, locale),
               })}
             </p>
           ) : (
