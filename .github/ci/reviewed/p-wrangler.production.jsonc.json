@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "wrangler.production.jsonc",
   "publishedSha256": null,
-  "candidateSha256": "10c25a512e2a75e1ccf3cd81a2250e3f526b7a071179713d6d9d29cd6c9cc3f0",
+  "candidateSha256": "6895ed23d65de4c36be550729db4ed8eafaa207a2c513d0722ea2dadb65cdadc",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-031: Cloudflare production profile (definition only) and guards for both profiles; robots noindex tag in preview builds only YL-032: ready Turkish pages switched on YL-093: the server part and the language texts of the Worker are loaded with the first request that needs them, not at the start; the build splits them, the guards and CI hold the size YL-104 roll-out (2026-12-25): the founder answered questions 40 and 43 at 01:34 with the words 'Üçüne de evet'. The new look of the list and text pages opens with the finished site and the closed preview; the scroll scene stays off and refused, the Netlify build keeps today's look. YL-MOVE1 (e): the plainer version of 2026-12-26."
+  "reason": "YL-031: Cloudflare production profile (definition only) and guards for both profiles; robots noindex tag in preview builds only YL-032: ready Turkish pages switched on YL-093: the server part and the language texts of the Worker are loaded with the first request that needs them, not at the start; the build splits them, the guards and CI hold the size YL-104 roll-out (2026-12-25): the founder answered questions 40 and 43 at 01:34 with the words 'Üçüne de evet'. The new look of the list and text pages opens with the finished site and the closed preview; the scroll scene stays off and refused, the Netlify build keeps today's look. YL-MOVE1 (e): the plainer version of 2026-12-26. YL-MOVE1 (f): the full version of 2026-12-26."
 }
