@@ -1,6 +1,6 @@
 # Card: site down
 
-For the site on Cloudflare (Worker `yulalab-web`).
+For the site on Cloudflare (Worker `yulalab-web`). **From the first move until the forms open: [`plainer-version.md`](../plainer-version.md) instead of this card.**
 
 ## You see
 

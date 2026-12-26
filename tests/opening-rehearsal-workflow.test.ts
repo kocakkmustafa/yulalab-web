@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ACTS } from "../scripts/ops/rehearsal/record";
+import { OLDEST_WAY_BACK } from "../scripts/ops/rehearsal/switches";
 
 /** YL-080: the job holds no secret, names no address, and closes the way out before the first page is opened. */
 const { parse } = createRequire(import.meta.url)("../node_modules/.pnpm/node_modules/yaml") as { parse: (text: string) => unknown };
@@ -78,13 +79,18 @@ describe("opening-rehearsal.yml", () => {
     const { run } = step(walk, "Walk the opening day");
     expect(run).toContain('if [ "$RUNTIME" = worker ]; then worker=1; fi');
     expect(run).toContain('walk --part "$PART" --out');
-    expect(run).toContain('--resting "$RUNNER_TEMP/resting" --other "$RUNNER_TEMP/other" ${worker:+--worker}');
+    expect(run).toContain('--resting "$RUNNER_TEMP/resting" --other "$RUNNER_TEMP/other" ${before:+--before "$before"} ${worker:+--worker}');
+    expect(run).toContain('if [ "$PART" = one-back ]; then before="$RUNNER_TEMP/before"; fi');
+    // `join` wants the same builds in every part, and only this one gets the version before.
+    const builds = readFileSync("scripts/ops/rehearsal/run.ts", "utf8").match(/^  const build = .*$/m)![0];
+    expect(builds).toContain("values.other");
+    expect(builds).not.toContain("values.before");
   });
 
   it("hands each build on under the name it is looked for, and ends with one verdict over every part", () => {
     expect(walk.needs).toBe("build");
     expect(step(build, "Hand it").with).toMatchObject({ name: "rehearsal-build-${{ matrix.runtime }}-${{ matrix.kind }}" });
-    expect(step(walk, "Take the three builds").with).toMatchObject({ pattern: "rehearsal-build-${{ matrix.runtime }}-*" });
+    expect(step(walk, "Take the four builds").with).toMatchObject({ pattern: "rehearsal-build-${{ matrix.runtime }}-*" });
     expect(step(walk, "Keep this part").with).toMatchObject({ name: "rehearsal-part-${{ matrix.runtime }}-${{ strategy.job-index }}" });
     expect(step(rehearsal, "Take every part").with).toMatchObject({ pattern: "rehearsal-part-${{ matrix.runtime }}-*" });
     expect([rehearsal.needs, rehearsal.if]).toEqual([["build", "walk"], "${{ !cancelled() }}"]); // A red part does not hide the verdict.
@@ -113,26 +119,28 @@ describe("opening-rehearsal.yml", () => {
 
   const KINDS = [
     { kind: "open", at: "open", settings: "open", other: [] }, { kind: "resting", at: "resting", settings: "resting", other: [] }, { kind: "other", at: "other", settings: "open", other: ["other sender other"] },
+    { kind: "before", at: "before", settings: "open", other: ["open before", `open git fetch --no-tags --depth 1 origin ${OLDEST_WAY_BACK}`, `open git worktree add --detach HOME/before ${OLDEST_WAY_BACK}`, "before pnpm install --frozen-lockfile  walked", "before build"] },
   ] as const;
   const RUNTIMES = [
     { runtime: "node", commands: ["pnpm build"], packed: "--exclude=.next/cache --exclude=.next/standalone .next public/_img public/og public/opengraph-image" }, { runtime: "worker", commands: OF_WORKER, packed: ".open-next .next/BUILD_ID" },
   ] as const;
-  it("has these three builds and no other", () => {
+  it("has these four builds and no other", () => {
     expect(build.strategy.matrix).toEqual({ runtime: ["node", "worker"], kind: KINDS.map(({ kind }) => kind) });
     expect(build.env.KIND).toBe("${{ matrix.kind }}");
   });
-  it.each(RUNTIMES.flatMap((one) => KINDS.map((two) => ({ ...one, ...two }))))("builds one commit ($runtime, $kind) and packs what is walked", ({ runtime, commands, packed, kind, at, settings, other }) => {
+  it.each(RUNTIMES.flatMap((one) => KINDS.map((two) => ({ ...one, ...two }))))("builds one version ($runtime, $kind) and packs what is walked", ({ runtime, commands, packed, kind, at, settings, other }) => {
     // `run.ts`, `pnpm` and `tar` are stand-ins that write down where they were called, with what.
     const home = mkdtempSync(path.join(tmpdir(), "yl-rehearsal-"));
     try {
       const said = `${home}/said`;
       // The bash of a Mac has no `mapfile`; the runner's has.
-      const tools = `type mapfile >/dev/null 2>&1 || mapfile() { settings=(); while IFS= read -r line; do settings+=("$line"); done; }; node() { case "$1" in scripts/*) echo "\${PWD##*/} node $* $A" >> "${said}"; return;; esac; shift 3; [ "$1" = build ] && echo "A=\${2:-open}"; echo "\${PWD##*/} $*" >> "${said}"; }; pnpm() { echo "\${PWD##*/} pnpm $* $A" >> "${said}"; }; tar() { echo "\${PWD##*/} tar $*" >> "${said}"; }; mkdir "${home}/open"; cd "${home}/open"\n`;
-      const done = spawnSync("bash", ["-c", tools + step(build, "Build with").run!], { encoding: "utf8", env: { PATH: process.env.PATH, RUNNER_TEMP: home, GITHUB_STEP_SUMMARY: `${home}/summary`, MAIL_SENDER: "google", RUNTIME: runtime, KIND: kind } as unknown as NodeJS.ProcessEnv });
+      const tools = `type mapfile >/dev/null 2>&1 || mapfile() { settings=(); while IFS= read -r line; do settings+=("$line"); done; }; node() { case "$1" in scripts/*) echo "\${PWD##*/} node $* $A $YULA_BUILD_SHA" >> "${said}"; return;; esac; shift 3; [ "$1" = build ] && echo "A=\${2:-open}"; echo "\${PWD##*/} $*" >> "${said}"; [ "$1" != before ] || echo ${OLDEST_WAY_BACK}; }; git() { echo "\${PWD##*/} git $*" >> "${said}"; mkdir -p "${home}/before/src/data"; }; pnpm() { echo "\${PWD##*/} pnpm $* \${A:-} $YULA_BUILD_SHA" >> "${said}"; }; tar() { echo "\${PWD##*/} tar $*" >> "${said}"; }; mkdir -p "${home}/open/src/data"; cd "${home}/open"; echo today > src/data/mail-provider-switch.ts\n`;
+      const done = spawnSync("bash", ["-c", tools + step(build, "Build with").run!], { encoding: "utf8", env: { PATH: process.env.PATH, RUNNER_TEMP: home, GITHUB_STEP_SUMMARY: `${home}/summary`, MAIL_SENDER: "google", RUNTIME: runtime, KIND: kind, YULA_BUILD_SHA: "walked" } as unknown as NodeJS.ProcessEnv });
       expect([done.status, done.stderr]).toEqual([0, ""]);
       expect(readFileSync(said, "utf8").trim().split("\n")).toEqual([
-        "open build", "open build resting", "open sender google", ...other, ...commands.map((one) => `${at} ${one} ${settings}`), `${at} tar -czf ${home}/build.tar.gz ${packed}`,
+        "open build", "open build resting", "open sender google", ...other.map((one) => one.replace("HOME", home)), ...commands.map((one) => `${at} ${one} ${settings} ${kind === "before" ? OLDEST_WAY_BACK : "walked"}`), `${at} tar -czf ${home}/build.tar.gz ${packed}`,
       ]);
+      expect(readFileSync(`${home}/${at}/src/data/mail-provider-switch.ts`, "utf8")).toBe("today\n"); // Also in the version before.
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
@@ -140,6 +148,16 @@ describe("opening-rehearsal.yml", () => {
   it("puts each build where it was made: a checkout of its own, the other sender in its own", () => {
     const { run } = step(walk, "Put each build");
     for (const line of ["place open .", 'place resting "$RUNNER_TEMP/resting"', 'place other "$RUNNER_TEMP/other"', '( cd "$RUNNER_TEMP/other"; tool sender other )']) expect(run).toContain(line);
+  });
+  it("sets the version before up in the walk as it was built: the same commit, its own packages, the sender of the walk", () => {
+    const lines = (one: { run?: string }) => one.run!.split("\n").map((line) => line.trim());
+    const [built, placed] = [lines(step(build, "Build with")), lines(step(walk, "Put each build"))];
+    const from = built.indexOf('sha="$(tool before)"');
+    expect(from).toBeGreaterThan(0);
+    const same = built.slice(from, from + 5);
+    expect(same.at(-1)).toBe('cp src/data/mail-provider-switch.ts "$RUNNER_TEMP/before/src/data/"');
+    const at = placed.indexOf('sha="$(tool before)"');
+    expect(placed.slice(at - 1, at + 8)).toEqual(['if [ "$PART" = one-back ]; then', ...same, '( cd "$RUNNER_TEMP/before"; pnpm install --frozen-lockfile )', 'place before "$RUNNER_TEMP/before"', "fi"]);
   });
 
   it("walks with the loopback device only and with no way to more rights", () => {
