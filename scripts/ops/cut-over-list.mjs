@@ -112,9 +112,45 @@ export const SETTINGS = Object.freeze([
   row("github", "switch", "YULA_JOB_ALARM_ENABLED", "either", "alarm for late jobs", { soon: "YL-077" }),
   row("github", "secret", "YULA_HEALTH_SECRET", "either", "alarm for late jobs", { soon: "YL-077" }),
 
-  row("old", "pair", "MAIL_CRON_SECRET", "other", "compared with the new site: an old timer calls the address of the site, which is the new site after the move"),
+  row("old", "pair", "MAIL_CRON_SECRET", "other", "compared with the new site (`other` also while the new one holds none): an old timer calls the address of the site, which is the new site after the move"),
   row("old", "switch", "LEADS_ENABLED", "off", "forms of the old site; off also stops its mail timer"),
   row("old", "switch", "YULA_PURGE_ENABLED", "off", "off stops its deletion timer"),
+]);
+
+/**
+ * YL-MOVE1: the two kinds of candidate. `full` is the site with its forms, mail and database; its days stand in the rows above.
+ * `first move` is the finished site at the next host with forms, database, mail, counting and Studio closed. Its days follow from
+ * the same rows, so a new row is closed there until someone says otherwise here.
+ */
+export const KINDS = Object.freeze(["full", "first move"]);
+const FIRST_DAY = Object.freeze({
+  "file NEXT_PUBLIC_JOURNEY_PAGES": "1",
+  "site YULA_HEALTH_SECRET": "there",
+  "trigger MAIL_CRON_SECRET": "missing",
+  "trigger LEADS_ENABLED": "off",
+  "trigger MAIL_DRAIN_BASE_URL": "missing",
+  "purge YULA_DATABASE_SCHEMA": "either", // The timer Worker may stand ready or not be there: nothing is stored.
+  "github MAIL_CRON_SECRET": "either", // Opens nothing: the site has no mail secret, and the switch below is off.
+  "github YULA_LEADS_ENABLED": "off",
+  "github YULA_MAIL_DRAIN_BASE_URL": "either",
+});
+/** The state a row must have in the first move. A switch of the file that is not written there is off for the code, and right here. */
+export function firstMoveDay(r) {
+  const own = FIRST_DAY[`${r.place} ${r.name}`];
+  if (own) return own;
+  if (r.place === "site") return "missing";
+  if (r.place === "file") return r.kind === "switch" ? (r.name === "STUDIO_ENABLED" ? "false" : "0") : "either";
+  return r.day;
+}
+
+/** What the first move does not ask, and why. Always printed. */
+export const FIRST_MOVE_NOT_ASKED = Object.freeze([
+  ["the next privacy notice, its recipients and its places", "it must be OFF: the pages keep the published texts, and only the sentences on the host and the dated entries of that day are new"],
+  ["the forms in the built pages", "the other way round: no page may hold one, and the places where a form would be must show our mail address"],
+  ["the database: address, migrations, rights, backup, restore", "no access to one may be entered on the site, so it stores nothing; what the closed timers and the jobs on GitHub hold opens nothing here"],
+  ["mail: sender, sender name, stored texts, keys", "no key may be entered, so the site sends nothing"],
+  ["the mail timers and the deletion timer in operation", "they must be closed: nothing waits and nothing is stored; their code is still read"],
+  ["counting visits, speed and errors", "all of it must be off, as in the full version on its day"],
 ]);
 
 /** Set by the build, the test runner or the host itself. Nothing to decide on the day. */
@@ -149,4 +185,14 @@ export const FOR_A_PERSON = Object.freeze([
   "automatic deletion is off: from the first form record on, the published periods need it or a run by hand (first after a day: counters of the request limit; after 30 days: data requests, sending queue)",
   "the approval of the privacy text by the founder and the readers of each language",
   "database: migrations, rights and backup",
+]);
+
+/** The same for the first move. */
+export const FOR_A_PERSON_FIRST_MOVE = Object.freeze([
+  "whether the health secret holds the RIGHT value: `/api/health/deep` with it answers 503 `db_unavailable`, because there is no database; 401 means a wrong value, `disabled` none",
+  "whether the sheet was filled in from the panels today, and whether a panel holds a name that the sheet does not ask for",
+  "the words of the sentences of that day, in every language, and whether a page names yet another host",
+  "what the addresses behind the closed forms answer: only a call to the running version shows it",
+  "whether the parents' approval page works on the next host: only trying it there shows it",
+  "the way back",
 ]);

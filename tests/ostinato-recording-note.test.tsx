@@ -1,7 +1,7 @@
 import "./helpers/texts-before";
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
@@ -12,6 +12,8 @@ import TermsPage from "@/app/[locale]/terms/page";
 import SupportPage from "@/app/[locale]/support/page";
 import MotionPrivacyPage from "@/app/[locale]/privacy/motion/page";
 import MotionDeletePage from "@/app/[locale]/delete-account/motion/page";
+import source from "@/data/legal-text.json";
+import { nextTextsOn, nextTextsReset } from "./helpers/next-texts-on";
 import en from "../messages/en.json";
 
 vi.mock("next-intl/server", () => ({ setRequestLocale: vi.fn() }));
@@ -24,8 +26,9 @@ vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
  *    "deleted when the session ends". The app keeps the last practice run as a temporary WAV file and deletes it when
  *    the next run starts, when a run fails or is abandoned, and when the lesson is left; it is never uploaded. The
  *    Motion privacy page already says so and is the reference: the English and Turkish notes must share its wording.
- * 2. The terms and the support page name all five Motion apps; like the privacy and deletion pages they now say that
- *    only Ostinato is published today.
+ * 2. The support page names all five Motion apps; like the privacy and deletion pages it now says that only Ostinato is
+ *    published today. The terms stay as published until the next ones have their day (YL-TERMS), so they say it only
+ *    with `PRIVACY_NOTICE_LIVE` on. Both states are checked.
  *
  * Ostinato proof limits, round 2 (2026-12-17; source text: kocakkmustafa/ostinato `docs/support/FAQ.md` answer 8): the
  * note no longer states "processed on your device", "not uploaded" or "never uploaded" as the site's own fact. It quotes
@@ -178,6 +181,9 @@ describe("Ostinato product note: the optional own recording", () => {
 });
 
 describe("terms and support: only Ostinato is published today", () => {
+  afterEach(nextTextsReset);
+  /** The line of the terms names the Motion apps: they cover every Yula Lab product, "only Ostinato is published" would be untrue there. */
+  const termsLine = source.notes.find(({ docs, text: line }) => docs.includes("terms") && line.en === "States that, of the Motion apps, only Ostinato is published today.")!.text;
   // The pages and this test take the sentence from the one shared function; the pinned wording is checked below.
   const sentence = (locale: Locale) => escaped(motionPublishedSentence(locale));
   const render = async (
@@ -199,17 +205,29 @@ describe("terms and support: only Ostinato is published today", () => {
     }
   });
 
-  it.each(SUPPORTED_LOCALES)("%s terms: once, inside the Motion special terms and not in the opening list of all products", async (locale) => {
+  it.each(SUPPORTED_LOCALES)("%s terms, the next texts off: neither the sentence nor its line under \"What changed\"", async (locale) => {
     const html = await render(TermsPage, locale);
-    expect(count(html, sentence(locale))).toBe(1);
-    const motion = /<p data-motion-terms[^>]*>([\s\S]*?)<\/p>/.exec(html)?.[1];
-    expect(motion, "Motion special terms paragraph").toBeTruthy();
-    expect(motion).toContain(sentence(locale));
-    // "Of these" must follow a sentence about the Motion apps only. That sentence is the end of a longer catalogue entry,
-    // so it can be named in the two source languages only; elsewhere the sentence must at least not open the paragraph.
-    expect(motion!.indexOf(sentence(locale))).toBeGreaterThan(0);
-    if (locale === "en") expect(motion).toContain(`The Motion apps are not medical devices. ${sentence(locale)}`);
-    if (locale === "tr") expect(motion).toContain(`Motion uygulamaları tıbbi cihaz değildir. ${sentence(locale)}`);
+    expect(html).toContain("data-motion-terms");
+    expect(count(html, sentence(locale))).toBe(0);
+    expect(count(html, escaped(termsLine[locale]))).toBe(0);
+  });
+
+  it("terms, the next texts on: in every language once, inside the Motion special terms, and its line once", async () => {
+    nextTextsOn();
+    const next = (await import("@/app/[locale]/terms/page")).default;
+    for (const locale of SUPPORTED_LOCALES) {
+      const html = await render(next, locale);
+      // The terms still in force stand below the next ones and do not say it.
+      expect(count(html, sentence(locale)), locale).toBe(1);
+      const motion = /<p data-motion-terms[^>]*>([\s\S]*?)<\/p>/.exec(html)?.[1];
+      expect(motion, `${locale}: Motion special terms paragraph`).toBeTruthy();
+      // "Of these" must follow a sentence about the Motion apps only. That sentence is the end of a longer text, so it is
+      // named in the two source languages only; elsewhere the sentence must at least not open the paragraph.
+      expect(motion!.indexOf(sentence(locale)), locale).toBeGreaterThan(0);
+      if (locale === "en") expect(motion).toContain(`The Motion apps are not medical devices. ${sentence(locale)}`);
+      if (locale === "tr") expect(motion).toContain(`Motion uygulamaları tıbbi cihaz değildir. ${sentence(locale)}`);
+      expect(count(html, `<li>${escaped(termsLine[locale])}</li>`), locale).toBe(1);
+    }
   });
 
   it.each(SUPPORTED_LOCALES)("%s support: once, opening the answer of the question that lists the five Motion apps", async (locale) => {
@@ -227,7 +245,7 @@ describe("terms and support: only Ostinato is published today", () => {
     expect(block).toMatch(new RegExp(`<div[^>]*>${sentence(locale).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} `));
   });
 
-  it("the four pages show the sentence in the pinned wording of the Turkish, English, German and Japanese catalogue (the shared function changed no text)", async () => {
+  it("the three pages show the sentence in the pinned wording of the Turkish, English, German and Japanese catalogue (the shared function changed no text)", async () => {
     const pinned: Record<string, string> = {
       tr: "Bunlardan bugün yalnız Ostinato: Müzik Pratiği App Store'da yayımlıdır; diğerleri henüz kullanıma açık değildir.",
       en: "Of these, only Ostinato: Music Practice is published in the App Store today; the others are not available yet.",
@@ -235,28 +253,22 @@ describe("terms and support: only Ostinato is published today", () => {
       ja: "このうち、現在 App Store で公開されているのは Ostinato: 音楽の練習 のみで、その他はまだご利用いただけません。",
     };
     for (const [locale, expected] of Object.entries(pinned)) {
-      for (const [name, page] of [["privacy/motion", MotionPrivacyPage], ["delete-account/motion", MotionDeletePage], ["terms", TermsPage], ["support", SupportPage]] as const) {
+      for (const [name, page] of [["privacy/motion", MotionPrivacyPage], ["delete-account/motion", MotionDeletePage], ["support", SupportPage]] as const) {
         const html = await render(page as Parameters<typeof render>[0], locale);
         expect(count(html, escaped(expected)), name + " " + locale).toBe(1);
       }
     }
   });
 
-  it("the terms record the change in their own version line; the two Motion documents keep the shared line", () => {
+  it("the two Motion documents record the change; the published terms, which do not say it, have no such line", () => {
     const history = (doc: "terms" | "privacy-motion" | "delete-motion") => [
       ...LEGAL_VERSIONS[doc].current.changes.map((change) => change.tr + " | " + change.en),
       ...LEGAL_VERSIONS[doc].archive.flatMap((version) => version.changes.map(([tr, english]) => tr + " | " + english)),
     ];
     const shared = "Bugün yalnız Ostinato'nun yayımlı olduğunu söylüyor. | States that only Ostinato is published today.";
-    const termsLine = "Motion uygulamalarından bugün yalnız Ostinato'nun yayımlı olduğunu söylüyor. | States that, of the Motion apps, only Ostinato is published today.";
-    // The terms cover every Yula Lab product: "only Ostinato is published" would be untrue there, so the line names the Motion apps.
-    expect(history("terms")).toContain(termsLine);
-    expect(history("terms")).not.toContain(shared);
-    expect(termsLine).toContain("Motion uygulamalarından");
-    expect(termsLine).toContain("of the Motion apps");
     expect(history("privacy-motion")).toContain(shared);
     expect(history("delete-motion")).toContain(shared);
-    expect(history("privacy-motion")).not.toContain(termsLine);
-    expect(history("delete-motion")).not.toContain(termsLine);
+    expect(history("terms").join(" ")).not.toMatch(/only Ostinato|yalnız Ostinato/);
+    expect(termsLine.tr).toBe("Motion uygulamalarından bugün yalnız Ostinato'nun yayımlı olduğunu söylüyor.");
   });
 });

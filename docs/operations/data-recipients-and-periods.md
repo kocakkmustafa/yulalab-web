@@ -133,7 +133,7 @@ One switch, `PRIVACY_NOTICE_LIVE` in `src/data/privacy-notice-switch.ts` (off), 
   longer than planned, write the real day and move `from`.
 - A step may change the terms again before `from`: "What changed" then keeps naming, in every language, all that differs from the terms in force.
   `ageLifeos` and `ageBraavolabs` come not before `accountName` (the same day is right); the build says which day is wrong.
-- **The terms in force, with the switch off too.** `scripts/ops/terms-in-force.json` holds the terms people have today in 14 languages.
+- **The terms in force, with the switch off too.** `scripts/ops/terms-in-force-texts.json` holds the terms people have today in 14 languages.
   While the switch is off the page shows exactly these. `changes` is empty; it could name what a build may show differently without a first day. The guard of a production deploy
   (`cloudflare-profile.mjs`) reads the finished page of every language and refuses one that says anything else, unless it names the first day
   of new terms and keeps the terms in force below them. `tests/terms-in-force.test.tsx` asks the same of the source.

@@ -1,3 +1,4 @@
+import "./host-before";
 import { vi } from "vitest";
 
 /**

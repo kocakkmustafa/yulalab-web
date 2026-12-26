@@ -1,5 +1,5 @@
 /**
- * By hand: does a saved copy of the published page /terms hold the terms of `terms-in-force.json`? It reads files, it asks no server.
+ * By hand: does a saved copy of the published page /terms hold the terms of `terms-in-force-texts.json`? It reads files, it asks no server.
  *
  *   node scripts/ops/terms-copy.mjs <file.html> [more files]
  *

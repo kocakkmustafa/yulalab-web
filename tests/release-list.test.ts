@@ -238,7 +238,7 @@ describe("the signature", () => {
 
   it("through the command: signed is exit 0, a wrong signature or a rehearsal is not", () => {
     // The tool reads the checkout it lies in, so it is put into the made-up one, together with the made-up key.
-    for (const f of ["scripts/cloudflare-profile.mjs", "scripts/cloudflare-answer-rules.mjs", "scripts/cloudflare-late-server.mjs", "scripts/cloudflare-static-answers.mjs", "scripts/cloudflare-root-address.mjs", "scripts/cloudflare-root-pages.mjs", "scripts/cloudflare-private-pages.mjs", "scripts/cloudflare-private-answer.mjs", "scripts/cloudflare-unknown-address.mjs", "scripts/cloudflare-unknown-answer.mjs", "src/i18n/locales.ts", "src/data/motion-consent-config.ts", "scripts/ops/release-list.mjs", "scripts/ops/output-files.mjs", "scripts/ops/terms-in-force.mjs", "scripts/ops/terms-in-force.json"]) {
+    for (const f of ["scripts/cloudflare-profile.mjs", "scripts/cloudflare-answer-rules.mjs", "scripts/cloudflare-late-server.mjs", "scripts/cloudflare-static-answers.mjs", "scripts/cloudflare-root-address.mjs", "scripts/cloudflare-root-pages.mjs", "scripts/cloudflare-private-pages.mjs", "scripts/cloudflare-private-answer.mjs", "scripts/cloudflare-unknown-address.mjs", "scripts/cloudflare-unknown-answer.mjs", "src/i18n/locales.ts", "src/data/motion-consent-config.ts", "scripts/ops/release-list.mjs", "scripts/ops/output-files.mjs", "scripts/ops/terms-in-force.mjs", "scripts/ops/terms-in-force-texts.json"]) {
       mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
       copyFileSync(path.join(root, f), path.join(dir, f));
     }

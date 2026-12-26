@@ -10,6 +10,7 @@ import { PRIVACY_NOTICE, type PrivacyNotice } from "@/data/privacy-notice";
 import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { TERMS_NOTICE_DAYS, TERMS_STARTS, type TermsStart } from "@/data/terms-starts";
 import type { Locale } from "@/i18n/locales";
+import { withHostMove } from "@/lib/host-text";
 import { joinSentences, languageProblems, TOKEN, tokens } from "@/lib/all-languages";
 import { COMPANY_TOKENS, companyValue } from "@/lib/legal-companies";
 import { text as publishedText } from "@/lib/localized";
@@ -166,7 +167,7 @@ export function legalDayProblems(
   if (first !== null && problems.length === 0) problems.push(...termsStartProblems(first, steps, starts));
   // The list of versions runs backwards from the newest, so the next one comes after every one that is published.
   for (const doc of new Set(LEGAL_TEXT.notes.filter(({ step }) => !step).flatMap(({ docs }) => docs))) {
-    const { date: published, afterTexts } = LEGAL_VERSIONS[doc].current;
+    const { date: published, afterTexts } = withHostMove(doc, LEGAL_VERSIONS[doc]).current;
     if (first !== null && !afterTexts && first <= published) problems.push(`first day: not after ${published}, the version of ${doc}`);
     if (first !== null && afterTexts && published < first) problems.push(`${doc}: the version of ${published} is before the first day`);
   }
@@ -294,7 +295,7 @@ export function legalPage(page: LegalPage, before?: string) {
 
 /** The versions of a page: the published ones, and one for every day on which its text changed. */
 export function legalDoc(doc: LegalDocKey): LegalDoc {
-  const published = LEGAL_VERSIONS[doc];
+  const published = withHostMove(doc, LEGAL_VERSIONS[doc]);
   if (!ready()) return published;
   // A page can also be changed by itself, later than a step, so the published version takes its place by date.
   const days = new Map<string, readonly LegalChange[]>([[published.current.date, published.current.changes]]);

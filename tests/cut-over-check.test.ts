@@ -3,12 +3,15 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import hostTexts from "../src/data/host-text.json";
+import { LEGAL_VERSIONS, type LegalDocKey } from "../src/data/legal-versions";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales";
+import { withHostMove } from "../src/lib/host-text";
 import { supportsLeadIntake } from "../src/lib/forms/lead-submission";
 import { CANDIDATE_VARS, checkConfig, readProfile } from "../scripts/cloudflare-profile.mjs";
-import { checkCandidate, constant, emptySheet, languages, namesRead, nearest, noticeDay, readSheet, rowsFor } from "../scripts/ops/cut-over-check.mjs";
-import { NOT_A_SETTING, SETTINGS, SHEET_PLACES, WORDS } from "../scripts/ops/cut-over-list.mjs";
-import { FAULTS, goodSheet, judgeFault, headOf, makeCandidate, withFault } from "../scripts/ops/cut-over-rehearse.mjs";
+import { checkCandidate, constant, emptySheet, languages, MOVED_PAGES, namesRead, nearest, noticeDay, readSheet, rowsFor } from "../scripts/ops/cut-over-check.mjs";
+import { FIRST_MOVE_NOT_ASKED, firstMoveDay, NOT_A_SETTING, SETTINGS, SHEET_PLACES, WORDS } from "../scripts/ops/cut-over-list.mjs";
+import { FAULTS, FIRST_MOVE_FAULTS, goodSheet, judgeFault, headOf, makeCandidate, MOVE_DAY, withFault } from "../scripts/ops/cut-over-rehearse.mjs";
 
 /*
  * YL-045: the check of the candidate. A complete made-up candidate is green; every fault alone is red, for its own reason
@@ -70,6 +73,82 @@ describe("the rehearsal", () => {
     expect(red.filter((p: string) => /^sheet line \d+: /.test(p))).toHaveLength(2);
     expect(JSON.stringify([red, shown])).not.toContain("made-up-value");
   });
+});
+
+describe("the first move", () => {
+  const FIRST = "first move" as const;
+  type Kind = "full" | typeof FIRST;
+  let moved: string;
+  let full: string;
+  beforeAll(() => { moved = makeCandidate("sendgrid", FIRST); full = makeCandidate(); }, 120_000);
+  afterAll(() => { for (const dir of [moved, full]) rmSync(dir, { recursive: true, force: true }); });
+  const red = (at: string, sheet: Kind | null, kind: Kind, moment = "before") =>
+    checkCandidate(at, sheet && JSON.stringify(goodSheet(at, moment, sheet)), { commit: headOf(at), kind, moveDay: MOVE_DAY }).red as string[];
+
+  it.each(["before", "after"])("a complete one is green %s the move, and without the panels", (moment) => {
+    expect([red(moved, FIRST, FIRST, moment), red(moved, null, FIRST)]).toEqual([[], []]);
+  }, 60_000);
+
+  it.each(Object.keys(FIRST_MOVE_FAULTS))("red, for its own reason only: %s", (name) => {
+    const fault = (FIRST_MOVE_FAULTS as unknown as Record<string, never>)[name];
+    expect(judgeFault(fault, withFault(moved, fault, FIRST))).toEqual([]);
+  }, 60_000);
+
+  it("never passes as the full version: the notice, the settings and the build each say no", () => {
+    for (const sheet of [FIRST, "full", null] as const) {
+      const said = red(moved, sheet, "full").join("\n");
+      for (const part of [/^code: the privacy notice is off/m, /^file LEADS_ENABLED: NOT STATED/m, /^build: page tr\/contact was made without its form/m]) expect(said, String(sheet)).toMatch(part);
+    }
+  }, 60_000);
+
+  it("the full version never passes as the first move: the notice, the settings and the build each say no", () => {
+    for (const sheet of [FIRST, "full", null] as const) {
+      const said = red(full, sheet, FIRST).join("\n");
+      for (const part of [/^code: the privacy notice is on/m, /^file LEADS_ENABLED: on, must be off/m, /^build: \d+ page\(s\) hold a form/m]) expect(said, String(sheet)).toMatch(part);
+    }
+  }, 60_000);
+
+  it("without a named day the day of the move has to be today, in Türkiye", () => {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" });
+    const before = today.format(new Date());
+    const said = checkCandidate(moved, null, { commit: headOf(moved), kind: FIRST }).red;
+    if (before !== today.format(new Date())) return; // Midnight fell between the two.
+    expect(said).toEqual(before === MOVE_DAY ? [] : [expect.stringMatching(/^code: the day of the move is .*, not today/)]);
+    // The full version comes later and is not asked for it.
+    expect(checkCandidate(full, null, { commit: headOf(full) }).red).toEqual([]);
+  }, 60_000);
+
+  it("the check knows every entry the day adds to a page", () => {
+    for (const doc of Object.keys(LEGAL_VERSIONS) as LegalDocKey[]) {
+      const page = doc.replace(/^privacy-/, "privacy/").replace(/^delete-/, "delete-account/");
+      const added = withHostMove(doc, LEGAL_VERSIONS[doc], MOVE_DAY);
+      const entries = added === LEGAL_VERSIONS[doc] ? [] : added.current.changes.map(({ all }) => all);
+      expect((MOVED_PAGES[page as keyof typeof MOVED_PAGES] ?? []).map((name) => hostTexts[name as keyof typeof hostTexts]), doc).toEqual(entries);
+    }
+  });
+
+  it("a word that is no kind is refused, not taken for one of the two", () => {
+    expect(() => checkCandidate(moved, null, { kind: "first" as never })).toThrow(/kind/);
+  });
+
+  it("closes every setting that nobody named, and asks for what this version needs", () => {
+    const all = rows.map((r) => ({ key: `${r.place} ${r.name}`, day: firstMoveDay(r) }));
+    expect(all.filter(({ key, day }) => /^(file|site) /.test(key) && !["0", "false", "missing", "either"].includes(day as string)).map(({ key }) => key))
+      .toEqual(["file NEXT_PUBLIC_JOURNEY_PAGES", "site YULA_HEALTH_SECRET"]);
+    expect(firstMoveDay({ place: "site", kind: "secret", name: "A_NEW_ONE", day: "there" })).toBe("missing");
+    expect(firstMoveDay({ place: "file", kind: "switch", name: "A_NEW_ONE", day: "1" })).toBe("0");
+  });
+
+  it("the command names the version, what it did not ask and why; the full check says none of it", () => {
+    const answer = run("candidate", "--first-move", "--move-day", MOVE_DAY, "--expect-sha", headOf(moved));
+    expect([answer.status, answer.stdout]).toEqual([1, expect.stringMatching(/\nFIRST MOVE RED \(\d+\)/)]);
+    for (const [what, why] of FIRST_MOVE_NOT_ASKED) expect(answer.stdout).toContain(`${what}: ${why}`);
+    expect(run("candidate", "--expect-sha", headOf(moved)).stdout).not.toMatch(/FIRST MOVE|Not asked/);
+    for (const args of [["sheet", "--first-move"], ["lines", "--first-move"], ["candidate", "--first-move"], ["candidate", "--first-move", "--first-move", "--expect-sha", "a".repeat(40)],
+      ["candidate", "--move-day", MOVE_DAY, "--expect-sha", "a".repeat(40)], ["candidate", "--first-move", "--move-day", "soon", "--expect-sha", "a".repeat(40)]]) {
+      expect(run(...args).status, args.join(" ")).toBe(2);
+    }
+  }, 120_000);
 });
 
 describe("the list", () => {

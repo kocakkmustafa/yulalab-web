@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/data/host-text.json",
+  "publishedSha256": null,
+  "candidateSha256": "c50a24cfc97e9868f0c3ae297870454b112446ca4b0dcbfa132fa5f8cf509ab2",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-MOVE1: the version of the first move. Without a day in src/data/host-move.ts (none is set) no page names another host; from that day on two pages name the next host and three get a dated entry. The two by-hand tools know this version as a kind of its own. Italian and Hindi: one word each put right on the two Motion pages."
+}

@@ -1,9 +1,0 @@
-{
-  "schemaVersion": 1,
-  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
-  "path": "scripts/ops/terms-in-force.json",
-  "publishedSha256": null,
-  "candidateSha256": "8a46e004527bbfe382434ba1edf57c8f798ac6c684e35e3f93c744666492b1f8",
-  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-TERMS: the terms in force stay on the page until new ones have their first day; the deploy guard reads the finished page in every language YL-TERMS: the published terms word for word until the next texts YL-TERMS: order of the steps, note for the contact details, check of a saved copy"
-}
