@@ -1,4 +1,3 @@
-import inForce from "@/data/terms-in-force.json";
 import type { Locale } from "@/i18n/locales";
 
 /**
@@ -40,6 +39,8 @@ export interface LegalVersion {
   changes: readonly LegalChange[];
   /** The page was changed by itself after the first day of `legal-text.json`, so this day is not compared with that one. */
   afterTexts?: true;
+  /** Published without the box "What changed": the page shows none while this is its version. */
+  withoutList?: true;
 }
 
 export interface ArchivedLegalVersion {
@@ -68,6 +69,8 @@ const NOTICES_2026_10_30: ArchivedLegalVersion = {
 
 // The terms of 2026-10-30 (commit 7b786610, 2026-10-30 00:10 +03:00): the changes listed here are read from that commit's diff
 // of src/app/[locale]/terms/page.tsx, not from its message.
+// The only version of the terms: they stay word for word until the next ones have their day, and what those change stands with them.
+// The page was published without a list of changes, so this list is shown only as an earlier version.
 const TERMS_2026_10_30: ArchivedLegalVersion = {
   date: "2026-10-30",
   changes: [
@@ -117,17 +120,6 @@ const PRIVACY_MOTION_2026_12_02: LegalVersion = {
   ],
 };
 
-// Two notes of this day stand with the next texts, beside what they describe (2026-12-26).
-const TERMS_2026_12_02: LegalVersion = {
-  date: "2026-12-02",
-  changes: [
-    {
-      tr: "Şirket adı metin boyunca Yula Lab olarak yazılır.",
-      en: "The company name is now written Yula Lab throughout.",
-    },
-  ],
-};
-
 // WEB-160 (2026-12-11): the Motion privacy version that was current until the camera sentence was removed on 2026-12-17.
 const PRIVACY_MOTION_2026_12_11: LegalVersion = {
   date: "2026-12-11",
@@ -143,26 +135,6 @@ const PRIVACY_MOTION_2026_12_11: LegalVersion = {
     {
       tr: "Bugün yalnız Ostinato'nun yayımlı olduğunu söylüyor.",
       en: "States that only Ostinato is published today.",
-    },
-  ],
-};
-
-const TERMS_2026_12_11: LegalVersion = {
-  date: "2026-12-11",
-  changes: [
-    {
-      tr: "Hesabın silinmesi artık tüm Motion uygulamalarında silinmesi olarak anlatılıyor.",
-      en: "Deleting the account is now described as deleting it in all Motion apps.",
-    },
-  ],
-};
-
-const TERMS_2026_12_15: LegalVersion = {
-  date: "2026-12-15",
-  changes: [
-    {
-      tr: "Motion uygulamalarından bugün yalnız Ostinato'nun yayımlı olduğunu söylüyor.",
-      en: "States that, of the Motion apps, only Ostinato is published today.",
     },
   ],
 };
@@ -233,11 +205,8 @@ export const LEGAL_VERSIONS: Record<LegalDocKey, LegalDoc> = {
     ],
   },
   terms: {
-    current: {
-      date: "2026-12-26",
-      changes: [inForce.motionNotSold, inForce.approvalPeriod].map((all) => ({ tr: all.tr, en: all.en, all })),
-    },
-    archive: [archivedVersion(TERMS_2026_12_15), archivedVersion(TERMS_2026_12_11), archivedVersion(TERMS_2026_12_02), TERMS_2026_10_30],
+    current: { date: TERMS_2026_10_30.date, withoutList: true, changes: TERMS_2026_10_30.changes.map(([tr, en]) => ({ tr, en })) },
+    archive: [],
   },
   "delete-lifeos": {
     current: {

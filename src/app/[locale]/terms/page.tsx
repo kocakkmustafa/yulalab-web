@@ -9,7 +9,7 @@ import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { WhatChanged } from "@/components/legal/WhatChanged";
-import { lastUpdated, legalPage, termsStart, termsStartText } from "@/lib/legal-text";
+import { lastUpdated, legalPage, showsNext, termsStart, termsStartText } from "@/lib/legal-text";
 import { company, providerLine } from "@/data/company";
 import { GlassSheen } from "@/components/common/GlassSheen";
 import { withShareCard } from "@/lib/share-card";
@@ -100,10 +100,15 @@ function Terms() {
 /**
  * The terms; with `before`, as they stood until that day. Both read the plain texts below, so while earlier terms are shown a
  * changed sentence goes through `legal-text.json`, never into a plain text.
- * Two paragraphs are in `terms-in-force.json`, in the words people have today; `scripts/ops/terms-in-force.mjs` holds the whole page.
+ * Until the next terms are shown, every word is the published one: two paragraphs and the way the name was written are in
+ * `terms-in-force.json`, and `scripts/ops/terms-in-force.mjs` holds the whole page.
  */
 function TermsText({ before }: { before?: string }) {
-  const { text, nextText } = legalPage("terms", before);
+  const next = showsNext(before);
+  const page = legalPage("terms", before);
+  const own = (value: string) => (next ? value : value.replaceAll(inForce.name[0], inForce.name[1]));
+  const text: typeof page.text = (...args) => own(page.text(...args));
+  const nextText: typeof page.nextText = (...args) => own(page.nextText(...args));
   // While earlier terms stand below the present ones, both have the same headings.
   const id = (name: string) => (before ? `earlier-${name}` : name);
   const locale = useLocale();
@@ -160,7 +165,7 @@ function TermsText({ before }: { before?: string }) {
             {/* WEB-237: the same sentence and app-name source as privacy/motion and delete-account/motion. It sits here, after
                 a sentence about the Motion apps only: the opening paragraph also lists LifeOS, Burun Farkı and Braavolabs, where
                 "of these, only Ostinato" would be untrue. */}
-            {motionPublishedSentence(locale)}{" "}
+            {next && <>{motionPublishedSentence(locale)}{" "}</>}
             {nextText("terms.trial", locale, text(locale, "Yeni abonelere mağaza sunduğunda 14 günlük ücretsiz deneme verilir; deneme, bitiminden en az 24 saat önce iptal edilmezse seçilen pakete mağazanın gösterdiği fiyattan otomatik geçer. Motion+ ücretsiz denemesi hesap başına bir kez sunulur. Her kurs ücretsiz derslerle başlar — en az ilk modülü ya da yaklaşık ilk üçte biri — ve bazı giriş kursları tamamen ücretsizdir; hangi derslerin ücretsiz olduğu uygulamada gösterilir. Kalan dersler ve bağımsız pratik aşaması abonelik gerektirir. İlerleme kayıtlarınız abonelik bitse de görüntülenebilir. Kamera koçluğu ve hareket puanlaması bu sürümde sunulmaz.", "Where the store offers it, new subscribers get a 14-day free trial; unless cancelled at least 24 hours before it ends, the trial continues as the selected plan at the price shown by the store. The Motion+ free trial is offered once per account. Each course opens with free lessons — at least its first module or about its first third — and some introductory courses are entirely free; the app shows which lessons are free. The remaining lessons and the independent practice stage require a subscription. Your progress records stay viewable even after a subscription ends. Camera coaching and movement scoring are not offered in this version."))}
           </p>
         </Section>
@@ -221,7 +226,7 @@ function TermsText({ before }: { before?: string }) {
 
         <Section id={id("contact")} as={before ? "h3" : "h2"} title={text(locale, "14. İletişim", "14. Contact")}>
           <p>
-            {text(locale, "Sağlayıcı", "Provider")}: {providerLine(locale, before)}
+            {text(locale, "Sağlayıcı", "Provider")}: {own(providerLine(locale, before))}
             <br />
             {text(locale, "E-posta", "Email")}:{" "}
             <a href={`mailto:${company.contact.email}`} className="link-wipe text-ink-50">

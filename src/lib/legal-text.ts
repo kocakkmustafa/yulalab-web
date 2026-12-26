@@ -264,6 +264,9 @@ export function nextText(id: ParagraphId, locale: string, published: string, bef
   return shown;
 }
 
+/** Whether the page shows the next texts; `false` for the words that were published before them, also in the earlier terms of that time. */
+export const showsNext = (before?: string): boolean => ready() && !(before && before <= (LEGAL_TEXT_DAY as string));
+
 export type LegalPage = LegalDocKey | "privacy";
 /** Names and forms of address in a published text that is otherwise unchanged: `[published, next]`, per page and language. */
 export const LEGAL_WORDING = wording as unknown as Record<"all" | LegalPage, Partial<Record<Locale, [string, string][]>> | undefined>;
@@ -278,7 +281,7 @@ export function reworded(page: LegalPage, locale: string, value: string): string
  * texts: the published words.
  */
 export function legalPage(page: LegalPage, before?: string) {
-  const own = (locale: string, value: string) => (ready() && !(before && before <= (LEGAL_TEXT_DAY as string)) ? reworded(page, locale, value) : value);
+  const own = (locale: string, value: string) => (showsNext(before) ? reworded(page, locale, value) : value);
   return {
     text: (...args: Parameters<typeof publishedText>) => own(args[0], publishedText(...args)),
     nextText: (id: ParagraphId, locale: string, published: string) => own(locale, nextText(id, locale, published, before)),

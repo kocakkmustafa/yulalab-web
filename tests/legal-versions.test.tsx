@@ -19,6 +19,8 @@ vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 
 // WEB-073: the dated "what changed in this version" summary and the version list on six legal pages.
 const DOCS = Object.keys(LEGAL_VERSIONS) as LegalDocKey[];
+/** The pages that show a list of what changed. */
+const LISTED = DOCS.filter((doc) => !LEGAL_VERSIONS[doc].current.withoutList);
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const escaped = (value: string) => renderToStaticMarkup(<>{value}</>);
 const root = process.cwd();
@@ -86,9 +88,10 @@ describe("legal version data", () => {
   });
 
   it("the 2026-10-30 terms entry is the terms' own (not the shared notices/retention line) and the Motion deletion page keeps its 10-30 entry", () => {
-    const termsArchive = LEGAL_VERSIONS.terms.archive.find((version) => version.date === "2026-10-30");
-    expect(termsArchive).toBeDefined();
-    const termsText = termsArchive!.changes.flat().join(" ").toLowerCase();
+    // The published terms: their only version, shown without a list.
+    expect(LEGAL_VERSIONS.terms.archive).toEqual([]);
+    expect(LEGAL_VERSIONS.terms.current).toMatchObject({ date: "2026-10-30", withoutList: true });
+    const termsText = LEGAL_VERSIONS.terms.current.changes.flatMap(({ tr, en }) => [tr, en]).join(" ").toLowerCase();
     expect(termsText).not.toContain("retention");
     expect(termsText).not.toContain("saklama");
     expect(termsText).toContain("30 days");
@@ -120,10 +123,10 @@ describe("legal version data", () => {
       "This summary does not replace the text itself.",
       "Previous versions",
       "English",
-      ...DOCS.flatMap((doc) => LEGAL_VERSIONS[doc].current.changes.filter(({ all }) => !all).map((change) => change.en)),
+      ...LISTED.flatMap((doc) => LEGAL_VERSIONS[doc].current.changes.filter(({ all }) => !all).map((change) => change.en)),
     ];
     // A change with all its languages beside it does not need the catalogues.
-    const complete = DOCS.flatMap((doc) => LEGAL_VERSIONS[doc].current.changes.flatMap(({ all }) => all ?? []));
+    const complete = LISTED.flatMap((doc) => LEGAL_VERSIONS[doc].current.changes.flatMap(({ all }) => all ?? []));
     for (const locale of SUPPORTED_LOCALES.filter((candidate) => candidate !== "tr" && candidate !== "en")) {
       const messages = catalog(locale);
       for (const phrase of required) {
@@ -152,7 +155,17 @@ describe("the six pages read their date from the data file", () => {
     expect(source).not.toContain("WhatChanged");
   });
 
-  it.each(DOCS)("%s: renders the box and the same date in Turkish and English", async (doc) => {
+  it("only the terms are published without the list", async () => {
+    expect(DOCS.filter((doc) => !LISTED.includes(doc))).toEqual(["terms"]);
+    for (const locale of SUPPORTED_LOCALES) {
+      const html = withIntl(locale, await PAGES.terms({ params: Promise.resolve({ locale }) }));
+      expect(html).toContain(`dateTime="${lastUpdated("terms")}"`);
+      expect(html).not.toContain("<aside");
+      expect(withIntl(locale, <WhatChanged doc="terms" />)).toBe("");
+    }
+  });
+
+  it.each(LISTED)("%s: renders the box and the same date in Turkish and English", async (doc) => {
     for (const locale of ["tr", "en"]) {
       const element = await PAGES[doc]({ params: Promise.resolve({ locale }) });
       const html = withIntl(locale, element);
@@ -168,7 +181,7 @@ describe("the six pages read their date from the data file", () => {
 describe.each(SUPPORTED_LOCALES)("WhatChanged box (%s)", (locale) => {
   const messages = locale === "tr" || locale === "en" ? {} : catalog(locale);
 
-  it.each(DOCS)("%s: heading, date, current items and note in this language", (doc) => {
+  it.each(LISTED)("%s: heading, date, current items and note in this language", (doc) => {
     const html = withIntl(locale, <WhatChanged doc={doc} />);
     const heading =
       locale === "tr" ? "Bu sürümde ne değişti" : locale === "en" ? "What changed in this version" : messages["What changed in this version"];

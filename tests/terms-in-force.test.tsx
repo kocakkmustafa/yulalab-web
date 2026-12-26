@@ -63,7 +63,8 @@ describe("the page of the terms", () => {
     switched(false);
     const pages = await render();
     expect(problems(pages)).toEqual([]);
-    for (const locale of SUPPORTED_LOCALES) expect(pages[locale], locale).not.toContain("data-terms-start");
+    expect(TERMS.changes).toEqual([]); // word for word the published terms
+    for (const locale of SUPPORTED_LOCALES) expect(pages[locale], locale).not.toMatch(/data-terms-start|what-changed-terms/);
   }, 60_000);
 
   it("switch on: new terms with their first day, and the terms in force below them", async () => {
@@ -105,7 +106,8 @@ describe("refused", () => {
     ["a sentence less", off, "Payment is charged to your store account. ", "", DIFFERS],
     ["a paragraph after the last one", off, /<\/section><\/div>$/, "<p>A made-up fee applies.</p></section></div>", DIFFERS],
     ["a paragraph before the title", off, "<h1", "<p>A made-up fee applies.</p><h1", /^other words above the terms/],
-    ["a second list of changes", off, "<h1", '<aside aria-labelledby="what-changed-terms">A made-up fee applies.</aside><h1', /list of changes was not found/],
+    ["a second list of changes", on, "<h1", '<aside aria-labelledby="what-changed-terms">A made-up fee applies.</aside><h1', /more than one list of changes/],
+    ["another day", off, "2026-10-30</time>", "2026-12-26</time>", /^another day than/],
     ["a first day without the earlier terms", off, "<h1", `<p data-terms-start="${FROM}">${FROM}</p><h1`, /need both/],
     ["other earlier terms", on, /(data-earlier-terms[\s\S]*)covers all five/, "$1covers all six", EARLIER],
     ["earlier terms with a sentence less", on, /(data-earlier-terms[\s\S]*)Payment is charged to your store account\. /, "$1", EARLIER],

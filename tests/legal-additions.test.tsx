@@ -61,9 +61,11 @@ const PAGES: Array<[string, Page, Array<[string, string]>]> = [
 const TRANSFER_CLAIM = /standart sözleşme|standard contract|Standard Contractual|Data Privacy Framework|VERBİS|EU representative|AB temsilcisi/i;
 
 describe.each(SUPPORTED_LOCALES)("legal additions (%s)", (locale) => {
-  it.each(PAGES)("%s renders every addition in this language, no address and no safeguard claim", async (_slug, page, pairs) => {
+  it.each(PAGES)("%s renders every addition in this language, no address and no safeguard claim", async (slug, page, pairs) => {
+    // The terms keep the name of the company as it was published.
+    const written = (value: string) => (slug === "terms" ? value.replaceAll("Yula Lab", "YULA Lab") : value);
     const html = await render(page, locale);
-    for (const [tr, en] of pairs) expect(html).toContain(escaped(text(locale, tr, en)));
+    for (const [tr, en] of pairs) expect(html).toContain(escaped(written(text(locale, tr, en))));
     expect(html).not.toMatch(/Kayseri|Melikgazi|Bülbül/);
     expect(html).not.toMatch(TRANSFER_CLAIM);
   });

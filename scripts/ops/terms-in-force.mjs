@@ -5,7 +5,7 @@
  *
  * `terms-in-force.json`:
  *   texts    the terms as people have them today, line by line, 14 languages
- *   frame    the words around them: link, label, title, "Last updated"
+ *   updated  their day; frame: the words above them: link, label, title, "Last updated"
  *   changes  what a build may show differently without a first day, per language `[from, to]`; each has its reason (`why`) and class:
  *            `words` (the same rights and duties), `fact` (a fact beside them), `better` (to the advantage of people),
  *            `corrected` (the sentence is more exact, and nobody loses a right by it)
@@ -88,9 +88,11 @@ export function termsPageProblems(html, locale, terms = TERMS) {
   if (problems.length) return problems;
   // A finished page has its <main>; a page rendered alone in a test is the whole of it.
   const whole = html.includes("<main") ? html.match(/<main\b[^>]*>([\s\S]*)<\/main>/i)?.[1] : html;
-  const box = whole && without(whole, "aside", 'aria-labelledby="what-changed-terms"');
-  if (!box) return ["the page or its list of changes was not found"];
-  let page = box[0];
+  if (!whole) return ["the page was not found"];
+  // The list "What changed" is not part of the terms; the published page has none.
+  const lists = whole.split('aria-labelledby="what-changed-terms"').length - 1;
+  let page = lists ? without(whole, "aside", 'aria-labelledby="what-changed-terms"')?.[0] : whole;
+  if (!page) return ["more than one list of changes"];
   if (UNSEEN.test(page)) return ["words that a reader does not see, or sees struck out"];
   const [marked, kept] = [page.includes("data-terms-start"), page.includes("data-earlier-terms")];
   if (marked !== kept) return ["new terms need both: their first day and the earlier terms"];
@@ -107,8 +109,10 @@ export function termsPageProblems(html, locale, terms = TERMS) {
   const lines = linesOf(page);
   const frame = lines.slice(0, terms.frame[locale].length).map((line) => line.replace(/\d{4}-\d{2}-\d{2}$/, "DAY"));
   const around = firstDifference(frame, terms.frame[locale]);
+  const day = /\d{4}-\d{2}-\d{2}$/.exec(lines[frame.length - 1] ?? "")?.[0];
   if (around) return [`other words above the terms: ${around}`];
   if (seen && !firstDifference(lines.slice(frame.length), wanted)) return ["a first day, but no new terms"];
+  if (!seen && !terms.changes.length && day !== terms.updated) return ["another day than that of the terms in force"];
   const difference = firstDifference(seen ?? lines.slice(frame.length), wanted);
   if (!difference) return [];
   return [seen ? `the earlier terms are not the ones in force: ${difference}` : `differs from the terms in force and has no first day: ${difference}`];
@@ -131,6 +135,6 @@ export function termsProblems(page, locales, terms = TERMS) {
 
 /** The `<main>` of a page the guard lets through, for the made-up builds of the tests and of cut-over-rehearse.mjs. */
 export function sampleTermsPage(locale) {
-  const lines = (texts) => texts.map((line) => `<p>${line.replace(/DAY$/, "2099-01-05").replaceAll("&", "&amp;").replaceAll("support@yulalab.com", '<a href="mailto:support@yulalab.com">$&</a>')}</p>`).join("");
-  return `<main id="main-content">${lines(TERMS.frame[locale])}<aside aria-labelledby="what-changed-terms">x</aside>${lines(expectedTerms(locale).lines)}</main>`;
+  const lines = (texts) => texts.map((line) => `<p>${line.replace(/DAY$/, TERMS.updated).replaceAll("&", "&amp;").replaceAll("support@yulalab.com", '<a href="mailto:support@yulalab.com">$&</a>')}</p>`).join("");
+  return `<main id="main-content">${lines(TERMS.frame[locale])}${lines(expectedTerms(locale).lines)}</main>`;
 }

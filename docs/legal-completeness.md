@@ -24,7 +24,7 @@ all 14 languages; the build on this branch is green. Two deliberate exceptions: 
 | `privacy/braavolabs` | Braavolabs | 2026-12-04 | 14/14 | Anthropic, Groq, Sentry, Expo / EAS Push |
 | `privacy/motion` | Motion apps (Choreia, Lissom, Gravita, JabLab, Ostinato) | 2026-12-17 | 14/14 | Supabase, Resend (account mail), Netlify (hosts the site and the parental-consent page), Google Workspace (parental-consent mail; shown while `MOTION_PARENTAL_CONSENT_LIVE` is true, today true) |
 | `privacy/burunfarki` | Burun Farkı | no entry in `legal-versions.ts` | 14/14 | Supabase, Sentry |
-| `terms` | all | 2026-12-26 | 14/14 | App Store, Google Play (stores, not processors) |
+| `terms` | all | 2026-10-30 (published words, see `docs/operations/data-recipients-and-periods.md`) | 14/14 | App Store, Google Play (stores, not processors) |
 | `delete-account/lifeos` | LifeOS | 2026-09-23 | 14/14 | - |
 | `delete-account/motion` | Motion apps | 2026-12-11 | 14/14 | - |
 

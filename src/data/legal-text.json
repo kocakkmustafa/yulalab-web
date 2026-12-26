@@ -1621,6 +1621,94 @@
   },
   {
    "docs": [
+    "terms"
+   ],
+   "terms": "words",
+   "text": {
+    "tr": "Şirket adı metin boyunca Yula Lab olarak yazılır.",
+    "en": "The company name is now written Yula Lab throughout.",
+    "es-419": "El nombre de la empresa ahora se escribe Yula Lab en todo el texto.",
+    "pt-BR": "O nome da empresa agora é escrito Yula Lab em todo o texto.",
+    "de": "Der Firmenname wird durchgehend als Yula Lab geschrieben.",
+    "fr": "Le nom de la société s'écrit désormais Yula Lab dans tout le texte.",
+    "ja": "会社名の表記を、全体で Yula Lab に統一しました。",
+    "ar": "يُكتب اسم الشركة الآن Yula Lab في النص كله.",
+    "it": "Il nome della società ora è scritto Yula Lab in tutto il testo.",
+    "ko": "회사 이름은 이제 본문 전체에서 Yula Lab으로 표기합니다.",
+    "id": "Nama perusahaan kini ditulis Yula Lab di seluruh teks.",
+    "pl": "Nazwa firmy jest teraz w całym tekście zapisywana jako Yula Lab.",
+    "hi": "कंपनी का नाम अब पूरे पाठ में Yula Lab लिखा गया है।",
+    "zh-Hans": "公司名称现统一写作 Yula Lab。"
+   }
+  },
+  {
+   "docs": [
+    "terms"
+   ],
+   "terms": "words",
+   "text": {
+    "tr": "Hesabın silinmesi artık tüm Motion uygulamalarında silinmesi olarak anlatılıyor.",
+    "en": "Deleting the account is now described as deleting it in all Motion apps.",
+    "es-419": "La eliminación de la cuenta se describe ahora como eliminación en todas las aplicaciones Motion.",
+    "pt-BR": "A exclusão da conta agora é descrita como exclusão em todos os aplicativos Motion.",
+    "de": "Das Löschen des Kontos wird jetzt als Löschen in allen Motion-Apps beschrieben.",
+    "fr": "La suppression du compte est désormais décrite comme une suppression dans toutes les applications Motion.",
+    "ja": "アカウントの削除は、すべてのMotionアプリでの削除として説明されるようになりました。",
+    "ar": "يوصف حذف الحساب الآن بأنه حذف في جميع تطبيقات Motion.",
+    "it": "L'eliminazione dell'account è ora descritta come eliminazione in tutte le app Motion.",
+    "ko": "계정 삭제를 이제 모든 Motion 앱에서의 삭제로 설명합니다.",
+    "id": "Penghapusan akun kini dijelaskan sebagai penghapusan di semua aplikasi Motion.",
+    "pl": "Usunięcie konta jest teraz opisane jako usunięcie we wszystkich aplikacjach Motion.",
+    "hi": "खाता हटाने को अब सभी Motion ऐप में हटाना बताया गया है।",
+    "zh-Hans": "删除账户现在被描述为在所有 Motion 应用中删除。"
+   }
+  },
+  {
+   "docs": [
+    "terms"
+   ],
+   "terms": "words",
+   "text": {
+    "tr": "Motion uygulamalarından bugün yalnız Ostinato'nun yayımlı olduğunu söylüyor.",
+    "en": "States that, of the Motion apps, only Ostinato is published today.",
+    "es-419": "Indica que, de las aplicaciones Motion, hoy solo se ha publicado Ostinato.",
+    "pt-BR": "Informa que, entre os aplicativos Motion, hoje apenas o Ostinato está publicado.",
+    "de": "Gibt an, dass von den Motion-Apps heute nur Ostinato veröffentlicht ist.",
+    "fr": "Indique que, parmi les applications Motion, seule l'application Ostinato est publiée aujourd'hui.",
+    "ja": "Motionアプリのうち、現在公開されているのは Ostinato のみであることを明記しました。",
+    "ar": "يذكر أنه من بين تطبيقات Motion، تطبيق Ostinato وحده هو المنشور اليوم.",
+    "it": "Precisa che, tra le app Motion, oggi è pubblicata solo Ostinato.",
+    "ko": "Motion 앱 중 현재 Ostinato만 출시되어 있다고 밝힙니다.",
+    "id": "Menyatakan bahwa, dari aplikasi Motion, saat ini hanya Ostinato yang dipublikasikan.",
+    "pl": "Informuje, że spośród aplikacji Motion dziś opublikowana jest tylko aplikacja Ostinato.",
+    "hi": "बताता है कि Motion ऐप में से आज केवल Ostinato प्रकाशित है।",
+    "zh-Hans": "说明 Motion 应用中目前仅 Ostinato 已上架。"
+   }
+  },
+  {
+   "docs": [
+    "terms"
+   ],
+   "terms": "words",
+   "text": {
+    "tr": "Aboneliklerle ilgili cümle artık bir hesabın onay süresinin dolması nedeniyle silindiğini söylemiyor.",
+    "en": "The sentence on subscriptions no longer says that an account is deleted when the approval period ends.",
+    "es-419": "La oración sobre las suscripciones ya no dice que una cuenta se elimina cuando vence el plazo de aprobación.",
+    "pt-BR": "A frase sobre assinaturas não diz mais que uma conta é excluída quando o prazo de aprovação termina.",
+    "de": "Der Satz zu Abonnements sagt nicht mehr, dass ein Konto gelöscht wird, wenn die Zustimmungsfrist abläuft.",
+    "fr": "La phrase sur les abonnements n'indique plus qu'un compte est supprimé à l'expiration du délai d'approbation.",
+    "ja": "サブスクリプションに関する文から、承認期間の終了によりアカウントが削除されるという記述を外しました。",
+    "ar": "لم تعد الجملة المتعلقة بالاشتراكات تقول إن الحساب يُحذف عند انتهاء مهلة الموافقة.",
+    "it": "La frase sugli abbonamenti non dice più che un account viene eliminato alla scadenza del periodo di approvazione.",
+    "ko": "구독에 관한 문장에서 승인 기간이 끝나면 계정이 삭제된다는 내용을 뺐습니다.",
+    "id": "Kalimat tentang langganan tidak lagi menyatakan bahwa akun dihapus saat masa persetujuan berakhir.",
+    "pl": "Zdanie o subskrypcjach nie mówi już, że konto jest usuwane po upływie okresu na zatwierdzenie.",
+    "hi": "सदस्यता वाला वाक्य अब यह नहीं कहता कि स्वीकृति की अवधि समाप्त होने पर खाता हटा दिया जाता है।",
+    "zh-Hans": "关于订阅的句子不再写明批准期限届满时会删除账户。"
+   }
+  },
+  {
+   "docs": [
     "privacy-motion"
    ],
    "text": {
