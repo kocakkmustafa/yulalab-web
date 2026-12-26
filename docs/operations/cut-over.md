@@ -58,8 +58,8 @@ version comes later, on a day of its own, by the order below. The check knows bo
 `--first-move` it always means the full one.
 
 - **The day.** `src/data/host-move.ts` holds the day of the move, `null` until then. From that day on `/privacy` says who hosts the
-  site, `/privacy/motion` names the new host and shows the change with its date; there and on `/delete-account/motion` a dated entry names the fixed periods that no
-  longer stand in the text. Every language, `src/data/host-text.json`. A day
+  site, `/privacy/motion` names the new host and shows the change with its date; there, on `/delete-account/motion` and on `/privacy/lifeos` a dated entry names the fixed
+  periods that no longer stand in the text; the one on `/privacy/motion` says too that later changes are announced on the page. Every language, `src/data/host-text.json`. A day
   still to come stops the build, so the line is written on the day itself, in a commit that changes nothing else but its receipts and the
   tree pin. The next privacy notice names the host by itself: when it goes on, these sentences leave the pages, and only the
   dated line stays in the list of earlier versions. Its day (`LEGAL_TEXT_DAY`) is later than the day of the move.
@@ -72,6 +72,9 @@ version comes later, on a day of its own, by the order below. The check knows bo
   (`FIRST_MOVE_NOT_ASKED`); in the last reading also the rows of `FIRST_MOVE_ROWS`.
 - **Neither kind passes as the other.** The notice, the settings, the panel and the built pages each say no by themselves; the rehearsal
   asks both ways.
+- **The plainer version** of the same content (3D opening and product stories off), if one goes first: this check says red to it, on
+  the 3D opening and the settings that differ, and that stays so. It asks for the version visitors get in the end; the plainer one
+  is judged by the guard in the build and by the proof.
 - **Way back:** line 1 of "Stop and way back" has nothing to close here: no form is open and nothing is stored.
 - A build with a made-up day, by hand: Actions, "Build and proof of one commit", `trial-first-move`.
 

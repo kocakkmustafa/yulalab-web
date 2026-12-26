@@ -94,5 +94,21 @@
     "pl": "W tekście nie ma już niektórych stałych okresów: 30 dni dla logów dostawców i kopii zapasowych oraz 90 i 120 dni dla korespondencji z pomocą techniczną. Tekst podaje, jak te dane są teraz przechowywane. O usunięcie korespondencji z pomocą techniczną możesz poprosić pod adresem support@yulalab.com. Jeśli kiedykolwiek przywrócona zostanie kopia zapasowa, ponowne usunięcie już usuniętych kont jest teraz celem, a już nie pewnością.",
     "hi": "कुछ तय अवधियाँ अब मूल पाठ में नहीं हैं: प्रदाता लॉग और बैकअप के लिए 30 दिन, और सहायता बातचीत के लिए 90 और 120 दिन। यह डेटा अब कैसे रखा जाता है, यह मूल पाठ में लिखा है। सहायता बातचीत को हटाने का अनुरोध आप support@yulalab.com पर कर सकते हैं। यदि कभी कोई बैकअप बहाल किया जाता है, तो पहले से हटाए गए खातों को फिर से हटाना अब एक लक्ष्य है, पक्का वादा नहीं।",
     "zh-Hans": "文本中不再写有以下固定期限：提供商日志和备份的30天，以及客服往来的90天和120天。这些数据现在如何保留，文本中有说明。您可以通过 support@yulalab.com 要求删除客服往来。如果日后从备份恢复，再次删除已删除的账户现在是目标，不再是确定的承诺。"
+  },
+  "supportPeriods": {
+    "tr": "Destek yazışmaları için 90 ve 120 günlük sabit süreler artık metinde yok. Bu yazışmaları talebinizi yanıtlamak ve sonuçlandırmak için gerektiği sürece saklarız. Silinmelerini support@yulalab.com adresinden isteyebilirsiniz.",
+    "en": "The fixed periods of 90 and 120 days for support conversations no longer stand in the text. We keep these conversations for as long as needed to respond to and complete your request. You can ask for them to be deleted at support@yulalab.com.",
+    "es-419": "El texto ya no incluye los plazos fijos de 90 y 120 días para las conversaciones de soporte. Conservamos estas conversaciones durante el tiempo necesario para responder y completar tu solicitud. Puedes pedir que se eliminen escribiendo a support@yulalab.com.",
+    "pt-BR": "O texto não traz mais os prazos fixos de 90 e 120 dias para as conversas de suporte. Mantemos essas conversas pelo tempo necessário para responder à sua solicitação e concluí-la. Você pode pedir a exclusão delas pelo support@yulalab.com.",
+    "de": "Die festen Fristen von 90 und 120 Tagen für Supportkorrespondenz stehen nicht mehr im Text. Wir bewahren diese Korrespondenz so lange auf, wie es erforderlich ist, um Ihre Anfrage zu beantworten und abzuschließen. Um ihre Löschung können Sie unter support@yulalab.com bitten.",
+    "fr": "Les durées fixes de 90 et 120 jours pour les échanges avec l'assistance ne figurent plus dans le texte. Nous conservons ces échanges aussi longtemps que nécessaire pour répondre à votre demande et la mener à son terme. Vous pouvez demander leur suppression à support@yulalab.com.",
+    "ja": "サポートでのやり取りについて、90日と120日という固定の期間が本文からなくなりました。やり取りは、ご依頼への回答と対応の完了に必要な期間、当社が保存します。support@yulalab.comへ削除を依頼できます。",
+    "ar": "لم تعد المدتان الثابتتان لمراسلات الدعم، 90 و120 يومًا، واردتين في النص. نحتفظ بهذه المراسلات للمدة اللازمة للرد على طلبك وإتمامه. ويمكنك طلب حذفها عبر support@yulalab.com.",
+    "it": "I termini fissi di 90 e 120 giorni per le conversazioni con l'assistenza non compaiono più nel testo. Conserviamo queste conversazioni per il tempo necessario a rispondere alla tua richiesta e a concluderla. Puoi chiederne l'eliminazione scrivendo a support@yulalab.com.",
+    "ko": "고객 지원 대화에 대한 90일과 120일의 고정된 기간이 본문에서 빠졌습니다. 이 대화는 요청에 답변하고 처리를 마무리하는 데 필요한 기간 동안 저희가 보관합니다. 삭제는 support@yulalab.com으로 요청할 수 있습니다.",
+    "id": "Jangka waktu tetap 90 dan 120 hari untuk percakapan dukungan tidak lagi tercantum dalam teks ini. Kami menyimpan percakapan tersebut selama diperlukan untuk menanggapi dan menyelesaikan permintaan Anda. Anda dapat meminta penghapusannya di support@yulalab.com.",
+    "pl": "W tekście nie ma już stałych okresów 90 i 120 dni dla korespondencji z pomocą techniczną. Przechowujemy tę korespondencję tak długo, jak jest to potrzebne, aby odpowiedzieć na Twój wniosek i go zakończyć. O jej usunięcie możesz poprosić pod adresem support@yulalab.com.",
+    "hi": "सहायता बातचीत के लिए 90 और 120 दिन की तय अवधियाँ अब मूल पाठ में नहीं हैं। हम इस बातचीत को आपके अनुरोध का उत्तर देने और उसे पूरा करने के लिए जितने समय तक आवश्यक हो, उतने समय तक रखते हैं। इसे हटाने का अनुरोध आप support@yulalab.com पर कर सकते हैं।",
+    "zh-Hans": "文本中不再写有客服往来的90天和120天固定期限。我们会在回复并办结您的请求所需的期间内保留这些往来。您可以通过 support@yulalab.com 要求删除。"
   }
 }

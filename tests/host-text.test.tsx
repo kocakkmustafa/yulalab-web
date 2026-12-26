@@ -45,7 +45,7 @@ const PAGES = {
   terms: () => import("@/app/[locale]/terms/page"),
 };
 type Name = keyof typeof PAGES;
-const OTHERS: Name[] = ["lifeos", "braavolabs", "lifeosDeletion", "terms"];
+const OTHERS: Name[] = ["braavolabs", "lifeosDeletion", "terms"];
 
 /** One page in every language, with this day of the move and with or without the next texts. */
 async function render(name: Name, day: string | null, notice = false): Promise<Record<Locale, string>> {
@@ -73,12 +73,12 @@ const escaped = (value: string) => renderToStaticMarkup(<>{value}</>);
 const count = (html: string, value: string) => html.split(value).length - 1;
 const BOX = /<aside[\s\S]*?<\/aside>/;
 
-const { periods, notice: ofChanges, deletionPeriods, ...hostTexts } = texts;
+const { periods, notice: ofChanges, deletionPeriods, supportPeriods, ...hostTexts } = texts;
 const listed = (html: string, value: string) => count(html, `<li>${escaped(value)}</li>`);
 
 describe("the texts", () => {
   it("the periods that go: the same numbers in every language, the ones of the text before, and no company", () => {
-    for (const [text, numbers] of [[periods, [30, 30, 60, 90, 120]], [deletionPeriods, [30, 90, 120]]] as const) {
+    for (const [text, numbers] of [[periods, [30, 30, 60, 90, 120]], [deletionPeriods, [30, 90, 120]], [supportPeriods, [90, 120]]] as const) {
       expect(languageProblems("periods", text)).toEqual([]);
       for (const locale of SUPPORTED_LOCALES) {
         // "10代" is the Japanese word for teenagers.
@@ -88,6 +88,15 @@ describe("the texts", () => {
         expect(count(text[locale], "support@yulalab.com"), locale).toBe(1);
       }
     }
+  });
+
+  it("the LifeOS entry says what applies now in the words of the page", () => {
+    const source = readFileSync(path.join(root, "src/app/[locale]/privacy/lifeos/page.tsx"), "utf8");
+    const [, tr, en] = /nextText\("lifeos\.support", locale, text\(locale, "([^"]+)", "([^"]+)"\)\)/.exec(source)!;
+    expect(tr).toContain("talebinizi yanıtlamak ve sonuçlandırmak için gerektiği sürece saklarız");
+    expect(supportPeriods.tr).toContain("talebinizi yanıtlamak ve sonuçlandırmak için gerektiği sürece saklarız");
+    expect(en).toContain("for as long as needed to respond to and complete your request");
+    expect(supportPeriods.en).toContain("for as long as needed to respond to and complete your request");
   });
 
   it("where later changes are announced: whole in every language", () => {
@@ -144,9 +153,9 @@ describe("the day", () => {
     await expect(render("privacy", "2999-01-01")).rejects.toThrow("The day of the move is not right");
   });
 
-  it("changes the versions of two pages only, and comes after the newest version of both", () => {
+  it("changes the versions of three pages only, and comes after the newest version of each", () => {
     for (const doc of Object.keys(LEGAL_VERSIONS) as LegalDocKey[]) {
-      if (doc === "privacy-motion" || doc === "delete-motion") expect(LEGAL_VERSIONS[doc].current.date <= published.current.date, doc).toBe(true);
+      if (["privacy-motion", "delete-motion", "privacy-lifeos"].includes(doc)) expect(LEGAL_VERSIONS[doc].current.date <= published.current.date, doc).toBe(true);
       else expect(withHostMove(doc, LEGAL_VERSIONS[doc], DAY)).toBe(LEGAL_VERSIONS[doc]);
     }
   });
@@ -189,6 +198,17 @@ describe("the next texts off", () => {
     }
   }, 60_000);
 
+  it("the LifeOS page: the day and a dated entry on the support conversations, and no fixed period for them in the text", async () => {
+    const [off, on] = [await render("lifeos", null), await render("lifeos", DAY)];
+    for (const locale of SUPPORTED_LOCALES) {
+      const [box] = BOX.exec(on[locale])!;
+      expect(listed(box.split("<details")[0], supportPeriods[locale]), locale).toBe(1);
+      expect([...box.matchAll(/dateTime="([^"]+)"/g)].map(([, day]) => day).slice(0, 3), locale).toEqual([DAY, "2026-12-02", "2026-10-30"]);
+      expect(on[locale].replace(BOX, "").replaceAll(DAY, "2026-12-02"), locale).toBe(off[locale].replace(BOX, ""));
+      expect(on[locale].replace(BOX, ""), locale).not.toMatch(/\b120\b/);
+    }
+  }, 60_000);
+
   it.each(OTHERS)("the page %s does not change", async (name) => {
     expect(await render(name, DAY)).toEqual(await render(name, null));
   }, 60_000);
@@ -216,6 +236,16 @@ describe("the next texts on after the day", () => {
       const days = [...box.matchAll(/dateTime="([^"]+)"/g)].map(([, day]) => day);
       expect(days.slice(0, 3), locale).toEqual([FIRST, DAY, "2026-12-17"]);
       expect(count(box, escaped(texts.change[locale === "tr" ? "tr" : "en"])), locale).toBe(1);
+    }
+  }, 60_000);
+
+  it("the LifeOS page differs in the list of earlier versions only", async () => {
+    const [without, on] = [await render("lifeos", null, true), await render("lifeos", DAY, true)];
+    for (const locale of SUPPORTED_LOCALES) {
+      expect(on[locale].replace(BOX, ""), locale).toBe(without[locale].replace(BOX, ""));
+      const [box] = BOX.exec(on[locale])!;
+      expect([...box.matchAll(/dateTime="([^"]+)"/g)].map(([, day]) => day).slice(0, 3), locale).toEqual([FIRST, DAY, "2026-12-02"]);
+      expect(count(box, escaped(supportPeriods[locale === "tr" ? "tr" : "en"])), locale).toBe(1);
     }
   }, 60_000);
 

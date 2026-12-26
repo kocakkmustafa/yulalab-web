@@ -36,6 +36,7 @@ function moved(day: string | null): string | null {
 const ENTRIES: Partial<Record<LegalDocKey, readonly Readonly<Record<Locale, string>>[]>> = {
   [DOC]: [texts.change, texts.periods, texts.notice],
   "delete-motion": [texts.deletionPeriods],
+  "privacy-lifeos": [texts.supportPeriods],
 };
 
 /** The published versions of a page, with the one the move adds. */
