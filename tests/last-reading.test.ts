@@ -312,6 +312,10 @@ describe("the first move", () => {
     expect(states(readAcceptance(table(["b", "met"]), at, 1, { a: "no a" }))).toEqual(["ok", "ok", "OPEN"]);
     expect(states(readAcceptance(table(["a", "open: x"], ["a", "open: y"]), at, 2, { a: "no a" }))).toEqual(["ok", "not asked", "not asked", "OPEN"]);
     expect(states(readAcceptance(table(["b", "met"]), at, 1, { constructor: "x" }))).toContain("OPEN");
+    // Its words are shown whole, and a fault that stops a release is never left out.
+    const long = `open: ${"x ".repeat(80)}and the end`;
+    expect(readAcceptance(table(["a", long]), at, 1, { a: "no a" })[1].text).toContain("and the end");
+    expect(states(readAcceptance(table(["a", "open: P0, nobody answers"]), at, 1, { a: "no a" }))).toEqual(["ok", "OPEN"]);
   });
 
   it("asks the check of the day about this version, and shows what that does not ask", () => {

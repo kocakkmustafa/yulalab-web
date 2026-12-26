@@ -31,8 +31,8 @@ const SENDER = "src/data/mail-provider-switch.ts";
 const PLACES = "src/data/legal-places.ts";
 const HOST_DAY = "src/data/host-move.ts";
 const HOST_TEXT = "src/data/host-text.json";
-/** Any day that is over. */
-const MOVE_DAY = "2026-12-26";
+/** Any day that is over; the check is told that it is the one meant. */
+export const MOVE_DAY = "2026-12-26";
 const FILE = PROFILES.production.file;
 const MAIL_TIMER = "workers/mail-trigger/wrangler.jsonc";
 const CONTACT = ".open-next/assets/fr/contact.html";
@@ -92,9 +92,16 @@ export function rootPage(url, formsOpen) {
 
 const written = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll("'", "&#x27;");
 const HOST_PAGES = { "/privacy": "site", "/privacy/motion": "motion" };
-/** A made-up page of the first move: the sentence on the host on the two pages that say it, our mail address on every one. */
-const movedPage = (locale, url, texts) =>
-  `<html lang="${locale}"><body><main><p>${HOST_PAGES[url] ? written(texts[HOST_PAGES[url]][locale]) : "x"}</p><a href="mailto:support@yulalab.com">support@yulalab.com</a></main></body></html>`;
+/** What the pages with a version of that day list as changed, and how often which address of ours stands where a form would be. */
+const DATED = { "/privacy": [], "/privacy/motion": ["change", "periods", "notice"], "/delete-account/motion": ["deletionPeriods"], "/privacy/lifeos": ["supportPeriods"] };
+const MAILS = { "/contact": ["support", "support", "support", "yula"], "/consulting": ["yula"], "/delete-account/lifeos": ["support", "support"], "/delete-account/motion": ["support"] };
+const movedPart = (locale, url, texts) => [
+  HOST_PAGES[url] ? `<p>${written(texts[HOST_PAGES[url]][locale])}</p>` : "",
+  DATED[url] ? `<h2>${MOVE_DAY}</h2>${DATED[url].map((name) => `<li>${written(texts[name][locale])}</li>`).join("")}` : "",
+  ...(MAILS[url] ?? []).map((name) => `<a href="mailto:${name}@yulalab.com">${name}@yulalab.com</a>`),
+].join("");
+/** A made-up page of the first move. */
+const movedPage = (locale, url, texts) => `<html lang="${locale}"><body><main>${movedPart(locale, url, texts)}</main></body></html>`;
 
 /**
  * The files at the addresses without a language, made by the steps of the real one with its rules: a page the real build would refuse
@@ -148,7 +155,7 @@ function writeBuild(root, write, head, first) {
   // The setting the real build gets, from the same file (productionBuildEnv).
   const texts = JSON.parse(readFileSync(path.join(root, HOST_TEXT), "utf8"));
   const asEntry = (text) => JSON.stringify({ type: "app", html: text });
-  const page = (url, formsOpen) => (first && HOST_PAGES[url] ? rootPage(url, formsOpen).replace("</main>", () => `<p>${written(texts[HOST_PAGES[url]].en)}</p></main>`) : rootPage(url, formsOpen));
+  const page = (url, formsOpen) => (first ? rootPage(url, formsOpen).replace("</main>", () => `${movedPart("en", url, texts)}</main>`) : rootPage(url, formsOpen));
   const english = buildRoot(path.join(root, ".open-next/assets"), readProfile(root, "production").vars?.LEADS_ENABLED === "1", page);
   for (const [i, page] of english.entries()) write(`${cache}/APP_PAGE/l${i}/$/en${page.url}.cache`, JSON.stringify({ type: "app", html: page.html }));
   for (const l of OTHER_LOCALES) write(`${cache}/APP_PAGE/t/$/${l}/terms.cache`, JSON.stringify({ type: "app", html: sampleTermsPage(l) }));
@@ -165,7 +172,7 @@ function writeBuild(root, write, head, first) {
   for (const url of STATIC_ANSWERS) write(`.open-next/assets${url}`, url === "/robots.txt" ? robots : "x");
   // The page Next shows when all else failed holds a form of its own, the button "Reload", in every real build.
   write(`${cache}/APP_PAGE/e/$/_global-error.cache`, asEntry(first ? form : html));
-  const closed = first ? [...Object.keys(HOST_PAGES), ...FORM_PAGES.map((name) => `/${name}`)] : [];
+  const closed = first ? [...new Set([...Object.keys(DATED), ...FORM_PAGES.map((name) => `/${name}`)])] : [];
   for (const l of languages(root)) {
     for (const url of closed) {
       if (l !== "en") write(`.open-next/assets/${l}${url}.html`, movedPage(l, url, texts));
@@ -305,6 +312,7 @@ export const FIRST_MOVE_FAULTS = {
   "no day of the move": inFile(HOST_DAY, swap(`"${MOVE_DAY}"`, "null"), ...NO_DAY),
   "a day of the move still to come": inFile(HOST_DAY, swap(MOVE_DAY, "2999-01-01"), ...NO_DAY),
   "a day of the move that does not exist": inFile(HOST_DAY, swap(MOVE_DAY, "2026-02-30"), ...NO_DAY),
+  "a day of the move that is not the one meant": { moveDay: "2026-12-27", only: [/^code: the day of the move is 2026-12-26, not 2026-12-27/] },
   "a language without its sentence on the host": inFile(HOST_TEXT, swap(/("site": \{[\s\S]*?"de": ")[^"]*"/, '$1"'), /^code: the sentence on the host .* de$/),
   "a sentence that names another host": inFile(HOST_TEXT, swap(/("motion": \{[\s\S]*?"fr": "[^"]*?)Cloudflare, Inc\./, "$1Example, Inc."), /^code: the sentence on the host .* fr$/),
   "a page names the old host beside the changed sentence": inFile("src/app/[locale]/privacy/motion/page.tsx", swap("hostProviders(locale, ", "String("), /name the old host, first src\/app/),
@@ -339,6 +347,18 @@ export const FIRST_MOVE_FAULTS = {
   "a page without the sentence on the host": inBuild(".open-next/assets/ko/privacy.html", swap(/<p>.*?<\/p>/, ""), /^build: page ko\/privacy does not say which company hosts/),
   "a page with the sentence of another language": inBuild(".open-next/assets/it/privacy.html", swap(/<p>.*?<\/p>/, "<p>Cloudflare, Inc. (USA) hosts yulalab.com; when you open a page, your IP address and browser details are processed on this company&#x27;s servers.</p>"), /^build: page it\/privacy does not say which company hosts/),
   "the sentence only in a script": inBuild(".open-next/assets/ko/privacy.html", swap(/<p>(.*?)<\/p>/, "<script>$1</script>"), /^build: page ko\/privacy does not say which company hosts/),
+  "the sentence where nobody sees it": inBuild(".open-next/assets/ko/privacy.html", swap("<p>", '<p class="mt-4 hidden">'), /^build: page ko\/privacy holds words nobody sees/),
+  "the sentence struck out": inBuild(".open-next/assets/ja/privacy/motion.html", swap(/<p>(.*?)<\/p>/, "<p><s>$1</s></p>"), /^build: page ja\/privacy\/motion holds words nobody sees/),
+  "a page of another language at this address": inBuild(".open-next/assets/tr/contact.html", swap('lang="tr"', 'lang="en"'), /^build: page tr\/contact is not in the language of its address/),
+  "one address of the contact page gone": inBuild(CONTACT, swap(/<a href="mailto:yula.*?<\/a>/, ""), /^build: page fr\/contact shows no mail address of ours/),
+  "another of our addresses than the one of the page": inBuild(".open-next/assets/de/consulting.html", swap("mailto:yula@", "mailto:support@"), /^build: page de\/consulting shows no mail address of ours/),
+  "an address that only begins like ours": inBuild(".open-next/assets/de/consulting.html", swap('yulalab.com"', 'yulalab.community"'), /^build: page de\/consulting shows no mail address of ours/),
+  "a field without a form": inBuild(CONTACT, swap("</main>", '<input name="email"></main>'), NO_FORM),
+  "a form of somebody else in a frame": inBuild(".open-next/assets/tr.html", swap("</main>", '<iframe src="https://example.test"></iframe></main>'), NO_FORM),
+  "a form written in capitals": inBuild(CONTACT, swap("</main>", "<FORM></FORM></main>"), NO_FORM),
+  "a button where a form would be": inBuild(CONTACT, swap("</main>", '<button type="button">x</button></main>'), /^build: page fr\/contact has a button where its form would be/),
+  "a page with another day than the source": inBuild(".open-next/assets/es-419/privacy/motion.html", swap(MOVE_DAY, "2026-12-20"), /^build: page es-419\/privacy\/motion does not show the day of the move/),
+  "a page that does not list its change": inBuild(".open-next/assets/ar/privacy/lifeos.html", swap(/<li>.*?<\/li>/, ""), /^build: page ar\/privacy\/lifeos does not list what changed/),
   "a page is missing": inBuild(".open-next/assets/pl/privacy/motion.html", null, /^build: page pl\/privacy\/motion not found/),
   "a page of the build damaged": inBuild(EN_CONSULTING, () => "made-up-value-7f3", /1 page\(s\) could not be read/),
   "built page names the old host": inBuild(CONTACT, swap("</main>", "Netlify, Inc.</main>"), /name the old host, first fr\/contact/),
@@ -361,7 +381,7 @@ export function withFault(root, fault, kind = "full") {
       if (after === before) throw new Error(`the fault changed nothing in ${fault.file}`);
       writeFileSync(target, after);
     }
-    return checkCandidate(root, JSON.stringify(sheet, null, 1), { build: Boolean(fault.build), commit: fault.commit ?? headOf(root), kind }).red;
+    return checkCandidate(root, JSON.stringify(sheet, null, 1), { build: Boolean(fault.build), commit: fault.commit ?? headOf(root), kind, moveDay: fault.moveDay ?? MOVE_DAY }).red;
   } finally {
     if (target) writeFileSync(target, before);
   }
@@ -404,13 +424,13 @@ function main() {
     const moved = makeCandidate("sendgrid", "first move");
     try {
       for (const moment of ["before", "after"]) {
-        const { red } = checkCandidate(moved, JSON.stringify(goodSheet(moved, moment, "first move")), { commit: headOf(moved), kind: "first move" });
+        const { red } = checkCandidate(moved, JSON.stringify(goodSheet(moved, moment, "first move")), { commit: headOf(moved), kind: "first move", moveDay: MOVE_DAY });
         say(!red.length, `complete first move, ${moment} the move: ${red.length ? "RED" : "GREEN"}`, red);
       }
       // Neither kind passes as the other, with neither sheet.
       for (const [at, own, other] of [[moved, "first move", "full"], [root, "full", "first move"]]) {
         for (const sheet of [own, other]) {
-          const { red } = checkCandidate(at, JSON.stringify(goodSheet(at, "before", sheet)), { commit: headOf(at), kind: other });
+          const { red } = checkCandidate(at, JSON.stringify(goodSheet(at, "before", sheet)), { commit: headOf(at), kind: other, moveDay: MOVE_DAY });
           say(red.length > 0, `a "${own}" version asked as "${other}", sheet of "${sheet}": ${red.length ? "RED" : "GREEN"}`);
         }
       }

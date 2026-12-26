@@ -284,11 +284,20 @@ export function builtPages(root) {
   return pages;
 }
 
-const HOLDS_FORM = /<form[\s>]/;
+const HOLDS_FORM = /<form[\s>]/i;
+/** What takes something in without a form tag. The page of LifeOS has a demo with sliders that send nothing. */
+const TAKES_IN = /<(?:input|textarea|iframe|object|embed)\b|<[^>]*\s(?:formaction|contenteditable)\b/i;
+const DEMO_PAGE = /(?:^|\/)projects\/lifeos$/;
+/** Words that stand in a page and that nobody sees, or sees struck out. */
+const UNSEEN = /<(?:del|s|strike|template|noscript)\b|<[^>]*\s(?:hidden(?=[\s=>"])|style="[^"]*(?:display:\s*none|visibility:\s*hidden)|class="(?:[^"]*\s)?(?:hidden|invisible)(?=[\s"]))/i;
 /** The page Next shows when all else failed: its only button, "Reload", stands in a form of its own and sends nothing. */
 const NEXT_OWN = "_global-error";
 /** Pages that say which company hosts the site, from the day of the move on, and which text of `host-text.json`. */
 export const HOST_PAGES = { privacy: "site", "privacy/motion": "motion" };
+/** Pages with a version of that day, and which entries of `host-text.json` stand under "What changed" there (`src/lib/host-text.ts`). */
+export const MOVED_PAGES = { privacy: [], "privacy/motion": ["change", "periods", "notice"], "delete-account/motion": ["deletionPeriods"], "privacy/lifeos": ["supportPeriods"] };
+/** Where a form would be: which address of ours stands there, and how often at least. `studio` leads to the contact page while it is closed. */
+const CLOSED_PLACES = { contact: { support: 3, yula: 1 }, consulting: { yula: 1 }, "delete-account/lifeos": { support: 2 }, "delete-account/motion": { support: 1 } };
 const NEW_HOST = "Cloudflare, Inc.";
 const hostTexts = (root) => { try { return JSON.parse(read(root, "src/data/host-text.json") ?? "{}"); } catch { return {}; } };
 const mainOf = (html) => html.match(/<main\b[^>]*>([\s\S]*)<\/main>/i)?.[1] ?? "";
@@ -306,25 +315,38 @@ function formsMissing(root, pages) {
   });
 }
 
-/** The first move: no page holds a form, the places of the forms show our mail address, and two pages say who hosts the site, each in its language. */
-function firstMovePages(root, pages) {
+/** The first move: no page takes anything in, the places of the forms show our mail address, and the pages of that day say what the day brings, each in its language. */
+function firstMovePages(root, pages, day) {
   const out = [];
-  const holding = pages.filter(([page, text]) => page !== NEXT_OWN && HOLDS_FORM.test(text ?? "")).map(([page]) => page);
+  const holding = pages.filter(([page, text]) => page !== NEXT_OWN && (HOLDS_FORM.test(text ?? "") || (!DEMO_PAGE.test(page) && TAKES_IN.test(mainOf(text ?? ""))))).map(([page]) => page);
   if (holding.length) out.push(`build: ${holding.length} page(s) hold a form, first ${holding.slice(0, 3).join(", ")}`);
   const texts = hostTexts(root);
-  // `studio` leads to the contact page while it is closed, so it has no page of its own.
-  const closed = FORM_PAGES.filter((p) => p !== "studio");
-  const names = [...closed, ...Object.keys(HOST_PAGES)];
-  for (const name of languages(root).flatMap((l) => names.map((p) => `${l}/${p}`))) if (!pages.some(([page]) => page === name)) out.push(`build: page ${name} not found`);
+  const locales = languages(root);
+  const closed = Object.keys(CLOSED_PLACES);
+  const names = [...new Set([...closed, ...Object.keys(MOVED_PAGES)])];
+  for (const name of locales.flatMap((l) => names.map((p) => `${l}/${p}`))) if (!pages.some(([page]) => page === name)) out.push(`build: page ${name} not found`);
   // Every copy, also those at the addresses without a language and the ones kept for a failing Worker.
   const last = (page, list) => list.find((p) => page === p || page.endsWith(`/${p}`));
   for (const [page, text] of pages) {
-    if (text === null) continue;
-    if (last(page, closed) && !/<a\b[^>]*\bhref="mailto:(?:support|yula)@yulalab\.com/.test(mainOf(text))) out.push(`build: page ${page} shows no mail address of ours where its form would be`);
-    const about = last(page, Object.keys(HOST_PAGES).reverse());
+    const place = last(page, closed);
+    const about = last(page, Object.keys(MOVED_PAGES).reverse());
+    if (text === null || (!place && !about)) continue;
+    const main = mainOf(text);
+    // The address decides the language; one without a language is English.
+    const locale = locales.find((l) => page.startsWith(`${l}/`)) ?? "en";
+    if (/<html\b[^>]*\blang="([^"]+)"/.exec(text)?.[1] !== locale) out.push(`build: page ${page} is not in the language of its address`);
+    if (place) {
+      const shown = (name) => main.match(new RegExp(`<a\\b[^>]*\\bhref="mailto:${name}@yulalab\\.com["?]`, "g"))?.length ?? 0;
+      if (Object.entries(CLOSED_PLACES[place]).some(([name, times]) => shown(name) < times)) out.push(`build: page ${page} shows no mail address of ours where its form would be, or not every one`);
+      if (/<button\b/i.test(main)) out.push(`build: page ${page} has a button where its form would be`);
+    }
     if (!about) continue;
-    const sentence = texts[HOST_PAGES[about]]?.[/<html\b[^>]*\blang="([^"]+)"/.exec(text)?.[1]];
-    if (!sentence || !linesOf(mainOf(text)).some((line) => line.includes(sentence))) out.push(`build: page ${page} does not say which company hosts the site`);
+    const lines = linesOf(main);
+    const says = (name) => Boolean(texts[name]?.[locale]) && lines.some((line) => line.includes(texts[name][locale]));
+    if (UNSEEN.test(main)) out.push(`build: page ${page} holds words nobody sees`);
+    if (HOST_PAGES[about] && !says(HOST_PAGES[about])) out.push(`build: page ${page} does not say which company hosts the site`);
+    if (!lines.some((line) => line.includes(String(day)))) out.push(`build: page ${page} does not show the day of the move`);
+    if (!MOVED_PAGES[about].every(says)) out.push(`build: page ${page} does not list what changed on that day`);
   }
   return out;
 }
@@ -334,8 +356,9 @@ function firstMovePages(root, pages) {
  * @param {string} root
  * @param {string | null | undefined} commit
  * @param {"full" | "first move"} [kind]
+ * @param {string | null} [day] the day of the move that the source names
  */
-export function checkBuild(root, commit, kind = "full") {
+export function checkBuild(root, commit, kind = "full", day = null) {
   const source = checkSource(root);
   const out = [...source.problems];
   if (source.head !== commit) out.push("source: the checked-out commit is not the one named with --expect-sha");
@@ -344,7 +367,7 @@ export function checkBuild(root, commit, kind = "full") {
   try { out.push(...checkBuildRecord(root, source.head)); } catch { out.push("build: the record of its settings could not be read"); }
   const pages = builtPages(root);
   if (!languages(root).length) out.push("build: the languages of the site could not be read");
-  else out.push(...(kind === "full" ? formsMissing(root, pages) : firstMovePages(root, pages)));
+  else out.push(...(kind === "full" ? formsMissing(root, pages) : firstMovePages(root, pages, day)));
   const damaged = pages.filter(([, text]) => text === null).map(([page]) => page);
   if (damaged.length) out.push(`build: ${damaged.length} page(s) could not be read, first ${damaged.slice(0, 3).join(", ")}`);
   const named = pages.filter(([, text]) => OLD_HOST.test(text ?? "")).map(([page]) => page);
@@ -359,12 +382,14 @@ const wanted = (row, moment, provider, kind) => {
   return typeof day === "string" ? day : day[moment];
 };
 
+const siteToday = (now = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+
 /** A real day that is not in the future, in the time zone of the notice. The day of the move has to be one too. */
 export function noticeDay(text, now = new Date()) {
   if (typeof text !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
   const day = new Date(`${text}T00:00:00Z`);
   if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== text) return false;
-  return text <= new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  return text <= siteToday(now);
 }
 
 /** The code reads each switch exactly: `true` is not "on" for a switch that expects `1`. */
@@ -476,9 +501,10 @@ function firstMoveCode(root, notice, profile) {
  * `kind`: which version the candidate says it is. Each kind asks for the opposite of the other at the notice, the forms, their secrets and the built pages.
  * @param {string} root
  * @param {string | null} sheetText
- * @param {{ build?: boolean, commit?: string | null, kind?: "full" | "first move" }} [options]
+ * @param {{ build?: boolean, commit?: string | null, kind?: "full" | "first move", moveDay?: string }} [options] `moveDay`: the day the
+ *   first move happened, when this version is built later than that; without it the source has to name today
  */
-export function checkCandidate(root, sheetText, { build = true, commit, kind = "full" } = {}) {
+export function checkCandidate(root, sheetText, { build = true, commit, kind = "full", moveDay } = {}) {
   if (!KINDS.includes(kind)) throw new Error(`the kind of a candidate is one of ${KINDS.join(", ")}`);
   const first = kind === "first move";
   const red = [];
@@ -538,6 +564,7 @@ export function checkCandidate(root, sheetText, { build = true, commit, kind = "
   const day = constant(read(root, "src/data/host-move.ts"), "HOST_MOVE_DAY");
   const moved = noticeDay(day);
   if (!moved && (first || day !== null)) red.push("code: the day of the move is missing, not a day or still to come, so the pages do not say who hosts the site");
+  if (first && moved && day !== (moveDay ?? siteToday())) red.push(`code: the day of the move is ${day}, not ${moveDay ?? "today"}; a version built after the move names its day with --move-day`);
   if (first) red.push(...firstMoveCode(root, notice, profile));
   else red.push(...fullCode(root, notice, live));
   const old = oldHostNamed(root, Boolean(live), moved);
@@ -553,8 +580,8 @@ export function checkCandidate(root, sheetText, { build = true, commit, kind = "
     senderName: expected !== undefined && vars.YULA_FROM_NAME === expected,
     moment: sheet.moment,
   }));
-  if (build) red.push(...checkBuild(root, commit, kind));
-  return { red, rows: shown, moment: sheet.moment };
+  if (build) red.push(...checkBuild(root, commit, kind, day));
+  return { red, rows: shown, moment: sheet.moment, day: moved ? day : null };
 }
 
 /** Empty sheet. The question marks are refused by `check`, so nothing can be forgotten. */
@@ -587,15 +614,17 @@ function main(args) {
   }
   const first = ["check", "candidate"].includes(mode) && rest.includes("--first-move");
   if (first) rest.splice(rest.indexOf("--first-move"), 1);
+  const named = first ? rest.indexOf("--move-day") : -1;
+  const moveDay = named >= 0 && noticeDay(rest[named + 1]) ? rest.splice(named, 2)[1] : undefined;
   const noPanels = mode === "candidate" && rest.length === 2;
   if (noPanels) rest.unshift("");
   const settingsOnly = rest.length === 2 && rest[1] === "--settings-only";
   const commit = rest.length === 3 && rest[1] === "--expect-sha" && /^[0-9a-f]{40}$/.test(rest[2]) ? rest[2] : null;
   if (!(noPanels && commit) && (mode !== "check" || !(settingsOnly || commit) || !existsSync(rest[0]))) {
-    console.error("usage: node scripts/ops/cut-over-check.mjs sheet | check <sheet> (--expect-sha <40 characters> | --settings-only) | candidate --expect-sha <40 characters> | lines | env | triggers; check and candidate also with --first-move");
+    console.error("usage: node scripts/ops/cut-over-check.mjs sheet | check <sheet> (--expect-sha <40 characters> | --settings-only) | candidate --expect-sha <40 characters> | lines | env | triggers; check and candidate also with --first-move, and that with --move-day <YYYY-MM-DD> for a version built after the move");
     return 2;
   }
-  const { red, rows, moment } = checkCandidate(root, noPanels ? null : readFileSync(rest[0], "utf8"), { build: !settingsOnly, commit, kind: first ? "first move" : "full" });
+  const { red, rows, moment, day } = checkCandidate(root, noPanels ? null : readFileSync(rest[0], "utf8"), { build: !settingsOnly, commit, kind: first ? "first move" : "full", moveDay });
   for (const r of rows) console.log(`${r.ok ? "ok " : "RED"}  ${r.place.padEnd(7)} ${r.name.padEnd(46)} ${r.word.padEnd(10)} ${r.why}`);
   for (const p of red) console.error(`  x ${p}`);
   if (first) {
@@ -604,7 +633,7 @@ function main(args) {
   }
   console.log("\nNot covered, a person answers for it:");
   for (const p of first ? FOR_A_PERSON_FIRST_MOVE : FOR_A_PERSON) console.log(`  - ${p}`);
-  const scope = `${rows.length} settings, ${moment ?? "unknown moment"} the move${first ? " · forms, database, mail, counting and Studio closed: this says nothing about the full version" : ""}`;
+  const scope = `${rows.length} settings, ${moment ?? "unknown moment"} the move${first ? ` · day of the move on the pages: ${day ?? "none"} · forms, database, mail, counting and Studio closed: this says nothing about the full version` : ""}`;
   const name = first ? "FIRST MOVE " : "";
   if (red.length) console.log(`\n${name}RED (${red.length}) · ${scope}`);
   else if (noPanels) console.log(`\n${name}CANDIDATE GREEN · ${scope} · commit ${commit} · the panels were NOT read: no go for the domain`);

@@ -45,7 +45,7 @@ export const FIRST_MOVE_ROWS = Object.freeze({
   "Backup": "the site stores nothing, so there is nothing to copy",
   "Timed restore drill": "the site stores nothing, so there is nothing to restore",
   "Account deletion end to end (3 products x 14 languages)": "the page gives our mail address, as today; the form comes with the full version",
-  "Scheduled-job heartbeat alarm": "the jobs of the site, mail and deletion, are closed",
+  "Scheduled-job heartbeat alarm": "the jobs of the site, mail and deletion, are closed; the others it watches (store readings, renewals) run on GitHub, and the move does not touch them",
   "Mail scheduler on GitHub Actions": "the site sends no mail",
   "Ostinato legal text corrections": "the published texts stay as they are, word for word; corrections come with the next notice",
   "Legal accuracy sign-off": "it stands on the last page of 2.0, which is written after the full version",
@@ -166,7 +166,8 @@ export function readAcceptance(text, readAt, rows, leftOut = {}) {
     const words = status.replace(/`[^`]*`|"[^"]*"/g, "");
     const rest = DOUBT.test(words);
     if (!rest && !/\(\s*\)/.test(status) && /^(met|not applicable|not required)( \((?:[^()]|\([^()]*\))*\))?$/.test(status)) { met += 1; out.push(point(OK, `${part} › ${cells[1]}: ${status}`)); }
-    else if (Object.hasOwn(leftOut, cells[1])) out.push(point(LEFT_OUT, `${part} › ${cells[1]}: ${leftOut[cells[1]]}. In the table: ${status.slice(0, 80)}`));
+    // Its words are shown whole, so that nothing new in them is missed; a fault that stops a release stops this one too.
+    else if (Object.hasOwn(leftOut, cells[1]) && !/\bP[01]\b/.test(status)) out.push(point(LEFT_OUT, `${part} › ${cells[1]}: ${leftOut[cells[1]]}. In the table: ${status}`));
     else out.push(point(!rest && /^after (switch|signature)(:[^;]*| \([^;]*\))?$/.test(status) ? LATER : OPEN, `${part} › ${cells[1]}: ${status.slice(0, 160)}`));
   }
   if (!out.length) return [point(OPEN, "acceptance table: no row could be read")];

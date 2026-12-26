@@ -145,9 +145,9 @@ export function firstMoveDay(r) {
 
 /** What the first move does not ask, and why. Always printed. */
 export const FIRST_MOVE_NOT_ASKED = Object.freeze([
-  ["the next privacy notice, its recipients and its places", "it must be OFF: the pages keep the published texts, and only the sentence on the host changes"],
+  ["the next privacy notice, its recipients and its places", "it must be OFF: the pages keep the published texts, and only the sentences on the host and the dated entries of that day are new"],
   ["the forms in the built pages", "the other way round: no page may hold one, and the places where a form would be must show our mail address"],
-  ["the database: address, migrations, rights, backup, restore", "no access to one may be entered, so the site stores nothing"],
+  ["the database: address, migrations, rights, backup, restore", "no access to one may be entered on the site, so it stores nothing; what the closed timers and the jobs on GitHub hold opens nothing here"],
   ["mail: sender, sender name, stored texts, keys", "no key may be entered, so the site sends nothing"],
   ["the mail timers and the deletion timer in operation", "they must be closed: nothing waits and nothing is stored; their code is still read"],
   ["counting visits, speed and errors", "all of it must be off, as in the full version on its day"],
@@ -189,9 +189,10 @@ export const FOR_A_PERSON = Object.freeze([
 
 /** The same for the first move. */
 export const FOR_A_PERSON_FIRST_MOVE = Object.freeze([
-  "whether the health secret holds the RIGHT value: only the read-back shows it",
-  "whether the sheet was filled in from the panels today",
-  "the words of the sentence on the host, in every language",
+  "whether the health secret holds the RIGHT value: `/api/health/deep` with it answers 503 `db_unavailable`, because there is no database; 401 means a wrong value, `disabled` none",
+  "whether the sheet was filled in from the panels today, and whether a panel holds a name that the sheet does not ask for",
+  "the words of the sentences of that day, in every language, and whether a page names yet another host",
+  "what the addresses behind the closed forms answer: only a call to the running version shows it",
   "whether the parents' approval page works on the next host: only trying it there shows it",
   "the way back",
 ]);

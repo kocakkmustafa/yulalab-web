@@ -64,10 +64,15 @@ version comes later, on a day of its own, by the order below. The check knows bo
   tree pin. The next privacy notice names the host by itself: when it goes on, these sentences leave the pages, and only the
   dated line stays in the list of earlier versions. Its day (`LEGAL_TEXT_DAY`) is later than the day of the move.
 - **The settings file** needs no change: a switch that `wrangler.production.jsonc` does not name is off.
-- **Needed in the panel:** `YULA_HEALTH_SECRET`, and no other secret. The timers stay closed. The sheet is the same; only the wanted
+- **Needed in the panel:** `YULA_HEALTH_SECRET`, and no other secret. Without a database `/api/health/deep` answers `503` `db_unavailable`
+  to the right secret, and that is the good answer here; `401` means a wrong one. The timers stay closed. The sheet is the same; only the wanted
   states differ, and the check compares with the right ones.
-- **Read in the finished build:** no page holds a form; contact, consulting and both deletion pages show our mail address, in every
-  language and in every copy; both privacy pages carry their sentence on the host in their own language; no page names the old host.
+- **Read in the finished build:** no page holds a form or a field (the sliders of the LifeOS demo send nothing); contact, consulting and both
+  deletion pages show their mail addresses and no button; `/privacy` and `/privacy/motion` carry their sentence on the host; the pages
+  with a version of that day show the day and their entries. In every language, in the language of the address, and in every copy the
+  build holds as a page; not in the data beside the pages. No page names the old host.
+- **The day has to be today** when the version is made. One made later, a repair for instance, keeps the day of the move and names it:
+  `--first-move --move-day <YYYY-MM-DD>`. The answer prints the day.
 - **Not asked,** and printed with the reason each time: the next notice, database, mail, timers in operation, counts
   (`FIRST_MOVE_NOT_ASKED`); in the last reading also the rows of `FIRST_MOVE_ROWS`.
 - **Neither kind passes as the other.** The notice, the settings, the panel and the built pages each say no by themselves; the rehearsal
