@@ -98,7 +98,7 @@ test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
   test("the text is whole and a heading's link works", async ({ page }) => {
     await page.goto("/terms");
-    expect(await page.locator("[data-linked-heading]").count()).toBeGreaterThanOrEqual(15); // 14 parts and what changed.
+    expect(await page.locator("[data-linked-heading]").count()).toBe(14); // The 14 published parts; "what changed" comes back with the next terms, then 15.
     await page.getByRole("link", { name: "14. Contact", exact: true }).click();
     await expect(page.locator("#contact")).toBeInViewport();
   });
