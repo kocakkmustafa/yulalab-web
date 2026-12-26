@@ -89,13 +89,14 @@ export function termsPageProblems(html, locale, terms = TERMS) {
   // A finished page has its <main>; a page rendered alone in a test is the whole of it.
   const whole = html.includes("<main") ? html.match(/<main\b[^>]*>([\s\S]*)<\/main>/i)?.[1] : html;
   if (!whole) return ["the page was not found"];
-  // The list "What changed" is not part of the terms; the published page has none.
+  // The list "What changed" is not part of the terms; the published page has none, so it comes only with new terms or a change above.
   const lists = whole.split('aria-labelledby="what-changed-terms"').length - 1;
   let page = lists ? without(whole, "aside", 'aria-labelledby="what-changed-terms"')?.[0] : whole;
   if (!page) return ["more than one list of changes"];
   if (UNSEEN.test(page)) return ["words that a reader does not see, or sees struck out"];
   const [marked, kept] = [page.includes("data-terms-start"), page.includes("data-earlier-terms")];
   if (marked !== kept) return ["new terms need both: their first day and the earlier terms"];
+  if (lists && !marked && !terms.changes.length) return ["a list of changes, but no new terms"];
   let seen;
   if (marked) {
     const start = without(page, "p", "data-terms-start=");
