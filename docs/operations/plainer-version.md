@@ -97,6 +97,7 @@ Both versions built from one commit on one computer, run side by side on the Wor
 | What | Result |
 |---|---|
 | the two outputs | the same 482 addresses; 453 of them the same text and the same head (look and pictures were not compared). Other: the home page and the products list in 14 languages, and `/version.json`. The plainer home page shows less, and only one line that the full one does not show: the site's own title |
+| build, guard and proof of the plainer commit as on the day, in a throwaway checkout | the guard misses only the signature; proof 17 rows, 0 failed |
 | `verify-switch.mjs` with the commit | full 39 of 39, plainer 39 of 39; asked for the wrong commit, both rows that name it fail |
 | a page is open, the version changes, a link is pressed | 84 of 84 good, full to plainer and plainer to full, desktop and phone width. Each link was a whole load, so it took the new version |
 | the same while both versions answer in turn | 35 of 42 good, 7 say "This page couldn't load" |
