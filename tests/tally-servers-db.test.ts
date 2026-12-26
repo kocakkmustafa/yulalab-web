@@ -95,8 +95,11 @@ it("visits from many addresses on six servers hold every connection they can get
   let reason = "";
   try {
     await holder.query("BEGIN; LOCK TABLE visit_day_places IN ACCESS EXCLUSIVE MODE");
-    crowd = servers.flatMap(({ visit }) => Array.from({ length: 40 }, visit));
+    // Exactly as many as may in, two from each of four servers. PostgreSQL's limit is approximate: of two that knock at the last
+    // place in the same instant it may refuse both, and only a later visit takes that place. Then everybody else comes.
+    crowd = servers.slice(0, 4).flatMap(({ visit }) => [visit(), visit()]);
     await vi.waitFor(async () => expect(await connections(db.role.tally, "AND wait_event_type = 'Lock'")).toBe(8), { timeout: 10_000, interval: 5 });
+    crowd.push(...servers.flatMap(({ visit }, i) => Array.from({ length: i < 4 ? 38 : 40 }, visit)));
     forms = await Promise.all(servers.map((one, i) => Promise.all([one.message(`a${i}`), one.request(`a${i}`), one.link(links[i])])));
     reason = await why(lines);
     // Still so: the forms did not wait for the visits to end.
