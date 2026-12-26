@@ -75,7 +75,9 @@ const flush = async (ms: number) => {
 
 async function serverPage() {
   const page = await LandingPage({ params: Promise.resolve({ locale: "tr" }) });
-  const parts = (page as ReactElement<{ children: ReactElement<{ copy?: unknown }>[] }>).props.children;
+  // The opening stands in a part of its own for React (Activity), so its element is that part's child.
+  type Part = ReactElement<{ copy?: unknown; children?: Part }>;
+  const parts = (page as ReactElement<{ children: Part[] }>).props.children.map((part) => part.props.children ?? part);
   const app = (
     <NextIntlClientProvider locale="tr" messages={tr as never} timeZone="UTC">
       <ThemeProvider>{createElement(YulaExperience, parts.find((part) => part.props.copy)!.props as never)}</ThemeProvider>

@@ -4,7 +4,8 @@
  * React listens on the document before it has taken over the page. A press that comes in that time makes it take over the
  * whole opening in one piece, inside the press (150 to 300 ms on a slowed phone processor), so that a handler under the finger
  * could still answer. Under a finger on a title there is none, and the visitor's next frame waits for nothing. Such a press is
- * kept from React; React takes over the page in its own small steps. Links, buttons and fields keep everything they had.
+ * kept from React; React takes over the page in its own small steps. Links, buttons and fields keep everything they had, and
+ * so does every press outside the opening (one beside the open menu closes it).
  *
  * The browser's own part of a press (focus, selection, scrolling, following a link) does not depend on this. It ends by
  * itself as soon as the opening is taken over (`data-experience-mounted`).
@@ -15,15 +16,16 @@ const CONTROLS = 'a[href],button,input,select,textarea,summary,label,audio,video
 const PRESSES = ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend", "click"] as const;
 
 export function holdEarlyTaps(): void {
-  const waiting = () => document.querySelector('[data-yula-experience][data-experience-mounted="false"]') !== null;
+  const waiting = () => document.querySelector('[data-yula-experience][data-experience-mounted="false"]');
   // Not the first page of the visit: React has the page already.
   if (!waiting()) return;
   const hold = (event: Event) => {
-    if (!waiting()) {
+    const opening = waiting();
+    if (!opening) {
       for (const press of PRESSES) window.removeEventListener(press, hold, true);
       return;
     }
-    if (event.target instanceof Element && !event.target.closest(CONTROLS)) event.stopPropagation();
+    if (event.target instanceof Element && opening.contains(event.target) && !event.target.closest(CONTROLS)) event.stopPropagation();
   };
   // On the window, before the document's listeners.
   for (const press of PRESSES) window.addEventListener(press, hold, { capture: true, passive: true });

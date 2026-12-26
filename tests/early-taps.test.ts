@@ -43,6 +43,26 @@ describe("a press while the opening loads", () => {
     }
   });
 
+  it("outside the opening reaches it as before, also beside a control", () => {
+    holdEarlyTaps();
+    expect([press("header"), press("body")]).toEqual([1, 1]);
+  });
+
+  it("that began before the takeover and ends after it is let go, not kept half", () => {
+    holdEarlyTaps();
+    expect(press("h1", "pointerdown")).toBe(0);
+    opening().dataset.experienceMounted = "true";
+    expect(["pointerup", "click"].map((type) => press("h1", type))).toEqual([1, 1]);
+  });
+
+  it("still reaches what listens on the window itself, such as the wait for the first input", () => {
+    holdEarlyTaps();
+    const first = vi.fn();
+    window.addEventListener("pointerdown", first, { capture: true, once: true });
+    press("h1");
+    expect(first).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the browser's own answer", () => {
     holdEarlyTaps();
     const event = new Event("mousedown", { bubbles: true, cancelable: true });

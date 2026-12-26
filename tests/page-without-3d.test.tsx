@@ -168,14 +168,16 @@ describe("full page for a visitor without 3D", () => {
     expect(PAGE_WITHOUT_3D_SCRIPT).not.toMatch(/<\/|<!--/);
   });
 
+  // The opening stands in a part of its own for React (Activity), so its element is that part's child.
+  type Part = ReactElement<{ copy?: unknown; children?: Part }>;
   it.each([["1", true], ["", false]])("home page, 3D switch %j: script behind the opening: %s", async (flag, there) => {
     vi.useRealTimers();
     vi.stubEnv("NEXT_PUBLIC_W8_EXPERIENCE", flag);
     const { default: LandingPage } = await import("@/app/[locale]/page");
-    const page = (await LandingPage({ params: Promise.resolve({ locale: "tr" }) })) as ReactElement<{ children: ReactElement<{ copy?: unknown }>[] }>;
+    const page = (await LandingPage({ params: Promise.resolve({ locale: "tr" }) })) as ReactElement<{ children: Part[] }>;
     const parts = page.props.children;
     const at = parts.findIndex((part) => part.type === PageWithout3d);
     expect(at > -1).toBe(there);
-    if (there) expect(at, "after the opening, which it looks for").toBe(parts.findIndex((part) => part.props.copy) + 1);
+    if (there) expect(at, "after the opening, which it looks for").toBe(parts.findIndex((part) => (part.props.children ?? part).props.copy) + 1);
   });
 });
