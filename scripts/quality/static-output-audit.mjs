@@ -101,8 +101,11 @@ const htmlEscape = (s) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
 const jsonEscape = (s) => JSON.stringify(s).slice(1, -1);
 
+// An Arabic page writes a date between two invisible signs (`keepDates` in src/lib/locale-format.ts).
+const datesKept = (s) => s.replace(/\b\d{4}-\d{2}-\d{2}\b/g, "\u2066$&\u2069");
+
 function variants(text) {
-  return [...new Set([text, htmlEscape(text), jsonEscape(text)])];
+  return [...new Set([text, datesKept(text)].flatMap((s) => [s, htmlEscape(s), jsonEscape(s)]))];
 }
 
 /** Kayittaki + 12 dilin content-*.json karsiliklarindan ara-igne listesi. */
