@@ -14,6 +14,7 @@ import { STATIC_ANSWERS } from "../scripts/cloudflare-static-answers.mjs";
 import { buildRecord, CANDIDATE_VARS, checkConfig, clearBuildOutput, guard, productionBuildEnv, PROFILES, readProfile, RECORD, SIGNED_LIST } from "../scripts/cloudflare-profile.mjs";
 import { makePrivatePages, PRIVATE_CALL, writePrivatePages } from "../scripts/cloudflare-private-pages.mjs";
 import { makeList, PURPOSE, SIGNER, SIGNERS } from "../scripts/ops/release-list.mjs";
+import { asFullVersion, asPlainerVersion } from "./helpers/production-file";
 import { writeUnknownBuild } from "./helpers/unknown-pages";
 
 // YL-031: production and preview profiles. Every guard test starts from a synthetic checkout and build
@@ -93,7 +94,8 @@ function writeBuild(profile: Profile) {
 beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), "yl031-"));
   git("init", "-q", "-b", "main");
-  for (const { file } of Object.values(PROFILES)) copyFileSync(path.join(root, file), path.join(dir, file));
+  copyFileSync(path.join(root, PROFILES.preview.file), path.join(dir, PROFILES.preview.file));
+  write(PROFILES.production.file, asFullVersion(readFileSync(path.join(root, PROFILES.production.file), "utf8")));
   write(".gitignore", ".open-next/\n/node_modules/\n/public/_img/\n.env*\n.dev.vars*\n");
   write("pnpm-lock.yaml", "next: 2\n");
   write("node_modules/.pnpm/lock.yaml", "next: 2\n");
@@ -128,10 +130,11 @@ describe("production guard", () => {
 
   it("lets the plainer version through only when the reviewed file says so: opening off in the file and in the build", () => {
     const off = (s: string) => s.replace('EXPERIENCE":"1"', 'EXPERIENCE":"0"');
-    edit(PROFILES.production.file, (s) => s.replace('"NEXT_PUBLIC_JOURNEY_PAGES": "1"', '"NEXT_PUBLIC_W8_EXPERIENCE": "0",\n    "NEXT_PUBLIC_JOURNEY_PAGES": "1"'));
+    edit(PROFILES.production.file, asPlainerVersion);
     git("commit", "-qam", "plainer");
     git("update-ref", "refs/remotes/origin/main", "HEAD");
     writeBuild("production");
+    edit(`${NEXT}/required-server-files.json`, (s) => s.replace('JOURNEY_PAGES":"1"', 'JOURNEY_PAGES":"0"'));
     expect(run()).toEqual([expect.stringMatching(/^build: the 3D opening is not off, as the file says/)]);
     edit(`${NEXT}/required-server-files.json`, off);
     expect(run()).toEqual(UNSIGNED);
@@ -452,7 +455,7 @@ describe("the new look", () => {
   });
 
   it("is on in the production file, which may take it back but may not name the scene", () => {
-    const config = readProfile(root, "production");
+    const config = readProfile(dir, "production");
     const look = (name: string, value: string) => checkConfig("production", { ...config, vars: { ...config.vars, [name]: value } });
     expect(config.vars).toEqual({ LIFEOS_DEMO_ENABLED: "1", OSTINATO_DEMO_ENABLED: "1", BRAAVOLABS_DEMO_ENABLED: "1", NEXT_PUBLIC_JOURNEY_PAGES: "1" });
     expect(look("NEXT_PUBLIC_JOURNEY_PAGES", "0")).toEqual([]);
@@ -664,6 +667,8 @@ describe("settings of the candidate", () => {
     // The commit of the plainer version (docs/operations/plainer-version.md): the opening named, both looks off.
     const plainer = "NEXT_PUBLIC_W8_EXPERIENCE" in vars;
     if (plainer) expect(vars.NEXT_PUBLIC_JOURNEY_PAGES).toBe("0");
+    const text = readFileSync(path.join(root, PROFILES.production.file), "utf8");
+    expect(text).toBe((plainer ? asPlainerVersion : asFullVersion)(text)); // the made-up builds above stand on these two forms
     const opened = ["NEXT_PUBLIC_JOURNEY_PAGES", ...(plainer ? ["NEXT_PUBLIC_W8_EXPERIENCE"] : [])]; // YL-104, 2026-12-25
     if (names.length > demos.length + opened.length) expect(names).toEqual([...demos, ...Object.keys(CANDIDATE_VARS)].sort());
     else expect(names).toEqual([...demos, ...opened].sort());

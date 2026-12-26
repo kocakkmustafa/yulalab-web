@@ -1,52 +1,61 @@
 # The way back after the first move: the plainer version (YL-MOVE1)
 
-For the site on Cloudflare (Worker `yulalab-web`) while its forms are closed. The old host is no way back (founder's decision).
-**Broken right now? Read only the next two parts.**
+For the site on Cloudflare (Worker `yulalab-web`) from the first move until a form opens or a legal text changes. After that this page is void: **go back to neither of
+its versions**, they would close the forms and show old texts; then the [event cards](cards/README.md) count. The old host is no way back (founder's decision).
+**Broken right now? Read the next two parts, nothing else.**
+
+Two versions lie ready at Cloudflare. The **full version** is the one that serves: the finished site with its 3D opening. The **plainer version** is the same site without the
+opening. A repair that was put out later and was good takes the place of the full version. The record of the day (kept with the team's notes, outside this repository) holds
+the id and the commit of each, and how the founder is reached at night.
 
 ## Which sign, which way
 
-First, in a shell, and write down time and answers:
+**1. Look.** Write down the time and the answers. The commands do not see a white page or a scene that hangs, so also open the home page in a private
+window, on a computer and on a phone.
 
 ```bash
 H=https://yulalab.com
 curl -sS -i $H/api/health        # the running code; names the commit
 curl -sS $H/version.json         # a ready file; names the commit too
-curl -sS -o /dev/null -w '%{http_code}\n' $H/de
+curl -sSI $H/de                  # one page, only its headers
 ```
 
-Then open `$H/` in a private window, on a computer and on a phone. The commands do not see a white page or a scene that hangs.
+**2. Ask the founder to read out the top row of the list** in the panel, Workers & Pages > `yulalab-web` > Deployments: id, time, text. No session has a key for
+this Worker or sees that list. Two versions can carry the same commit (a change in the panel makes a version of its own), so the commit alone does not decide.
 
-| You see | Way | Minutes | Who |
-|---|---|---|---|
-| a deploy, a change of version or a change in the panel was less than three minutes ago | wait, reload once, look again. Single old answers and "This page couldn't load" belong to a change | 3 | nobody presses |
-| the headers of `$H/` say `server: Netlify`, or `verify-switch.mjs` ends with exit 3 | this network still gets the old host: no fault. Ask from another network | the old record time plus 15 | nobody presses |
-| `1103` in the body of `/api/health` | spending limit, **no change of version**: card [Spending limit](cards/spending-limit.md) | a few, in the panel | founder |
-| name not found, warning about the certificate | **no change of version**: card [Domain or certificate](cards/domain-or-certificate.md) | not measured | founder |
-| `https://www.cloudflarestatus.com` names Workers or the network | wait, look every 15 minutes, change nothing | theirs | nobody presses |
-| pages open and only a text is wrong, or a legal page | **no change of version**: both carry the same texts. Repair | no quick way | founder says yes, then a new deploy |
-| anything else is broken, and **something was deployed or changed in the panel after the full version** | back to the **full version**, by its id | about 5 | founder |
-| anything else is broken (white or hanging home page, products list, 5xx, `Error 1101`, `Error 1102`), and nothing was changed since the full version | to the **plainer version**, by its id | about 5 | founder |
-| still broken on the plainer version, from the third minute on | the fault is in both, see below. No third version | no quick way | founder and the session that repairs |
+**3. Take the first row that fits.**
 
-"About 5" is one minute of clicks, under half a minute until the other version answers (measured on the preview, see below), and three
-minutes until the check may count. The founder has to be reached first; that time is not in it. **No session has a key for this Worker**, so a
-session reads, says which row it is, gives the id and checks afterwards. Nobody there to press: it writes down what it sees and calls the
-founder; it tries no other way.
+| | You see | Way | Minutes | Who |
+|---|---|---|---|---|
+| 1 | the last change was less than three minutes ago | wait, reload once, look again. Single old answers and "This page couldn't load" belong to a change | 3 | nobody presses |
+| 2 | `1103` in the body of `/api/health` | spending limit. **No change of version**: card [Spending limit](cards/spending-limit.md) | a few, not measured | founder |
+| 3 | name not found or a warning about the certificate, from a second network too | **no change of version**: card [Domain or certificate](cards/domain-or-certificate.md) | not measured | founder |
+| 4 | `server: Netlify` in the headers, or `verify-switch.mjs` ends with exit 3 | the old host answers. On the day of the move no fault until the old record time plus 15 minutes is over; ask from another network. Later: row 3 | that time | nobody presses |
+| 5 | `https://www.cloudflarestatus.com` names Workers or the network | wait, look every 15 minutes, change nothing | theirs | nobody presses |
+| 6 | pages open, only a text, a picture or a link is wrong | **no change of version**: both versions carry it. A repair | no quick way | founder says yes |
+| 7 | the way below was already gone, three minutes are over, still broken | the fault is in both. **Stay where you are**, no third version, a repair | no quick way | session prepares, founder signs |
+| 8 | the top row is **a later change** than the full version (a deploy, a setting) | back to the **full version**. It brings back whatever that change had repaired: ask what it was for | about 5 | founder |
+| 9 | the top row **is the full version**, and the home page is white or hangs, the products list is broken, or pages answer 5xx, `Error 1101`, `Error 1102` | to the **plainer version** | about 5 | founder |
+
+"About 5" is an estimate: one minute of clicks, under half a minute until the other version answers (measured on the preview), three minutes until the
+check may count. It begins when the founder sits at the panel. For the home page and the products list row 9 is likely to help; for a 5xx on all pages it is only a try.
+
+**The founder does not answer:** nobody else can press. Leave the message, call again every 15 minutes, change nothing.
 
 ## Do
 
-1. **The two ids** stand in the record of the day (outside this repository). Not at hand: in the list of step 2 each deploy carries its commit as message;
-   `git log --format='%H %cI %s' -5 -- wrangler.production.jsonc` names the commits, and the plainer one is the one for which
+1. **The id** of the version to go to, from the record of the day. Not at hand: each deploy carries its commit as text in the list, and the plainer commit is the one for which
    `git show <commit>:wrangler.production.jsonc` holds `"NEXT_PUBLIC_W8_EXPERIENCE": "0"`.
-2. **In the panel:** Workers & Pages > `yulalab-web` > Deployments > the row with that id > three dots > Rollback, write one line why, confirm.
-   **Or in a shell** with the deploy key of this Worker:
-   `CLOUDFLARE_API_TOKEN="$CLOUDFLARE_PRODUCTION_API_TOKEN" pnpm exec wrangler rollback <id> --name yulalab-web --message "<why>"`.
-   Never without an id: each change in the panel is a version of its own, so "the previous one" can be the broken one.
-   It asks for a yes. Names it a secret that was changed since: say yes, and the founder enters today's value again afterwards.
-3. **Check:** `node scripts/verify-switch.mjs $H --expect-sha <commit of that version> --settle` waits by itself and ends with exit 0. Then look at the
-   home page on a computer and on a phone, private window. A page that was open during the change may say "This page couldn't load": reload it once.
-4. **Write down** time, sign, both ids. Change nothing else that night. The way forward is the same step with the other id, on the founder's word
-   and after the cause is known.
+2. **On the phone, word for word:** "Site bozuk, bir düğmeye basman gerekiyor. Cloudflare'i aç: Workers & Pages, yulalab-web, Deployments. Numarası `<first characters of the id>` ile başlayan
+   satırı bul. Sağdaki üç noktaya bas, Rollback'i seç. Açıklamaya 'geri dönüş' yaz. Uyarı çıkarsa onaylamadan bana oku. Onayla ve 'bastım' de. Başka hiçbir şeye basma."
+   Never "the previous one", always the id. Does the warning name a secret: confirm all the same, the founder enters today's value again afterwards.
+3. **Check:** `node scripts/verify-switch.mjs $H --expect-sha <commit of that version> --settle` waits by itself. Exit 0 is good; exit 3 is row 4; anything else is row 7.
+   Then the home page on a computer and on a phone. "This page couldn't load": reload once; still there after three minutes: row 7. Same commit before and after: the founder
+   also reads out which id is active now.
+4. **Write down** time, sign, both ids. No other change until the cause is known. The way forward is the same step with the other id.
+
+With the deploy key of this Worker in a shell of the founder the same is
+`CLOUDFLARE_API_TOKEN="$CLOUDFLARE_PRODUCTION_API_TOKEN" pnpm exec wrangler rollback <id> --name yulalab-web --message "<why>"`; not tried yet, so at night the panel.
 
 ## What it is
 
@@ -63,7 +72,6 @@ deployed first, and then waits without visitors. It takes the place of the resti
   counts as one.
 - **What comes back with it:** its own code, files, settings and bindings, as uploaded. A setting changed in the panel since is gone. Whether a
   secret changed since keeps today's value is not on [their page](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/) (read 2026-12-26); the command asks before it goes on.
-- **It ends as a way back** with the first deploy that changes a legal text or opens a form. From then on it would show old texts.
 
 ## What is in both, so that it does not help
 
@@ -85,15 +93,15 @@ Both versions built from one commit on one computer, run side by side on the Wor
 
 | What | Result |
 |---|---|
-| the two outputs | the same 482 addresses; 453 of them the same text and the same head. Other: the home page and the products list in 14 languages, and `/version.json`. In English the plainer home page holds no sentence that the full one lacks |
+| the two outputs | the same 482 addresses; 453 of them the same text and the same head. Other: the home page and the products list in 14 languages, and `/version.json`. The plainer home page shows less, and only one line that the full one does not show: the site's own title |
 | `verify-switch.mjs` with the commit | full 39 of 39, plainer 39 of 39; asked for the wrong commit, both rows that name it fail |
 | a page is open, the version changes, a link is pressed | 84 of 84 good, full to plainer and plainer to full, desktop and phone width. Each link was a whole load, so it took the new version |
 | the same while both versions answer in turn | 35 of 42 good, 7 say "This page couldn't load" |
 | the page itself from one version, all its files from the other | 14 of 14 say "This page couldn't load"; after one reload 14 of 14 good |
 
-So whoever opens a page in the seconds of the change can see that sentence once; this is so at every deploy, not only on the way back.
+The tests of the build tools pass on the commit of either version. So whoever opens a page in the seconds of the change can see that sentence once; this is so at every deploy, not only on the way back.
 On the preview the older version answered steadily after 15 to 20 s, the newer one after about 10 s ([`cloudflare-rollback.md`](cloudflare-rollback.md)).
 
-**Not proven:** the change on `yulalab-web` itself. It is tried there with `www`, once to the plainer version and once forward, before the root moves,
-with step 3 after each. Also not proven: whether the one-Worker key may do the rollback (their page names deploying, not this), and the ways through
-the panel at night by somebody who has never done it.
+**Not proven:** the change on `yulalab-web` itself. It has to be tried there with `www`, once to the plainer version and once forward, before the root moves,
+with step 3 after each; date and seconds go into the record of the day. Without that trial the root does not move. Also not proven: whether the one-Worker key may do the
+rollback (their page names deploying, not this), and the minutes of the clicks.
