@@ -117,7 +117,8 @@ possible only while a switch is on. A browser inside another app has its own coo
 
 At most **20,000 rows a day**, all servers together, day as in the report (Istanbul). Exceeded by 0: the database counts a row in the same transaction that
 stores it, under the lock of one of eight counters (`visit_day_places`, migration `0027`), 2,500 rows each. A row takes a counter that nobody holds, so rows do not
-wait for each other, except for a moment at the first row of a day and at the last few places.
+wait for each other, except for a moment at the first row of a day and at the last few places. A row that waits holds no counter, so two rows
+never block each other for good. That holds for one row in a transaction, as the site stores them: keep it so.
 
 - After the last place a message is dropped: 204, the visitor sees nothing, nothing in the log. The next day begins empty by itself.
 - The counters hold the day, eight numbers and when each was full. Nothing of a visitor. They go when a day begins 32 days later or more, not with the purge.

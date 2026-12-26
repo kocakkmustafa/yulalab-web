@@ -12,7 +12,7 @@
     "purge_expired(boolean,timestamp with time zone)": "dfe10f59f91e8d7500214452c7afb839",
     "set_lead_retention()": "4616346263bcbe33f07ea3cfc8ffe177",
     "set_outbox_purge()": "4e3308c3859ec309ccaa0fe0835e0520",
-    "take_visit_place()": "963ca003a8af42422df171120d814da8",
+    "take_visit_place()": "78d7c7b50f756565591664849157ba28",
     "verify_data_request(text)": "a818aa3b86acdb3adee479f8cdb97226",
     "visit_totals(integer)": "27b25921a9ae3d93d338d46c06dc4241"
   },

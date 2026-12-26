@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/events/route";
 import { resetPool } from "@/server/db";
@@ -146,6 +146,114 @@ describe("the places of a day", () => {
       holder.release();
     }
     expect(await stored()).toBe(1);
+  });
+
+  /** Room for one visit in each of these counters, the others are full. */
+  const lastPlaces = (places: number[]) => db.admin.query(`INSERT INTO visit_day_places (day, place, stored, full_at)
+    SELECT ${TODAY}, n, 2500 - (n = ANY($1))::int, CASE WHEN n <> ALL($1) THEN now() END FROM generate_series(1, 8) n`, [places]);
+  type Open = { client: PoolClient; pid: number; visit: () => Promise<number | string | null | undefined> };
+  /** Connections with an open transaction each. At the end all are rolled back at once: one may be waiting for another. */
+  async function open(pools: Pool[], work: (all: Open[]) => Promise<void>) {
+    const clients: PoolClient[] = [];
+    try {
+      for (const pool of pools) clients.push(await pool.connect());
+      await work(await Promise.all(clients.map(async (client) => {
+        await client.query("BEGIN; SET LOCAL lock_timeout = '30s'");
+        const { rows: [{ pid }] } = await client.query<{ pid: number }>("SELECT pg_backend_pid() AS pid");
+        return { client, pid, visit: () => client.query(INSERT, [new Date()]).then(({ rowCount }) => rowCount, (error: { code?: string }) => error.code) };
+      })));
+    } finally {
+      await Promise.all(clients.map((client) => client.query("ROLLBACK").finally(() => client.release())));
+    }
+  }
+  const until = (sql: string, values: unknown[]) => vi.waitFor(async () => expect((await db.admin.query(`SELECT ${sql} AS yes`, values)).rows).toEqual([{ yes: true }]), { timeout: 10_000, interval: 5 });
+  /** Until one waits for exactly this other one, and until it waits for anybody, as PostgreSQL's own table of locks says. */
+  const waitsFor = (one: Open, other: Open) => until("pg_blocking_pids($1) = ARRAY[$2::int]", [one.pid, other.pid]);
+  const waits = (one: Open) => until("pg_blocking_pids($1) <> '{}'", [one.pid]);
+  /** The counters nobody holds at this moment. */
+  const free = async () => (await db.admin.query(`SELECT place FROM visit_day_places WHERE day = ${TODAY} ORDER BY place FOR UPDATE SKIP LOCKED`)).rows.map((row) => row.place as number);
+
+  it("a visit that waited for a counter and finds it full gives it back before it waits for the next one", async () => {
+    await lastPlaces([2, 5]);
+    await open([tally, tally, tally], async ([two, five, late]) => {
+      expect([await two.visit(), await five.visit()]).toEqual([1, 1]);
+      const answer = late.visit();
+      await waitsFor(late, two);
+      await two.client.query("COMMIT");
+      await waitsFor(late, five);
+      expect(await free()).toEqual([1, 2, 3, 4, 6, 7, 8]);
+      await five.client.query("COMMIT");
+      expect(await answer).toBe(0);
+    });
+    expect(await stored()).toBe(2);
+  });
+
+  it("two visits that find different counters full never wait for each other", async () => {
+    // A row rule that stops one connection after its question has begun and before it locks a counter: the moment in which the
+    // counter it is about to take becomes full. Without it this happens only by luck.
+    await db.admin.query(`CREATE FUNCTION stop_here() RETURNS boolean LANGUAGE plpgsql VOLATILE AS $$ BEGIN
+        IF current_setting('test.stop', true) = 'on' THEN PERFORM pg_advisory_xact_lock_shared(92027); END IF; RETURN true; END $$;
+      CREATE POLICY stop_here ON visit_day_places AS RESTRICTIVE FOR SELECT TO ${db.role.viewowner} USING (stop_here())`);
+    try {
+      await lastPlaces([2, 5]);
+      await open([tally, tally, tally, tally, db.admin], async ([two, five, first, second, gate]) => {
+        expect([await two.visit(), await five.visit()]).toEqual([1, 1]);
+        const end = async (one: Open) => { const answer = await one.visit(); await one.client.query("ROLLBACK"); return answer; };
+        const answers = [end(first)];
+        await waitsFor(first, two);
+        await gate.client.query("SELECT pg_advisory_xact_lock(92027)");
+        await second.client.query("SET LOCAL test.stop = 'on'");
+        answers.push(end(second));
+        await waitsFor(second, gate);
+        await five.client.query("COMMIT"); // `second` still sees room in 5, and will lock it when it is full.
+        await gate.client.query("COMMIT");
+        await waits(second);
+        const nobodyHolds = await free();
+        await two.client.query("COMMIT");
+        expect(await Promise.all(answers)).toEqual([0, 0]); // 40P01 is PostgreSQL's "deadlock detected"
+        expect(nobodyHolds).toEqual([1, 3, 4, 5, 6, 7, 8]); // Both waited for 2; what `second` found full was free again.
+      });
+    } finally {
+      await db.admin.query("DROP POLICY stop_here ON visit_day_places; DROP FUNCTION stop_here()");
+    }
+    expect(await stored()).toBe(2);
+  });
+
+  it("visits that waited for the same counter in vain do not queue at the next one while another is free", async () => {
+    await lastPlaces([2, 5, 6]);
+    await open([tally, tally, tally, tally, tally], async ([two, five, six, first, second]) => {
+      expect([await two.visit(), await five.visit(), await six.visit()]).toEqual([1, 1, 1]);
+      const answers = [first.visit()];
+      await waitsFor(first, two);
+      answers.push(second.visit());
+      await waits(second);
+      await Promise.all([five, six].map(({ client }) => client.query("ROLLBACK")));
+      await two.client.query("COMMIT");
+      expect(await Promise.all(answers)).toEqual([1, 1]); // Both transactions are still open: neither waited for the other's end.
+      expect(await free()).toEqual([1, 2, 3, 4, 7, 8]);
+    });
+  });
+
+  it("the first visit of a day is taken back while others wait for it: they make the counters and are all stored", async () => {
+    await open([tally, tally], async ([begun, next]) => {
+      expect(await begun.visit()).toBe(1);
+      const answers = [next.visit().then(async (answer) => { await next.client.query("COMMIT"); return answer; }), ...Array.from({ length: 5 }, () => visit())];
+      await until("(SELECT count(*) = 6 FROM pg_stat_activity WHERE usename = $1 AND wait_event_type = 'Lock')", [db.role.tally]);
+      await begun.client.query("ROLLBACK");
+      expect(await Promise.all(answers)).toEqual(Array(6).fill(1));
+    });
+    expect((await db.admin.query("SELECT count(*)::int AS rows, sum(stored)::int AS n FROM visit_day_places")).rows).toEqual([{ rows: 8, n: 6 }]);
+  });
+
+  it("the first visit of a day does not wait for old counters that somebody else is deleting", async () => {
+    await db.admin.query(`INSERT INTO visit_day_places (day, place) SELECT ${TODAY} - 40, n FROM generate_series(1, 8) n`);
+    await open([db.admin, tally], async ([other, first]) => {
+      await other.client.query(`DELETE FROM visit_day_places WHERE day = ${TODAY} - 40 AND place = 5`);
+      await first.client.query("SET LOCAL lock_timeout = '1s'");
+      expect(await first.visit()).toBe(1);
+      await first.client.query("COMMIT");
+    });
+    expect((await db.admin.query(`SELECT place FROM visit_day_places WHERE day = ${TODAY} - 40`)).rows).toEqual([{ place: 5 }]);
   });
 
   it("a full day ends at midnight in Istanbul, by itself", async () => {
