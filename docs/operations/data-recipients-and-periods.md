@@ -121,7 +121,7 @@ One switch, `PRIVACY_NOTICE_LIVE` in `src/data/privacy-notice-switch.ts` (off), 
   name what the opening keeps in the tab. The pages are built ahead, so a changed switch needs a new build.
 - A paragraph with a step (`legal-steps.ts`) is shown from the day written there. A name that no paragraph uses is an error.
   A sentence of the site notice also needs a notice version of that day or later. `when`: shown when all the steps have
-  their day; `unless`: not shown when all have; `none`: not shown when one has. A step in `LEGAL_STEP_AFTER` has a day only
+  their day; `any`: when one has; `unless`: not shown when all have; `none`: not shown when one has. A step in `LEGAL_STEP_AFTER` has a day only
   together with the step it builds on, the same day or later.
 - `LEGAL_COMPANIES` in `legal-recipients.ts` holds `usa` or `ireland` for two recipients. Both names are in
   `privacy-notice-text.json` under `companies`; without a choice the build stops. A text names the chosen one as `{mailSenderCompany}` or `{mailboxCompany}`.
@@ -132,7 +132,8 @@ One switch, `PRIVACY_NOTICE_LIVE` in `src/data/privacy-notice-switch.ts` (off), 
   without it the build stops. The page names that day and keeps the earlier terms readable at its end. If telling people takes
   longer than planned, write the real day and move `from`.
 - A step may change the terms again before `from`: "What changed" then keeps naming, in every language, all that differs from the terms in force.
-  `ageLifeos` and `ageBraavolabs` come not before `accountName` (the same day is right); the build says which day is wrong.
+  `ageLifeos`, `ageBraavolabs` and `accountName` can come in any order: from the first age step on, the words on people under 18
+  speak of the Motion apps only, with the name the account has on that day.
 - **The terms in force, with the switch off too.** `scripts/ops/terms-in-force-texts.json` holds the terms people have today in 14 languages.
   While the switch is off the page shows exactly these. `changes` is empty; it could name what a build may show differently without a first day. The guard of a production deploy
   (`cloudflare-profile.mjs`) reads the finished page of every language and refuses one that says anything else, unless it names the first day

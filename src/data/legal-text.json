@@ -1359,10 +1359,9 @@
     }
    },
    {
-    "unless": [
+    "none": [
      "ageLifeos",
-     "ageBraavolabs",
-     "accountName"
+     "ageBraavolabs"
     ],
     "text": {
      "tr": "18 yaşından küçükseniz, bu şartları ebeveyn veya vasinizin bilgisi ve onayıyla kabul etmeniz gerekebilir; Motion hesabı 13 yaş ve üzeri içindir. Bir ebeveyn veya vasi, çocuğunun hesabı ve satın almalarıyla ilgili taleplerini support@yulalab.com adresine iletebilir.",
@@ -1382,26 +1381,25 @@
     }
    },
    {
-    "when": [
+    "any": [
      "ageLifeos",
-     "ageBraavolabs",
-     "accountName"
+     "ageBraavolabs"
     ],
     "text": {
-     "tr": "Motion uygulamaları için: 18 yaşından küçükseniz, bu şartları ebeveyn veya vasinizin bilgisi ve onayıyla kabul etmeniz gerekebilir; Yula Lab hesabı 13 yaş ve üzeri içindir. Bir ebeveyn veya vasi, çocuğunun hesabı ve satın almalarıyla ilgili taleplerini support@yulalab.com adresine iletebilir.",
-     "en": "For Motion apps: if you are under 18, you may need to accept these terms with the knowledge and approval of a parent or guardian; a Yula Lab account is for people aged 13 and over. A parent or guardian can send requests about their child's account and purchases to support@yulalab.com.",
-     "es-419": "En las aplicaciones Motion: si tienes menos de 18 años, es posible que debas aceptar estos términos con el conocimiento y la aprobación de tu padre, madre o tutor; una cuenta de Yula Lab es para personas de 13 años o más. Un padre, madre o tutor puede enviar a support@yulalab.com solicitudes sobre la cuenta y las compras de su hijo o hija.",
-     "pt-BR": "Nos aplicativos Motion: se você tiver menos de 18 anos, pode ser necessário aceitar estes termos com o conhecimento e a aprovação de seu pai, mãe ou responsável; uma conta Yula Lab é para pessoas com 13 anos ou mais. Um pai, mãe ou responsável pode enviar solicitações sobre a conta e as compras do filho ou da filha para support@yulalab.com.",
-     "de": "Für Motion-Apps: Wenn Sie unter 18 sind, müssen Sie diese Bedingungen möglicherweise mit Wissen und Zustimmung eines Elternteils oder Vormunds akzeptieren; ein Yula-Lab-Konto ist für Personen ab 13 Jahren. Ein Elternteil oder Vormund kann Anfragen zum Konto und zu den Käufen seines Kindes an support@yulalab.com senden.",
-     "fr": "Pour les applications Motion : si vous avez moins de 18 ans, vous pouvez devoir accepter ces conditions avec la connaissance et l'accord d'un parent ou tuteur ; un compte Yula Lab est destiné aux personnes de 13 ans et plus. Un parent ou tuteur peut envoyer à support@yulalab.com des demandes concernant le compte de son enfant et ses achats.",
-     "ja": "Motionアプリについて：18歳未満の方は、保護者の了承と承認を得たうえでこの規約に同意する必要がある場合があります。Yula Labアカウントは13歳以上の方を対象とします。保護者は、お子さまのアカウントや購入に関する依頼を support@yulalab.com にお送りいただけます。",
-     "ar": "بالنسبة إلى تطبيقات Motion: إذا كان عمرك أقل من 18 عامًا، فقد يلزم أن تقبل هذه الشروط بعلم أحد والديك أو وصيك وموافقته؛ وحساب Yula Lab مخصص لمن بلغوا 13 عامًا فأكثر. ويمكن لأحد الوالدين أو الوصي إرسال طلباته بشأن حساب طفله ومشترياته إلى support@yulalab.com.",
-     "it": "Per le app Motion: se hai meno di 18 anni, potrebbe essere necessario che tu accetti queste condizioni con la conoscenza e l'approvazione di un genitore o tutore; un account Yula Lab è per persone dai 13 anni in su. Un genitore o tutore può inviare a support@yulalab.com le richieste relative all'account e agli acquisti del proprio figlio.",
-     "ko": "Motion 앱에서는 18세 미만인 경우 부모 또는 보호자의 인지와 승인 아래 이 약관에 동의해야 할 수 있으며, Yula Lab 계정은 13세 이상을 위한 것입니다. 부모 또는 보호자는 자녀의 계정 및 구매에 관한 요청을 support@yulalab.com으로 보낼 수 있습니다.",
-     "id": "Untuk aplikasi Motion: jika Anda berusia di bawah 18 tahun, Anda mungkin perlu menyetujui ketentuan ini dengan sepengetahuan dan persetujuan orang tua atau wali; akun Yula Lab ditujukan bagi orang berusia 13 tahun ke atas. Orang tua atau wali dapat mengirim permintaan terkait akun dan pembelian anaknya ke support@yulalab.com.",
-     "pl": "W aplikacjach Motion: jeśli masz mniej niż 18 lat, możesz musieć zaakceptować te warunki za wiedzą i zgodą rodzica lub opiekuna; konto Yula Lab jest dla osób w wieku 13 lat i starszych. Rodzic lub opiekun może wysyłać wnioski dotyczące konta dziecka i jego zakupów na support@yulalab.com.",
-     "hi": "Motion ऐप के लिए: यदि आपकी आयु 18 वर्ष से कम है, तो आपको ये शर्तें माता-पिता या अभिभावक की जानकारी और स्वीकृति से स्वीकार करनी पड़ सकती हैं; Yula Lab खाता 13 वर्ष और उससे अधिक आयु के लोगों के लिए है। माता-पिता या अभिभावक अपने बच्चे के खाते और खरीदारी से जुड़े अनुरोध support@yulalab.com पर भेज सकते हैं।",
-     "zh-Hans": "关于 Motion 应用：如果您未满 18 岁，可能需要在父母或监护人知情并同意的情况下接受本条款；Yula Lab 账户面向 13 岁及以上的用户。父母或监护人可将有关其子女账户和购买的请求发送至 support@yulalab.com。"
+     "tr": "Motion uygulamaları için: 18 yaşından küçükseniz, bu şartları ebeveyn veya vasinizin bilgisi ve onayıyla kabul etmeniz gerekebilir; Motion hesabı 13 yaş ve üzeri içindir. Bir ebeveyn veya vasi, çocuğunun hesabı ve satın almalarıyla ilgili taleplerini support@yulalab.com adresine iletebilir.",
+     "en": "For Motion apps: if you are under 18, you may need to accept these terms with the knowledge and approval of a parent or guardian; a Motion account is for people aged 13 and over. A parent or guardian can send requests about their child's account and purchases to support@yulalab.com.",
+     "es-419": "En las aplicaciones Motion: si tienes menos de 18 años, es posible que debas aceptar estos términos con el conocimiento y la aprobación de tu padre, madre o tutor; una cuenta de Motion es para personas de 13 años o más. Un padre, madre o tutor puede enviar a support@yulalab.com solicitudes sobre la cuenta y las compras de su hijo o hija.",
+     "pt-BR": "Nos aplicativos Motion: se você tiver menos de 18 anos, pode ser necessário aceitar estes termos com o conhecimento e a aprovação de seu pai, mãe ou responsável; uma conta Motion é para pessoas com 13 anos ou mais. Um pai, mãe ou responsável pode enviar solicitações sobre a conta e as compras do filho ou da filha para support@yulalab.com.",
+     "de": "Für Motion-Apps: Wenn Sie unter 18 sind, müssen Sie diese Bedingungen möglicherweise mit Wissen und Zustimmung eines Elternteils oder Vormunds akzeptieren; ein Motion-Konto ist für Personen ab 13 Jahren. Ein Elternteil oder Vormund kann Anfragen zum Konto und zu den Käufen seines Kindes an support@yulalab.com senden.",
+     "fr": "Pour les applications Motion : si vous avez moins de 18 ans, vous pouvez devoir accepter ces conditions avec la connaissance et l'accord d'un parent ou tuteur ; un compte Motion est destiné aux personnes de 13 ans et plus. Un parent ou tuteur peut envoyer à support@yulalab.com des demandes concernant le compte de son enfant et ses achats.",
+     "ja": "Motionアプリについて：18歳未満の方は、保護者の了承と承認を得たうえでこの規約に同意する必要がある場合があります。Motionアカウントは13歳以上の方を対象とします。保護者は、お子さまのアカウントや購入に関する依頼を support@yulalab.com にお送りいただけます。",
+     "ar": "بالنسبة إلى تطبيقات Motion: إذا كان عمرك أقل من 18 عامًا، فقد يلزم أن تقبل هذه الشروط بعلم أحد والديك أو وصيك وموافقته؛ وحساب Motion مخصص لمن بلغوا 13 عامًا فأكثر. ويمكن لأحد الوالدين أو الوصي إرسال طلباته بشأن حساب طفله ومشترياته إلى support@yulalab.com.",
+     "it": "Per le app Motion: se hai meno di 18 anni, potrebbe essere necessario che tu accetti queste condizioni con la conoscenza e l'approvazione di un genitore o tutore; un account Motion è per persone dai 13 anni in su. Un genitore o tutore può inviare a support@yulalab.com le richieste relative all'account e agli acquisti del proprio figlio.",
+     "ko": "Motion 앱에서는 18세 미만인 경우 부모 또는 보호자의 인지와 승인 아래 이 약관에 동의해야 할 수 있으며, Motion 계정은 13세 이상을 위한 것입니다. 부모 또는 보호자는 자녀의 계정 및 구매에 관한 요청을 support@yulalab.com으로 보낼 수 있습니다.",
+     "id": "Untuk aplikasi Motion: jika Anda berusia di bawah 18 tahun, Anda mungkin perlu menyetujui ketentuan ini dengan sepengetahuan dan persetujuan orang tua atau wali; akun Motion ditujukan bagi orang berusia 13 tahun ke atas. Orang tua atau wali dapat mengirim permintaan terkait akun dan pembelian anaknya ke support@yulalab.com.",
+     "pl": "W aplikacjach Motion: jeśli masz mniej niż 18 lat, możesz musieć zaakceptować te warunki za wiedzą i zgodą rodzica lub opiekuna; konto Motion jest dla osób w wieku 13 lat i starszych. Rodzic lub opiekun może wysyłać wnioski dotyczące konta dziecka i jego zakupów na support@yulalab.com.",
+     "hi": "Motion ऐप के लिए: यदि आपकी आयु 18 वर्ष से कम है, तो आपको ये शर्तें माता-पिता या अभिभावक की जानकारी और स्वीकृति से स्वीकार करनी पड़ सकती हैं; Motion खाता 13 वर्ष और उससे अधिक आयु के लोगों के लिए है। माता-पिता या अभिभावक अपने बच्चे के खाते और खरीदारी से जुड़े अनुरोध support@yulalab.com पर भेज सकते हैं।",
+     "zh-Hans": "关于 Motion 应用：如果您未满 18 岁，可能需要在父母或监护人知情并同意的情况下接受本条款；Motion 账户面向 13 岁及以上的用户。父母或监护人可将有关其子女账户和购买的请求发送至 support@yulalab.com。"
     }
    }
   ],

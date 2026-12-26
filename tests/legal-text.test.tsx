@@ -13,9 +13,11 @@ import { PRIVACY_NOTICE } from "@/data/privacy-notice";
 import { LEGAL_VERSIONS, type LegalDocKey } from "@/data/legal-versions";
 import { LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, LEGAL_RECIPIENT_NAMES, type LegalCompanies, type LegalRecipients } from "@/data/legal-recipients";
 import { LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, type LegalStep, type LegalSteps } from "@/data/legal-steps";
+import inForce from "@/data/terms-in-force.json";
 import { TERMS_NOTICE_DAYS, type TermsStart } from "@/data/terms-starts";
 import { localeAlternates, localePath, SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { SESSION_STORAGE_KEY, UTM_STORAGE_KEY } from "@/lib/analytics/client";
+import { joinSentences } from "@/lib/all-languages";
 import { LEGAL_TEXT, LEGAL_WORDING, legalDayProblems, legalTextProblems, reworded, type LegalPage, type LegalText, type ParagraphId } from "@/lib/legal-text";
 import { text as publishedText } from "@/lib/localized";
 import { CHOICE_COOKIES, CHOICE_PATH, CHOICE_SECONDS, PURPOSES } from "@/lib/measurement-choice";
@@ -162,11 +164,20 @@ const renamed = (locale: Locale, value: string) =>
   );
 const parts = Object.entries(LEGAL_TEXT.paragraphs).flatMap(([id, list]) => list.map((part) => ({ id: id as ParagraphId, ...part })));
 /** Whether a part is shown while exactly these steps have their day. */
-const shows = ({ when, unless, none }: Pick<(typeof parts)[number], "when" | "unless" | "none">, steps: readonly LegalStep[]) =>
-  (!when || when.every((one) => steps.includes(one))) && !unless?.every((one) => steps.includes(one)) && !none?.some((one) => steps.includes(one));
+const shows = ({ when, any, unless, none }: Pick<(typeof parts)[number], "when" | "any" | "unless" | "none">, steps: readonly LegalStep[]) =>
+  (!when || when.every((one) => steps.includes(one))) && (!any || any.some((one) => steps.includes(one))) &&!unless?.every((one) => steps.includes(one)) && !none?.some((one) => steps.includes(one));
 /** A text with the company of the tests in it. */
 const filled = (text: Record<Locale, string>) => each((locale) => text[locale].replace("{mailboxCompany}", PRIVACY_NOTICE!.companies.mailbox[COMPANIES.mailbox!][locale]));
 const withText = parts.flatMap((part) => (part.text ? [{ ...part, text: filled(part.text) }] : []));
+/**
+ * Whether a part stands on the page. A later text can hold the whole of the one it replaces ("For Motion apps: ..."): the replaced
+ * one must not stand anywhere else.
+ */
+const stands = (html: string, { id, text, ...part }: (typeof withText)[number], steps: readonly LegalStep[], locale: Locale, name: (value: string) => string) => {
+  const own = name(text[locale]);
+  const later = shows(part, steps) ? [] : withText.filter((one) => one.id === id && one.text !== text && shows(one, steps)).map((one) => name(one.text[locale]));
+  return later.filter((one) => one.includes(own)).reduce((left, one) => left.replaceAll(one, ""), html).includes(own);
+};
 
 describe("off", () => {
   it.each([["closed", "0"], ["open", "1"]])("every page is the page without the next texts, form %s", async (_name, open) => {
@@ -262,7 +273,7 @@ describe("the texts, whether they are shown or not", () => {
     ["a note of the terms that does not say what it is", (l: LegalText) => { delete l.notes[0].terms; }, "note 0: a note of the terms, and no other, says wait or words"],
     ["a change of the terms without its note", (l: LegalText) => { l.notes = l.notes.filter(({ step, docs }) => !(step === "ageLifeos" && docs.includes("terms"))); }, "terms.age: no note of the terms for ageLifeos"],
     ["a first day that a language does not name", (l: LegalText) => { const t = l.termsStart.applies; t.it = t.it.replace("{from}", ""); }, "applies it: other values than tr"],
-    ["a step that only a note names", (l: LegalText) => { for (const part of Object.values(l.paragraphs).flat()) { delete part.when; delete part.unless; delete part.none; } }, "receipt: used by no paragraph"],
+    ["a step that only a note names", (l: LegalText) => { for (const part of Object.values(l.paragraphs).flat()) { delete part.when; delete part.any; delete part.unless; delete part.none; } }, "receipt: used by no paragraph"],
   ])("refuse %s", (_name, make, problem) => {
     expect(change(make)).toContain(problem);
   });
@@ -371,7 +382,6 @@ describe("the day", () => {
 
   it("knows which step builds on which", () => {
     expect(LEGAL_STEP_AFTER).toEqual({
-      ageBraavolabs: "accountName", ageLifeos: "accountName",
       approvalByLink: "approvalRefusal", approvalCleanup: "approvalRecords", approvalRefusal: "approvalRecords", counterCleanup: "approvalRecords",
     });
   });
@@ -381,6 +391,12 @@ describe("the day", () => {
     expect(problems(FIRST, { ...ready, [step]: LATER })).toContain(`${step}: not before ${earlier}; give ${earlier} the same day or an earlier one`);
     expect(problems(FIRST, { ...ready, [earlier]: LATER, [step]: "2099-02-04" })).toEqual([`${step}: not before ${earlier}; give ${earlier} the same day or an earlier one`]);
     expect(problems(FIRST, { ...ready, [earlier]: LATER, [step]: LATER })).toEqual([]);
+  });
+
+  it("accepts the ages without the new name of the account, before it and after it", () => {
+    for (const step of ["ageBraavolabs", "ageLifeos"] as const) {
+      for (const accountName of [null, FIRST, LATER]) for (const day of [FIRST, LATER]) expect(problems(FIRST, { accountName, [step]: day }), `${step} ${day} ${accountName}`).toEqual([]);
+    }
   });
 
   it("a page changed later by itself is not older than the texts", async () => {
@@ -556,8 +572,8 @@ describe("on", () => {
   }, 120_000);
 
   it.each(SUPPORTED_LOCALES)("%s: every paragraph without a condition is on its page, none with one is", (locale) => {
-    for (const { id, when, unless, none, text } of withText) {
-      expect(pages[pageOf(id)][locale].split(escaped(text[locale])).length - 1, `${id} ${when ?? ""}`).toBe(shows({ when, unless, none }, []) ? 1 : 0);
+    for (const { id, when, any, unless, none, text } of withText) {
+      expect(pages[pageOf(id)][locale].split(escaped(text[locale])).length - 1, `${id} ${when ?? any ?? ""}`).toBe(shows({ when, any, unless, none }, []) ? 1 : 0);
     }
     // The paragraphs without a step that the deletion page shares with the app privacy page.
     for (const id of ["motion.receipt", "motion.backups"] as const) {
@@ -596,10 +612,10 @@ describe("on", () => {
     }
   });
 
-  // Together the steps cover every part with a condition; the three of the age paragraph are also read together below.
+  // Together the steps cover every part with a condition; the three of the age paragraph are read in every state below.
   it.each(LEGAL_STEP_NAMES)("the step %s shows its own paragraphs from its day and no others", async (step) => {
     const inNotice = PRIVACY_NOTICE!.sections.flatMap(({ paragraphs }) => paragraphs.flatMap(({ later }) => later ?? [])).filter((sentence) => sentence.step === step);
-    const own = withText.filter(({ when, unless, none }) => [when, unless, none].some((names) => names?.includes(step)));
+    const own = withText.filter(({ when, any, unless, none }) => [when, any, unless, none].some((names) => names?.includes(step)));
     expect(own.length + inNotice.length).toBeGreaterThan(0);
     const names = [...new Set<PageName>([...own.map(({ id }) => pageOf(id)), ...(inNotice.length > 0 ? ["privacy" as const] : [])])];
     const active = [...before(step), step];
@@ -612,8 +628,10 @@ describe("on", () => {
     const deletion = shared ? (await render(["deletion"])).deletion : null;
     const name = (locale: Locale, value: string) => escaped(active.includes("accountName") ? renamed(locale, value) : value);
     for (const locale of SUPPORTED_LOCALES) {
-      for (const { id, text, ...part } of withText.filter((one) => names.includes(pageOf(one.id)))) {
-        expect(now[pageOf(id)][locale].includes(name(locale, text[locale])), `${id} ${locale}`).toBe(shows(part, active));
+      for (const part of withText.filter((one) => names.includes(pageOf(one.id)))) {
+        // The earlier terms at the end of the page keep the words of their day.
+        const html = now[pageOf(part.id)][locale].replace(EARLIER, "");
+        expect(stands(html, part, active, locale, (value) => name(locale, value)), `${part.id} ${locale}`).toBe(shows(part, active));
       }
       for (const { text } of inNotice) expect(now.privacy[locale]).toContain(escaped(text[locale]));
       if (shared) {
@@ -630,8 +648,8 @@ describe("on", () => {
   }, 60_000);
 
   it("a page that a step changes says so in a note of that step", () => {
-    for (const { id, when } of withText) {
-      for (const step of when ?? []) {
+    for (const { id, when, any } of withText) {
+      for (const step of [...(when ?? []), ...(any ?? [])]) {
         const doc = DOC[pageOf(id)]!;
         expect(LEGAL_TEXT.notes.some((note) => note.step === step && note.docs.includes(doc)), `${id} ${step}`).toBe(true);
       }
@@ -644,11 +662,13 @@ describe("on", () => {
 
   it("one text of each paragraph that is written anew for a step is shown, whichever steps have their day", () => {
     const whole = Object.entries(LEGAL_TEXT.paragraphs).filter(([, list]) => list.some(({ none }) => none));
-    expect(whole.map(([id]) => id)).toEqual(["motion.approval", "motion.minorPurchases", "motion.requestCounter", "motion.subscriptionStays", "motion.teens", "terms.motion"]);
+    expect(whole.map(([id]) => id)).toEqual(["motion.approval", "motion.minorPurchases", "motion.requestCounter", "motion.subscriptionStays", "motion.teens", "terms.age", "terms.motion"]);
     for (const [id, list] of whole) {
       for (const steps of allowed) {
+        // The words on people under 18 follow one sentence for each age step.
+        const ages = id === "terms.age" ? steps.filter((step) => step === "ageLifeos" || step === "ageBraavolabs").length : 0;
         // The request counter is not on the page before its first step.
-        const count = id === "motion.requestCounter" && !steps.includes("approvalRecords") ? 0 : 1;
+        const count = id === "motion.requestCounter" && !steps.includes("approvalRecords") ? 0 : 1 + ages;
         expect(list.filter((part) => shows(part, steps)).length, `${id}: ${steps}`).toBe(count);
       }
     }
@@ -738,13 +758,9 @@ describe("on", () => {
     switchOn(ALL_STEPS);
     const now = await render();
     for (const locale of SUPPORTED_LOCALES) {
-      for (const { id, text, ...part } of withText) {
-        const own = escaped(renamed(locale, text[locale]));
-        const shown = shows(part, LEGAL_STEP_NAMES);
-        // A later text can hold the whole of the one it replaces ("For Motion apps: ..."): the replaced one must not stand anywhere else.
-        const later = withText.filter((one) => one.id === id && one.text !== text && shows(one, LEGAL_STEP_NAMES)).map((one) => escaped(renamed(locale, one.text[locale])));
-        const page = shown ? now[pageOf(id)][locale] : later.filter((one) => one.includes(own)).reduce((left, one) => left.replaceAll(one, ""), now[pageOf(id)][locale]);
-        expect(page.includes(own), `${id} ${locale}`).toBe(shown);
+      for (const part of withText) {
+        const shown = stands(now[pageOf(part.id)][locale], part, LEGAL_STEP_NAMES, locale, (value) => escaped(renamed(locale, value)));
+        expect(shown, `${part.id} ${locale}`).toBe(shows(part, LEGAL_STEP_NAMES));
       }
       for (const name of NAMES) {
         // The list of earlier versions keeps the words of its day.
@@ -755,6 +771,87 @@ describe("on", () => {
       }
     }
   }, 120_000);
+});
+
+describe("the terms on people under 18", () => {
+  const [LIFEOS, BRAAVOLABS, ALONE, BESIDE] = LEGAL_TEXT.paragraphs["terms.age"].map(({ text }) => text!);
+  const THREE = ["accountName", "ageBraavolabs", "ageLifeos"] as const;
+  type Days = Pick<LegalSteps, (typeof THREE)[number]>;
+  const DAYS = [null, FIRST, LATER];
+  const states: Days[] = DAYS.flatMap((accountName) => DAYS.flatMap((ageBraavolabs) => DAYS.map((ageLifeos) => ({ accountName, ageBraavolabs, ageLifeos }))));
+  const count = (html: string, value: string) => html.split(value).length - 1;
+  /** The paragraph, put together by hand and not by the conditions in the file. */
+  const paragraph = (locale: Locale, { accountName, ageBraavolabs, ageLifeos }: Days) => {
+    const said = joinSentences(locale, [...(ageLifeos ? [LIFEOS[locale]] : []), ...(ageBraavolabs ? [BRAAVOLABS[locale]] : []), (ageLifeos || ageBraavolabs ? BESIDE : ALONE)[locale]]);
+    return accountName ? renamed(locale, said) : said;
+  };
+  /** The words of both forms, from the second letter of the first one on: after the opening a language may write a small letter. */
+  const shared = (locale: Locale) => ALONE[locale].slice(1);
+  const opening = (locale: Locale) => BESIDE[locale].slice(0, -shared(locale).length);
+
+  it("beside an age step it is the same text with an opening for the Motion apps, in every language", () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      expect(BESIDE[locale], locale).toBe(`${opening(locale)}${shared(locale)}`);
+      expect(opening(locale), locale).toMatch(/Motion.{3}/);
+      expect(opening(locale).at(-1)!.toLowerCase(), locale).toBe(ALONE[locale][0].toLowerCase());
+      // The step of the new name changes the account and leaves the apps.
+      expect(renamed(locale, opening(locale)), locale).toBe(opening(locale));
+      expect(renamed(locale, ALONE[locale]), locale).toMatch(/Yula[ -]Lab/);
+    }
+  });
+
+  const MINOR = "you are under 18, you may need to accept these terms with the knowledge and approval of a parent or guardian;";
+  it.each([
+    [{}, `If ${MINOR} a Motion account is for people aged 13 and over.`],
+    [{ accountName: FIRST }, `If ${MINOR} a Yula Lab account is for people aged 13 and over.`],
+    [{ ageLifeos: FIRST }, `LifeOS is for people aged 18 and over; if you are under 18, please do not use it. For Motion apps: if ${MINOR} a Motion account is for people aged 13 and over.`],
+    [{ ageBraavolabs: FIRST, accountName: FIRST }, `Braavolabs is for people aged 18 and over; if you are under 18, please do not use it. For Motion apps: if ${MINOR} a Yula Lab account is for people aged 13 and over.`],
+  ])("reads in English with %o", (steps, said) => {
+    expect(paragraph("en", { accountName: null, ageBraavolabs: null, ageLifeos: null, ...steps })).toBe(`${said} A parent or guardian can send requests about their child's account and purchases to support@yulalab.com.`);
+  });
+
+  // 27 states: each step without a day, on the first day or later, so also the same day and either order.
+  it.each(states)("name $accountName, Braavolabs $ageBraavolabs, LifeOS $ageLifeos: the right form once, in every language", async (state) => {
+    switchOn({ ...NO_STEPS, ...state });
+    const { terms } = await render(["terms"]);
+    const { legalDoc } = await import("@/lib/legal-text");
+    const { current, archive } = legalDoc("terms");
+    const noted = [...current.changes.map(({ tr }) => [current.date, tr]), ...archive.flatMap(({ date, changes }) => changes.map(([tr]) => [date, tr]))];
+    // Below stand the terms of the day before the last significant change.
+    const second = state.ageBraavolabs === LATER || state.ageLifeos === LATER;
+    const onFirst = Object.fromEntries(THREE.map((step) => [step, state[step] === FIRST ? FIRST : null])) as Days;
+    for (const locale of SUPPORTED_LOCALES) {
+      const earlier = EARLIER.exec(terms[locale])![0];
+      const now = terms[locale].replace(EARLIER, "");
+      // The last words of their paragraph on the page.
+      expect(count(now, ` ${escaped(paragraph(locale, state))}</p>`), locale).toBe(1);
+      // One form with one name; beside "18 and over" only the one that speaks of the Motion apps.
+      const [old, next] = [shared(locale), renamed(locale, shared(locale))].map(escaped);
+      expect([count(now, old), count(now, next)], locale).toEqual(state.accountName ? [0, 1] : [1, 0]);
+      const age = Boolean(state.ageLifeos || state.ageBraavolabs);
+      expect(count(now, `${escaped(opening(locale))}${state.accountName ? next : old}`), locale).toBe(age ? 1 : 0);
+      expect([LIFEOS, BRAAVOLABS].map((text) => count(now, escaped(text[locale]))), locale).toEqual([state.ageLifeos ? 1 : 0, state.ageBraavolabs ? 1 : 0]);
+      expect(count(earlier, ` ${escaped(second ? paragraph(locale, onFirst) : inForce.age[locale])}</p>`), locale).toBe(1);
+    }
+    // "What changed" says it on the day of the step, and nothing of a step without a day.
+    for (const step of THREE) {
+      const notes = LEGAL_TEXT.notes.filter((one) => one.step === step && one.docs.includes("terms"));
+      expect(notes).toHaveLength(1);
+      const days = noted.filter(([, text]) => text === notes[0].text.tr).map(([day]) => day);
+      expect(days.includes(state[step] ?? ""), step).toBe(state[step] !== null);
+      if (state[step] === null) expect(days, step).toEqual([]);
+    }
+  }, 60_000);
+
+  it("only the note on the new name gives the account a name, so the others are true with either", () => {
+    for (const { step, text } of LEGAL_TEXT.notes.filter(({ docs }) => docs.includes("terms"))) {
+      if (step === "accountName") continue;
+      for (const locale of SUPPORTED_LOCALES) {
+        expect(renamed(locale, text[locale]), `${step} ${locale}`).toBe(text[locale]);
+        expect(text[locale], `${step} ${locale}`).not.toMatch(/Yula Lab (?:account|hesab)|Yula-Lab-Kont/);
+      }
+    }
+  });
 });
 
 describe("the wording", () => {
