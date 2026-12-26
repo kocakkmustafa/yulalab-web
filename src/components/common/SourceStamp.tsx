@@ -1,3 +1,4 @@
+import { keepDates } from "@/lib/locale-format";
 import { localized, text } from "@/lib/localized";
 import type { EvidenceKind, Locale } from "@/lib/types";
 
@@ -44,7 +45,7 @@ export function SourceStamp({
       <span>{evidenceKindLabel(evidenceKind, locale)}</span>
       <span aria-hidden>·</span>
       <span>
-        {text(locale, "doğrulama", "verified")} {verifiedAt}
+        {text(locale, "doğrulama", "verified")} {keepDates(verifiedAt, locale)}
       </span>
       {expiredOn ? (
         <>
@@ -52,7 +53,7 @@ export function SourceStamp({
           {/* Stated in words, not just styling: this is the difference
               between "we checked" and "we have not checked lately". */}
           <span className="text-amber-300/90 normal-case tracking-normal">
-            {text(locale, "yeniden doğrulanmalı — süre {expiredOn} tarihinde doldu", "needs re-verification — window closed {expiredOn}", { "expiredOn": expiredOn })}
+            {text(locale, "yeniden doğrulanmalı — süre {expiredOn} tarihinde doldu", "needs re-verification — window closed {expiredOn}", { "expiredOn": keepDates(expiredOn, locale) })}
           </span>
         </>
       ) : null}

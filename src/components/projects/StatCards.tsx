@@ -3,7 +3,7 @@ import type { ProductPublicRecord, ProjectStat, Locale } from "@/lib/types";
 import { isClaimPresentable, isExpired } from "@/lib/public-registry";
 import { presentedKindOf } from "@/lib/proof";
 import { linkedClaimFor } from "@/lib/stat-provenance";
-import { formatNumber } from "@/lib/locale-format";
+import { formatNumber, keepDates } from "@/lib/locale-format";
 
 /**
  * The big numbers at the top of a product page.
@@ -87,7 +87,7 @@ export function StatCards({
                   </span>
                 ) : (
                   <span>
-                    {labels.verified} {claim.verifiedAt}
+                    {labels.verified} {keepDates(claim.verifiedAt, locale)}
                   </span>
                 )}
               </div>

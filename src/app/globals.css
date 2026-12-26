@@ -44,6 +44,9 @@
   @apply grid min-w-0 grid-cols-[repeat(auto-fit,minmax(max(7rem,50%-1.25rem),1fr))] gap-x-10 gap-y-10 text-[14px] md:grid-cols-[repeat(3,fit-content(100%))] md:gap-x-[64px] md:[overflow-wrap:anywhere];
   & ul { gap: 0; }
   & li { line-height: 2rem; }
+  /* One column (below two of 7rem and the gap): the longest German words may break, or the page slides sideways. */
+  container-type: inline-size;
+  @container (width < 16.5rem) { & ul { overflow-wrap: anywhere; } }
 }
 
 :root {
@@ -1218,8 +1221,8 @@ body:not(:has([data-yula-experience="true"])) main h1 {
 }
 main :is(h2, h3, p, li, a, dt, dd) { overflow-wrap: break-word; }
 /* YL-088: `break-word` does not make the narrowest width of a card smaller: with letters twice as large the longest word of
-   a home card made a phone's page slide sideways. */
-@media (width < 48rem) { .home-section, .home-section * { overflow-wrap: anywhere; } }
+   a home card made the page slide sideways, on a phone and in German on a computer too. */
+.home-section, .home-section * { overflow-wrap: anywhere; }
 
 /* Footer wordmark draws each glyph outline when first seen. */
 .footer-wordmark text {

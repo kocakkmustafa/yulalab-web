@@ -1,6 +1,7 @@
 import type { getTranslations } from "next-intl/server";
 import { localePath } from "@/i18n/locales";
 import { notes } from "@/data/notes";
+import { keepDates } from "@/lib/locale-format";
 import { recordLangAttrs } from "./record-lang";
 import { LAB_FIELDS, pickNoteText, type LabField, type NoteLang } from "./scene5-lab";
 
@@ -87,7 +88,7 @@ export function Scene5Lab({ t, locale }: { t: Translate; locale: string }) {
           </h3>
           <Fields t={t} locale={locale} written={decisionWritten} />
           <p data-scene5-status="accepted" className="mt-4 text-sm text-ink-200">
-            {t("scene5.decision.status")}
+            {keepDates(t("scene5.decision.status"), locale)}
           </p>
           <p
             data-scene5-source={DECISION.slug}

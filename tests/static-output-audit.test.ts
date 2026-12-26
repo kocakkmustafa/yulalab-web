@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { keepDates } from "@/lib/locale-format";
 
 const script = path.resolve(import.meta.dirname, "../scripts/quality/static-output-audit.mjs");
 let tmp: string;
@@ -73,6 +74,23 @@ const run = (r: string, ...args: string[]) =>
   spawnSync("node", [script, "--root", r, "--registry", registry, "--messages", messages, "--json", ...args], { encoding: "utf8" });
 
 describe("static-output-audit", () => {
+  it("finds an Arabic claim whose date stands between the two invisible signs", () => {
+    const dir = path.join(tmp, "arabic");
+    const [en, ar] = ["14 providers, as of 2026-11-14.", "14 مزوّدًا في 2026-11-14."];
+    put(dir, "registry.json", JSON.stringify({ products: [{ slug: "p", claims: [{ id: "p-date", statementEn: en }] }] }));
+    put(dir, "messages/content-ar.json", JSON.stringify({ [en]: ar }));
+    const hits = (page: string) => {
+      put(dir, "out/server/app/ar.html", page);
+      put(dir, "out/prerender-manifest.json", JSON.stringify({ version: 4, routes: {}, dynamicRoutes: {} }));
+      const seen = spawnSync("node", [script, "--root", path.join(dir, "out"), "--registry", path.join(dir, "registry.json"), "--messages", path.join(dir, "messages"), "--json"], { encoding: "utf8" });
+      return seen.stdout.includes("p-date");
+    };
+    expect(hits("<p>clean</p>")).toBe(false);
+    expect(hits(`<p>${ar}</p>`)).toBe(true);
+    expect(keepDates(ar, "ar")).not.toBe(ar);
+    expect(hits(`<p>${keepDates(ar, "ar")}</p>`)).toBe(true);
+  });
+
   it("report mode: exits 0 and measures every section", () => {
     const res = run(root);
     expect(res.status).toBe(0);

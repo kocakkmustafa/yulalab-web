@@ -26,6 +26,14 @@ export function formatDate(value: Date | number, locale: string, options: Intl.D
   return new Intl.DateTimeFormat(locale, { numberingSystem: "latn", ...options }).format(value);
 }
 
+/**
+ * Keeps a date like 2026-11-14 together inside a sentence: after an Arabic letter the browser shows it as 14-11-2026.
+ * The two signs around it (U+2066, U+2069) are invisible. A date in `<time>` needs none (globals.css).
+ */
+export function keepDates(sentence: string, locale: string): string {
+  return locale === "ar" ? sentence.replace(/\b\d{4}-\d{2}-\d{2}\b/g, "\u2066$&\u2069") : sentence;
+}
+
 /** Parts in a fixed Latin calendar (for arithmetic, never shown to people). */
 export function dateParts(value: Date | number, options: Intl.DateTimeFormatOptions, locale = "en-US"): Intl.DateTimeFormatPart[] {
   return new Intl.DateTimeFormat(locale, { numberingSystem: "latn", ...options }).formatToParts(value);
