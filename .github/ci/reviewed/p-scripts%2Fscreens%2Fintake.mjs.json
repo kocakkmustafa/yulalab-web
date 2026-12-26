@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/screens/intake.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "3292dafbe34e626be60fd55902ea4c62b2d8aaebca5df8cc5c52119cc94379e6",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-108 screens step"
+}
