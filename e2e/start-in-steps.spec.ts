@@ -147,7 +147,8 @@ const scriptsAfterTheJump = async (page: Page) => {
   const standing = new Promise<void>((resolve) => { stands = resolve; });
   await page.route("**/_next/static/**/*.js*", async (route) => { await standing; await route.continue(); });
   return async () => {
-    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+    // Asked while the new document takes the old one's place, there is no answer: ask again.
+    await expect.poll(() => page.evaluate(() => scrollY).catch(() => 0)).toBeGreaterThan(300);
     stands();
   };
 };
