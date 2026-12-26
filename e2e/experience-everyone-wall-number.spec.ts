@@ -8,8 +8,8 @@ import { ACTIVE_STAGE, at, DESKTOP, LOCALES, prepare, SCENE_MOMENTS, settle, sho
 
 const AR = LOCALES[2];
 const WALL = SCENE_MOMENTS[1];
-/** The turn of the emblem, in radians since the wall came in, at which the picture is held and read. */
-const TURNS = (process.env.YULA_TURNS ?? "0.4,0.8,1.2,1.6,2,2.4,2.8,3.2").split(",").map(Number);
+/** The turn of the emblem, in radians since the wall came in, at which the picture is held and read: seen over a whole turn, the edge lies behind the number there. */
+const TURNS = [2.3, 3.9, 5.1];
 const NUMBER = `${ACTIVE_STAGE} article[data-active="true"] > div:first-child > span:first-child`;
 
 type Held = { held: boolean; next: typeof requestAnimationFrame; waiting: FrameRequestCallback[] };
