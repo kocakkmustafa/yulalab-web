@@ -140,6 +140,9 @@ their template id included, although its words are our own.
 
 ## Known limits
 
+- **The host blocks every Worker (`1103`, a spending limit, card [Spending limit](cards/spending-limit.md)).** The timers there are not started and report nothing. This watcher runs at
+  GitHub: three refused questions in one run open the alarm "Site", about 15 minutes after the block, more if GitHub starts late. While the alarm is off only the backup of the mail run
+  notices it, at its next 6-hourly run and only with the forms open. The uptime alarm notices it only if `/api/health` is in its list.
 - GitHub starts schedules late and sometimes drops one. An alarm usually comes within 15 minutes of its limit; that is
   not a promise. If the first watcher stops, the second says so 6 to 9 hours later, or more if it starts late itself.
 - If GitHub itself is down, or its mail, nobody is told. The external uptime alarm (WEB-007) sees the site, not the jobs.
