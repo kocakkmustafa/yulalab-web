@@ -4,6 +4,7 @@
 // Lenis are stubbed at the boundary; nothing asserts pixels.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
+import type { Texture } from "three";
 
 const lenis = vi.hoisted(() => ({ ctor: vi.fn(), destroy: vi.fn() }));
 vi.mock("lenis", () => ({
@@ -56,6 +57,9 @@ afterEach(() => {
   lenis.destroy.mockClear();
 });
 
+/** The plain dark ground of YL-085: one black pixel. */
+const isDark = (texture: Texture) => String((texture.image as { data?: Uint8Array }).data) === "0,0,0,255";
+
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 
 const product = (slug: string, extra: Record<string, unknown> = {}) =>
@@ -68,7 +72,7 @@ describe("works card textures", () => {
     expect(worksCardPath(product("a"))).toBeUndefined();
   });
 
-  it("loads nothing until enabled, then one texture per product (null on failure or no picture)", async () => {
+  it("loads nothing until enabled, then one texture per product (a plain dark one on failure or no picture)", async () => {
     images.failing.add("/bad.png");
     const list = [
       product("ok", { screenshots: [{ path: "/ok.png" }] }),
@@ -86,26 +90,27 @@ describe("works card textures", () => {
     expect(images.created).toContain("/ok.png");
     expect(images.created).toContain("/_next/image?url=%2Fx%2Ficon.png&w=640&q=75");
     expect(result.current).toHaveLength(4);
-    expect(result.current[0]).not.toBeNull();
-    expect(result.current[1]).toBeNull();
-    expect(result.current[2]).toBeNull();
-    expect(result.current[3]).not.toBeNull();
+    expect(result.current.map(isDark)).toEqual([false, true, true, false]);
+    const dark = result.current[1]!;
+    expect(dark.version, "a data texture is sent to the card only when it is marked").toBeGreaterThan(0);
     // the picture is stepped down 128 -> 64 -> 32 -> 24 for each good card
     expect(ctx2d.drawImage).toHaveBeenCalledTimes(8);
   });
 
-  it("returns null for an empty image or a canvas without a 2d context, disposes on reload and unmount", async () => {
+  it("gives the plain dark ground for an empty image or a canvas without a 2d context, disposes on reload and unmount", async () => {
     images.size = { width: 0, height: 0 };
     const first = renderHook(() => useWorksCardTextures([product("e", { icon: "/e.png" })], true));
     await settle();
-    expect(first.result.current).toEqual([null]);
+    expect(first.result.current.map(isDark)).toEqual([true]);
+    const freed = vi.spyOn(first.result.current[0]!, "dispose");
     first.unmount();
+    expect(freed).toHaveBeenCalledTimes(1);
 
     images.size = { width: 400, height: 300 };
     getContextImpl = () => null;
     const second = renderHook(() => useWorksCardTextures([product("n", { icon: "/n.png" })], true));
     await settle();
-    expect(second.result.current).toEqual([null]);
+    expect(second.result.current.map(isDark)).toEqual([true]);
     second.unmount();
 
     getContextImpl = () => ctx2d;

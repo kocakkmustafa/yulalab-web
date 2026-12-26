@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CanvasTexture, LinearFilter, SRGBColorSpace, type Texture } from "three";
+import { CanvasTexture, DataTexture, LinearFilter, SRGBColorSpace, type Texture } from "three";
 
 import { presentationImageUrl } from "./useShowcaseTextures";
 import type { ExperienceProduct } from "./types";
@@ -45,10 +45,20 @@ function cardTexture(image: HTMLImageElement): Texture | null {
   return texture;
 }
 
-/** One small texture per product (null while loading or when the picture fails). Loads only once enabled. */
-export function useWorksCardTextures(products: readonly ExperienceProduct[], enabled: boolean): readonly (Texture | null)[] {
+/**
+ * YL-085 (question 57, founder's yes of 2026-12-26): a picture that does not load leaves a plain dark ground, as dark as the
+ * edges behind a real picture. Without it the room stayed as it was, and in the light theme white text stood on a near-white room.
+ */
+function darkGround(): Texture {
+  const texture = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** One small texture per product, the plain dark ground where the picture fails; empty while loading. Loads only once enabled. */
+export function useWorksCardTextures(products: readonly ExperienceProduct[], enabled: boolean): readonly Texture[] {
   const [requested, setRequested] = useState(false);
-  const [loaded, setLoaded] = useState<readonly (Texture | null)[]>([]);
+  const [loaded, setLoaded] = useState<readonly Texture[]>([]);
   // The product list may be a new array on every render; only a change of the card pictures reloads.
   const key = products.map((product) => worksCardPath(product) ?? "").join("|");
   const productsRef = useRef(products);
@@ -56,8 +66,8 @@ export function useWorksCardTextures(products: readonly ExperienceProduct[], ena
   useEffect(() => { if (enabled) setRequested(true); }, [enabled]);
   // The set currently handed out. A new set replaces it first and only then is the old one disposed, so `loaded` never
   // holds disposed textures while the next set is still loading; unmount disposes what is left.
-  const currentRef = useRef<(Texture | null)[]>([]);
-  useEffect(() => () => { currentRef.current.forEach((texture) => texture?.dispose()); currentRef.current = []; }, []);
+  const currentRef = useRef<Texture[]>([]);
+  useEffect(() => () => { currentRef.current.forEach((texture) => texture.dispose()); currentRef.current = []; }, []);
   useEffect(() => {
     if (!requested) return;
     let active = true;
@@ -71,11 +81,11 @@ export function useWorksCardTextures(products: readonly ExperienceProduct[], ena
     }));
     void Promise.all(requests).then((images) => {
       if (!active) return;
-      const next = images.map((image) => (image ? cardTexture(image) : null));
+      const next = images.map((image) => (image && cardTexture(image)) ?? darkGround());
       const previous = currentRef.current;
       currentRef.current = next;
       setLoaded(next);
-      previous.forEach((texture) => texture?.dispose());
+      previous.forEach((texture) => texture.dispose());
     });
     return () => { active = false; };
   }, [requested, key]);
