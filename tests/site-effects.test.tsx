@@ -22,6 +22,9 @@ function arm() {
   hooks.startSiteSmoothScroll.mockReturnValue(hooks.stopScroll);
 }
 
+/** The reveal scan starts after the next frame (YL-085), smooth scroll at once. */
+const afterTheFrame = () => vi.waitFor(() => expect(hooks.startReveal).toHaveBeenCalled());
+
 describe("SiteEffects", () => {
   it("renders no markup of its own", () => {
     arm();
@@ -29,26 +32,31 @@ describe("SiteEffects", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("starts scroll reveal and site smooth scroll exactly once on mount", () => {
+  it("starts scroll reveal and site smooth scroll exactly once on mount", async () => {
     arm();
     render(<SiteEffects />);
+    expect(hooks.startReveal, "not in the piece in which React starts").not.toHaveBeenCalled();
+    await afterTheFrame();
     expect(hooks.startReveal).toHaveBeenCalledTimes(1);
     expect(hooks.startSiteSmoothScroll).toHaveBeenCalledTimes(1);
     expect(hooks.stopReveal).not.toHaveBeenCalled();
     expect(hooks.stopScroll).not.toHaveBeenCalled();
   });
 
-  it("does not restart them on re-render", () => {
+  it("does not restart them on re-render", async () => {
     arm();
     const view = render(<SiteEffects />);
     view.rerender(<SiteEffects />);
+    await afterTheFrame();
+    await new Promise((resolve) => setTimeout(resolve, 50));
     expect(hooks.startReveal).toHaveBeenCalledTimes(1);
     expect(hooks.startSiteSmoothScroll).toHaveBeenCalledTimes(1);
   });
 
-  it("runs both teardown functions on unmount, once each", () => {
+  it("runs both teardown functions on unmount, once each", async () => {
     arm();
     const view = render(<SiteEffects />);
+    await afterTheFrame();
     view.unmount();
     expect(hooks.stopReveal).toHaveBeenCalledTimes(1);
     expect(hooks.stopScroll).toHaveBeenCalledTimes(1);
