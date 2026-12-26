@@ -137,6 +137,7 @@ describe("plain data-request verification capability route", () => {
       const csp = response.headers.get("content-security-policy")!;
       expect(csp).toMatch(/default-src 'none'/i);
       expect(csp).toMatch(/connect-src 'self'/i);
+      expect(csp.match(/img-src[^;]*/g)).toEqual(["img-src 'self'"]); // the tab icon and nothing from elsewhere
       expect(csp).not.toMatch(/https?:\/\//i);
       expect(csp).not.toMatch(/unsafe-inline|unsafe-eval/i);
       expect(html).not.toMatch(/vercel|analytics|google|<link\b|<iframe\b|<img\b|@import|@font-face|url\(/i);

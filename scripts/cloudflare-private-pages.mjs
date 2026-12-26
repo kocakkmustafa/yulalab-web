@@ -73,7 +73,7 @@ export function writePrivatePages(dir, out, pages, locales) {
 export const PRIVATE_IMPORTS = `import { privateAnswer } from "./private-answer.mjs";\nimport privatePages from "./${TABLE}";\n`;
 export const PRIVATE_CALL = "(request, env) => privateAnswer(request, env, privatePages)";
 
-const POLICY = /^default-src 'none'; script-src (.*); style-src (.*); connect-src ([^;]*); base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'$/;
+const POLICY = /^default-src 'none'; script-src (.*); style-src (.*); connect-src ([^;]*); img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'$/;
 
 /**
  * For the deploy guards. On: one file per page and language, whose script and style are exactly the ones its policy names.
