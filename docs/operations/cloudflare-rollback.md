@@ -1,5 +1,8 @@
 # Cloudflare rollback rehearsal (YENI-26)
 
+The site is broken after the first move, forms closed: not here, but [`plainer-version.md`](plainer-version.md). There sections 2 and 3 below do not apply either: the old
+host is no way back (founder's decision).
+
 Status 2026-12-23: rehearsed once on the preview Worker `yulalab-web-preview`, back and forward again. The older version
 answered steadily after about 15 to 20 s, the newer one after about 10 s; in between both answer in turn (times approximate, the moment of
 the click was not noted). After each change 47 checks on 14 addresses (status, language, redirects) were all right. Left out: the texts of the legal pages

@@ -6,6 +6,10 @@ off. This page describes the procedure, not the state of any live system; it hol
 Roles: **founder** (accounts, DNS, secrets, every "go" and every "stop deleting / start deleting"), **operator** (runs the
 commands, reads back, writes the record outside this repository), **observer** (a second reader who did not run the steps).
 
+**The site moves first with its forms closed, and the forms open on a later day (founder's decision).** For that first move the plainer version takes the place of the
+resting version in steps 1, 4 and 7 and of lines 1 to 3 of "Stop and way back": [`plainer-version.md`](plainer-version.md). In step 7, with `www` alone, it is put in place once and taken
+back once, before the root moves. The old host is no way back.
+
 Rules that hold all day:
 - One change at a time. The next step starts only when the read-back of the last one is green and written down with its time.
 - Any doubt is a stop. A stop changes nothing; it is not yet a way back.
