@@ -97,8 +97,11 @@ export const ACTIVE_STAGE = '[data-experience-stage][data-active="true"]';
  * one picture that every later step waits for it (three minutes for one walk with Tab). So the last drawn picture is
  * held: the page gets no more frames of its own. Its texts, controls, focus and styles are the real ones.
  * `groundSecond` stops the opening's moving ground at that second of its cycle; without it, it stands wherever it has got to.
+ * `alsoWaitFor` is waited for before the last picture is held, with two more pictures after it.
  */
-export async function openScene(page: Page, lang: Lang, { stage, progress }: (typeof SCENE_MOMENTS)[number], groundSecond?: number) {
+export async function openScene(
+  page: Page, lang: Lang, { stage, progress }: (typeof SCENE_MOMENTS)[number], groundSecond?: number, alsoWaitFor?: () => Promise<unknown>,
+) {
   await prepareHold(page);
   const ground = groundSecond === undefined ? "" : `&bgFreeze=${groundSecond}`;
   await page.goto(`${at(lang, "/")}?capture=1&progress=${progress}&tier=low${ground}`, { waitUntil: "domcontentloaded" });
@@ -106,6 +109,10 @@ export async function openScene(page: Page, lang: Lang, { stage, progress }: (ty
   if (ground) {
     // The ground fades in over the scene's first 3 s (KV_FADE in GridRoom.tsx), which no attribute tells; then one more picture.
     await page.waitForTimeout(3_500);
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  }
+  if (alsoWaitFor) {
+    await alsoWaitFor();
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   }
   await expect(page.locator("canvas"), "the 3D scene is drawn, not its fallback").toHaveCount(1);

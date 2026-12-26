@@ -6,17 +6,35 @@ import { ACTIVE_STAGE, DESKTOP, LOCALES, openScene, prepare, SCENE_MOMENTS, show
 
 const [, EN, AR] = LOCALES;
 const WALL = SCENE_MOMENTS[1];
-/** The product in front at this moment, the third of the wall. */
-const FRONT = "ostinato";
+/** The product in front at this moment, the third of the seven on the wall. */
+const FRONT = "gravita";
+const PRODUCTS = 7;
 
 async function block(page: Page, pictures: RegExp) {
-  const refused: string[] = [];
-  await page.route((url) => pictures.test(decodeURIComponent(url.href)), (route) => {
-    refused.push(route.request().url());
-    return route.abort();
+  await page.route((url) => pictures.test(decodeURIComponent(url.href)), (route) => route.abort());
+  // The scene asks for its pictures with `new Image()`; the page's own <img> elements are not among these.
+  await page.addInitScript(() => {
+    const asked: HTMLImageElement[] = [];
+    (window as unknown as { __asked: HTMLImageElement[] }).__asked = asked;
+    window.Image = class extends window.Image {
+      constructor(width?: number, height?: number) {
+        super(width, height);
+        asked.push(this);
+      }
+    };
   });
-  return refused;
 }
+
+/** The product pictures the scene itself asked for: how many are decided, and which of them did not come. */
+const scenePictures = (page: Page) => page.evaluate(() => {
+  const pictures = (window as unknown as { __asked: HTMLImageElement[] }).__asked
+    .map((image) => ({ product: /\/projects\/([a-z]+)\//.exec(decodeURIComponent(image.src))?.[1], image }))
+    .filter(({ product }) => product);
+  return {
+    decided: pictures.filter(({ image }) => image.complete).length,
+    missing: pictures.filter(({ image }) => image.complete && image.naturalWidth === 0).map(({ product }) => product),
+  };
+});
 
 const ALL = /\/projects\/[a-z]+\/[^?]*\.(?:png|webp|avif|jpe?g)/;
 for (const { name, lang, theme, pictures } of [
@@ -29,10 +47,13 @@ for (const { name, lang, theme, pictures } of [
     await page.emulateMedia({ colorScheme: "light" });
     await page.setViewportSize(DESKTOP);
     await prepare(page, theme);
-    const refused = await block(page, pictures);
-    await openScene(page, lang, WALL);
-    expect(refused.length, "pictures were asked for and refused").toBeGreaterThan(0);
-    await expect(page.locator(ACTIVE_STAGE).getByRole("heading", { name: "Ostinato" }), "the product in front").toBeVisible();
+    await block(page, pictures);
+    await openScene(page, lang, WALL, undefined, () =>
+      expect.poll(async () => (await scenePictures(page)).decided, { message: "the scene's pictures are decided", timeout: 60_000 }).toBe(PRODUCTS));
+    const { missing } = await scenePictures(page);
+    expect(missing, "the scene's own pictures that did not come").toHaveLength(pictures === ALL ? PRODUCTS : 1);
+    expect(missing).toContain(FRONT);
+    await expect(page.locator("[data-yula-experience]")).toHaveAttribute("data-active-product", FRONT);
     const { inside, weak } = await weakTexts(page, ACTIVE_STAGE);
     expect(inside, "the stage's own text is measured").toBeGreaterThan(0);
     expect(showWeak(weak)).toEqual([]);
