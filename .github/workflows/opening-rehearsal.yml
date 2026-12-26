@@ -1,7 +1,8 @@
 name: Opening rehearsal of one commit (made-up people, read-only)
 # YL-080. Builds the given commit with the 3D opening, every form, the count and the speed measurement on, and once more
 # with the forms closed, then walks the opening day and its closing: scripts/ops/rehearsal/, docs/operations/opening-rehearsal.md.
-# A third build has the other mail sender, for the act in which it takes over with mails in the queue.
+# A third build has the other mail sender, for the act in which it takes over with mails in the queue. A fourth is of the oldest
+# commit that may go back in place while the forms are open (`run.ts before`), for the act that changes to it and forward again.
 # Twice, side by side: under Node (`next start`) and as the Worker in the Workers runtime. Every check is the same (YL-092).
 #
 # No job over ten minutes (YL-081): each build is made once, in a job of its own, and handed to the parts of the walk, which
@@ -47,7 +48,7 @@ jobs:
       fail-fast: false
       matrix:
         runtime: [node, worker]
-        kind: [open, resting, other]
+        kind: [open, resting, other, before]
     timeout-minutes: 10
     env:
       NEXT_TELEMETRY_DISABLED: '1'
@@ -79,7 +80,7 @@ jobs:
         node-version: 26.9.0
     - name: Install frozen dependencies
       run: pnpm install --frozen-lockfile
-    - name: Build with the forms open, with the forms closed, or with the other mail sender
+    - name: Build with the forms open, with the forms closed, with the other mail sender, or the version before
       run: |
         set -euo pipefail
         tool() { node --import tsx scripts/ops/rehearsal/run.ts "$@"; }
@@ -96,7 +97,19 @@ jobs:
         tool sender "$MAIL_SENDER" | tee -a "$GITHUB_STEP_SUMMARY"
         wanted="$open"
         # Each is built where it is walked later: a build may hold the path of its folder.
-        if [ "$KIND" != open ]; then cp -a . "$RUNNER_TEMP/$KIND"; cd "$RUNNER_TEMP/$KIND"; fi
+        if [ "$KIND" = before ]; then
+          # Its own code, packages, settings and commit name; only who sends the mails is as in the commit walked.
+          sha="$(tool before)"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::no commit for the version before"; exit 1; }
+          git fetch --no-tags --depth 1 origin "$sha"
+          git worktree add --detach "$RUNNER_TEMP/before" "$sha"
+          cp src/data/mail-provider-switch.ts "$RUNNER_TEMP/before/src/data/"
+          cd "$RUNNER_TEMP/before"
+          pnpm install --frozen-lockfile
+          wanted="$(tool build)"
+          [ -n "$wanted" ] || { echo "::error::no settings for the version before"; exit 1; }
+          export YULA_BUILD_SHA="$sha"
+        elif [ "$KIND" != open ]; then cp -a . "$RUNNER_TEMP/$KIND"; cd "$RUNNER_TEMP/$KIND"; fi
         if [ "$KIND" = resting ]; then wanted="$closed"; fi
         if [ "$KIND" = other ]; then tool sender other; fi
         mapfile -t settings <<< "$wanted"
@@ -121,7 +134,7 @@ jobs:
       fail-fast: false
       matrix:
         runtime: [node, worker]
-        part: ['paths,forms', 'closing', 'half-sets', 'staff,mail-faults,other-sender']
+        part: ['paths,forms', 'closing', 'half-sets', 'staff,mail-faults,other-sender', 'one-back']
     timeout-minutes: 10
     env:
       NEXT_TELEMETRY_DISABLED: '1'
@@ -162,7 +175,7 @@ jobs:
       run: pnpm install --frozen-lockfile
     - name: Install Chromium
       run: bash .github/ci/install-chromium.sh
-    - name: Take the three builds of this commit
+    - name: Take the four builds
       uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
       with:
         pattern: rehearsal-build-${{ matrix.runtime }}-*
@@ -179,6 +192,15 @@ jobs:
         place open .
         place resting "$RUNNER_TEMP/resting"
         place other "$RUNNER_TEMP/other"
+        if [ "$PART" = one-back ]; then
+          sha="$(tool before)"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::no commit for the version before"; exit 1; }
+          git fetch --no-tags --depth 1 origin "$sha"
+          git worktree add --detach "$RUNNER_TEMP/before" "$sha"
+          cp src/data/mail-provider-switch.ts "$RUNNER_TEMP/before/src/data/"
+          ( cd "$RUNNER_TEMP/before"; pnpm install --frozen-lockfile )
+          place before "$RUNNER_TEMP/before"
+        fi
     - name: Walk the opening day without a way out
       run: |
         set -euo pipefail
@@ -186,6 +208,7 @@ jobs:
         # it then has 45 seconds to close and to write what it saw.
         mkdir -p "$RUNNER_TEMP/rehearsal"
         worker=""; if [ "$RUNTIME" = worker ]; then worker=1; fi
+        before=""; if [ "$PART" = one-back ]; then before="$RUNNER_TEMP/before"; fi
         # Only the loopback device, and no road to anywhere: checked before the first page.
         sudo unshare --net -- bash -euo pipefail -c '
           ip link set lo up
@@ -197,7 +220,7 @@ jobs:
           user="$1"; group="$2"; shift 2
           exec setpriv --reuid "$user" --regid "$group" --clear-groups --no-new-privs env "$@"
         ' wall "$(id -u)" "$(id -g)" HOME="$HOME" PATH="$PATH" YULA_BUILD_SHA="$YULA_BUILD_SHA" \
-          timeout --kill-after=45 6m node --import tsx scripts/ops/rehearsal/run.ts walk --part "$PART" --out "$RUNNER_TEMP/rehearsal" --resting "$RUNNER_TEMP/resting" --other "$RUNNER_TEMP/other" ${worker:+--worker}
+          timeout --kill-after=45 6m node --import tsx scripts/ops/rehearsal/run.ts walk --part "$PART" --out "$RUNNER_TEMP/rehearsal" --resting "$RUNNER_TEMP/resting" --other "$RUNNER_TEMP/other" ${before:+--before "$before"} ${worker:+--worker}
     - name: Summary
       if: ${{ !cancelled() }}
       run: |

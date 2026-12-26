@@ -187,6 +187,13 @@ export async function openDay({ name, postgres, sender, command, traces, steps =
         });
         if (done.status !== 0) throw new Error(`rehearsal: the completion key was not stored${done.error ? `: psql ${(done.error as NodeJS.ErrnoException).code}` : ""}\n${done.stderr}`);
       },
+      /** The step of the operator that comes days after the move: the login of the forms changes no request any more. */
+      takeRequestRights() {
+        const done = spawnSync("psql", [as(database.role.owner), "--no-psqlrc", "--quiet", `--set=schema=${prefix}`, `--set=intake_role=${database.role.intake}`, "--set=confirm=new-code-is-live-and-read-back", "--file", "db/operations/second-step-0023-request-rights.sql"], {
+          cwd: ROOT, encoding: "utf8", timeout: 30_000, env: { PATH: process.env.PATH, HOME: process.env.HOME } as unknown as NodeJS.ProcessEnv,
+        });
+        return { ok: done.status === 0, said: `${done.stdout}${done.stderr}`.trim() };
+      },
       /** A version of the site with these changes; visitors do not see it before `front.show`. */
       async start(change: Readonly<Record<string, string | undefined>> = {}, other?: readonly string[]) {
         const settings = Object.fromEntries(Object.entries({ ...on, ...change }).filter((entry): entry is [string, string] => entry[1] !== undefined));
