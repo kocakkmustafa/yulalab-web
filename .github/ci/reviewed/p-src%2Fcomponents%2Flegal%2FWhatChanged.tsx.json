@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/legal/WhatChanged.tsx",
   "publishedSha256": null,
-  "candidateSha256": "c8bb7e27abd50367da441d9a8d65ed5935ef2ef05a57c10f4b4f97171d293185",
+  "candidateSha256": "30b5c0a32722bce199a976057bd96cfd94b1821203b2275d7c368219a86a03b7",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-073: yasal sayfalar sürüm özeti, 12 katalog YL-025 (2026-12-23): paragraphs of the legal pages pass through src/lib/legal-text.ts, which gives back the published text while src/data/privacy-notice-switch.ts is off; pages unchanged in all 14 languages YL-105: new look and direct heading links behind a switch that is off; no word changed YL-105, YL-106 (2026-12-23): direction of list padding on the legal pages, words unchanged; line height of Arabic and Hindi titles in the new look; the height measure without the footer's entrance"
+  "reason": "WEB-073: yasal sayfalar sürüm özeti, 12 katalog YL-025 (2026-12-23): paragraphs of the legal pages pass through src/lib/legal-text.ts, which gives back the published text while src/data/privacy-notice-switch.ts is off; pages unchanged in all 14 languages YL-105: new look and direct heading links behind a switch that is off; no word changed YL-105, YL-106 (2026-12-23): direction of list padding on the legal pages, words unchanged; line height of Arabic and Hindi titles in the new look; the height measure without the footer's entrance YL-TERMS: the published terms word for word until the next texts"
 }

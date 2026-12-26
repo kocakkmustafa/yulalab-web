@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/fixtures/legal-pages-text.json",
   "publishedSha256": null,
-  "candidateSha256": "4a5ef25940784e37c1e75e0f4d9dc759891b2ae009dc541b1865026a11ec0bad",
+  "candidateSha256": "ad13d9a5c2adcc291e7f0064edbdaa340c6099e6598510c5c756f8eda6186fd5",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-025 (2026-12-23): paragraphs of the legal pages pass through src/lib/legal-text.ts, which gives back the published text while src/data/privacy-notice-switch.ts is off; pages unchanged in all 14 languages"
+  "reason": "YL-025 (2026-12-23): paragraphs of the legal pages pass through src/lib/legal-text.ts, which gives back the published text while src/data/privacy-notice-switch.ts is off; pages unchanged in all 14 languages YL-TERMS: the terms in force stay on the page until new ones have their first day; the deploy guard reads the finished page in every language YL-TERMS: the published terms word for word until the next texts"
 }

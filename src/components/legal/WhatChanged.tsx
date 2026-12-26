@@ -14,6 +14,7 @@ import { text } from "@/lib/localized";
 export function WhatChanged({ doc }: { doc: LegalDocKey }) {
   const locale = useLocale();
   const { current, archive } = legalDoc(doc);
+  if (current.withoutList) return null;
   const archiveInEnglishOnly = locale !== "tr" && locale !== "en";
 
   return (

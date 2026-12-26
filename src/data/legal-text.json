@@ -1364,7 +1364,22 @@
      "ageBraavolabs",
      "accountName"
     ],
-    "published": true
+    "text": {
+     "tr": "18 yaşından küçükseniz, bu şartları ebeveyn veya vasinizin bilgisi ve onayıyla kabul etmeniz gerekebilir; Motion hesabı 13 yaş ve üzeri içindir. Bir ebeveyn veya vasi, çocuğunun hesabı ve satın almalarıyla ilgili taleplerini support@yulalab.com adresine iletebilir.",
+     "en": "If you are under 18, you may need to accept these terms with the knowledge and approval of a parent or guardian; a Motion account is for people aged 13 and over. A parent or guardian can send requests about their child's account and purchases to support@yulalab.com.",
+     "es-419": "Si tienes menos de 18 años, es posible que debas aceptar estos términos con el conocimiento y la aprobación de tu padre, madre o tutor; una cuenta de Motion es para personas de 13 años o más. Un padre, madre o tutor puede enviar a support@yulalab.com solicitudes sobre la cuenta y las compras de su hijo o hija.",
+     "pt-BR": "Se você tiver menos de 18 anos, pode ser necessário aceitar estes termos com o conhecimento e a aprovação de seu pai, mãe ou responsável; uma conta Motion é para pessoas com 13 anos ou mais. Um pai, mãe ou responsável pode enviar solicitações sobre a conta e as compras do filho ou da filha para support@yulalab.com.",
+     "de": "Wenn Sie unter 18 sind, müssen Sie diese Bedingungen möglicherweise mit Wissen und Zustimmung eines Elternteils oder Vormunds akzeptieren; ein Motion-Konto ist für Personen ab 13 Jahren. Ein Elternteil oder Vormund kann Anfragen zum Konto und zu den Käufen seines Kindes an support@yulalab.com senden.",
+     "fr": "Si vous avez moins de 18 ans, vous pouvez devoir accepter ces conditions avec la connaissance et l'accord d'un parent ou tuteur ; un compte Motion est destiné aux personnes de 13 ans et plus. Un parent ou tuteur peut envoyer à support@yulalab.com des demandes concernant le compte de son enfant et ses achats.",
+     "ja": "18歳未満の方は、保護者の了承と承認を得たうえでこの規約に同意する必要がある場合があります。Motionアカウントは13歳以上の方を対象とします。保護者は、お子さまのアカウントや購入に関する依頼を support@yulalab.com にお送りいただけます。",
+     "ar": "إذا كان عمرك أقل من 18 عامًا، فقد يلزم أن تقبل هذه الشروط بعلم أحد والديك أو وصيك وموافقته؛ وحساب Motion مخصص لمن بلغوا 13 عامًا فأكثر. ويمكن لأحد الوالدين أو الوصي إرسال طلباته بشأن حساب طفله ومشترياته إلى support@yulalab.com.",
+     "it": "Se hai meno di 18 anni, potrebbe essere necessario che tu accetti queste condizioni con la conoscenza e l'approvazione di un genitore o tutore; un account Motion è per persone dai 13 anni in su. Un genitore o tutore può inviare a support@yulalab.com le richieste relative all'account e agli acquisti del proprio figlio.",
+     "ko": "18세 미만인 경우 부모 또는 보호자의 인지와 승인 아래 이 약관에 동의해야 할 수 있으며, Motion 계정은 13세 이상을 위한 것입니다. 부모 또는 보호자는 자녀의 계정 및 구매에 관한 요청을 support@yulalab.com으로 보낼 수 있습니다.",
+     "id": "Jika Anda berusia di bawah 18 tahun, Anda mungkin perlu menyetujui ketentuan ini dengan sepengetahuan dan persetujuan orang tua atau wali; akun Motion ditujukan bagi orang berusia 13 tahun ke atas. Orang tua atau wali dapat mengirim permintaan terkait akun dan pembelian anaknya ke support@yulalab.com.",
+     "pl": "Jeśli masz mniej niż 18 lat, możesz musieć zaakceptować te warunki za wiedzą i zgodą rodzica lub opiekuna; konto Motion jest dla osób w wieku 13 lat i starszych. Rodzic lub opiekun może wysyłać wnioski dotyczące konta dziecka i jego zakupów na support@yulalab.com.",
+     "hi": "यदि आपकी आयु 18 वर्ष से कम है, तो आपको ये शर्तें माता-पिता या अभिभावक की जानकारी और स्वीकृति से स्वीकार करनी पड़ सकती हैं; Motion खाता 13 वर्ष और उससे अधिक आयु के लोगों के लिए है। माता-पिता या अभिभावक अपने बच्चे के खाते और खरीदारी से जुड़े अनुरोध support@yulalab.com पर भेज सकते हैं।",
+     "zh-Hans": "如果您未满 18 岁，可能需要在父母或监护人知情并同意的情况下接受本条款；Motion 账户面向 13 岁及以上的用户。父母或监护人可将有关其子女账户和购买的请求发送至 support@yulalab.com。"
+    }
    },
    {
     "when": [
@@ -1558,6 +1573,138 @@
     "pl": "Podano, że po zamknięciu konta dane są usuwane lub przechowywane zgodnie z opisem w odpowiedniej polityce prywatności.",
     "hi": "लिखा गया कि खाता बंद होने पर डेटा संबंधित गोपनीयता नीति में बताए अनुसार हटाया या रखा जाता है।",
     "zh-Hans": "写明账户关闭时，数据会按相关隐私政策的说明被删除或保留。"
+   }
+  },
+  {
+   "docs": [
+    "terms"
+   ],
+   "terms": "wait",
+   "text": {
+    "tr": "18 yaş altı ifadesi genişletildi: ebeveyn veya vasinin bilgisi ve onayı gerekebilir, hesap 13 yaş ve üzeri içindir ve ebeveynler taleplerini support@yulalab.com adresine iletebilir.",
+    "en": "The under-18 wording was expanded: a parent's or guardian's knowledge and approval may be needed, the account is for ages 13 and over, and parents can send requests to support@yulalab.com.",
+    "es-419": "Se amplió la redacción sobre menores de 18 años: puede hacer falta el conocimiento y la aprobación de un padre, madre o tutor, la cuenta es para personas de 13 años o más, y los padres pueden enviar solicitudes a support@yulalab.com.",
+    "pt-BR": "A redação sobre menores de 18 anos foi ampliada: pode ser necessário o conhecimento e a aprovação de um pai, mãe ou responsável, a conta é para pessoas de 13 anos ou mais, e os pais podem enviar solicitações para support@yulalab.com.",
+    "de": "Die Regelung für unter 18-Jährige wurde erweitert: Wissen und Zustimmung eines Elternteils oder Vormunds können erforderlich sein, das Konto ist für Personen ab 13 Jahren, und Eltern können Anfragen an support@yulalab.com senden.",
+    "fr": "La mention relative aux moins de 18 ans a été étendue : l'accord et la connaissance d'un parent ou tuteur peuvent être nécessaires, le compte est réservé aux personnes de 13 ans et plus, et les parents peuvent adresser leurs demandes à support@yulalab.com.",
+    "ja": "18歳未満に関する文言を拡充しました。保護者の把握と承認が必要になる場合があること、アカウントは13歳以上が対象であること、保護者は support@yulalab.com に依頼できることを記載しています。",
+    "ar": "جرى توسيع صياغة ما يخصّ من هم دون 18 عامًا: قد يلزم علم أحد الوالدين أو الوصي وموافقته، والحساب لمن بلغ 13 عامًا فأكثر، ويمكن للوالدين إرسال طلباتهم إلى support@yulalab.com.",
+    "it": "La formulazione sui minori di 18 anni è stata ampliata: possono essere necessari la conoscenza e l'approvazione di un genitore o tutore, l'account è per persone dai 13 anni in su e i genitori possono inviare richieste a support@yulalab.com.",
+    "ko": "18세 미만 관련 문구를 확대했습니다. 부모 또는 보호자의 인지와 승인이 필요할 수 있고, 계정은 만 13세 이상을 위한 것이며, 부모는 support@yulalab.com으로 요청을 보낼 수 있습니다.",
+    "id": "Redaksi untuk pengguna di bawah 18 tahun diperluas: pengetahuan dan persetujuan orang tua atau wali mungkin diperlukan, akun untuk usia 13 tahun ke atas, dan orang tua dapat mengirim permintaan ke support@yulalab.com.",
+    "pl": "Rozszerzono sformułowania dotyczące osób poniżej 18 lat: może być potrzebna wiedza i zgoda rodzica lub opiekuna, konto jest dla osób od 13. roku życia, a rodzice mogą wysyłać wnioski na support@yulalab.com.",
+    "hi": "18 वर्ष से कम आयु वाले शब्दांकन को विस्तृत किया गया: माता-पिता या अभिभावक की जानकारी और स्वीकृति ज़रूरी हो सकती है, खाता 13 वर्ष और उससे अधिक आयु के लिए है, और माता-पिता support@yulalab.com पर अनुरोध भेज सकते हैं।",
+    "zh-Hans": "扩充了未满 18 岁的相关措辞:可能需要父母或监护人知情并同意,账户面向 13 岁及以上,父母可将请求发送至 support@yulalab.com。"
+   }
+  },
+  {
+   "docs": [
+    "terms"
+   ],
+   "terms": "wait",
+   "text": {
+    "tr": "Motion+ yalnız onu sunan Motion uygulamalarında geçerlidir ve Ostinato'da sunulmaz; çakışan Motion+ satın alımına ilişkin cümle kaldırıldı.",
+    "en": "Motion+ applies only in Motion apps that offer it and is not offered in Ostinato; the sentence on overlapping Motion+ purchases was removed.",
+    "es-419": "Motion+ solo rige en las apps de Motion que lo ofrecen y no se ofrece en Ostinato; se eliminó la oración sobre compras de Motion+ superpuestas.",
+    "pt-BR": "O Motion+ vale apenas nos apps Motion que o oferecem e não é oferecido no Ostinato; a frase sobre compras sobrepostas do Motion+ foi removida.",
+    "de": "Motion+ gilt nur in Motion-Apps, die es anbieten, und wird in Ostinato nicht angeboten; der Satz zu sich überschneidenden Motion+-Käufen wurde entfernt.",
+    "fr": "Motion+ ne s'applique que dans les applications Motion qui le proposent et n'est pas proposé dans Ostinato ; la phrase sur les achats Motion+ qui se chevauchent a été supprimée.",
+    "ja": "Motion+ は、提供している Motion アプリでのみ適用され、Ostinato では提供されません。Motion+ の重複購入に関する一文は削除しました。",
+    "ar": "يسري Motion+ فقط في تطبيقات Motion التي تقدّمه، ولا يُقدَّم في Ostinato؛ وحُذفت الجملة المتعلقة بتداخل مشتريات Motion+.",
+    "it": "Motion+ vale solo nelle app Motion che lo offrono e non è offerto in Ostinato; la frase sugli acquisti Motion+ sovrapposti è stata rimossa.",
+    "ko": "Motion+는 이를 제공하는 Motion 앱에서만 적용되며 Ostinato에서는 제공되지 않습니다. 중복된 Motion+ 구매에 관한 문장은 삭제했습니다.",
+    "id": "Motion+ hanya berlaku di aplikasi Motion yang menawarkannya dan tidak ditawarkan di Ostinato; kalimat tentang pembelian Motion+ yang tumpang tindih dihapus.",
+    "pl": "Motion+ obowiązuje tylko w aplikacjach Motion, które go oferują, i nie jest oferowany w Ostinato; usunięto zdanie o nakładających się zakupach Motion+.",
+    "hi": "Motion+ केवल उन Motion ऐप में लागू होता है जो इसे देते हैं, और Ostinato में नहीं दिया जाता; Motion+ की दोहरी खरीदारी वाला वाक्य हटा दिया गया।",
+    "zh-Hans": "Motion+ 仅适用于提供它的 Motion 应用,Ostinato 不提供;删除了关于重复购买 Motion+ 的那句话。"
+   }
+  },
+  {
+   "docs": [
+    "terms"
+   ],
+   "terms": "words",
+   "text": {
+    "tr": "Şirket adı metin boyunca Yula Lab olarak yazılır.",
+    "en": "The company name is now written Yula Lab throughout.",
+    "es-419": "El nombre de la empresa ahora se escribe Yula Lab en todo el texto.",
+    "pt-BR": "O nome da empresa agora é escrito Yula Lab em todo o texto.",
+    "de": "Der Firmenname wird durchgehend als Yula Lab geschrieben.",
+    "fr": "Le nom de la société s'écrit désormais Yula Lab dans tout le texte.",
+    "ja": "会社名の表記を、全体で Yula Lab に統一しました。",
+    "ar": "يُكتب اسم الشركة الآن Yula Lab في النص كله.",
+    "it": "Il nome della società ora è scritto Yula Lab in tutto il testo.",
+    "ko": "회사 이름은 이제 본문 전체에서 Yula Lab으로 표기합니다.",
+    "id": "Nama perusahaan kini ditulis Yula Lab di seluruh teks.",
+    "pl": "Nazwa firmy jest teraz w całym tekście zapisywana jako Yula Lab.",
+    "hi": "कंपनी का नाम अब पूरे पाठ में Yula Lab लिखा गया है।",
+    "zh-Hans": "公司名称现统一写作 Yula Lab。"
+   }
+  },
+  {
+   "docs": [
+    "terms"
+   ],
+   "terms": "words",
+   "text": {
+    "tr": "Hesabın silinmesi artık tüm Motion uygulamalarında silinmesi olarak anlatılıyor.",
+    "en": "Deleting the account is now described as deleting it in all Motion apps.",
+    "es-419": "La eliminación de la cuenta se describe ahora como eliminación en todas las aplicaciones Motion.",
+    "pt-BR": "A exclusão da conta agora é descrita como exclusão em todos os aplicativos Motion.",
+    "de": "Das Löschen des Kontos wird jetzt als Löschen in allen Motion-Apps beschrieben.",
+    "fr": "La suppression du compte est désormais décrite comme une suppression dans toutes les applications Motion.",
+    "ja": "アカウントの削除は、すべてのMotionアプリでの削除として説明されるようになりました。",
+    "ar": "يوصف حذف الحساب الآن بأنه حذف في جميع تطبيقات Motion.",
+    "it": "L'eliminazione dell'account è ora descritta come eliminazione in tutte le app Motion.",
+    "ko": "계정 삭제를 이제 모든 Motion 앱에서의 삭제로 설명합니다.",
+    "id": "Penghapusan akun kini dijelaskan sebagai penghapusan di semua aplikasi Motion.",
+    "pl": "Usunięcie konta jest teraz opisane jako usunięcie we wszystkich aplikacjach Motion.",
+    "hi": "खाता हटाने को अब सभी Motion ऐप में हटाना बताया गया है।",
+    "zh-Hans": "删除账户现在被描述为在所有 Motion 应用中删除。"
+   }
+  },
+  {
+   "docs": [
+    "terms"
+   ],
+   "terms": "words",
+   "text": {
+    "tr": "Motion uygulamalarından bugün yalnız Ostinato'nun yayımlı olduğunu söylüyor.",
+    "en": "States that, of the Motion apps, only Ostinato is published today.",
+    "es-419": "Indica que, de las aplicaciones Motion, hoy solo se ha publicado Ostinato.",
+    "pt-BR": "Informa que, entre os aplicativos Motion, hoje apenas o Ostinato está publicado.",
+    "de": "Gibt an, dass von den Motion-Apps heute nur Ostinato veröffentlicht ist.",
+    "fr": "Indique que, parmi les applications Motion, seule l'application Ostinato est publiée aujourd'hui.",
+    "ja": "Motionアプリのうち、現在公開されているのは Ostinato のみであることを明記しました。",
+    "ar": "يذكر أنه من بين تطبيقات Motion، تطبيق Ostinato وحده هو المنشور اليوم.",
+    "it": "Precisa che, tra le app Motion, oggi è pubblicata solo Ostinato.",
+    "ko": "Motion 앱 중 현재 Ostinato만 출시되어 있다고 밝힙니다.",
+    "id": "Menyatakan bahwa, dari aplikasi Motion, saat ini hanya Ostinato yang dipublikasikan.",
+    "pl": "Informuje, że spośród aplikacji Motion dziś opublikowana jest tylko aplikacja Ostinato.",
+    "hi": "बताता है कि Motion ऐप में से आज केवल Ostinato प्रकाशित है।",
+    "zh-Hans": "说明 Motion 应用中目前仅 Ostinato 已上架。"
+   }
+  },
+  {
+   "docs": [
+    "terms"
+   ],
+   "terms": "words",
+   "text": {
+    "tr": "Aboneliklerle ilgili cümle artık bir hesabın onay süresinin dolması nedeniyle silindiğini söylemiyor.",
+    "en": "The sentence on subscriptions no longer says that an account is deleted when the approval period ends.",
+    "es-419": "La oración sobre las suscripciones ya no dice que una cuenta se elimina cuando vence el plazo de aprobación.",
+    "pt-BR": "A frase sobre assinaturas não diz mais que uma conta é excluída quando o prazo de aprovação termina.",
+    "de": "Der Satz zu Abonnements sagt nicht mehr, dass ein Konto gelöscht wird, wenn die Zustimmungsfrist abläuft.",
+    "fr": "La phrase sur les abonnements n'indique plus qu'un compte est supprimé à l'expiration du délai d'approbation.",
+    "ja": "サブスクリプションに関する文から、承認期間の終了によりアカウントが削除されるという記述を外しました。",
+    "ar": "لم تعد الجملة المتعلقة بالاشتراكات تقول إن الحساب يُحذف عند انتهاء مهلة الموافقة.",
+    "it": "La frase sugli abbonamenti non dice più che un account viene eliminato alla scadenza del periodo di approvazione.",
+    "ko": "구독에 관한 문장에서 승인 기간이 끝나면 계정이 삭제된다는 내용을 뺐습니다.",
+    "id": "Kalimat tentang langganan tidak lagi menyatakan bahwa akun dihapus saat masa persetujuan berakhir.",
+    "pl": "Zdanie o subskrypcjach nie mówi już, że konto jest usuwane po upływie okresu na zatwierdzenie.",
+    "hi": "सदस्यता वाला वाक्य अब यह नहीं कहता कि स्वीकृति की अवधि समाप्त होने पर खाता हटा दिया जाता है।",
+    "zh-Hans": "关于订阅的句子不再写明批准期限届满时会删除账户。"
    }
   },
   {
