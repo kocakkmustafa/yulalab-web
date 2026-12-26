@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/terms-in-force.json",
   "publishedSha256": null,
-  "candidateSha256": "b6ca5bdcb63ea870e0167a984ace1b78f4265e005cb0aa8adcb5cddd6c716a8b",
+  "candidateSha256": "2b3b127006824e9b12f6bc29064a434f89665cc4ea95158345896a186d143d8a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-TERMS: the terms in force stay on the page until new ones have their first day; the deploy guard reads the finished page in every language"
+  "reason": "YL-TERMS: the terms in force stay on the page until new ones have their first day; the deploy guard reads the finished page in every language YL-TERMS: the published terms word for word until the next texts"
 }
