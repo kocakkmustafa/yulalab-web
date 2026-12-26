@@ -7,6 +7,9 @@
  * kept from React; React takes over the page in its own small steps. Links, buttons and fields keep everything they had, and
  * so does every press outside the opening (one beside the open menu closes it).
  *
+ * What listens on the window itself for the visitor's first gesture (the scene on a phone, which React may have before the
+ * opening) is told of the press after the next frame, so that its work is not part of the press either.
+ *
  * The browser's own part of a press (focus, selection, scrolling, following a link) does not depend on this. It ends by
  * itself as soon as the opening is taken over (`data-experience-mounted`).
  *
@@ -25,7 +28,11 @@ export function holdEarlyTaps(): void {
       for (const press of PRESSES) window.removeEventListener(press, hold, true);
       return;
     }
-    if (event.target instanceof Element && opening.contains(event.target) && !event.target.closest(CONTROLS)) event.stopPropagation();
+    if (event.target instanceof Element && opening.contains(event.target) && !event.target.closest(CONTROLS)) {
+      event.stopPropagation();
+      // Sent to the window, it does not pass the document, where React listens.
+      if (event.type === "pointerdown") requestAnimationFrame(() => setTimeout(() => window.dispatchEvent(new Event("pointerdown"))));
+    }
   };
   // On the window, before the document's listeners.
   for (const press of PRESSES) window.addEventListener(press, hold, { capture: true, passive: true });
