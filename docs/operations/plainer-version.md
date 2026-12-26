@@ -6,7 +6,7 @@ its versions**, they would close the forms and show old texts; then the [event c
 
 Two versions lie ready at Cloudflare. The **full version** is the one that serves: the finished site with its 3D opening. The **plainer version** is the same site without the
 opening. A repair that was put out later and was good takes the place of the full version; one that changes a legal text on purpose needs a new pair, plainer first. The record of the day (kept with the team's notes, outside this repository) holds
-the id and the commit of each, and how the founder is reached at night.
+the id and the commit of each, how the founder is reached at night, and the second person who may press in the first 72 hours.
 
 ## Which sign, which way
 
@@ -21,7 +21,7 @@ curl -sSI $H/de                  # one page, only its headers
 ```
 
 **2. Ask the founder to read out the top row of the list** in the panel, Workers & Pages > `yulalab-web` > Deployments: id, time, text. No session has a key for
-this Worker or sees that list. Two versions can carry the same commit (a change in the panel makes a version of its own), so the commit alone does not decide.
+this Worker; besides the founder only the second person of the record sees that list, under the rule below the table. Two versions can carry the same commit (a change in the panel makes a version of its own), so the commit alone does not decide.
 
 **3. Take the first row that fits.** "Runs" means: its id stands in the top row.
 
@@ -40,13 +40,17 @@ this Worker or sees that list. Two versions can carry the same commit (a change 
 "About 5" is an estimate: one minute of clicks, under half a minute until the other version answers (measured on the preview), three minutes until the
 check may begin; the check needs about three more until it is green. It begins when the founder sits at the panel. For the home page, the products list and pictures row 8 is likely to help; for a 5xx on all pages it is only a try.
 
-**The founder does not answer:** nobody else can press. Leave the message, call again every 15 minutes, change nothing.
+**The founder does not answer:** leave the message, call again every 15 minutes, write down the time of the first call. In the first 72 hours after the move (from the
+minute the root moved) the second person named in the record of the day may press, when all of this is true: the site is broken as in row 8, and the founder has not
+answered for 30 minutes since the first call. They press this one button, Rollback of `yulalab-web` to the prepared plainer version, by its id, and later, if it has to be, the
+same back to the full version. Nothing else in the panel: no setting, no secret, no DNS record, no other version, so rows 2 to 4, 6 and 9 still wait for the founder. The founder is told at once,
+with time and both ids. A warning in the window that they do not know: do not confirm. After the 72 hours nobody else presses: call again, change nothing.
 
 ## Do
 
 1. **The id** of the version to go to, from the record of the day. Not at hand: each deploy carries its commit as text in the list, and the plainer commit is the one for which
    `git show <commit>:wrangler.production.jsonc` holds `"NEXT_PUBLIC_W8_EXPERIENCE": "0"`.
-2. **On the phone, word for word:** "Site bozuk, bir düğmeye basman gerekiyor. Cloudflare'i aç: Workers & Pages, yulalab-web, Deployments. Numarası `<first characters of the id>` ile başlayan
+2. **On the phone to the founder, word for word** (the second person does the same steps by themselves)**:** "Site bozuk, bir düğmeye basman gerekiyor. Cloudflare'i aç: Workers & Pages, yulalab-web, Deployments. Numarası `<first characters of the id>` ile başlayan
    satırı bul. Sağdaki üç noktaya bas, Rollback'i seç. Açıklamaya 'geri dönüş' yaz. Uyarı çıkarsa onaylamadan bana oku. Onayla ve 'bastım' de. Başka hiçbir şeye basma."
    Never "the previous one", always the id. Does the warning name a secret: confirm all the same, the founder enters today's value again afterwards.
 3. **Check, three minutes after "bastım" and not before** (until then the broken version may still give single answers, and the tool calls a 5xx red at once):

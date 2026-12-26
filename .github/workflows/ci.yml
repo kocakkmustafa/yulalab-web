@@ -992,8 +992,9 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
   mobile-e2e:
-    # QA-MOBILE: phone run (Playwright project `mobile`, Pixel 7 profile) of the same flag-off production build. Not a
-    # required check yet (rulesets are the founder's/manager's); it is not in build-and-test's needs, so it gates nothing.
+    # QA-MOBILE: phone run (Playwright project `mobile`, Pixel 7 profile) of the same flag-off production build. Both
+    # shards are required checks of the ruleset since 2026-12-26, by their job names: a new name or another number of shards needs the
+    # ruleset changed with it, or no pull request can be merged. It is not in build-and-test's needs.
     # Specs and the desktop-only exclusion list live in playwright.config.ts (MOBILE_SPEC_FILES). Same flags as production.
     name: Mobile (Pixel 7) localhost e2e shard ${{ matrix.shard }}/2, flag-off production build
     runs-on: ubuntu-24.04
