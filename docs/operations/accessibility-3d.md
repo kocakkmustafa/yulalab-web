@@ -1,7 +1,7 @@
 # The 3D build for everyone
 
 How the build with the 3D opening (`NEXT_PUBLIC_W8_EXPERIENCE=1`) is checked for keyboard, screen reader, Arabic, the
-three themes, reduced motion and zoom (YL-043). The checks are the eight files `e2e/experience-everyone-*.spec.ts` with
+three themes, reduced motion and zoom (YL-043). The checks are the nine files `e2e/experience-everyone-*.spec.ts` with
 `e2e/helpers/everyone.ts` and `e2e/helpers/everyone-scene*.ts`; every `experience*` spec runs in the CI job "W8 regression e2e shard".
 
 Pages: home, one product page, one legal page, contact. Widths: phone (390 px) and desktop (1280 px). The theme "system"
