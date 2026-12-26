@@ -96,12 +96,15 @@ const pressEarly = (name, selectors) => ({
       for (const el of document.querySelectorAll(wanted.find((selector) => document.querySelector(selector)) ?? "none")) {
         const box = el.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2;
         if (!(box.width > 0 && el.contains(document.elementFromPoint(x, y)))) continue;
+        // With 3D the opening card lies over the menu until React has long had the opening: no visitor can press it while the page loads.
+        const covered = has();
         // What the press met, noted by the press itself: between this look and the touch the page goes on.
         window.addEventListener("pointerdown", (event) => {
           window.__speedPress = {
             on: `${el.tagName} ${el.getAttribute("href") ?? el.getAttribute("aria-label") ?? el.textContent.trim()}`, hit: el.contains(event.target),
             // Not a judgement, for reading: React may have the control a frame before the opening says so.
             had: Object.keys(el).some((key) => key.startsWith("__reactProps$")),
+            covered,
             taken: (window.__speedTakeover?.at ?? Infinity) <= event.timeStamp,
           };
         }, { capture: true, once: true });
@@ -118,11 +121,13 @@ const pressEarly = (name, selectors) => ({
 /**
  * Only a press on its control, begun while the opening still waits for React, measures what the row says. Any other makes the
  * visit void; one that only had to wait until React was done is no other, it is the slow case.
- * @param {{ on: string, hit: boolean, had?: boolean, taken: boolean } | undefined} press
+ * @param {{ on: string, hit: boolean, had?: boolean, covered?: boolean, taken: boolean } | undefined} press
  */
 export function judgePress(press) {
   if (!press) throw new Error("the press never arrived");
   if (!press.hit) throw new Error(`the press missed its control (${press.on})`);
+  // Another visit would meet the same.
+  if (press.covered) throw new Error(`the control could not be pressed before React had the opening (${press.on})`);
   if (press.taken) throw Object.assign(new Error(`React had the opening before the press (${press.on})`), { early: false });
   return press;
 }

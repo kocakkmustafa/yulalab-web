@@ -87,6 +87,14 @@ it("a press that met something else, or came after the takeover, is void", async
   expect(() => judgePress(undefined)).toThrow("never arrived");
 });
 
+it("a control that lies under the opening card until React has the opening gives no number, and no second visit", async () => {
+  document.body.innerHTML = OPENING;
+  document.querySelector("[data-yula-experience]")!.setAttribute("data-experience-mounted", "true");
+  const failed = await step(MENU).run(page).then(() => undefined, (error: Error & { early?: boolean }) => error);
+  expect(failed?.message).toContain("could not be pressed before React had the opening (SUMMARY Menu)");
+  expect(failed?.early).toBeUndefined();
+});
+
 it("a finger set down before the takeover and heard after it counts: that wait is the slow case", async () => {
   document.body.innerHTML = OPENING;
   fingerAt = performance.now();

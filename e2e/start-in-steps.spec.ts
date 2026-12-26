@@ -141,6 +141,16 @@ const neverGoesAway = async (page: Page, lowest = 0) => {
 };
 /** The browser's own report of a scroll would make the header solid too: here only its first look can. */
 const noScrollEvent = (page: Page) => page.addInitScript(() => addEventListener("scroll", (event) => event.stopImmediatePropagation(), true));
+/** The scripts come once the browser stands at its place: the page's first look is then the only thing that can see it. */
+const scriptsAfterTheJump = async (page: Page) => {
+  let stands = () => {};
+  const standing = new Promise<void>((resolve) => { stands = resolve; });
+  await page.route("**/_next/static/**/*.js*", async (route) => { await standing; await route.continue(); });
+  return async () => {
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+    stands();
+  };
+};
 const solidHeader = (page: Page) => expect(page.locator("[data-site-header]")).toHaveClass(/backdrop-blur/);
 
 test("back to the end of a page, as a new document: the header is solid without a scroll, and what the window shows does not go away", async ({ page }) => {
@@ -152,8 +162,9 @@ test("back to the end of a page, as a new document: the header is solid without 
   await solidHeader(page);
   await page.goto("/terms");
   await noScrollEvent(page);
-  await page.goBack();
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+  const jumped = await scriptsAfterTheJump(page);
+  await page.goBack({ waitUntil: "commit" });
+  await jumped();
   await solidHeader(page);
   await neverGoesAway(page);
 });
@@ -161,7 +172,9 @@ test("back to the end of a page, as a new document: the header is solid without 
 test("opened at a section by its address: the header is solid without a scroll, the section stands in the window", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await noScrollEvent(page);
-  await page.goto("/consulting#consulting-contact");
+  const jumped = await scriptsAfterTheJump(page);
+  await page.goto("/consulting#consulting-contact", { waitUntil: "commit" });
+  await jumped();
   await solidHeader(page);
   await expect(page.locator("#consulting-contact")).toBeInViewport();
   await page.waitForTimeout(500);
