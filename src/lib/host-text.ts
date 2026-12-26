@@ -30,10 +30,11 @@ function moved(day: string | null): string | null {
 
 /**
  * What the day adds to "What changed". The first version at the next host is also the first with texts that lost some fixed periods,
- * so the day names them in every language; the older entries on them stand in Turkish and English only.
+ * so the day names them in every language, and that later changes are announced on the page and no longer in the app; the older
+ * entries on this stand in Turkish and English only.
  */
 const ENTRIES: Partial<Record<LegalDocKey, readonly Readonly<Record<Locale, string>>[]>> = {
-  [DOC]: [texts.change, texts.periods],
+  [DOC]: [texts.change, texts.periods, texts.notice],
   "delete-motion": [texts.deletionPeriods],
 };
 

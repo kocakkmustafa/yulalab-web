@@ -7,13 +7,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { HOST_MOVE_DAY } from "@/data/host-move";
 import texts from "@/data/host-text.json";
-import { LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, LEGAL_RECIPIENT_NAMES } from "@/data/legal-recipients";
-import { LEGAL_STEP_AFTER, LEGAL_STEP_NAMES } from "@/data/legal-steps";
 import { LEGAL_VERSIONS, type LegalDocKey } from "@/data/legal-versions";
-import { TERMS_NOTICE_DAYS } from "@/data/terms-starts";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { languageProblems } from "@/lib/all-languages";
 import { hostDayProblems, withHostMove } from "@/lib/host-text";
+import { FIRST, nextTextsOn, nextTextsReset } from "./helpers/next-texts-on";
 
 vi.mock("next-intl/server", async () => {
   const { createTranslator } = await import("next-intl");
@@ -32,12 +30,9 @@ vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
  * The day is made up, so the result does not change when the real one is written down.
  */
 const DAY = "2026-12-18";
-const FIRST = "2099-01-05";
 const root = path.resolve(import.meta.dirname, "..");
 const json = (rel: string) => JSON.parse(readFileSync(path.join(root, rel), "utf8"));
 const MESSAGES = Object.fromEntries(SUPPORTED_LOCALES.map((locale) => [locale, json(`messages/${locale}.json`)]));
-const each = <T,>(make: (locale: Locale) => T) => Object.fromEntries(SUPPORTED_LOCALES.map((locale) => [locale, make(locale)])) as Record<Locale, T>;
-const every = <T,>(list: readonly string[], value: T) => Object.fromEntries(list.map((name) => [name, value]));
 
 type PageModule = { default: (props: { params: Promise<{ locale: string }> }) => Promise<ReactElement> };
 const PAGES = {
@@ -54,18 +49,12 @@ const OTHERS: Name[] = ["lifeos", "braavolabs", "lifeosDeletion", "terms"];
 
 /** One page in every language, with this day of the move and with or without the next texts. */
 async function render(name: Name, day: string | null, notice = false): Promise<Record<Locale, string>> {
-  vi.resetModules();
-  vi.doMock("@/data/host-move", () => ({ HOST_MOVE_DAY: day }));
-  vi.doMock("@/data/privacy-notice-switch", () => ({ PRIVACY_NOTICE_LIVE: notice, NEXT_NOTICE_VERSION: notice ? FIRST : null }));
-  if (notice) {
-    vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${FIRST}T12:00:00Z`) });
-    vi.doMock("@/data/legal-recipients", () => ({
-      LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, LEGAL_COMPANIES: { mailSender: "usa", mailbox: "ireland" }, LEGAL_RECIPIENT_NAMES, LEGAL_RECIPIENTS: every(LEGAL_RECIPIENT_NAMES, FIRST),
-    }));
-    vi.doMock("@/data/legal-places", () => ({ LEGAL_PLACES: { line1: each((locale) => `Made-up place ${locale.replace(/[^A-Za-z]/g, "")}`) } }));
-    vi.doMock("@/data/legal-steps", () => ({ LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, LEGAL_STEPS: every(LEGAL_STEP_NAMES, null), LEGAL_TEXT_DAY: FIRST }));
-    vi.doMock("@/data/terms-starts", () => ({ TERMS_NOTICE_DAYS, TERMS_STARTS: [{ day: FIRST, told: FIRST, from: "2099-02-10" }] }));
+  if (notice) nextTextsOn();
+  else {
+    vi.resetModules();
+    vi.doMock("@/data/privacy-notice-switch", () => ({ PRIVACY_NOTICE_LIVE: false, NEXT_NOTICE_VERSION: null }));
   }
+  vi.doMock("@/data/host-move", () => ({ HOST_MOVE_DAY: day }));
   const page = (await PAGES[name]()) as unknown as PageModule;
   const out = {} as Record<Locale, string>;
   for (const locale of SUPPORTED_LOCALES) {
@@ -76,16 +65,15 @@ async function render(name: Name, day: string | null, notice = false): Promise<R
   return out;
 }
 afterEach(() => {
-  for (const name of ["host-move", "privacy-notice-switch", "legal-recipients", "legal-places", "legal-steps", "terms-starts"]) vi.doUnmock(`@/data/${name}`);
-  vi.resetModules();
-  vi.useRealTimers();
+  vi.doUnmock("@/data/host-move");
+  nextTextsReset();
 });
 
 const escaped = (value: string) => renderToStaticMarkup(<>{value}</>);
 const count = (html: string, value: string) => html.split(value).length - 1;
 const BOX = /<aside[\s\S]*?<\/aside>/;
 
-const { periods, deletionPeriods, ...hostTexts } = texts;
+const { periods, notice: ofChanges, deletionPeriods, ...hostTexts } = texts;
 const listed = (html: string, value: string) => count(html, `<li>${escaped(value)}</li>`);
 
 describe("the texts", () => {
@@ -94,10 +82,16 @@ describe("the texts", () => {
       expect(languageProblems("periods", text)).toEqual([]);
       for (const locale of SUPPORTED_LOCALES) {
         // "10代" is the Japanese word for teenagers.
-        expect((text[locale].replace("10代", "").match(/\p{Nd}+/gu) ?? []).map(Number), locale).toEqual(numbers);
+        expect((text[locale].replaceAll("10代", "").match(/\p{Nd}+/gu) ?? []).map(Number), locale).toEqual(numbers);
         expect(text[locale], locale).not.toMatch(/netlify|cloudflare/i);
+        // The page lets people ask for deletion, so the entry says where.
+        expect(count(text[locale], "support@yulalab.com"), locale).toBe(1);
       }
     }
+  });
+
+  it("where later changes are announced: whole in every language", () => {
+    expect(languageProblems("notice", ofChanges)).toEqual([]);
   });
 
   it.each(Object.entries(hostTexts))("%s: whole in every language, names the company and never the one before", (name, text) => {
@@ -175,7 +169,8 @@ describe("the next texts off", () => {
     for (const locale of SUPPORTED_LOCALES) {
       const [box] = BOX.exec(on[locale])!;
       expect(box, locale).toContain(`dateTime="${DAY}"`);
-      expect([listed(box, texts.change[locale]), listed(box, periods[locale])], locale).toEqual([1, 1]);
+      const [now] = box.split("<details");
+      expect([texts.change, periods, ofChanges].map((text) => listed(now, text[locale])), locale).toEqual([1, 1, 1]);
       expect(box, locale).toContain('dateTime="2026-12-17"');
       expect(on[locale], locale).not.toMatch(/netlify/i);
       const rest = (html: string) => html.replace(BOX, "");
