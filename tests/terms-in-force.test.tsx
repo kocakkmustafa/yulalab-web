@@ -107,6 +107,7 @@ describe("refused", () => {
     ["a paragraph after the last one", off, /<\/section><\/div>$/, "<p>A made-up fee applies.</p></section></div>", DIFFERS],
     ["a paragraph before the title", off, "<h1", "<p>A made-up fee applies.</p><h1", /^other words above the terms/],
     ["a second list of changes", on, "<h1", '<aside aria-labelledby="what-changed-terms">A made-up fee applies.</aside><h1', /more than one list of changes/],
+    ["a list of changes over the terms in force", off, "<h1", '<aside aria-labelledby="what-changed-terms">A made-up note.</aside><h1', /but no new terms/],
     ["another day", off, "2026-10-30</time>", "2026-12-26</time>", /^another day than/],
     ["a first day without the earlier terms", off, "<h1", `<p data-terms-start="${FROM}">${FROM}</p><h1`, /need both/],
     ["other earlier terms", on, /(data-earlier-terms[\s\S]*)covers all five/, "$1covers all six", EARLIER],
