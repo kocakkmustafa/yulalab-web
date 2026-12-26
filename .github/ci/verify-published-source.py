@@ -839,7 +839,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (ed213d7b… → a148f16b…, `shasum -a 256`); not a founder or legal approval.
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): its addresses come from localeAlternates; no text changed (a148f16b… → d436d7d0…, `shasum -a 256`).
     # YL-MOVE1 (2026-12-26, Yulalab item brief): from the day of the move on, one sentence says which company hosts the site; without that day the page is the same; the founder decided the move, he did not read the sentence (d436d7d0… → cd26beda…, `shasum -a 256`).
-    "src/app/[locale]/privacy/page.tsx": "cd26beda10a102e5bba7e9bbcaabe93ecea527f813a8df96292f1ffe2defd173",
+    # YL-090 (2026-12-26, Yulalab item brief): the two product labels of the cards are marked as English, so Turkish small capitals leave their letters; no word changed (cd26beda… → f6ecf749…, `shasum -a 256`); not a founder or legal approval.
+    "src/app/[locale]/privacy/page.tsx": "f6ecf7494cd94cfd7caa7f1db540498aaae361ff21678fa9f7efae25bd1fe698",
     # WEB-200 (2026-12-15): 404 OG/twitter adresi 308 yerine dogrudan statik PNG (a9d32171… → 0f75bf2a…, `shasum -a 256`). Yulalab Orchestration karari (WEB-200); bagimsiz inceleme bekliyor; kurucu ya da hukuk onayi DEGILDIR.
     # WEB-226 (2026-12-16): 404 OG karti bilerek Turkce kalir; yalniz gerekce yorum satiri eklendi (0f75bf2a… → c5c91bd2…, `shasum -a 256`). Yulalab Orchestration karari (WEB-226).
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): falls back to the default language and has the line (c5c91bd2… → ea76eb40…, `shasum -a 256`).
