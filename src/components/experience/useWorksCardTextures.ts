@@ -72,7 +72,7 @@ export function useWorksCardTextures(products: readonly ExperienceProduct[], ena
   // One dark ground for all products of this scene, so it is sent to the card once; it is freed with the scene.
   const darkRef = useRef<Texture | null>(null);
   useEffect(() => () => {
-    new Set(textures).forEach((texture) => texture.dispose());
+    textures.forEach((texture) => { if (texture !== darkRef.current) texture.dispose(); });
     darkRef.current?.dispose();
     darkRef.current = null;
     textures.length = 0;

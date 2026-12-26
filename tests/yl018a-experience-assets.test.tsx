@@ -14,6 +14,9 @@ vi.mock("lenis", () => ({
   },
 }));
 
+const fiber = vi.hoisted(() => ({ invalidate: vi.fn() }));
+vi.mock("@react-three/fiber", () => fiber);
+
 import { useSmoothScroll, SMOOTH_SCROLL_LERP } from "@/components/experience/useSmoothScroll";
 import { useWorksCardTextures, worksCardPath } from "@/components/experience/useWorksCardTextures";
 import { presentationImageUrl } from "@/components/experience/useShowcaseTextures";
@@ -105,10 +108,9 @@ describe("works card textures", () => {
     const first = renderHook(() => useWorksCardTextures([product("e", { icon: "/e.png" })], true));
     await settle();
     expect(first.result.current.map(isDark)).toEqual([true]);
-    const freed = vi.fn();
-    first.result.current[0]!.addEventListener("dispose", freed);
+    const freed = vi.spyOn(first.result.current[0]!, "dispose");
     first.unmount();
-    expect(freed).toHaveBeenCalled();
+    expect(freed).toHaveBeenCalledTimes(1);
 
     images.size = { width: 400, height: 300 };
     getContextImpl = () => null;
@@ -154,7 +156,9 @@ describe("works card textures", () => {
     await settle();
     expect(result.current.map(isDark), "the picture that hangs holds none of the others back").toEqual([false, true, false]);
     const [a, , b] = result.current;
+    fiber.invalidate.mockClear();
     await act(async () => { images.held.get("/slow.png")!(); });
+    expect(fiber.invalidate, "the scene draws only when asked: the late picture asks").toHaveBeenCalled();
     expect(result.current.map(isDark)).toEqual([false, false, false]);
     expect([result.current[0], result.current[2]], "the others are not made again").toEqual([a, b]);
     expect(renders).toBe(before);
@@ -162,6 +166,23 @@ describe("works card textures", () => {
     [dark, ...result.current].forEach((texture) => texture.addEventListener("dispose", freed));
     unmount();
     expect(freed).toHaveBeenCalledTimes(4);
+  });
+
+  it("keeps the old picture until the new one is in when the list changes, and frees what falls away", async () => {
+    const { result, rerender } = renderHook(({ list }) => useWorksCardTextures(list, true), {
+      initialProps: { list: [product("a", { icon: "/a.png" }), product("b", { icon: "/b.png" })] },
+    });
+    await settle();
+    const [a, b] = result.current;
+    const freed = [vi.spyOn(a!, "dispose"), vi.spyOn(b!, "dispose")];
+    images.holding.add("/a2.png");
+    rerender({ list: [product("a", { icon: "/a2.png" })] });
+    expect(result.current).toHaveLength(1);
+    expect(result.current[0]).toBe(a);
+    expect(freed.map((spy) => spy.mock.calls.length)).toEqual([0, 1]);
+    await act(async () => { images.held.get("/a2.png")!(); });
+    expect(result.current[0]).not.toBe(a);
+    expect(freed.map((spy) => spy.mock.calls.length)).toEqual([1, 1]);
   });
 
   it("makes no texture of a picture that comes after the scene is gone", async () => {

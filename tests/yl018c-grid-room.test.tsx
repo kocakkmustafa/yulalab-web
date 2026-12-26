@@ -217,6 +217,20 @@ describe("GridRoom works ground picture", () => {
     await m.unmount();
   });
 
+  it("leaves the side that goes as it is when its own picture comes during the blend", async () => {
+    const ground = dark();
+    const list: Texture[] = [ground, tex()];
+    const m = await mountR3f(<GridRoom frame={worksFrame(0)} tier="medium" worksTextures={list} />);
+    await m.frames(1);
+    await m.rerender(<GridRoom frame={worksFrame(1)} tier="medium" worksTextures={list} />);
+    await m.frames(1, 16);
+    list[0] = tex();
+    await m.frames(1, 100);
+    expect(uniforms(m.scene()).uWorksTexA.value).toBe(list[1]);
+    expect(uniforms(m.scene()).uWorksTexB.value).toBe(ground);
+    await m.unmount();
+  });
+
   it("puts a picture in at once while the wall is not seen: nothing blends later", async () => {
     const list: Texture[] = [dark()];
     const away = withWorld(base, { worksBackdropMix: 0 }, { productFloat: 0 });

@@ -740,7 +740,7 @@ export function GridRoom({ frame, tier, worksTextures, wallTitles = ENGLISH_WALL
     const selected = cards.length ? Math.min(cards.length - 1, Math.max(0, Math.round(frame.productFloat + ws.dir * 0.25))) : -1;
     const now = state.clock.elapsedTime;
     // YL-085: a dark ground (the only DataTexture here) stands until its picture is in. A picture that comes while the wall
-    // is seen takes the same blend, after a running one has ended; nothing on the wall changes in one step.
+    // is seen takes the same blend, after a running one has ended: its coming is never one step.
     const stands = (shown: Texture | null, card: Texture | null) =>
       shown instanceof DataTexture && card !== shown && frame.world.worksBackdropMix > 0.001 && now - ws.t0 < 2;
     if (selected >= 0 && ws.idx < 0) { ws.idx = selected; ws.prev = selected; ws.t0 = -10; ws.next = cards[selected] ?? null; }
