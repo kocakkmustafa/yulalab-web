@@ -174,7 +174,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     "tests/content-locale-wiring.test.tsx": "c355a79af8bbd9685069156a814841e841b5024f7474637d999472d39e0f692d",
     # YL-041 (2026-12-23, night order): the hidden path is read from the register, because the page data no longer carries it; same checks
     # (b36dc467… → 20234a92…, `shasum -a 256`); not a founder approval.
-    "tests/experience-locale-content.test.tsx": "20234a9225832411abaeedca67be6eeaee55da4f9c305516b79752b6e1f4b7f1",
+    # YL-085 (2026-12-27, Yulalab item brief): the opening stands in a part of its own for React, and the test looks for it there; same expectations; no new look; founder approval it is NOT (20234a92… → e3e8bd2e…, `shasum -a 256`).
+    "tests/experience-locale-content.test.tsx": "e3e8bd2ecb8b5d8b37bbe3b43de5c53fd82a9a00af5c3bbf7be358a8b94cec1a",
     # YL-092 (2026-12-25, Yulalab item brief): a message asks in three trips instead of one question after the other; the same
     # checks on the new statements, and one more for an answer that never comes (cedd7a69… → cd241a47…; then the opening words with the time limit for the database, exactly compared → 337ffd5a…; then the time after which the database ends a silent form → 0fb0c6b1…, `shasum -a 256`); not a founder approval.
     "tests/leads-contract.test.ts": "0fb0c6b1e9dec43c74d7c94ea5142dfd806df8c5a2d349f91bd2f5a5e705f38a",
@@ -905,13 +906,15 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-22, Yulalab item brief): the doors panel stands on its button's side in Arabic, the navigation has a name, the scrolled header is 60 % instead of 50 % opaque (its text over a light picture); founder approval it is NOT (9ff6f02f… → 888afafa…, `shasum -a 256`).
     # YL-085 (2026-12-24, Yulalab item brief): a door to a section of the page that is open works a second time; no new look; founder approval it is NOT (888afafa… → aa266355…, `shasum -a 256`).
     # YL-088: the menu button takes the focus when it is pressed, so that the closed menu gives it back in WebKit too.
-    "src/components/layout/Header.tsx": "3ca177d9bf83a895b081e5e3a2bab860ff47c476cf82977ceb29d6e59014a118",
+    # YL-085 (2026-12-27, Yulalab item brief): the first look at the scroll place comes after the next frame, so that the browser does not lay the page out for it alone; no new look; founder approval it is NOT (3ca177d9… → b59d870e…, `shasum -a 256`).
+    "src/components/layout/Header.tsx": "b59d870e7fcce165ba01c4883e8e244fccf2687d82c98d799ffab77953765112",
     # YL-029b (2026-12-22, Yulalab item brief): the stat value is formatted by formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat (same options, same output) (1f044347… → d387b216…, `shasum -a 256`); founder approval it is NOT.
     # YL-REST (2026-12-26, Yulalab item brief): in Arabic the date below a figure keeps its order; the other languages get the same bytes (d387b216… → 59e99037…, `shasum -a 256`); founder approval it is NOT.
     "src/components/projects/StatCards.tsx": "59e99037c3dae2e196914e94bae132035b50478f4cc95aa0394191a5c4b35f26",
     # YL-LANG2 (2026-12-25): one attribute, autocomplete="off": the list waits for the scripts again when Firefox loads the page again (f587b139… → 02cf051d…, `shasum -a 256`); not a founder approval.
     "src/components/theme/ThemeControl.tsx": "02cf051d36b3b02ebebf399d63e8d60e2ff9c798777480850aca91b4cdde2928",
-    "src/components/theme/ThemeProvider.tsx": "474ae6ca7838c87ebc1d5693e02e55978aeb5348de31d7b30002755066decb09",
+    # YL-085 (2026-12-27, Yulalab item brief): while the 3D opening waits for React the stored theme is told in small steps, and one frame after the takeover at the latest; every other page as before; no new look; founder approval it is NOT (474ae6ca… → e57da67a…, `shasum -a 256`).
+    "src/components/theme/ThemeProvider.tsx": "e57da67a274eff31fa6229fa59f2bd47f538aa12c925df10acddc749e1157f03",
     "src/components/theme/theme-copy.ts": "d614e9655f272a2b0e0fe86f3cf0bd7b001762f3db9c3b1f6e4c8ae581fa7d7c",
     # YENİ-32 dar (Yulalab Orchestration kararı, 2026-12-15): yalnız NEXT_LOCALE oturum çerezi cümlesi 14 dilde eklendi; kurucu ya da hukuk onayı DEĞİLDİR; 14 dilin anadil gözden geçirmesi yapılmadı (94c5753e… → 38cb9e0b…, `shasum -a 256`).
     # WEB-216 (Yulalab Orchestration, 2026-12-18): Arapça cümlede "ملف جلسة" → "ملف تعريف ارتباط للجلسة" (oturum çerezi); anlam aynı, tek terim (38cb9e0b… → 93e6518b…, `shasum -a 256`).
@@ -947,7 +950,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (a69253a8… → cafdea67…, `shasum -a 256`); not a founder approval.
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (cafdea67… → 140ccb50…, `shasum -a 256`).
     # YL-REST (2026-12-26, Yulalab item brief): in Arabic the claims are expected with the signs that keep a date in its order; nothing else is expected differently (140ccb50… → 8b79bc53…, `shasum -a 256`); founder approval it is NOT.
-    "tests/content-locale-wiring.test.tsx": "8b79bc531d60b3aaf61149b4c8095773fa4a0c7f437e9a218ac43f11049f0b79",
+    # YL-085 (2026-12-27, Yulalab item brief): the opening stands in a part of its own for React, and the test looks for it there; same expectations; no new look; founder approval it is NOT (8b79bc53… → 40eb4b4a…, `shasum -a 256`).
+    "tests/content-locale-wiring.test.tsx": "40eb4b4a881a2013bd6130b2d6c917504e830e69a7c306c57eef77017ac1fa7d",
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (5bd26431… → 7b35c241…, `shasum -a 256`).
     # YL-092 (2026-12-25, Yulalab item brief): the link in the test has the length of today's links, 104 characters; every check as before
     # (5bd26431… → ecae71c7…, `shasum -a 256`); not a founder approval.
@@ -955,7 +959,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "tests/data-request-verification-page.test.tsx": "e429e9f5f0d03df8ecb519a9d26b2e9d4995eb524df79621c0f347b50cabac44",
     # YL-041 (2026-12-23, night order): the hidden path is read from the register, because the page data no longer carries it; same checks
     # (b36dc467… → 20234a92…, `shasum -a 256`); not a founder approval.
-    "tests/experience-locale-content.test.tsx": "20234a9225832411abaeedca67be6eeaee55da4f9c305516b79752b6e1f4b7f1",
+    # YL-085 (2026-12-27, Yulalab item brief): the opening stands in a part of its own for React, and the test looks for it there; same expectations; no new look; founder approval it is NOT (20234a92… → e3e8bd2e…, `shasum -a 256`).
+    "tests/experience-locale-content.test.tsx": "e3e8bd2ecb8b5d8b37bbe3b43de5c53fd82a9a00af5c3bbf7be358a8b94cec1a",
     # YL-066 (2026-12-22, Yulalab item brief): the forms open in all 14 page languages (`shasum -a 256`).
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (47a8224a… → 6869aaf5…, `shasum -a 256`).
     "tests/locale-contract.test.ts": "6869aaf59bc84e53f7a73d79a9aa126a0c33b5745889f2d79382abd838ae7020",
