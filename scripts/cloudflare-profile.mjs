@@ -59,6 +59,14 @@ export const CANDIDATE_VARS = Object.freeze({
   YULA_LEADS_INTERNAL_ADDRESS: { values: ["yula@yulalab.com"] },
 });
 
+/**
+ * The 3D opening. On in every production build, unless the reviewed file says "0": that is the plainer version, the way back that lies
+ * ready at the host beside the full one (docs/operations/plainer-version.md). Not in CANDIDATE_VARS on purpose: the file of the version
+ * that is meant to serve does not name it. The command says so in its last line, so that the two are not taken for each other.
+ */
+export const OPENING = "NEXT_PUBLIC_W8_EXPERIENCE";
+export const openingOf = (vars) => (vars?.[OPENING] === "0" ? "0" : "1");
+
 /** YL-104: switches that `pnpm cf:build` sets for the closed preview, so that what is looked at is what will go out. */
 export const PREVIEW_BUILD = Object.freeze({ NEXT_PUBLIC_JOURNEY_PAGES: "1" });
 
@@ -125,10 +133,10 @@ export function checkConfig(profile, config) {
   if (profile === "production" && "placement" in config && !placementRight(config.placement)) {
     out.push(`${file}: "placement" must be exactly { "region": "<aws, gcp or azure>:<region of the database>" }`);
   }
-  const extra = profile === "production" ? CANDIDATE_VARS : {};
+  const extra = profile === "production" ? { ...CANDIDATE_VARS, [OPENING]: { values: ["0"] } } : {};
   const names = Object.keys(config.vars ?? {});
   if (DEMO_FLAGS.some((k) => config.vars?.[k] !== "1") || names.some((k) => !DEMO_FLAGS.includes(k) && !Object.hasOwn(extra, k))) {
-    out.push(`${file}: "vars" must be the three demo flags${profile === "production" ? " and names of CANDIDATE_VARS" : ""} only`);
+    out.push(`${file}: "vars" must be the three demo flags${profile === "production" ? ` and names of CANDIDATE_VARS (or ${OPENING} for the plainer version)` : ""} only`);
   }
   for (const k of names.filter((n) => Object.hasOwn(extra, n) && !extra[n].values.includes(config.vars[n]))) {
     out.push(`${file}: ${k} holds a value this profile does not allow`);
@@ -275,7 +283,8 @@ export function checkArtifact(profile, root, head) {
     if (!pages.every((html) => NOINDEX_META.test(html))) out.push("build: pages carry no noindex robots tag");
     return out;
   }
-  if (env.NEXT_PUBLIC_W8_EXPERIENCE !== "1") out.push("build: the 3D opening is off (NEXT_PUBLIC_W8_EXPERIENCE)");
+  const opening = openingOf(readProfile(root, profile).vars);
+  if (env.NEXT_PUBLIC_W8_EXPERIENCE !== opening) out.push(`build: the 3D opening is ${opening === "1" ? "off" : "not off, as the file says"} (${OPENING})`);
   if (!head || env.YULA_BUILD_SHA !== head) out.push("build: not made from the checked-out commit by build-production");
   if (configHeaders.length || /X-Robots-Tag/i.test(headersFile + worker) || pages.some((html) => NOINDEX_META.test(html))) {
     out.push("build: marked noindex");
@@ -345,7 +354,7 @@ export function productionBuildEnv(env, head, vars = {}) {
     ...Object.fromEntries(keep.filter((k) => env[k]).map((k) => [k, env[k]])),
     ...Object.fromEntries(DEMO_FLAGS.map((k) => [k, "1"])),
     ...Object.fromEntries(Object.keys(CANDIDATE_VARS).filter((k) => CANDIDATE_VARS[k].build && k in vars).map((k) => [k, vars[k]])),
-    NEXT_PUBLIC_W8_EXPERIENCE: "1",
+    [OPENING]: openingOf(vars),
     YULA_BUILD_SHA: head,
   };
 }
@@ -399,6 +408,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
   }
   const problems = run();
   for (const p of problems) console.error(`  x ${p}`);
-  console.log(`cloudflare-profile ${process.argv[2]}: ${problems.length ? `REFUSED (${problems.length})` : "OK"}`);
+  const plainer = process.argv[2] !== "guard-preview" && openingOf(readProfile(root, "production").vars) === "0";
+  console.log(`cloudflare-profile ${process.argv[2]}: ${problems.length ? `REFUSED (${problems.length})` : "OK"}${plainer ? " · PLAINER VERSION, 3D opening off: the way back, not the version that serves" : ""}`);
   process.exit(problems.length ? 1 : 0);
 }

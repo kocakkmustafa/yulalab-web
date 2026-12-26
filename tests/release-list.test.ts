@@ -13,6 +13,7 @@ import { buildProduction, buildRecord, NOT_ON_MAIN, PROFILES, RECORD } from "../
 import { makePrivatePages, PRIVATE_CALL, writePrivatePages } from "../scripts/cloudflare-private-pages.mjs";
 import { checkList, checkSignature, checkSigners, makeList, PURPOSE, readList, SIGNER, SIGNERS } from "../scripts/ops/release-list.mjs";
 import { sampleTermsPage } from "../scripts/ops/terms-in-force.mjs";
+import { asFullVersion } from "./helpers/production-file";
 import { writeUnknownBuild } from "./helpers/unknown-pages";
 
 /* YL-084: the file list of an output, the check against it, and the signature over it. Every key here is made up and thrown away. */
@@ -37,7 +38,7 @@ const ROBOTS = "cache/b1/route-cache/APP_ROUTE/h2/$/robots.txt.cache";
 beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), "yl084-list-"));
   git("init", "-q", "-b", "main");
-  copyFileSync(path.join(root, PROFILES.production.file), path.join(dir, PROFILES.production.file));
+  write(PROFILES.production.file, asFullVersion(readFileSync(path.join(root, PROFILES.production.file), "utf8")));
   write(".gitignore", ".open-next/\n/node_modules/\n");
   write("pnpm-lock.yaml", "next: 2\n");
   write("node_modules/.pnpm/lock.yaml", "next: 2\n");

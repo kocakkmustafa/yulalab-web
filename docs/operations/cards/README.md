@@ -3,6 +3,8 @@
 One card per incident of the site on Cloudflare. A new session, or a person who has never seen this repository, takes the one card that fits
 and needs nothing else. Every card has the same six parts: You see, First look, Do, Stop when, Done when, Only the founder.
 
+From the first move until the forms open there is one page for "the site is broken": [`plainer-version.md`](../plainer-version.md). It sends you to a card where one fits.
+
 Forms fail or mails stop: first `curl -sS -i https://yulalab.com/api/health`. The number `1103` in the body decides between two cards that look alike.
 
 | You see | Card |
