@@ -7,8 +7,9 @@ Roles: **founder** (accounts, DNS, secrets, every "go" and every "stop deleting 
 commands, reads back, writes the record outside this repository), **observer** (a second reader who did not run the steps).
 
 **The site moves first with its forms closed, and the forms open on a later day (founder's decision).** For that first move the plainer version takes the place of the
-resting version in steps 1, 4 and 7 and of lines 1 to 3 of "Stop and way back": [`plainer-version.md`](plainer-version.md). In step 7, with `www` alone, it is put in place once and taken
-back once, before the root moves. The old host is no way back.
+resting version in steps 1 and 4, and [`plainer-version.md`](plainer-version.md) the place of "Stop and way back". In step 7, with `www` alone, it is put in place once and taken
+back once, before the root moves. Until the root has moved, `www` can still go back to its old record; after that the old host is no way back. Something visible that must not be
+public: card [Key leaked](cards/key-leaked.md).
 
 Rules that hold all day:
 - One change at a time. The next step starts only when the read-back of the last one is green and written down with its time.

@@ -61,7 +61,7 @@ export const CANDIDATE_VARS = Object.freeze({
 /**
  * The 3D opening. On in every production build, unless the reviewed file says "0": that is the plainer version, the way back that lies
  * ready at the host beside the full one (docs/operations/plainer-version.md). Not in CANDIDATE_VARS on purpose: the file of the version
- * that is meant to serve does not name it, and `cut-over-check.mjs candidate` stays red while it does.
+ * that is meant to serve does not name it. The command says so in its last line, so that the two are not taken for each other.
  */
 export const OPENING = "NEXT_PUBLIC_W8_EXPERIENCE";
 export const openingOf = (vars) => (vars?.[OPENING] === "0" ? "0" : "1");
@@ -405,6 +405,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
   }
   const problems = run();
   for (const p of problems) console.error(`  x ${p}`);
-  console.log(`cloudflare-profile ${process.argv[2]}: ${problems.length ? `REFUSED (${problems.length})` : "OK"}`);
+  const plainer = process.argv[2] !== "guard-preview" && openingOf(readProfile(root, "production").vars) === "0";
+  console.log(`cloudflare-profile ${process.argv[2]}: ${problems.length ? `REFUSED (${problems.length})` : "OK"}${plainer ? " · PLAINER VERSION, 3D opening off: the way back, not the version that serves" : ""}`);
   process.exit(problems.length ? 1 : 0);
 }

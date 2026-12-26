@@ -1,7 +1,6 @@
 # Card: wrong deploy
 
-For the site on Cloudflare (Worker `yulalab-web`). **From the first move until the forms open, for a page that is broken: [`plainer-version.md`](../plainer-version.md);** this card for a wrong
-setting or an unplanned deploy. First of all in the shell: `H=https://yulalab.com`
+For the site on Cloudflare (Worker `yulalab-web`). **From the first move until the forms open: [`plainer-version.md`](../plainer-version.md) instead of this card.** First of all in the shell: `H=https://yulalab.com`
 
 ## You see
 

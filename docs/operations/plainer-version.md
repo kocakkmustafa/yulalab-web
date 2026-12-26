@@ -23,22 +23,22 @@ curl -sSI $H/de                  # one page, only its headers
 **2. Ask the founder to read out the top row of the list** in the panel, Workers & Pages > `yulalab-web` > Deployments: id, time, text. No session has a key for
 this Worker or sees that list. Two versions can carry the same commit (a change in the panel makes a version of its own), so the commit alone does not decide.
 
-**3. Take the first row that fits.**
+**3. Take the first row that fits.** "Runs" means: its id stands in the top row.
 
 | | You see | Way | Minutes | Who |
 |---|---|---|---|---|
-| 1 | the last change was less than three minutes ago | wait, reload once, look again. Single old answers and "This page couldn't load" belong to a change | 3 | nobody presses |
+| 1 | the last change was less than three minutes ago | wait, reload once, look again. Single old answers, also a 5xx, and "This page couldn't load" belong to a change | 3 | nobody presses |
 | 2 | `1103` in the body of `/api/health` | spending limit. **No change of version**: card [Spending limit](cards/spending-limit.md) | a few, not measured | founder |
-| 3 | name not found or a warning about the certificate, from a second network too | **no change of version**: card [Domain or certificate](cards/domain-or-certificate.md) | not measured | founder |
-| 4 | `server: Netlify` in the headers, or `verify-switch.mjs` ends with exit 3 | the old host answers. On the day of the move no fault until the old record time plus 15 minutes is over; ask from another network. Later: row 3 | that time | nobody presses |
-| 5 | `https://www.cloudflarestatus.com` names Workers or the network | wait, look every 15 minutes, change nothing | theirs | nobody presses |
-| 6 | pages open, only a text, a picture or a link is wrong | **no change of version**: both versions carry it. A repair | no quick way | founder says yes |
-| 7 | the way below was already gone, three minutes are over, still broken | the fault is in both. **Stay where you are**, no third version, a repair | no quick way | session prepares, founder signs |
-| 8 | the top row is **a later change** than the full version (a deploy, a setting) | back to the **full version**. It brings back whatever that change had repaired: ask what it was for | about 5 | founder |
-| 9 | the top row **is the full version**, and the home page is white or hangs, the products list is broken, or pages answer 5xx, `Error 1101`, `Error 1102` | to the **plainer version** | about 5 | founder |
+| 3 | `Error 1027` | the requests of the day are used up. **No change of version**: it ends at 00:00 UTC, more requests cost money | until then | founder decides |
+| 4 | name not found or a warning about the certificate, from a second network too | **no change of version**: card [Domain or certificate](cards/domain-or-certificate.md) | not measured | founder |
+| 5 | `server: Netlify` in the headers, or `verify-switch.mjs` ends with exit 3 | the old host answers. On the day of the move no fault until the old record time plus 15 minutes is over; ask from another network. Later: row 4 | that time | nobody presses |
+| 6 | **neither of the two** runs: something was deployed or set after the full version, and since then something is wrong, a text too | back to the **full version**. That also brings back what the change had repaired: ask what it was for | about 5 | founder |
+| 7 | **the full version** runs, and only a sentence or a link is wrong | **no change of version**: both carry it. A repair | no quick way | founder says yes |
+| 8 | **the full version** runs, and the home page is white or hangs, the products list, a picture or the look of a page is broken, or pages answer 5xx, `Error 1101`, `Error 1102` | to the **plainer version**. If `https://www.cloudflarestatus.com` names Workers or the network at this moment: first wait 15 minutes | about 5 | founder |
+| 9 | **the plainer version** runs, and it is still broken | the fault is in both, or at Cloudflare. **Stay where you are**, no third version. A repair | no quick way | session prepares, founder signs |
 
 "About 5" is an estimate: one minute of clicks, under half a minute until the other version answers (measured on the preview), three minutes until the
-check may count. It begins when the founder sits at the panel. For the home page and the products list row 9 is likely to help; for a 5xx on all pages it is only a try.
+check may count. It begins when the founder sits at the panel. For the home page, the products list and pictures row 8 is likely to help; for a 5xx on all pages it is only a try.
 
 **The founder does not answer:** nobody else can press. Leave the message, call again every 15 minutes, change nothing.
 
@@ -49,9 +49,10 @@ check may count. It begins when the founder sits at the panel. For the home page
 2. **On the phone, word for word:** "Site bozuk, bir düğmeye basman gerekiyor. Cloudflare'i aç: Workers & Pages, yulalab-web, Deployments. Numarası `<first characters of the id>` ile başlayan
    satırı bul. Sağdaki üç noktaya bas, Rollback'i seç. Açıklamaya 'geri dönüş' yaz. Uyarı çıkarsa onaylamadan bana oku. Onayla ve 'bastım' de. Başka hiçbir şeye basma."
    Never "the previous one", always the id. Does the warning name a secret: confirm all the same, the founder enters today's value again afterwards.
-3. **Check:** `node scripts/verify-switch.mjs $H --expect-sha <commit of that version> --settle` waits by itself. Exit 0 is good; exit 3 is row 4; anything else is row 7.
-   Then the home page on a computer and on a phone. "This page couldn't load": reload once; still there after three minutes: row 7. Same commit before and after: the founder
-   also reads out which id is active now.
+3. **Check, three minutes after "bastım" and not before** (until then the broken version may still give single answers, and the tool calls a 5xx red at once):
+   `node scripts/verify-switch.mjs $H --expect-sha <all 40 characters of the commit of that version> --settle`. Exit 0 is good; exit 3 is row 5; exit 64 is a typing mistake; exit 1: run it
+   once more, and if it stays, begin again at "Look" with the version that runs now. Then the home page on a computer and on a phone; "This page couldn't load": reload once.
+   Same commit before and after: the founder also reads out the id of the top row.
 4. **Write down** time, sign, both ids. No other change until the cause is known. The way forward is the same step with the other id.
 
 With the deploy key of this Worker in a shell of the founder the same is
@@ -66,7 +67,7 @@ deployed first, and then waits without visitors. It takes the place of the resti
 
 - **Told apart from outside:** `/version.json` and `/api/health` name the commit. By eye: its home page has no scene and is shorter.
 - **The guard** lets only the word `"0"` through, only from the reviewed file, and refuses a build that does not agree with the file, either way
-  (`scripts/cloudflare-profile.mjs`).
+  (`scripts/cloudflare-profile.mjs`). Its last line says `PLAINER VERSION` on that commit: seen at the deploy of the full version, it is a stop.
 - **How long it stays usable:** Cloudflare keeps a version for 30 days, the 100 newest for longer, and lets only the 100 newest be put back
   ([versions](https://developers.cloudflare.com/workers/versions-and-deployments/), [limits](https://developers.cloudflare.com/workers/platform/limits/), read 2026-12-26). Each change of a setting or secret
   counts as one.
@@ -77,9 +78,10 @@ deployed first, and then waits without visitors. It takes the place of the resti
 
 | Fault | What is left |
 |---|---|
-| a wrong text, a legal text, a wrong picture or link | a repair |
-| the code of the Worker: `/api/health`, redirects, languages, headers, the closed forms, every page except the home pages and the products list | a repair. If only the Worker fails, pages that are ready files may still open |
-| the account, the spending limit, the daily number of requests | the founder in the panel; card [Spending limit](cards/spending-limit.md) |
+| a wrong sentence, a legal text, a wrong link | a repair |
+| the code of the Worker: `/api/health`, redirects, languages, headers, the closed forms | a repair. If only the Worker fails, pages that are ready files may still open |
+| a page whose fault lies neither in the opening, nor in the new look of the products list and the text pages, nor in the way pictures are served (with the opening the Worker hands them out, without it they are ready files) | a repair |
+| the account, the spending limit, the daily number of requests | rows 2 and 3 |
 | name, name servers, certificate, a redirect rule of the zone | the founder in the panel; card [Domain or certificate](cards/domain-or-certificate.md) |
 | Cloudflare itself | waiting. There is no second host |
 | a file or package that both builds took from the same place | a repair |
@@ -93,15 +95,15 @@ Both versions built from one commit on one computer, run side by side on the Wor
 
 | What | Result |
 |---|---|
-| the two outputs | the same 482 addresses; 453 of them the same text and the same head. Other: the home page and the products list in 14 languages, and `/version.json`. The plainer home page shows less, and only one line that the full one does not show: the site's own title |
+| the two outputs | the same 482 addresses; 453 of them the same text and the same head (look and pictures were not compared). Other: the home page and the products list in 14 languages, and `/version.json`. The plainer home page shows less, and only one line that the full one does not show: the site's own title |
 | `verify-switch.mjs` with the commit | full 39 of 39, plainer 39 of 39; asked for the wrong commit, both rows that name it fail |
 | a page is open, the version changes, a link is pressed | 84 of 84 good, full to plainer and plainer to full, desktop and phone width. Each link was a whole load, so it took the new version |
 | the same while both versions answer in turn | 35 of 42 good, 7 say "This page couldn't load" |
 | the page itself from one version, all its files from the other | 14 of 14 say "This page couldn't load"; after one reload 14 of 14 good |
 
-The tests of the build tools pass on the commit of either version. So whoever opens a page in the seconds of the change can see that sentence once; this is so at every deploy, not only on the way back.
+So whoever opens a page in the seconds of the change can see that sentence once; this is so at every deploy, not only on the way back.
 On the preview the older version answered steadily after 15 to 20 s, the newer one after about 10 s ([`cloudflare-rollback.md`](cloudflare-rollback.md)).
 
 **Not proven:** the change on `yulalab-web` itself. It has to be tried there with `www`, once to the plainer version and once forward, before the root moves,
-with step 3 after each; date and seconds go into the record of the day. Without that trial the root does not move. Also not proven: whether the one-Worker key may do the
+with step 3 after each and `H=https://www.yulalab.com`, because the root still answers from the old host then; date and seconds go into the record of the day. Without that trial the root does not move. Also not proven: whether the one-Worker key may do the
 rollback (their page names deploying, not this), and the minutes of the clicks.

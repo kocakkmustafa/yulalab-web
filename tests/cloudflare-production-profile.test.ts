@@ -711,7 +711,12 @@ describe("nothing deploys production by itself", () => {
     // `dir` is itself behind a symlink on macOS: the command must still run, and refuse (untracked files here).
     expect([r.status, r.stderr]).toEqual([1, expect.stringMatching(/not clean/)]);
     expect(readdirSync(dir)).not.toContain(".open-next");
-  });
+    // The last line of the command tells the plainer version from the one that serves.
+    const last = () => spawnSync(process.execPath, [path.join(dir, "scripts/cloudflare-profile.mjs"), "guard-production"], { encoding: "utf8" }).stdout;
+    expect(last()).not.toContain("PLAINER VERSION");
+    edit(PROFILES.production.file, asPlainerVersion);
+    expect(last()).toMatch(/PLAINER VERSION, 3D opening off/);
+  }, 60_000);
 
   it("the command exits 1 on a refusal and 2 on a wrong mode", () => {
     const script = path.join(root, "scripts/cloudflare-profile.mjs");
@@ -719,7 +724,7 @@ describe("nothing deploys production by itself", () => {
     const refused = spawnSync(process.execPath, [script, "guard-production"], { encoding: "utf8", env });
     expect([refused.status, refused.stdout]).toEqual([1, expect.stringMatching(/REFUSED/)]);
     expect(spawnSync(process.execPath, [script, "deploy"], { env }).status).toBe(2);
-  });
+  }, 60_000);
 });
 
 describe("robots tag of a preview build", () => {

@@ -2,6 +2,7 @@
  * YL-083: the figures doc-check.mjs compares, the lists that stand in a document AND in the code, and the names that are
  * rightly not in this checkout. Adding a figure to a document: add a row here, or `--open` keeps showing it as not compared.
  */
+import { OPENING } from "../cloudflare-profile.mjs";
 import { SETTINGS } from "./cut-over-list.mjs";
 import { TRIGGERS } from "./cut-over-triggers.mjs";
 
@@ -171,7 +172,7 @@ export const SAME_LISTS = [
       const text = read("wrangler.production.jsonc").replace(/^\s*\/\/.*$/gm, "");
       // The names the file gets on the day of the move are a list of their own (the document calls it CANDIDATE_VARS); any other is new.
       const candidate = new Set(SETTINGS.filter((r) => r.place === "file").map((r) => r.name));
-      const code = new Set([...text.matchAll(/"binding":\s*"(\w+)"/g), ...(/"vars":\s*\{([^}]*)\}/.exec(text)?.[1] ?? "").matchAll(/"(\w+)":/g)].map((m) => m[1]).filter((name) => !candidate.has(name)));
+      const code = new Set([...text.matchAll(/"binding":\s*"(\w+)"/g), ...(/"vars":\s*\{([^}]*)\}/.exec(text)?.[1] ?? "").matchAll(/"(\w+)":/g)].map((m) => m[1]).filter((name) => !candidate.has(name) && name !== OPENING)); // OPENING: only in the commit of the plainer version
       return both(code, names(must(/Names of both definitions:[\s\S]*?no secret\./.exec(read(this.doc))?.[0], "the names of both definitions")));
     },
   },
