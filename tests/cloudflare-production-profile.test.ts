@@ -126,6 +126,19 @@ describe("production guard", () => {
     expect(run()).toEqual([expect.stringMatching(/3D opening is off/)]);
   });
 
+  it("lets the plainer version through only when the reviewed file says so: opening off in the file and in the build", () => {
+    const off = (s: string) => s.replace('EXPERIENCE":"1"', 'EXPERIENCE":"0"');
+    edit(PROFILES.production.file, (s) => s.replace('"NEXT_PUBLIC_JOURNEY_PAGES": "1"', '"NEXT_PUBLIC_W8_EXPERIENCE": "0",\n    "NEXT_PUBLIC_JOURNEY_PAGES": "1"'));
+    git("commit", "-qam", "plainer");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    writeBuild("production");
+    expect(run()).toEqual([expect.stringMatching(/^build: the 3D opening is not off, as the file says/)]);
+    edit(`${NEXT}/required-server-files.json`, off);
+    expect(run()).toEqual(UNSIGNED);
+    edit(`${NEXT}/required-server-files.json`, (s) => s.replace('"NEXT_PUBLIC_W8_EXPERIENCE":"0",', ""));
+    expect(run()).toEqual([expect.stringMatching(/^build: the 3D opening is not off/)]);
+  });
+
   it("refuses today's look while the file asks for the new one, and the new one while it does not (YL-104)", () => {
     edit(`${NEXT}/required-server-files.json`, (s) => s.replace('JOURNEY_PAGES":"1"', 'JOURNEY_PAGES":"0"'));
     expect(run()).toEqual([expect.stringMatching(/^build: NEXT_PUBLIC_JOURNEY_PAGES is 0, must be 1/)]);
@@ -638,21 +651,34 @@ describe("settings of the candidate", () => {
     }
   });
 
+  it("the file may name the 3D opening only to switch it off, and the preview not at all", () => {
+    expect(withVar("production", "NEXT_PUBLIC_W8_EXPERIENCE", "0")).toEqual([]);
+    for (const value of ["1", "", "off"]) expect(withVar("production", "NEXT_PUBLIC_W8_EXPERIENCE", value), value).toEqual([expect.stringMatching(/holds a value/)]);
+    expect(withVar("preview", "NEXT_PUBLIC_W8_EXPERIENCE", "0")).toEqual([expect.stringMatching(/three demo flags only/)]);
+  });
+
   it("the committed file holds only what the founder has opened so far, or on the day of the move every one, and nothing else", () => {
     const demos = ["BRAAVOLABS_DEMO_ENABLED", "LIFEOS_DEMO_ENABLED", "OSTINATO_DEMO_ENABLED"];
     const names = Object.keys(readProfile(root, "production").vars).sort();
-    const opened = ["NEXT_PUBLIC_JOURNEY_PAGES"]; // YL-104, 2026-12-25
+    const vars = readProfile(root, "production").vars;
+    // The commit of the plainer version (docs/operations/plainer-version.md): the opening named, both looks off.
+    const plainer = "NEXT_PUBLIC_W8_EXPERIENCE" in vars;
+    if (plainer) expect(vars.NEXT_PUBLIC_JOURNEY_PAGES).toBe("0");
+    const opened = ["NEXT_PUBLIC_JOURNEY_PAGES", ...(plainer ? ["NEXT_PUBLIC_W8_EXPERIENCE"] : [])]; // YL-104, 2026-12-25
     if (names.length > demos.length + opened.length) expect(names).toEqual([...demos, ...Object.keys(CANDIDATE_VARS)].sort());
     else expect(names).toEqual([...demos, ...opened].sort());
   });
 
   it("the build gets the switches the pages are made with from the file, never from the shell, and nothing else", () => {
     const env = productionBuildEnv({ LEADS_ENABLED: "0", STUDIO_ENABLED: "false", NEXT_PUBLIC_W8_EXPERIENCE: "0" }, "a".repeat(40),
-      { LEADS_ENABLED: "1", ALTCHA_ENABLED: "1", YULA_FROM_NAME: "Yula Lab", SOMETHING: "1", NEXT_PUBLIC_W8_EXPERIENCE: "0" });
+      { LEADS_ENABLED: "1", ALTCHA_ENABLED: "1", YULA_FROM_NAME: "Yula Lab", SOMETHING: "1" });
     expect(env).toEqual({
       LEADS_ENABLED: "1", ALTCHA_ENABLED: "1", NEXT_PUBLIC_W8_EXPERIENCE: "1", YULA_BUILD_SHA: "a".repeat(40),
       LIFEOS_DEMO_ENABLED: "1", OSTINATO_DEMO_ENABLED: "1", BRAAVOLABS_DEMO_ENABLED: "1",
     });
+    // The opening goes off by the file alone, and by nothing else in it.
+    expect(productionBuildEnv({}, "", { NEXT_PUBLIC_W8_EXPERIENCE: "0" }).NEXT_PUBLIC_W8_EXPERIENCE).toBe("0");
+    for (const vars of [{}, undefined, { NEXT_PUBLIC_W8_EXPERIENCE: "" }]) expect(productionBuildEnv({}, "", vars).NEXT_PUBLIC_W8_EXPERIENCE).toBe("1");
   });
 });
 
