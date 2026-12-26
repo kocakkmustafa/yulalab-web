@@ -299,10 +299,13 @@ export default async function LandingPage({
   return (
     <>
       <TrackView event="home_view" />
-      <div className="max-w-7xl mx-auto px-6 lg:px-10 pt-32 pb-12 min-[360px]:max-[480px]:pt-24 min-[360px]:max-[480px]:pb-5 bg-[rgb(var(--yula-page-rgb))] relative z-[1]">
-        <h1 className="font-display text-3xl md:text-5xl min-[360px]:max-[480px]:hyphens-none! min-[360px]:max-[480px]:text-[34px]! font-semibold leading-[1.1] min-[360px]:max-[480px]:leading-[1.02]! tracking-tight max-w-[26ch]">
-          {tSite("title")}
-        </h1>
+      {/* The ground runs over the whole window (YL-090): as wide as the text only, it stood behind the title as a box from 1281 px on. */}
+      <div className="bg-[rgb(var(--yula-page-rgb))] relative z-[1]">
+        <div className="max-w-7xl mx-auto px-6 lg:px-10 pt-32 pb-12 min-[360px]:max-[480px]:pt-24 min-[360px]:max-[480px]:pb-5">
+          <h1 className="font-display text-3xl md:text-5xl min-[360px]:max-[480px]:hyphens-none! min-[360px]:max-[480px]:text-[34px]! font-semibold leading-[1.1] min-[360px]:max-[480px]:leading-[1.02]! tracking-tight max-w-[26ch]">
+            {tSite("title")}
+          </h1>
+        </div>
       </div>
       <HomeScenes locale={locale} now={now} firstView />
     </>

@@ -178,9 +178,32 @@ describe("support product questions", () => {
 
   it("keeps the general FAQ beside the product questions", async () => {
     const { container } = await show("en");
-    const general = within(container).getByText("Is this also true for the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?");
+    const general = within(container).getByText("What applies to all Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?");
     expect(general).toBeTruthy();
     expect(container.querySelectorAll("details").length).toBe(ALL_ANCHORS.length);
+  });
+
+  // YL-090: it stands first, so it cannot ask whether "this" is "also" true: nothing stands before it.
+  const FIRST: Record<Locale, string> = {
+    tr: "Bütün Motion uygulamaları (*) için neler geçerli?",
+    en: "What applies to all Motion apps (*)?",
+    "es-419": "¿Qué se aplica a todas las aplicaciones Motion (*)?",
+    "pt-BR": "O que vale para todos os aplicativos Motion (*)?",
+    de: "Was gilt für alle Motion-Apps (*)?",
+    fr: "Qu’est-ce qui s’applique à toutes les applications Motion (*) ?",
+    ja: "すべてのMotionアプリ（*）に共通することは何ですか？",
+    ar: "ما الذي ينطبق على جميع تطبيقات Motion \u2066(*)\u2069؟",
+    it: "Che cosa vale per tutte le app Motion (*)?",
+    ko: "모든 Motion 앱에 공통으로 적용되는 내용은 무엇인가요 (*)?",
+    id: "Apa yang berlaku untuk semua aplikasi Motion (*)?",
+    pl: "Co dotyczy wszystkich aplikacji Motion (*)?",
+    hi: "सभी Motion ऐप (*) पर क्या लागू होता है?",
+    "zh-Hans": "所有 Motion 应用（*）有哪些共同点？",
+  };
+  it.each(SUPPORTED_LOCALES)("%s: the first question can be understood without one before it", async (locale) => {
+    const { container } = await show(locale);
+    const question = container.querySelector("details summary")!.textContent!;
+    expect(question).toContain(FIRST[locale].replace("*", "Choreia · Lissom · Gravita · JabLab · Ostinato"));
   });
 });
 
