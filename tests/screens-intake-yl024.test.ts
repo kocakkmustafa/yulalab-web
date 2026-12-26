@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -113,4 +114,119 @@ describe("the one command for the six real screens", () => {
     expect(factsProblems({})).not.toEqual([]);
     expect(factsProblems({ ...facts, lifeos: { ...facts.lifeos, capturedAt: "2999-01-01" } }).join()).toMatch(/future/);
   });
+});
+
+/** Every file below a folder with its hash, in a fixed order: two checkouts are the same when these lists are. */
+function tree(dir: string, base = dir): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    return e.isDirectory() ? tree(p, base) : [`${path.relative(base, p)} ${createHash("sha256").update(readFileSync(p)).digest("hex")}`];
+  }).sort();
+}
+const newSite = (dir: string) => {
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(path.join(dir, "src/data"), { recursive: true });
+  writeFileSync(path.join(dir, "package.json"), "{}");
+  return dir;
+};
+const states = (site: string) => ({ public: tree(path.join(site, "public")), records: existsSync(path.join(site, "src/data/product-screens-records.json")) ? readFileSync(path.join(site, "src/data/product-screens-records.json"), "utf8") : "" });
+const LIFEOS = ["lifeos-today", "lifeos-focus", "lifeos-health-score"];
+const BRAAVO = ["braavolabs-approval-queue", "braavolabs-activity-audit", "braavolabs-settings-budget"];
+
+describe("one product at a time (--product)", () => {
+  it("taking the second product later gives the same files and the same records file, byte for byte, as both together, in both orders", async () => {
+    const d = await folder("one-product-orders");
+    const sites = { both: newSite(path.join(TMP, "one-product-orders/both")), lb: newSite(path.join(TMP, "one-product-orders/lb")), bl: newSite(path.join(TMP, "one-product-orders/bl")) };
+    expect((await intake({ site: sites.both, from: d.from, facts })).faults).toEqual([]);
+
+    // facts of the product that is not taken are not needed and not read
+    const first = await intake({ site: sites.lb, from: d.from, facts: { lifeos: facts.lifeos }, product: "lifeos" });
+    expect(first.faults).toEqual([]);
+    expect(first.missing).toEqual(BRAAVO.map((n) => n));
+    expect(first.missingText).toMatch(/NOT COMPLETE/);
+    for (const place of ["approval-queue", "activity-audit", "settings-budget"]) expect(first.missingText).toContain(place);
+    expect(first.missingText).not.toMatch(/lifeos/);
+    expect(first.missingText).toMatch(/nothing empty and no "coming soon"/);
+    expect(first.missingText).toMatch(/press page stays off/);
+    const afterLifeos = states(sites.lb);
+    expect(Object.keys(JSON.parse(afterLifeos.records)).sort()).toEqual(LIFEOS.map((n) => `/projects/lifeos/screens/${n.slice(7)}.png`).sort());
+    expect(afterLifeos.public.every((l) => l.startsWith("projects/lifeos/"))).toBe(true);
+    expect(afterLifeos.public).toHaveLength(12);
+
+    const second = await intake({ site: sites.lb, from: d.from, facts: { braavolabs: facts.braavolabs }, product: "braavolabs" });
+    expect(second.faults).toEqual([]);
+    expect(second.missing).toEqual([]);
+    expect(second.missingText).toBe("");
+    // the product taken first stays exactly as it was
+    const afterBoth = states(sites.lb);
+    expect(afterBoth.public.filter((l) => l.startsWith("projects/lifeos/"))).toEqual(afterLifeos.public);
+    expect(states(sites.both)).toEqual(afterBoth);
+
+    // the other order
+    expect((await intake({ site: sites.bl, from: d.from, facts: { braavolabs: facts.braavolabs }, product: "braavolabs" })).missing).toEqual(LIFEOS);
+    expect((await intake({ site: sites.bl, from: d.from, facts: { lifeos: facts.lifeos }, product: "lifeos" })).missing).toEqual([]);
+    expect(states(sites.bl)).toEqual(states(sites.both));
+    expect(states(sites.both).public).toHaveLength(24);
+  }, 120_000);
+
+  it("asks for every place of the product, refuses a missing or wrong picture of it with nothing written, and ignores the other product's pictures", async () => {
+    const d = await folder("one-product-faults", (slot, i) => (slot.slug === "braavolabs" && i === 4 ? { width: 1170, height: 2532 } : {}));
+    rmSync(path.join(d.from, "lifeos-health-score.png"));
+    const site = newSite(path.join(TMP, "one-product-faults/site"));
+    const missing = await intake({ site, from: d.from, facts, product: "lifeos" });
+    expect(missing.faults).toEqual(["missing: lifeos-health-score.png"]);
+    expect(states(site)).toEqual({ public: [], records: "" });
+
+    // the wrong picture of Braavolabs does not stop LifeOS
+    await standIn(path.join(d.from, "lifeos-health-score.png"), 2);
+    const lifeos = await intake({ site, from: d.from, facts, product: "lifeos" });
+    expect(lifeos.faults).toEqual([]);
+    const lifeosState = states(site);
+
+    // but it stops Braavolabs, and LifeOS stays as it was
+    const braavo = await intake({ site, from: d.from, facts, product: "braavolabs" });
+    expect(braavo.faults.join()).toMatch(/braavolabs-activity-audit.png: 1170x2532/);
+    expect(braavo.written).toEqual([]);
+    expect(states(site)).toEqual(lifeosState);
+
+    // without the word it still wants all six
+    const site2 = newSite(path.join(TMP, "one-product-faults/site2"));
+    expect((await intake({ site: site2, from: d.from, facts })).faults.join()).toMatch(/1170x2532/);
+    expect(states(site2)).toEqual({ public: [], records: "" });
+  }, 120_000);
+
+  it("a picture of one product that is the same as one already in for the other is refused, as when both are taken together", async () => {
+    const d = await folder("one-product-twin");
+    const site = newSite(path.join(TMP, "one-product-twin/site"));
+    expect((await intake({ site, from: d.from, facts, product: "lifeos" })).faults).toEqual([]);
+    writeFileSync(path.join(d.from, "braavolabs-activity-audit.png"), readFileSync(path.join(d.from, "lifeos-focus.png")));
+    const refused = await intake({ site, from: d.from, facts, product: "braavolabs" });
+    expect(refused.faults.join()).toMatch(/braavolabs-activity-audit.png: the same picture as projects\/lifeos\/screens\/focus.png/);
+    const both = await intake({ site: newSite(path.join(TMP, "one-product-twin/site-both")), from: d.from, facts });
+    expect(both.faults.join()).toMatch(/the same picture as lifeos-focus.png/);
+  }, 90_000);
+
+  it("an unknown product word is refused", async () => {
+    const d = await folder("one-product-word");
+    const result = await intake({ site: d.site, from: d.from, facts, product: "ostinato" });
+    expect(result.faults.join()).toMatch(/unknown product "ostinato"/);
+    expect(existsSync(path.join(d.site, "public"))).toBe(false);
+  }, 60_000);
+
+  it("the command line takes the word and ends by naming the three places that have no picture", async () => {
+    const d = await folder("one-product-cli");
+    const site = newSite(path.join(TMP, "one-product-cli/site"));
+    const factsFile = path.join(TMP, "one-product-cli/facts.json");
+    writeFileSync(factsFile, JSON.stringify({ lifeos: facts.lifeos }));
+    const args = ["scripts/screens/intake.mjs", "--site", site, "--from", d.from, "--facts", factsFile, "--out", d.out];
+    const ok = execFileSync("node", [...args, "--product", "lifeos"], { cwd: ROOT, encoding: "utf8" });
+    expect(ok).toMatch(/OK: three pictures of lifeos passed/);
+    expect(ok).toMatch(/NOT COMPLETE: the set of six is not complete. braavolabs: 3 app places without a picture \(approval-queue, activity-audit, settings-budget\)/);
+    expect(readFileSync(path.join(d.out, "report.md"), "utf8")).toContain("## NOT COMPLETE");
+    let refusal = "";
+    try { execFileSync("node", args, { cwd: ROOT, encoding: "utf8", stdio: "pipe" }); } catch (e) { refusal = String((e as { stderr?: string }).stderr); }
+    expect(refusal).toMatch(/REFUSED, nothing written/);
+    expect(refusal).toMatch(/facts braavolabs: tool missing/);
+  }, 90_000);
 });

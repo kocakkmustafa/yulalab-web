@@ -16,6 +16,13 @@ It checks everything a machine can check, then writes all or nothing:
 
 Files out: in `public/projects`, for each product in its folder "screens", one PNG named by the id of its slot, and its `-480w`, `-828w`, `-1206w` WebP twins, and `src/data/product-screens-records.json` (sha256, bytes, size, origin, tool, build, dates, rights). Nobody types a record.
 
+## One product at a time (`--product lifeos` or `--product braavolabs`)
+LifeOS does not have to wait for Braavolabs. With the word the command asks for all three places of that product only (a missing or wrong picture of it still stops everything and nothing is written), reads only that product's facts, and leaves the other product exactly as it is: files, twins, records, page, alternative texts. Taking the second product later gives the same files and the same `product-screens-records.json` as taking both together, byte for byte (the file is written in the order of the places, every other record is copied as it stands; `tests/screens-intake-yl024.test.ts` proves both orders on invented pictures). A picture that is the same as one already in for the other product is refused, as when both are taken together. Without the word the command wants all six, as before.
+
+The command ends, and `report.md` ends, by naming the places that still have no picture ("NOT COMPLETE: the set of six is not complete. braavolabs: 3 app places without a picture (...)"), so nobody takes the half set for complete.
+
+**What a visitor sees with one product only:** the product with its screens shows them under its pictures (two columns on a phone, three from the small-desktop width, each box reserved by the picture's own size, the site's alternative text and caption in the visitor's language, 14 languages). The other product's page shows no app screens at all: no frame, no heading, no "coming soon" (the component draws nothing for a product without a record, `tests/screens-one-product-yl108.test.tsx` checks all 14 languages). The press page shows cards only for the product that is in, with the approved screen sentence, and stays off (switch `NEXT_PUBLIC_PRESS_PAGE_ENABLED`, not part of this).
+
 ## What a person still has to look at
 The command prints it and writes a report, `contact-sheet.png` and `status-bars.png` into the folder of `--out` (by itself "intake-out" inside the folder of the captures). Open each of the six at full size once: no real name, no account or notification, all English, **nothing cut off** (under the header, above the tab bar), clock 9:41 and no carrier, and the words true for the alternative texts (made-up sample entries, session, values, requests, events, limits).
 
