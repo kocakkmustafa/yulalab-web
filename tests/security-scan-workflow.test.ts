@@ -110,10 +110,12 @@ describe("security scan jobs in ci.yml (WEB-246)", () => {
         sha: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb",
       },
     ];
+    // One refused download is no finding: it is tried again, and the checksum decides what is used.
+    const retry = "--retry 5 --retry-all-errors --retry-delay 10";
     const downloads = scanCode.filter((l) => /\bcurl\b/.test(l));
     expect(downloads).toHaveLength(pins.length);
     for (const { file, url, sha } of pins) {
-      expect(downloads.filter((l) => l.trim() === `curl -sSfL -o ${file} ${url}`), file).toHaveLength(1);
+      expect(downloads.filter((l) => l.trim() === `curl -sSfL ${retry} -o ${file} ${url}`), file).toHaveLength(1);
       expect(scanCode.filter((l) => l.trim() === `echo "${sha}  ${file}" | sha256sum -c -`), file).toHaveLength(1);
     }
     expect(scanCode.filter((l) => /\bwget\b|\|\s*(ba)?sh\b/.test(l))).toHaveLength(0);

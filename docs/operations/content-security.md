@@ -1,6 +1,6 @@
 # Content security rule of the pages (YL-102)
 
-One text, `contentSecurityPolicy()` in `next.config.mjs`. Next and Netlify send it from there; `scripts/cloudflare-static-config.mjs` derives the Cloudflare `_headers` and the Worker's answer rules from the same text. It is binding, there is no report-only copy, and no address receives reports: nothing about visitors is collected. The two private pages (`/data-request/verify`, `/motion/consent`) are answered by their own route with their own, stricter rule and a new nonce per answer; they get no second header.
+One text, `contentSecurityPolicy()` in `next.config.mjs`. Next and Netlify send it from there; `scripts/cloudflare-static-config.mjs` derives the Cloudflare `_headers` and the Worker's answer rules from the same text. It is binding, there is no report-only copy, and no address receives reports: nothing about visitors is collected. The two private pages (`/data-request/verify`, `/motion/consent`) have their own, stricter rule: a new nonce per answer from their route, or, from the ready files on Cloudflare, the fingerprints of exactly their scripts and style (`docs/cloudflare-preview.md`, "Private pages"); they get no second header. Their rule names one kind of picture, `img-src 'self'`, for the tab icon (`public/favicon.ico`) that the browser asks for by itself. The pages themselves show no picture.
 
 ## Why each line is what it is
 | Line | Who needs it |

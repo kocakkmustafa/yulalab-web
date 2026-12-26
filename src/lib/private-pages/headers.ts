@@ -17,6 +17,8 @@ export function privatePageHeaders({ script, style, connect }: { script: string;
       `script-src ${script}`,
       `style-src ${style}`,
       `connect-src ${connect}`,
+      // The tab icon, which the browser asks for by itself. The pages show no picture.
+      "img-src 'self'",
       "base-uri 'none'",
       "form-action 'none'",
       "frame-ancestors 'none'",
