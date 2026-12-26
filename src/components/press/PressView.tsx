@@ -2,7 +2,8 @@ import { PRESS_FILES, type PressFile } from "@/data/press";
 import { pressText, type PressTexts } from "@/data/press-texts";
 import { company } from "@/data/company";
 import { text } from "@/lib/localized";
-import { formatBytes, pressDownloadPath, pressProducts, pressThumb, type PressProduct } from "@/lib/press";
+import { formatBytes, pressDownloadPath, pressProducts, pressScreens, pressThumb, type PressProduct, type PressScreen } from "@/lib/press";
+import type { ScreenAltKey } from "@/data/product-screens";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { GlassSheen } from "@/components/common/GlassSheen";
 
@@ -47,7 +48,32 @@ function FileCard({ file, t, locale }: { file: PressFile; t: PressTexts; locale:
   );
 }
 
-function ProductSection({ product, t, locale }: { product: PressProduct; t: PressTexts; locale: string }) {
+/** A real app screen: the site's own file, a fixed-height box, the site's own alternative text, format, pixels, size and date. */
+function ScreenCard({ screen, alt, t, locale }: { screen: PressScreen; alt: string; t: PressTexts; locale: string }) {
+  const { record } = screen;
+  return (
+    <li className="glass rounded-2xl p-4 flex flex-col gap-3 min-w-0">
+      <div className="flex h-72 items-center justify-center rounded-xl bg-ink-50/[0.04] p-3">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={screen.thumb} width={record.width} height={record.height} alt={alt} loading="lazy" decoding="async" className="max-h-full w-auto max-w-full object-contain" />
+      </div>
+      <p className="text-[13.5px] leading-[1.6] text-ink-300">{t.orScreen}</p>
+      <dl className="text-[13px] text-ink-300 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+        <dt className="text-ink-400">{t.format}</dt>
+        <dd className="text-start"><bdi dir="ltr">PNG · {record.width} × {record.height}</bdi></dd>
+        <dt className="text-ink-400">{t.size}</dt>
+        <dd className="text-start"><bdi dir="ltr">{formatBytes(record.bytes, locale)}</bdi></dd>
+        <dt className="text-ink-400">{t.capturedOn}</dt>
+        <dd className="text-start"><Isolated>{record.capturedAt}</Isolated></dd>
+      </dl>
+      <a href={screen.path} download className={`${LINK} inline-flex min-h-[44px] items-center text-[14.5px] text-ink-50 w-fit`}>
+        {t.download}:&nbsp;<bdi dir="ltr">{screen.path.split("/").pop()}</bdi>
+      </a>
+    </li>
+  );
+}
+
+function ProductSection({ product, screens, screenAlts, t, locale }: { product: PressProduct; screens: PressScreen[]; screenAlts: Partial<Record<ScreenAltKey, string>>; t: PressTexts; locale: string }) {
   const state = t[STATE_KEY[product.lifecycle as keyof typeof STATE_KEY]];
   return (
     <section aria-labelledby={`press-${product.slug}`} className="mt-10">
@@ -73,6 +99,16 @@ function ProductSection({ product, t, locale }: { product: PressProduct; t: Pres
           {product.files.map((file) => <FileCard key={file.file} file={file} t={t} locale={locale} />)}
         </ul>
       ) : null}
+      {screens.length > 0 ? (
+        <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {screens.map((screen) => {
+            const alt = screenAlts[screen.altKey];
+            // A screen without its alternative text is a build fault, never a picture without a description.
+            if (!alt) throw new Error(`press page: no alternative text for ${screen.path} in ${locale}`);
+            return <ScreenCard key={screen.path} screen={screen} alt={alt} t={t} locale={locale} />;
+          })}
+        </ul>
+      ) : null}
     </section>
   );
 }
@@ -82,7 +118,21 @@ function firstSentence(s: string): string {
   return s.match(/^.*?(?:[.\u0964](?=\s|$)|\u3002)/u)?.[0] ?? s;
 }
 
-export function PressView({ locale, email, rulesApproved }: { locale: string; email: string; rulesApproved: boolean }) {
+export function PressView({
+  locale,
+  email,
+  rulesApproved,
+  screens = pressScreens(),
+  screenAlts = {},
+}: {
+  locale: string;
+  email: string;
+  rulesApproved: boolean;
+  /** Real app screens with a complete record (none until the captures are in). */
+  screens?: PressScreen[];
+  /** The site's own alternative texts (messages `productScreens`), passed by the page. */
+  screenAlts?: Partial<Record<ScreenAltKey, string>>;
+}) {
   const t = pressText(locale);
   // The description is the site's own words (company.ts, translated in the site's content files) plus two lines of ours.
   const short = text(locale, company.shortDescription.tr, company.shortDescription.en);
@@ -119,7 +169,7 @@ export function PressView({ locale, email, rulesApproved }: { locale: string; em
                 {mark.map((file) => <FileCard key={file.file} file={file} t={t} locale={locale} />)}
               </ul>
             </section>
-            {products.map((product) => <ProductSection key={product.slug} product={product} t={t} locale={locale} />)}
+            {products.map((product) => <ProductSection key={product.slug} product={product} screens={screens.filter((s) => s.slug === product.slug)} screenAlts={screenAlts} t={t} locale={locale} />)}
           </section>
 
           <section aria-labelledby="press-missing" className="mt-14">
@@ -130,7 +180,7 @@ export function PressView({ locale, email, rulesApproved }: { locale: string; em
           <section aria-labelledby="press-rights" className="mt-12">
             <h2 id="press-rights" className="font-display text-[24px] text-ink-50">{t.rightsTitle}</h2>
             {/* The founder-approved sentence (PRESS_USE_RULES_APPROVED); before it, only the fact that the rules are being confirmed. */}
-            <p className="mt-2 max-w-3xl text-[14.5px] leading-[1.7] text-ink-300">{rulesApproved ? t.rules.replace("{email}", email) : t.rightsBody}</p>
+            <p className="mt-2 max-w-3xl text-[14.5px] leading-[1.7] text-ink-300">{rulesApproved ? t.rules.replace("{email}", email) + (screens.length > 0 ? joiner(locale) + t.screenNote : "") : t.rightsBody}</p>
           </section>
 
           <section aria-labelledby="press-contact" className="mt-12">

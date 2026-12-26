@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/press-texts.ts",
   "publishedSha256": null,
-  "candidateSha256": "ab58f64504619dcd4b1b45a2338512d681ee3dfb9a000eb2ecf2931fbf4accbf",
+  "candidateSha256": "d166b4002b6ab4dacc26d98936091ce83a1f11c8909853e8a9c749b01fb49115",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-108: new press page behind an OFF switch (page, data and texts, byte copies of recorded site files under public/press) YL-108: review fixes of the press page YL-108: press page repairs (Arabic, phone), captures removed, approved sentence of use YL-108: review fixes of press texts and joins YL-108b press page second look YL-029 (2026-12-23): visitor texts of the 14 languages read by an AI session and corrected; tests, record and mails follow"
+  "reason": "YL-108: new press page behind an OFF switch (page, data and texts, byte copies of recorded site files under public/press) YL-108: review fixes of the press page YL-108: press page repairs (Arabic, phone), captures removed, approved sentence of use YL-108: review fixes of press texts and joins YL-108b press page second look YL-029 (2026-12-23): visitor texts of the 14 languages read by an AI session and corrected; tests, record and mails follow YL-108 screens step"
 }
