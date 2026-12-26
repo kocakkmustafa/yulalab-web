@@ -6,7 +6,7 @@ its versions**, they would close the forms and show old texts; then the [event c
 
 Two versions lie ready at Cloudflare. The **full version** is the one that serves: the finished site with its 3D opening. The **plainer version** is the same site without the
 opening. A repair that was put out later and was good takes the place of the full version; one that changes a legal text on purpose needs a new pair, plainer first. The record of the day (kept with the team's notes, outside this repository) holds
-the id and the commit of each, how the founder is reached at night, and the second person who may press in the first 72 hours.
+the id and the commit of each, how the founder is reached at night, the minute the root moved, and the second person who may press in the first 72 hours.
 
 ## Which sign, which way
 
@@ -21,7 +21,7 @@ curl -sSI $H/de                  # one page, only its headers
 ```
 
 **2. Ask the founder to read out the top row of the list** in the panel, Workers & Pages > `yulalab-web` > Deployments: id, time, text. No session has a key for
-this Worker; besides the founder only the second person of the record sees that list, under the rule below the table. Two versions can carry the same commit (a change in the panel makes a version of its own), so the commit alone does not decide.
+this Worker; besides the founder only the second person of the record can open that list: they read it when the site is broken and the founder does not answer; reading changes nothing. Pressing has its own rule, below the table. Two versions can carry the same commit (a change in the panel makes a version of its own), so the commit alone does not decide.
 
 **3. Take the first row that fits.** "Runs" means: its id stands in the top row.
 
@@ -34,29 +34,35 @@ this Worker; besides the founder only the second person of the record sees that 
 | 5 | `server: Netlify` in the headers, or `verify-switch.mjs` ends with exit 3 | the old host answers. On the day of the move no fault until the old record time plus 15 minutes is over; ask from another network. Later: row 4 | that time | nobody presses |
 | 6 | **neither of the two** runs: something was deployed or set after the full version, and since then something is wrong, a text too | back to the **full version**. Ask one thing before: what was the change for? It comes undone. Was it meant to change a legal text: no change of version, a repair | about 5 | founder |
 | 7 | **the full version** runs, and only a sentence or a link is wrong | **no change of version**: both carry it. A repair | no quick way | founder says yes |
-| 8 | **the full version** runs, also after row 6, and the home page is white or hangs, the products list, a picture or the look of a page is broken, or pages answer 5xx, `Error 1101`, `Error 1102` | to the **plainer version**. If `https://www.cloudflarestatus.com` shows an open incident of Workers or the network (not maintenance planned in single cities): first wait 15 minutes | about 5 | founder |
+| 8 | **the full version** runs, also after row 6, and the home page is white or hangs, the products list, a picture or the look of a page is broken, or pages answer 5xx, `Error 1101`, `Error 1102` | to the **plainer version**. If `https://www.cloudflarestatus.com` shows an open incident of Workers or the network (not maintenance planned in single cities): first wait 15 minutes | about 5 | founder; no answer: the rule below the table |
 | 9 | **the plainer version** runs, and it is still broken | the fault is in both, or at Cloudflare (`https://www.cloudflarestatus.com`). **Stay where you are**, no third version. A repair | no quick way | session prepares, founder signs |
 
 "About 5" is an estimate: one minute of clicks, under half a minute until the other version answers (measured on the preview), three minutes until the
 check may begin; the check needs about three more until it is green. It begins when the founder sits at the panel. For the home page, the products list and pictures row 8 is likely to help; for a 5xx on all pages it is only a try.
 
-**The founder does not answer:** leave the message, call again every 15 minutes, write down the time of the first call. In the first 72 hours after the move (from the
-minute the root moved) the second person named in the record of the day may press, when all of this is true: the site is broken as in row 8, and the founder has not
-answered for 30 minutes since the first call. They press this one button, Rollback of `yulalab-web` to the prepared plainer version, by its id, and later, if it has to be, the
-same back to the full version. Nothing else in the panel: no setting, no secret, no DNS record, no other version, so rows 2 to 4, 6 and 9 still wait for the founder. The founder is told at once,
-with time and both ids. A warning in the window that they do not know: do not confirm. After the 72 hours nobody else presses: call again, change nothing.
+**The founder does not answer:** leave the message, call again every 15 minutes, write down the time of the first call. In the first 72 hours after the
+root moved (counted once: a repair or a change of version does not start them again) the second person named in the record of the day may press, when both are true:
+
+- the site is broken: the signs of row 8, whichever version runs, but not for a single picture or the look of one page;
+- the founder has not answered for 30 minutes since the first call.
+
+They may press this one button and nothing else in the panel: Rollback of `yulalab-web` **to the plainer version**, by its id, with the steps below. In row 6 too it is the
+plainer version, not the full one, and not at all when the change was meant to change a legal text. The same button back to the full version, by its id, only when the
+cause is known and gone and the founder still does not answer; else the plainer version stays. The window names a changed secret: confirm. Any other warning: do not
+confirm. Rows 2 to 4, 7 and 9 wait for the founder. The founder is told at once: time, sign, both ids, and a secret that was named. After the 72 hours nobody
+else presses: call again, change nothing.
 
 ## Do
 
 1. **The id** of the version to go to, from the record of the day. Not at hand: each deploy carries its commit as text in the list, and the plainer commit is the one for which
    `git show <commit>:wrangler.production.jsonc` holds `"NEXT_PUBLIC_W8_EXPERIENCE": "0"`.
-2. **On the phone to the founder, word for word** (the second person does the same steps by themselves)**:** "Site bozuk, bir düğmeye basman gerekiyor. Cloudflare'i aç: Workers & Pages, yulalab-web, Deployments. Numarası `<first characters of the id>` ile başlayan
+2. **On the phone to the founder, word for word** (the second person presses the same by themselves)**:** "Site bozuk, bir düğmeye basman gerekiyor. Cloudflare'i aç: Workers & Pages, yulalab-web, Deployments. Numarası `<first characters of the id>` ile başlayan
    satırı bul. Sağdaki üç noktaya bas, Rollback'i seç. Açıklamaya 'geri dönüş' yaz. Uyarı çıkarsa onaylamadan bana oku. Onayla ve 'bastım' de. Başka hiçbir şeye basma."
    Never "the previous one", always the id. Does the warning name a secret: confirm all the same, the founder enters today's value again afterwards.
-3. **Check, three minutes after "bastım" and not before** (until then the broken version may still give single answers, and the tool calls a 5xx red at once):
+3. **Check, three minutes after "bastım", or after the press of the second person, and not before** (until then the broken version may still give single answers, and the tool calls a 5xx red at once):
    `node scripts/verify-switch.mjs $H --expect-sha <all 40 characters of the commit of that version> --settle`. Exit 0 is good; exit 3 is row 5; exit 64 is a typing mistake; exit 1: run it
    once more, and if it stays, begin again at "Look" with the version that runs now. Then the home page on a computer and on a phone; "This page couldn't load": reload once.
-   Same commit before and after: the founder also reads out the id of the top row.
+   Same commit before and after: whoever pressed also reads out the id of the top row.
 4. **Write down** time, sign, both ids. No other change until the cause is known. The way forward is the same step with the other id.
 
 With the deploy key of this Worker and `CLOUDFLARE_ACCOUNT_ID` in a shell of the founder the same is
