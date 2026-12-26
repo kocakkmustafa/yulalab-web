@@ -1,6 +1,7 @@
 import { contentPage } from "@/components/journey/content";
 import { LinkedHeading } from "@/components/journey/LinkedHeading";
 import { localeAlternates, localePath } from "@/i18n/locales";
+import { keepDates } from "@/lib/locale-format";
 import { localized } from "@/lib/localized";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -69,7 +70,7 @@ function Article({ note }: { note: ArticleNote }) {
       <section className="max-w-3xl mx-auto px-6 lg:px-10 pb-12 space-y-5">
         {note.paragraphs.map((paragraph, i) => (
           <p key={i} className="text-[16px] leading-[1.7] text-ink-300">
-            {localized(paragraph, locale)}
+            {keepDates(localized(paragraph, locale), locale)}
           </p>
         ))}
       </section>
@@ -92,7 +93,7 @@ function Article({ note }: { note: ArticleNote }) {
                 </code>
                 <span className="font-mono text-[11px] text-ink-400">
                   {" · "}
-                  {t("verifiedOn", { date: source.verifiedAt })}
+                  {t("verifiedOn", { date: keepDates(source.verifiedAt, locale) })}
                 </span>
               </li>
             ))}
