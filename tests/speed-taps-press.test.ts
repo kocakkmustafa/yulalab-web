@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+// YL-085: what the two presses of scripts/speed-taps.mjs on the loading home page really meet. The same code as in the tool, with
+// jsdom in place of the browser's page; the place of an element and what lies on top of it are given here.
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { judgePress, rowOf, SCENARIOS } from "../scripts/speed-taps.mjs";
+
+const step = (row: string) => SCENARIOS.find((scenario) => rowOf(scenario) === row)!.steps[0] as unknown as { run: (page: unknown) => Promise<{ on: string }> };
+const LINK = "/ first link during loading", MENU = "/ menu during loading";
+/** Element that is on top everywhere; by default the one that is asked for. */
+let covering: Element | null;
+let looks: number;
+let beforeTouch: () => void;
+
+const page = {
+  waitForFunction: async (look: (wanted: string[]) => unknown, wanted: string[]) => {
+    looks += 1;
+    const place = look(wanted);
+    if (!place) throw new Error("timeout");
+    return { jsonValue: async () => place };
+  },
+  touchscreen: { tap: async (x: number, y: number) => {
+    beforeTouch();
+    document.elementFromPoint(x, y)!.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+  } },
+  evaluate: async (read: () => unknown) => read(),
+};
+
+beforeEach(() => {
+  covering = null;
+  looks = 0;
+  beforeTouch = () => {};
+  Object.assign(document, { _reactListeningtest: true });
+  delete (window as { __speedPress?: unknown }).__speedPress;
+  // Every element a row of its own, 10 px high.
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    return new DOMRect(0, [...document.querySelectorAll("*")].indexOf(this) * 10, 100, 10);
+  });
+  document.elementFromPoint = (_x, y) => covering ?? document.querySelectorAll("*")[Math.floor(y / 10)] ?? null;
+});
+afterEach(() => { vi.restoreAllMocks(); document.body.innerHTML = ""; delete (document as { _reactListeningtest?: boolean })._reactListeningtest; });
+
+const OPENING = `<main><div data-yula-experience="true" data-experience-mounted="false">
+  <header><a href="#experience-hero">Yula Lab</a><details><summary>Menu</summary></details></header>
+  <section id="experience-hero"><h1>Title</h1><a href="/consulting">Consulting</a><a href="#experience-portfolio">Works</a></section>
+</div></main>`;
+
+it("the first link is the one of the opening's text, not the logo above it", async () => {
+  document.body.innerHTML = OPENING;
+  expect((await step(LINK).run(page)).on).toBe("A /consulting");
+});
+
+it("without the opening it is the first link to another page, not a mark within this one", async () => {
+  document.body.innerHTML = '<main><a href="#scene-1">1</a><a href="/projects">Projects</a></main>';
+  expect((await step(LINK).run(page)).on).toBe("A /projects");
+});
+
+it("the menu button is the opening's own, or the drawer's where there is no opening", async () => {
+  document.body.innerHTML = OPENING;
+  expect((await step(MENU).run(page)).on).toBe("SUMMARY Menu");
+  document.body.innerHTML = '<header><a href="/">Yula Lab</a><button aria-controls="site-mobile-navigation">Open</button></header>';
+  expect((await step(MENU).run(page)).on).toBe("BUTTON Open");
+});
+
+it("waits while something lies over the control, and until React listens", async () => {
+  document.body.innerHTML = OPENING;
+  covering = document.querySelector("h1");
+  await expect(step(LINK).run(page)).rejects.toThrow("timeout");
+  covering = null;
+  delete (document as { _reactListeningtest?: boolean })._reactListeningtest;
+  await expect(step(LINK).run(page)).rejects.toThrow("timeout");
+  expect(looks).toBe(2);
+});
+
+it("a press that met something else, or came after the takeover, is void", async () => {
+  document.body.innerHTML = OPENING;
+  beforeTouch = () => { covering = document.querySelector("h1"); };
+  await expect(step(LINK).run(page)).rejects.toThrow("missed its control");
+  covering = null;
+  beforeTouch = () => { document.querySelector("[data-yula-experience]")!.setAttribute("data-experience-mounted", "true"); };
+  await expect(step(LINK).run(page)).rejects.toMatchObject({ message: expect.stringContaining("before the press"), early: false });
+  expect(() => judgePress(undefined)).toThrow("never arrived");
+});

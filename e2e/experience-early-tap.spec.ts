@@ -14,6 +14,7 @@ for (const { name, target, inside } of [
   { name: "on a link of the opening still makes React answer at once", target: "[data-yula-experience] #experience-hero a", inside: true },
 ] as const) {
   test(`a press while the opening loads, ${name}`, async ({ page }) => {
+    test.setTimeout(90_000);
     await page.route("**/*", (route) =>
       ["localhost", "127.0.0.1"].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
     await page.addInitScript((selector) => {

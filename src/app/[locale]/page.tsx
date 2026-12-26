@@ -283,7 +283,7 @@ export default async function LandingPage({
     return (
       <>
         <TrackView event="home_view" />
-        {/* YL-085: a part of its own as well, so a press on the header's menu while the page loads does not wait for the opening. */}
+        {/* YL-085: a part of its own as well: React takes over the page around it and the opening in two pieces, not in one. */}
         <Activity><YulaExperience products={experienceProducts as ExperienceProduct[]} copy={copy as ExperienceCopy} /></Activity>
         <PageWithout3d />
         {/* YL-041: a part of its own. A tap on the opening before React has taken over the page makes React take over what is

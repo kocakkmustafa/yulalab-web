@@ -36,7 +36,7 @@ function parts(node: ReactNode, part: ReactElement | null = null, found = new Ma
 afterEach(() => vi.unstubAllEnvs());
 
 describe("what React takes over on its own (YL-041)", () => {
-  it("the 3D opening and the home sections under it, each a part of its own (YL-085: a press on the header does not wait for the opening)", async () => {
+  it("the 3D opening and the home sections under it, each a part of its own (YL-085: the page around the opening is a piece of its own)", async () => {
     vi.stubEnv("NEXT_PUBLIC_W8_EXPERIENCE", "1");
     const found = parts(await LandingPage({ params: Promise.resolve({ locale: "tr" }) }));
     expect([found.get("YulaExperience"), found.get("HomeScenes")]).toEqual([true, true]);
