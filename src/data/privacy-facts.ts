@@ -1,3 +1,4 @@
+import { HOST_MOVE_DAY } from "@/data/host-move";
 import { MAIL_PROVIDER, type MailProvider } from "@/data/mail-provider-switch";
 import { PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 
@@ -44,7 +45,7 @@ export const MAIL_SENDER_NAMES: Readonly<Record<MailProvider, string>> = { sendg
 
 /** With the switch off. `null`: the code does not name this recipient. */
 export const PUBLISHED_RECIPIENTS: Readonly<Record<Recipient, string | null>> = {
-  host: "Netlify",
+  host: HOST_MOVE_DAY === null ? "Netlify" : "Cloudflare",
   mailSender: MAIL_SENDER_NAMES[MAIL_PROVIDER],
   mailbox: "Google Workspace",
   consentService: "Supabase",

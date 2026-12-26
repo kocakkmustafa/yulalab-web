@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/terms-copy.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "c9eb8ba7cffcc572cdfa035d11e74cca0f3891b6488845169c7af53d7e94e5f6",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-TERMS: order of the steps, note for the contact details, check of a saved copy YL-TERMS: joined with the version of the first move"
+}

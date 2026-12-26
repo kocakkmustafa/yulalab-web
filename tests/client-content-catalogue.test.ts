@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 const SRC = path.join(process.cwd(), "src");
 const CATALOGUE = path.join(SRC, "lib", "localized.ts");
 // YL-025: the next legal texts, in fourteen languages as well. The switch and the periods hold no text.
-const LEGAL = ["data/privacy-notice.ts", "lib/privacy-notice.ts", "lib/legal-text.ts", "data/legal-places.ts"].map((file) => path.join(SRC, file));
+const LEGAL = ["data/privacy-notice.ts", "lib/privacy-notice.ts", "lib/legal-text.ts", "data/legal-places.ts", "lib/host-text.ts"].map((file) => path.join(SRC, file));
 
 function walk(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -78,9 +78,9 @@ describe("client bundle", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("only two modules read the files of the legal texts", () => {
-    const readers = files.filter((file) => /(?:legal-text|privacy-notice-text|mail-sender-google)\.json/.test(sources.get(file)!.replace(/\/\*[\s\S]*?\*\//g, "")));
-    expect(readers.map((file) => path.relative(SRC, file)).sort()).toEqual(["data/privacy-notice.ts", "lib/legal-text.ts"]);
+  it("only these modules read the files of the legal texts", () => {
+    const readers = files.filter((file) => /(?:legal-text|privacy-notice-text|mail-sender-google|host-text)\.json/.test(sources.get(file)!.replace(/\/\*[\s\S]*?\*\//g, "")));
+    expect(readers.map((file) => path.relative(SRC, file)).sort()).toEqual(["data/privacy-notice.ts", "lib/host-text.ts", "lib/legal-text.ts"]);
   });
 
   it("keeps the content catalogue out of every client component's import graph", () => {

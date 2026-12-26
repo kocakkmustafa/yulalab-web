@@ -19,6 +19,7 @@ import { UNKNOWN_FROM_FILE, unknownAddressProblems } from "./cloudflare-unknown-
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 // The two files import each other: neither may use a name of the other before both are read, only inside functions.
 import { checkSigned } from "./ops/release-list.mjs";
+import { termsProblems } from "./ops/terms-in-force.mjs";
 
 const ORIGIN = "https://yulalab.com";
 // Written by `pnpm build` into public/, git-ignored, and never cleaned there.
@@ -279,6 +280,8 @@ export function checkArtifact(profile, root, head) {
   if (configHeaders.length || /X-Robots-Tag/i.test(headersFile + worker) || pages.some((html) => NOINDEX_META.test(html))) {
     out.push("build: marked noindex");
   }
+  // The terms in force stay on the page until new ones have their first day, whatever the switch of the next texts says.
+  out.push(...termsProblems((locale) => cached(`/${locale}/terms`), SUPPORTED_LOCALES).map((problem) => `build: ${problem}`));
   // The file is what a search engine reads; the copy in the page cache is what the Worker would say.
   const said = [robotsTxt, ...(answers.includes("/robots.txt") ? [] : [readFileSync(path.join(dir, "assets/robots.txt"), "utf8")])];
   if (said.some((t) => /^Disallow:\s*\/\s*$/im.test(t) || !t.includes(`Sitemap: ${ORIGIN}/sitemap.xml`))) {
