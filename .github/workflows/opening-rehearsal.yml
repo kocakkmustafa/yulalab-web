@@ -18,7 +18,7 @@ name: Opening rehearsal of one commit (made-up people, read-only)
   workflow_dispatch:
     inputs:
       commit:
-        description: Commit to walk, full 40 characters (it must hold scripts/ops/rehearsal/steps.ts)
+        description: Commit to walk, full 40 characters (it must hold scripts/ops/rehearsal/back-act.ts)
         required: true
         type: string
       sender:

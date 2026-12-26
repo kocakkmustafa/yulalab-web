@@ -81,6 +81,10 @@ describe("opening-rehearsal.yml", () => {
     expect(run).toContain('walk --part "$PART" --out');
     expect(run).toContain('--resting "$RUNNER_TEMP/resting" --other "$RUNNER_TEMP/other" ${before:+--before "$before"} ${worker:+--worker}');
     expect(run).toContain('if [ "$PART" = one-back ]; then before="$RUNNER_TEMP/before"; fi');
+    // `join` wants the same builds in every part, and only this one gets the version before.
+    const builds = readFileSync("scripts/ops/rehearsal/run.ts", "utf8").match(/^  const build = .*$/m)![0];
+    expect(builds).toContain("values.other");
+    expect(builds).not.toContain("values.before");
   });
 
   it("hands each build on under the name it is looked for, and ends with one verdict over every part", () => {

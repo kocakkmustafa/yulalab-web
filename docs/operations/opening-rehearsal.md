@@ -16,7 +16,7 @@ The last two jobs, `Opening rehearsal (node)` and `(worker)`, are the answer: ea
 No job takes over ten minutes. Each of the four builds is made once and handed on; the acts are walked in parts side by side,
 each part against the same builds. The last job joins them (`run.ts join`) and is green only when every act was walked
 once, all on one commit and one build, and none is red. A part that is missing is red as "not walked". The commit has to hold
-`--part` and `join` (since YL-092).
+`scripts/ops/rehearsal/back-act.ts` (since 2026-12-26).
 
 On a computer with PostgreSQL 17 or 18, Chromium for Playwright and no `.env` file next to the code:
 
@@ -116,7 +116,7 @@ Each has a database and a day of its own, because the site has daily mail limits
 | `half-sets` | twelve starts (with Google fourteen) with one switch or setting missing or misspelled, then everything on | the site takes something it cannot finish, or closes although it need not |
 | `mail-faults` | the sender has every fault once while both forms are sent: key or token refused, silent, limit reached, account refused, one mail refused, slow, answer too late, connection cut after the mail was taken, 503 | a form that does not answer honestly, a green timer over a mail that did not leave, a mail sent again that must not be, a queue that does not go on. A fault a sender does not have is named in the report |
 | `other-sender` | the sender reaches its limit with one note held, one proof mail open and two mails waiting; the other sender takes over in the middle of traffic, and later hands back | a mail lost or sent through both, the old sender asked after the change, a request from before that cannot be finished |
-| `one-back` | 48 people send while an earlier commit takes over, serves alone and hands back; at each change both answer in turn. Then, in both directions: a mail one version left waiting is sent by the other, a link one mailed is opened in the other, both timers are called at once, a note with an open outcome changes over | a mail lost or sent twice, two runners at once, a link that does not confirm in the other version, a held note sent again |
+| `one-back` | 48 people send while an earlier commit takes over, serves alone and hands back; at each change both answer in turn. Then, in both directions: a mail one version left waiting is sent by the other, a link one mailed is opened in the other, both timers are called at once, a note and a proof mail with an open outcome change over, somebody sends the same again to the other version | a mail lost or sent twice, two runners at once, a link that does not confirm in the other version, a held note sent again, a second record for the same message, a build of another commit than the two asked for |
 
 ## Lost records: 0
 

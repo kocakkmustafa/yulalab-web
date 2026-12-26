@@ -37,11 +37,11 @@ const TITLES: Record<(typeof ACTS)[number], string> = {
   "one-back": "Act 8: one version back with open forms, and forward again",
 };
 
-type Options = { postgres: string; sender: Sender; browser: Browser | null; resting: readonly string[] | null; /** A build with the other sender. */ other: readonly string[] | null; /** An earlier commit, built with the forms open. */ before: readonly string[] | null; command?: readonly string[]; only?: readonly string[]; scene?: boolean; /** The pages lie ready as files, as on Cloudflare. */ files?: boolean; traces?: string; onAct?: (walked: { acts: Act[]; paths: PathRow[] }) => void; /** Somebody ends the walk from outside. */ stopped?: AbortSignal; /** Of one act, in place of its own. */ limitMs?: number };
+type Options = { postgres: string; sender: Sender; browser: Browser | null; resting: readonly string[] | null; /** A build with the other sender. */ other: readonly string[] | null; /** An earlier commit, built with the forms open. */ before: readonly string[] | null; /** The commits both builds must name. */ commits?: readonly [later: string, before: string]; command?: readonly string[]; only?: readonly string[]; scene?: boolean; /** The pages lie ready as files, as on Cloudflare. */ files?: boolean; traces?: string; onAct?: (walked: { acts: Act[]; paths: PathRow[] }) => void; /** Somebody ends the walk from outside. */ stopped?: AbortSignal; /** Of one act, in place of its own. */ limitMs?: number };
 /** Of each act, in seconds: far above what it needs (docs/operations/opening-rehearsal.md), far below the end of the job. */
 export const LIMITS: Record<(typeof ACTS)[number], number> = { paths: 300, forms: 300, staff: 180, closing: 300, "half-sets": 300, "mail-faults": 240, "other-sender": 240, "one-back": 240 };
 /** Every act on a day of its own. An act that breaks off is red with its reason; the others are walked all the same. */
-export async function walk({ postgres, sender, browser, resting, other, before, command, only = ACTS, scene = false, files = false, traces, onAct, stopped, limitMs }: Options): Promise<{ acts: Act[]; paths: PathRow[] }> {
+export async function walk({ postgres, sender, browser, resting, other, before, commits, command, only = ACTS, scene = false, files = false, traces, onAct, stopped, limitMs }: Options): Promise<{ acts: Act[]; paths: PathRow[] }> {
   const acts: Act[] = [];
   const paths: PathRow[] = [];
   const act = async (id: (typeof ACTS)[number], play: (day: Day) => Promise<Omit<Act, "id" | "title" | "seconds">>) => {
@@ -79,7 +79,7 @@ export async function walk({ postgres, sender, browser, resting, other, before, 
   await act("half-sets", actHalfSets);
   await act("mail-faults", actMailFaults);
   await act("other-sender", (day) => actOtherSender(day, other));
-  await act("one-back", (day) => actOneBack(day, before));
+  await act("one-back", (day) => actOneBack(day, before, commits));
   return { acts, paths };
 }
 
@@ -139,7 +139,8 @@ async function main() {
   if (what !== "walk" || !values.out || (values.act && values.part) || only?.some((id) => !(ACTS as readonly string[]).includes(id))) throw new Error("usage: run.ts build [resting] | order | before | sender commit|google|sendgrid|other | walk --out <directory> --resting <checkout> --other <checkout> --before <checkout> [--act <name> | --part <name,name>] [--scene] [--worker] | join --out <directory> <directory of a part ...>");
   refuseSettingsFiles();
   const buildOf = (root: string) => readFileSync(path.join(root, ".next/BUILD_ID"), "utf8").trim();
-  const build = `${values.worker ? "in the Workers runtime, " : ""}build ${buildOf(ROOT)}${values.resting ? `, resting build ${buildOf(values.resting)}` : ""}${values.other ? `, with the other sender ${buildOf(values.other)}` : ""}${values.before ? `, the version before ${buildOf(values.before)}` : ""}`;
+  const build = `${values.worker ? "in the Workers runtime, " : ""}build ${buildOf(ROOT)}${values.resting ? `, resting build ${buildOf(values.resting)}` : ""}${values.other ? `, with the other sender ${buildOf(values.other)}` : ""}`;
+  // Not the build of --before: every part must say the same here, and only one gets it. Its commit is a check of the act.
   const startOf = (root: string | undefined) => root ? values.worker ? [path.resolve(root, "scripts/ops/load/worker-site.mjs")] : [path.resolve(root, "node_modules/next/dist/bin/next"), "start", path.resolve(root), "-H", "127.0.0.1", "-p"] : null;
   const sender = senderOf(ROOT);
   if (values.resting && senderOf(values.resting) !== sender) throw new Error("rehearsal: the resting build has another mail sender");
@@ -173,7 +174,7 @@ async function main() {
       writeReport(out, report);
       return report;
     };
-    const report = write(await walk({ postgres: postgres.url, sender, browser, ...(values.worker ? { command: startOf(ROOT)!, files: true } : {}), resting: startOf(values.resting), other: startOf(values.other), before: startOf(values.before), scene: values.scene, traces: out, onAct: write, stopped: outside.signal, ...(only ? { only } : {}) }));
+    const report = write(await walk({ postgres: postgres.url, sender, browser, ...(values.worker ? { command: startOf(ROOT)!, files: true } : {}), resting: startOf(values.resting), other: startOf(values.other), before: startOf(values.before), commits: [process.env.YULA_BUILD_SHA ?? "no YULA_BUILD_SHA", OLDEST_WAY_BACK], scene: values.scene, traces: out, onAct: write, stopped: outside.signal, ...(only ? { only } : {}) }));
     conclude(report);
   } finally {
     await stop();
