@@ -21,14 +21,14 @@ vi.mock("@/components/common/StaggerWords", () => ({ StaggerWords: ({ text }: { 
  * (globals.css isolates it) or between the two signs of `keepDates`. Returns every date that has neither.
  */
 const loose = (html: string) =>
-  [...html.replace(/<time[^>]*>[^<]*<\/time>/g, "").replace(/<[^>]+>/g, "|").matchAll(/(⁦?)(\d{4}-\d{2}-\d{2})(⁩?)/g)]
+  [...html.replace(/<time[^>]*>[^<]*<\/time>/g, "").replace(/<[^>]+>/g, "|").matchAll(/(\u2066?)(\d{4}-\d{2}-\d{2})(\u2069?)/g)]
     .filter(([, before, , after]) => !before || !after)
     .map(([, , date]) => date);
 
 describe("dates in Arabic", () => {
   it("keepDates holds a date together in Arabic and leaves the other languages alone", () => {
-    expect(keepDates("في 2026-11-14.", "ar")).toBe("في ⁦2026-11-14⁩.");
-    expect(keepDates("2026-11-14 / 2027-01-13", "ar")).toBe("⁦2026-11-14⁩ / ⁦2027-01-13⁩");
+    expect(keepDates("في 2026-11-14.", "ar")).toBe("في \u20662026-11-14\u2069.");
+    expect(keepDates("2026-11-14 / 2027-01-13", "ar")).toBe("\u20662026-11-14\u2069 / \u20662027-01-13\u2069");
     for (const locale of SUPPORTED_LOCALES.filter((l) => l !== "ar")) expect(keepDates("am 2026-11-14.", locale)).toBe("am 2026-11-14.");
   });
 

@@ -12,6 +12,7 @@ import { metaDescription } from "@/data/seo-meta";
 import { publicRegistry } from "@/data/public-registry";
 import { company } from "@/data/company";
 import { SUPPORTED_LOCALES, localePath } from "@/i18n/locales";
+import { keepDates } from "@/lib/locale-format";
 
 // Distinguishable values test the actual consumers' language selection.
 // These markers are not translation, browser, or native-speaker acceptance.
@@ -63,8 +64,8 @@ describe.each(SUPPORTED_LOCALES)("content consumers in %s", (locale) => {
       for (const [claimIndex, item] of product.claims.entries()) {
         const live = isClaimPresentable(record.claims[claimIndex], new Date());
         expect(Boolean(item.withheld)).toBe(!live);
-        expect(item.statement).toBe(live ? `${locale}::${record.claims[claimIndex].statementEn}` : "");
-        expect(item.scope).toBe(live ? `${locale}::${record.claims[claimIndex].scopeEn}` : "");
+        expect(item.statement).toBe(live ? keepDates(`${locale}::${record.claims[claimIndex].statementEn}`, locale) : "");
+        expect(item.scope).toBe(live ? keepDates(`${locale}::${record.claims[claimIndex].scopeEn}`, locale) : "");
         // Only a public address goes to the browser; a path inside our own code does not.
         const { source: origin } = record.claims[claimIndex];
         expect(item.source).toBe(live && /^https?:\/\//.test(origin) ? origin : "");
@@ -99,7 +100,7 @@ describe.each(SUPPORTED_LOCALES)("content consumers in %s", (locale) => {
     expect(screen.queryByText(`${locale}::Claim source`)).toBeNull();
     expect(screen.queryByText(`${locale}::Narrow scope`)).toBeNull();
     expect(screen.getByText(`${locale}::verified in source code`)).toBeTruthy();
-    expect(screen.getByText(`${locale}::needs re-verification — window closed 2026-02-02`)).toBeTruthy();
+    expect(screen.getByText(keepDates(`${locale}::needs re-verification — window closed 2026-02-02`, locale))).toBeTruthy();
     expect(document.body.textContent).not.toContain("ventures/source/record.ts");
     expect(screen.queryByRole("link")).toBeNull();
   });
