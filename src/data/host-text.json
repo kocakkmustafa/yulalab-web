@@ -1,0 +1,50 @@
+{
+  "site": {
+    "tr": "yulalab.com'u Cloudflare, Inc. (ABD) barındırır; bir sayfayı açtığınızda IP adresiniz ve tarayıcı bilgileriniz bu şirketin sunucularında işlenir.",
+    "en": "Cloudflare, Inc. (USA) hosts yulalab.com; when you open a page, your IP address and browser details are processed on this company's servers.",
+    "es-419": "Cloudflare, Inc. (EE. UU.) aloja yulalab.com; cuando abres una página, tu dirección IP y los datos de tu navegador se procesan en los servidores de esta empresa.",
+    "pt-BR": "A Cloudflare, Inc. (EUA) hospeda o yulalab.com; quando você abre uma página, seu endereço IP e os dados do seu navegador são processados nos servidores dessa empresa.",
+    "de": "Cloudflare, Inc. (USA) hostet yulalab.com; wenn Sie eine Seite öffnen, werden Ihre IP-Adresse und Angaben zu Ihrem Browser auf den Servern dieses Unternehmens verarbeitet.",
+    "fr": "Cloudflare, Inc. (États-Unis) héberge yulalab.com ; lorsque vous ouvrez une page, votre adresse IP et les informations de votre navigateur sont traitées sur les serveurs de cette entreprise.",
+    "ja": "yulalab.com は Cloudflare, Inc.（米国）がホスティングしています。ページを開くと、お客様のIPアドレスとブラウザ情報が同社のサーバーで処理されます。",
+    "ar": "تستضيف Cloudflare, Inc. (الولايات المتحدة) موقع yulalab.com؛ وعندما تفتح صفحة، تُعالَج بيانات متصفحك وعنوان IP الخاص بك على خوادم هذه الشركة.",
+    "it": "Cloudflare, Inc. (Stati Uniti) ospita yulalab.com; quando apri una pagina, il tuo indirizzo IP e i dati del tuo browser vengono trattati sui server di questa azienda.",
+    "ko": "yulalab.com은 Cloudflare, Inc. (미국)가 호스팅합니다. 페이지를 열면 사용자의 IP 주소와 브라우저 정보가 이 회사의 서버에서 처리됩니다.",
+    "id": "Cloudflare, Inc. (Amerika Serikat) menghosting yulalab.com; saat Anda membuka halaman, alamat IP dan informasi browser Anda diproses di server perusahaan ini.",
+    "pl": "Cloudflare, Inc. (USA) hostuje yulalab.com; gdy otwierasz stronę, Twój adres IP i dane przeglądarki są przetwarzane na serwerach tej firmy.",
+    "hi": "yulalab.com को Cloudflare, Inc. (अमेरिका) होस्ट करती है; जब आप कोई पृष्ठ खोलते हैं, तो आपका IP पता और ब्राउज़र की जानकारी इस कंपनी के सर्वर पर प्रोसेस होती है।",
+    "zh-Hans": "yulalab.com 由 Cloudflare, Inc.（美国）托管；您打开页面时，您的 IP 地址和浏览器信息会在该公司的服务器上处理。"
+  },
+  "motion": {
+    "tr": "Resend (Resend, Inc., ABD) hesap e-postalarını (kayıt doğrulama ve parola sıfırlama) gönderir; Cloudflare (Cloudflare, Inc., ABD) bu web sitesini ve veli onayı sayfasını barındırır; ikisi de bizim adımıza çalışır.",
+    "en": "Resend (Resend, Inc., USA) sends account emails (sign-up confirmation and password reset), and Cloudflare (Cloudflare, Inc., USA) hosts this website and the parental-approval page, both on our behalf.",
+    "es-419": "Resend (Resend, Inc., EE. UU.) envía los correos de la cuenta (confirmación de registro y restablecimiento de contraseña), y Cloudflare (Cloudflare, Inc., EE. UU.) aloja este sitio web y la página de aprobación parental, ambos en nuestro nombre.",
+    "pt-BR": "A Resend (Resend, Inc., EUA) envia os e-mails da conta (confirmação de cadastro e redefinição de senha), e a Cloudflare (Cloudflare, Inc., EUA) hospeda este site e a página de aprovação dos responsáveis, ambas em nosso nome.",
+    "de": "Resend (Resend, Inc., USA) versendet die Konto-E-Mails (Bestätigung der Registrierung und Zurücksetzen des Passworts), und Cloudflare (Cloudflare, Inc., USA) hostet diese Website und die Seite zur Zustimmung der Eltern, beide in unserem Auftrag.",
+    "fr": "Resend (Resend, Inc., États-Unis) envoie les e-mails liés au compte (confirmation d'inscription et réinitialisation du mot de passe), et Cloudflare (Cloudflare, Inc., États-Unis) héberge ce site web et la page d'accord parental, tous deux pour notre compte.",
+    "ja": "Resend（Resend, Inc.、米国）がアカウント関連メール（登録確認とパスワード再設定）を送信し、Cloudflare（Cloudflare, Inc.、米国）がこのウェブサイトと保護者承認ページをホストします。いずれも当社に代わって行います。",
+    "ar": "ترسل Resend ‏(Resend, Inc.، الولايات المتحدة) رسائل البريد الإلكتروني الخاصة بالحساب (تأكيد التسجيل وإعادة تعيين كلمة المرور)، وتستضيف Cloudflare ‏(Cloudflare, Inc.، الولايات المتحدة) هذا الموقع وصفحة موافقة الوالدين، وكلاهما نيابةً عنا.",
+    "it": "Resend (Resend, Inc., USA) invia le e-mail relative all'account (conferma della registrazione e reimpostazione della password) e Cloudflare (Cloudflare, Inc., USA) ospita questo sito web e la pagina di approvazione dei genitori, entrambi per nostro conto.",
+    "ko": "Resend(Resend, Inc., 미국)가 계정 이메일(가입 확인 및 비밀번호 재설정)을 보내고, Cloudflare(Cloudflare, Inc., 미국)가 이 웹사이트와 부모 승인 페이지를 호스팅합니다. 둘 다 당사를 대신해 처리합니다.",
+    "id": "Resend (Resend, Inc., AS) mengirim email akun (konfirmasi pendaftaran dan pengaturan ulang kata sandi), dan Cloudflare (Cloudflare, Inc., AS) menghosting situs web ini serta halaman persetujuan orang tua, keduanya atas nama kami.",
+    "pl": "Resend (Resend, Inc., USA) wysyła e-maile dotyczące konta (potwierdzenie rejestracji i reset hasła), a Cloudflare (Cloudflare, Inc., USA) hostuje tę stronę internetową i stronę zgody rodzica — obie firmy w naszym imieniu.",
+    "hi": "Resend (Resend, Inc., अमेरिका) खाते के ईमेल (पंजीकरण पुष्टि और पासवर्ड रीसेट) भेजता है, और Cloudflare (Cloudflare, Inc., अमेरिका) यह वेबसाइट और माता-पिता की स्वीकृति वाला पृष्ठ होस्ट करता है; दोनों हमारी ओर से काम करते हैं।",
+    "zh-Hans": "Resend（Resend, Inc.，美国）发送账户邮件（注册确认和密码重置），Cloudflare（Cloudflare, Inc.，美国）托管本网站和家长批准页面，二者均代表我们处理。"
+  },
+  "change": {
+    "tr": "Bu web sitesini ve veli onayı sayfasını artık başka bir şirket barındırıyor: Cloudflare, Inc. (ABD).",
+    "en": "Another company now hosts this website and the parental-approval page: Cloudflare, Inc. (USA).",
+    "es-419": "Ahora otra empresa aloja este sitio web y la página de aprobación parental: Cloudflare, Inc. (EE. UU.).",
+    "pt-BR": "Outra empresa agora hospeda este site e a página de aprovação dos responsáveis: a Cloudflare, Inc. (EUA).",
+    "de": "Diese Website und die Seite zur Zustimmung der Eltern werden jetzt von einem anderen Unternehmen gehostet: Cloudflare, Inc. (USA).",
+    "fr": "Une autre entreprise héberge désormais ce site web et la page d'accord parental : Cloudflare, Inc. (États-Unis).",
+    "ja": "このウェブサイトと保護者承認ページをホストする会社が変わりました。現在は Cloudflare, Inc.（米国）です。",
+    "ar": "تستضيف الآن شركة أخرى هذا الموقع وصفحة موافقة الوالدين: Cloudflare, Inc. (الولايات المتحدة).",
+    "it": "Ora un'altra azienda ospita questo sito web e la pagina di approvazione dei genitori: Cloudflare, Inc. (USA).",
+    "ko": "이제 다른 회사가 이 웹사이트와 부모 승인 페이지를 호스팅합니다: Cloudflare, Inc. (미국).",
+    "id": "Kini perusahaan lain menghosting situs web ini dan halaman persetujuan orang tua: Cloudflare, Inc. (AS).",
+    "pl": "Tę stronę internetową i stronę zgody rodzica hostuje teraz inna firma: Cloudflare, Inc. (USA).",
+    "hi": "अब इस वेबसाइट और माता-पिता की स्वीकृति वाले पृष्ठ को दूसरी कंपनी होस्ट करती है: Cloudflare, Inc. (अमेरिका)।",
+    "zh-Hans": "本网站和家长批准页面现由另一家公司托管：Cloudflare, Inc.（美国）。"
+  }
+}
