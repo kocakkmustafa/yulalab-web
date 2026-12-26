@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/terms-in-force.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "2af9d6a60c98166a582fc22bd50a5846385f660975110a233da3953eb395d100",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-TERMS: the terms in force stay on the page until new ones have their first day; the deploy guard reads the finished page in every language"
+}
