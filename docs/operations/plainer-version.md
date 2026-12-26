@@ -1,11 +1,11 @@
 # The way back after the first move: the plainer version (YL-MOVE1)
 
-For the site on Cloudflare (Worker `yulalab-web`) from the first move until a form opens or a legal text changes. After that this page is void: **go back to neither of
+For the site on Cloudflare (Worker `yulalab-web`) from the first move until a form opens. After that this page is void: **go back to neither of
 its versions**, they would close the forms and show old texts; then the [event cards](cards/README.md) count. The old host is no way back (founder's decision).
 **Broken right now? Read the next two parts, nothing else.**
 
 Two versions lie ready at Cloudflare. The **full version** is the one that serves: the finished site with its 3D opening. The **plainer version** is the same site without the
-opening. A repair that was put out later and was good takes the place of the full version. The record of the day (kept with the team's notes, outside this repository) holds
+opening. A repair that was put out later and was good takes the place of the full version; one that changes a legal text on purpose needs a new pair, plainer first. The record of the day (kept with the team's notes, outside this repository) holds
 the id and the commit of each, and how the founder is reached at night.
 
 ## Which sign, which way
@@ -32,13 +32,13 @@ this Worker or sees that list. Two versions can carry the same commit (a change 
 | 3 | `Error 1027` | the requests of the day are used up. **No change of version**: it ends at 00:00 UTC, more requests cost money | until then | founder decides |
 | 4 | name not found or a warning about the certificate, from a second network too | **no change of version**: card [Domain or certificate](cards/domain-or-certificate.md) | not measured | founder |
 | 5 | `server: Netlify` in the headers, or `verify-switch.mjs` ends with exit 3 | the old host answers. On the day of the move no fault until the old record time plus 15 minutes is over; ask from another network. Later: row 4 | that time | nobody presses |
-| 6 | **neither of the two** runs: something was deployed or set after the full version, and since then something is wrong, a text too | back to the **full version**. That also brings back what the change had repaired: ask what it was for | about 5 | founder |
+| 6 | **neither of the two** runs: something was deployed or set after the full version, and since then something is wrong, a text too | back to the **full version**. Ask one thing before: what was the change for? It comes undone. Was it meant to change a legal text: no change of version, a repair | about 5 | founder |
 | 7 | **the full version** runs, and only a sentence or a link is wrong | **no change of version**: both carry it. A repair | no quick way | founder says yes |
-| 8 | **the full version** runs, and the home page is white or hangs, the products list, a picture or the look of a page is broken, or pages answer 5xx, `Error 1101`, `Error 1102` | to the **plainer version**. If `https://www.cloudflarestatus.com` names Workers or the network at this moment: first wait 15 minutes | about 5 | founder |
-| 9 | **the plainer version** runs, and it is still broken | the fault is in both, or at Cloudflare. **Stay where you are**, no third version. A repair | no quick way | session prepares, founder signs |
+| 8 | **the full version** runs, also after row 6, and the home page is white or hangs, the products list, a picture or the look of a page is broken, or pages answer 5xx, `Error 1101`, `Error 1102` | to the **plainer version**. If `https://www.cloudflarestatus.com` shows an open incident of Workers or the network (not maintenance planned in single cities): first wait 15 minutes | about 5 | founder |
+| 9 | **the plainer version** runs, and it is still broken | the fault is in both, or at Cloudflare (`https://www.cloudflarestatus.com`). **Stay where you are**, no third version. A repair | no quick way | session prepares, founder signs |
 
 "About 5" is an estimate: one minute of clicks, under half a minute until the other version answers (measured on the preview), three minutes until the
-check may count. It begins when the founder sits at the panel. For the home page, the products list and pictures row 8 is likely to help; for a 5xx on all pages it is only a try.
+check may begin; the check needs about three more until it is green. It begins when the founder sits at the panel. For the home page, the products list and pictures row 8 is likely to help; for a 5xx on all pages it is only a try.
 
 **The founder does not answer:** nobody else can press. Leave the message, call again every 15 minutes, change nothing.
 
@@ -55,7 +55,7 @@ check may count. It begins when the founder sits at the panel. For the home page
    Same commit before and after: the founder also reads out the id of the top row.
 4. **Write down** time, sign, both ids. No other change until the cause is known. The way forward is the same step with the other id.
 
-With the deploy key of this Worker in a shell of the founder the same is
+With the deploy key of this Worker and `CLOUDFLARE_ACCOUNT_ID` in a shell of the founder the same is
 `CLOUDFLARE_API_TOKEN="$CLOUDFLARE_PRODUCTION_API_TOKEN" pnpm exec wrangler rollback <id> --name yulalab-web --message "<why>"`; not tried yet, so at night the panel.
 
 ## What it is
@@ -67,7 +67,8 @@ deployed first, and then waits without visitors. It takes the place of the resti
 
 - **Told apart from outside:** `/version.json` and `/api/health` name the commit. By eye: its home page has no scene and is shorter.
 - **The guard** lets only the word `"0"` through, only from the reviewed file, and refuses a build that does not agree with the file, either way
-  (`scripts/cloudflare-profile.mjs`). Its last line says `PLAINER VERSION` on that commit: seen at the deploy of the full version, it is a stop.
+  (`scripts/cloudflare-profile.mjs`). On that commit `build-production` and the guard end with the words `PLAINER VERSION`: seen after the build of the full version, it is a stop.
+  Seen only at the deploy, it is too late to stop it: go to the right version by id.
 - **How long it stays usable:** Cloudflare keeps a version for 30 days, the 100 newest for longer, and lets only the 100 newest be put back
   ([versions](https://developers.cloudflare.com/workers/versions-and-deployments/), [limits](https://developers.cloudflare.com/workers/platform/limits/), read 2026-12-26). Each change of a setting or secret
   counts as one.
@@ -105,5 +106,7 @@ So whoever opens a page in the seconds of the change can see that sentence once;
 On the preview the older version answered steadily after 15 to 20 s, the newer one after about 10 s ([`cloudflare-rollback.md`](cloudflare-rollback.md)).
 
 **Not proven:** the change on `yulalab-web` itself. It has to be tried there with `www`, once to the plainer version and once forward, before the root moves,
-with step 3 after each and `H=https://www.yulalab.com`, because the root still answers from the old host then; date and seconds go into the record of the day. Without that trial the root does not move. Also not proven: whether the one-Worker key may do the
+with step 3 after each and `H=https://www.yulalab.com`, because the root still answers from the old host then; date and seconds go into the record of the day. Without that trial the root does not move. The comparison above
+was made before the texts of the move were in: it is made again on the real two commits (`/privacy` shows one paragraph only with the opening on, once the new notice is live).
+`cut-over-check.mjs` and `last-reading.mjs` know only a version with open forms: until they have a word for these two, both are red there. Also not proven: whether the one-Worker key may do the
 rollback (their page names deploying, not this), and the minutes of the clicks.
