@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/terms-in-force.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "854bc9d3e2507be34b6929f91168eba34e753197be18d211f730c5106ce7afbb",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-TERMS: the terms in force stay on the page until new ones have their first day; the deploy guard reads the finished page in every language YL-TERMS: the published terms word for word until the next texts YL-TERMS: a list of changes only together with new terms YL-MOVE1: the data file is called terms-in-force-texts.json, because a module of the same name lies beside it; no word of the terms changed."
+}

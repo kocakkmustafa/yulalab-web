@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/trial-candidate.mjs",
   "publishedSha256": null,
-  "candidateSha256": "3326dd5679b28c0c16a330fad4c11a44cd682eb56abf96bda01d466e4f9ea512",
+  "candidateSha256": "7843be7362a17fd344f997872e4667798b5754300383331daae32275b1a925ca",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-110: build and proof of one commit on a runner, by hand batch 101: joined on main 31971ca5 YL-PROOFS: one command per step for a new database, the clean-up's way through Hyperdrive (off), the provider's certificate for the two jobs, with tests"
+  "reason": "YL-110: build and proof of one commit on a runner, by hand batch 101: joined on main 31971ca5 YL-PROOFS: one command per step for a new database, the clean-up's way through Hyperdrive (off), the provider's certificate for the two jobs, with tests YL-MOVE1: the version of the first move. Without a day in src/data/host-move.ts (none is set) no page names another host; from that day on two pages name the next host and three get a dated entry. The two by-hand tools know this version as a kind of its own. Italian and Hindi: one word each put right on the two Motion pages."
 }

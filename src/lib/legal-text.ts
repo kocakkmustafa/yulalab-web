@@ -10,6 +10,7 @@ import { PRIVACY_NOTICE, type PrivacyNotice } from "@/data/privacy-notice";
 import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { TERMS_NOTICE_DAYS, TERMS_STARTS, type TermsStart } from "@/data/terms-starts";
 import type { Locale } from "@/i18n/locales";
+import { withHostMove } from "@/lib/host-text";
 import { joinSentences, languageProblems, TOKEN, tokens } from "@/lib/all-languages";
 import { COMPANY_TOKENS, companyValue } from "@/lib/legal-companies";
 import { text as publishedText } from "@/lib/localized";
@@ -166,7 +167,7 @@ export function legalDayProblems(
   if (first !== null && problems.length === 0) problems.push(...termsStartProblems(first, steps, starts));
   // The list of versions runs backwards from the newest, so the next one comes after every one that is published.
   for (const doc of new Set(LEGAL_TEXT.notes.filter(({ step }) => !step).flatMap(({ docs }) => docs))) {
-    const { date: published, afterTexts } = LEGAL_VERSIONS[doc].current;
+    const { date: published, afterTexts } = withHostMove(doc, LEGAL_VERSIONS[doc]).current;
     if (first !== null && !afterTexts && first <= published) problems.push(`first day: not after ${published}, the version of ${doc}`);
     if (first !== null && afterTexts && published < first) problems.push(`${doc}: the version of ${published} is before the first day`);
   }
@@ -264,6 +265,9 @@ export function nextText(id: ParagraphId, locale: string, published: string, bef
   return shown;
 }
 
+/** Whether the page shows the next texts; `false` for the words that were published before them, also in the earlier terms of that time. */
+export const showsNext = (before?: string): boolean => ready() && !(before && before <= (LEGAL_TEXT_DAY as string));
+
 export type LegalPage = LegalDocKey | "privacy";
 /** Names and forms of address in a published text that is otherwise unchanged: `[published, next]`, per page and language. */
 export const LEGAL_WORDING = wording as unknown as Record<"all" | LegalPage, Partial<Record<Locale, [string, string][]>> | undefined>;
@@ -278,7 +282,7 @@ export function reworded(page: LegalPage, locale: string, value: string): string
  * texts: the published words.
  */
 export function legalPage(page: LegalPage, before?: string) {
-  const own = (locale: string, value: string) => (ready() && !(before && before <= (LEGAL_TEXT_DAY as string)) ? reworded(page, locale, value) : value);
+  const own = (locale: string, value: string) => (showsNext(before) ? reworded(page, locale, value) : value);
   return {
     text: (...args: Parameters<typeof publishedText>) => own(args[0], publishedText(...args)),
     nextText: (id: ParagraphId, locale: string, published: string) => own(locale, nextText(id, locale, published, before)),
@@ -291,7 +295,7 @@ export function legalPage(page: LegalPage, before?: string) {
 
 /** The versions of a page: the published ones, and one for every day on which its text changed. */
 export function legalDoc(doc: LegalDocKey): LegalDoc {
-  const published = LEGAL_VERSIONS[doc];
+  const published = withHostMove(doc, LEGAL_VERSIONS[doc]);
   if (!ready()) return published;
   // A page can also be changed by itself, later than a step, so the published version takes its place by date.
   const days = new Map<string, readonly LegalChange[]>([[published.current.date, published.current.changes]]);

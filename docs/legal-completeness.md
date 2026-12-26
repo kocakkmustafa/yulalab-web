@@ -24,15 +24,16 @@ all 14 languages; the build on this branch is green. Two deliberate exceptions: 
 | `privacy/braavolabs` | Braavolabs | 2026-12-04 | 14/14 | Anthropic, Groq, Sentry, Expo / EAS Push |
 | `privacy/motion` | Motion apps (Choreia, Lissom, Gravita, JabLab, Ostinato) | 2026-12-17 | 14/14 | Supabase, Resend (account mail), Netlify (hosts the site and the parental-consent page), Google Workspace (parental-consent mail; shown while `MOTION_PARENTAL_CONSENT_LIVE` is true, today true) |
 | `privacy/burunfarki` | Burun Farkı | no entry in `legal-versions.ts` | 14/14 | Supabase, Sentry |
-| `terms` | all | 2026-12-15 | 14/14 | App Store, Google Play (stores, not processors) |
+| `terms` | all | 2026-10-30 (published words, see `docs/operations/data-recipients-and-periods.md`) | 14/14 | App Store, Google Play (stores, not processors) |
 | `delete-account/lifeos` | LifeOS | 2026-09-23 | 14/14 | - |
 | `delete-account/motion` | Motion apps | 2026-12-11 | 14/14 | - |
 
 ## What is still open (not changed here)
 
-1. **Hosting change.** `privacy/motion` says Netlify hosts the site and the parental-consent page. When the live
-   switch to Cloudflare happens (YENI-20, the founder's "go"), that sentence and the version date change in the same
-   PR as the switch, with a new legal version entry; not before, or the page would describe a host that is not live.
+1. **Hosting change.** `privacy/motion` says Netlify hosts the site and the parental-consent page. The next sentences are
+   written in every language and wait for one day, `HOST_MOVE_DAY` in `src/data/host-move.ts`: from that day `privacy/motion`
+   names the next host, `privacy` says who hosts the site, and `privacy/motion`, `delete-account/motion` and `privacy/lifeos`
+   get a version of that day. Not before, or the page would describe a host that is not live. The rows above are brought forward the same day.
 2. **Site mail and database.** The site privacy page names no processor for the contact form, the data-request flow
    or their mail. Before forms open (WEB-019 / WEB-061) the page needs the real mail provider (WEB-045, sender
    verification waits for the founder) and the real database host (WEB-048 reading waits for the founder). Writing a

@@ -3,6 +3,7 @@
  * YL-110: fills a THROWAWAY checkout with made-up facts of the day of the move, so that the real production build and its
  * proof can be tried with the forms on before that day. Used by .github/workflows/proof-run.yml, kind "trial".
  *   node scripts/ops/trial-candidate.mjs <checkout>
+ *   node scripts/ops/trial-candidate.mjs <checkout> --first-move   the other version: forms closed, only the day of the move (kind "trial-first-move")
  * It writes over what the checkout already holds, commits it there and calls that commit main, because the build and the
  * proof ask for both. So it works only on a runner or below the temporary folder, and never on a linked worktree: that would
  * move the main of a real clone. Nothing here is a real value, and nothing it makes can be deployed (no token, no signature).
@@ -15,12 +16,25 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const DAY = /(: *)(?:null|"\d{4}-\d\d-\d\d")/g;
 
+const VARS = /("vars": \{\n)[\s\S]*?(\s*"LIFEOS_DEMO_ENABLED")/;
+const withVars = (lines) => (_, open, rest) => `${open}${lines}${rest.replace(/^\n+/, "")}`;
+const HOST_DAY = /HOST_MOVE_DAY: string \| null = [^;]+;/;
+const NOTICE = [/PRIVACY_NOTICE_LIVE: boolean = \w+;/, /NEXT_NOTICE_VERSION: string \| null = [^;]+;/];
+
+/** The first move: the day of the move, and nothing else that is not on main already. `lines`: the one setting that is on. */
+export const firstMoveFacts = ({ day, lines }) => ({
+  "wrangler.production.jsonc": [[VARS, withVars(lines)]],
+  "src/data/privacy-notice-switch.ts": [[NOTICE[0], () => "PRIVACY_NOTICE_LIVE: boolean = false;"], [NOTICE[1], () => "NEXT_NOTICE_VERSION: string | null = null;"]],
+  "src/data/host-move.ts": [[HOST_DAY, () => `HOST_MOVE_DAY: string | null = "${day}";`]],
+});
+
 /** File -> the places that are filled in, `[pattern, text or function]`. `day` is today, `from` the first day of the new terms. */
 export const facts = ({ day, from, locales, lines }) => ({
-  "wrangler.production.jsonc": [[/("vars": \{\n)[\s\S]*?(\s*"LIFEOS_DEMO_ENABLED")/, (_, open, rest) => `${open}${lines}${rest.replace(/^\n+/, "")}`]],
+  "wrangler.production.jsonc": [[VARS, withVars(lines)]],
+  "src/data/host-move.ts": [[HOST_DAY, () => "HOST_MOVE_DAY: string | null = null;"]], // The next notice names the host by itself.
   "src/data/privacy-notice-switch.ts": [
-    [/PRIVACY_NOTICE_LIVE: boolean = \w+;/, () => "PRIVACY_NOTICE_LIVE: boolean = true;"],
-    [/NEXT_NOTICE_VERSION: string \| null = [^;]+;/, () => `NEXT_NOTICE_VERSION: string | null = "${day}";`],
+    [NOTICE[0], () => "PRIVACY_NOTICE_LIVE: boolean = true;"],
+    [NOTICE[1], () => `NEXT_NOTICE_VERSION: string | null = "${day}";`],
   ],
   "src/data/legal-steps.ts": [[/LEGAL_TEXT_DAY: string \| null = [^;]+;/, () => `LEGAL_TEXT_DAY: string | null = "${day}";`]],
   "src/data/legal-recipients.ts": [
@@ -46,17 +60,23 @@ export function refusals(root, env = process.env) {
   return out;
 }
 
-/** Fills in, commits, and calls the commit main. Returns the commit. */
-export async function fill(root, now = new Date()) {
+/**
+ * Fills in, commits, and calls the commit main. Returns the commit.
+ * @param {string} root
+ * @param {Date} [now]
+ * @param {"full" | "first move"} [kind]
+ */
+export async function fill(root, now = new Date(), kind = "full") {
+  const first = kind === "first move";
   const at = (f) => path.join(root, f);
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));
   const git = (...args) => execFileSync("git", ["-c", "user.name=trial", "-c", "user.email=trial@example.test", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...args], { cwd: root, env, encoding: "utf8" }).trim();
   if (git("status", "--porcelain")) throw new Error("the checkout is not clean");
-  const { SETTINGS } = await import(pathToFileURL(at("scripts/ops/cut-over-list.mjs")).href);
+  const { SETTINGS, firstMoveDay } = await import(pathToFileURL(at("scripts/ops/cut-over-list.mjs")).href);
   const iso = (days) => new Date(now.getTime() + days * 86400000).toISOString().slice(0, 10);
   const locales = /SUPPORTED_LOCALES\s*=\s*\[([^\]]*)\]/.exec(readFileSync(at("src/i18n/locales.ts"), "utf8"))[1].match(/"[^"]+"/g);
-  const lines = SETTINGS.filter((r) => r.place === "file").map((r) => `    "${r.name}": "${r.day}",\n`).join("");
-  for (const [file, places] of Object.entries(facts({ day: iso(0), from: iso(40), locales, lines }))) {
+  const lines = SETTINGS.filter((r) => r.place === "file" && (!first || firstMoveDay(r) === "1")).map((r) => `    "${r.name}": "${r.day}",\n`).join("");
+  for (const [file, places] of Object.entries(first ? firstMoveFacts({ day: iso(0), lines }) : facts({ day: iso(0), from: iso(40), locales, lines }))) {
     let text = readFileSync(at(file), "utf8");
     for (const [pattern, to] of places) {
       if (!pattern.test(text)) throw new Error(`${file}: the place to fill in is not found`);
@@ -71,8 +91,9 @@ export async function fill(root, now = new Date()) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
   const root = path.resolve(process.argv[2] ?? "");
-  const no = process.argv.length === 3 ? refusals(root) : ["usage: node scripts/ops/trial-candidate.mjs <checkout>"];
+  const flag = process.argv[3];
+  const no = process.argv.length === 3 || (process.argv.length === 4 && flag === "--first-move") ? refusals(root) : ["usage: node scripts/ops/trial-candidate.mjs <checkout> [--first-move]"];
   for (const p of no) console.error(`  x ${p}`);
   if (no.length) process.exit(2);
-  console.log(`FILLED IN, MADE UP · ${await fill(root)} · this commit exists only here`);
+  console.log(`FILLED IN, MADE UP · ${await fill(root, new Date(), flag ? "first move" : "full")}${flag ? " · FIRST MOVE" : ""} · this commit exists only here`);
 }
