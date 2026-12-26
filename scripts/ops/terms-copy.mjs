@@ -5,13 +5,16 @@
  *
  * One line per file: SAME, DIFFERENT with the first difference, or NOT DECIDED with the reason. The language is the one the copy names in
  * its <html lang>. Save the answer of the server as it came, not the page a browser has worked on.
- * Ends with 0 when every copy is the same, 1 when one is different, 2 when none is different but one was not decided.
+ * It compares the words in the main part of the page: not what stands outside it, where links lead, or what a style sheet hides.
+ * The last line names the languages without a verdict. Ends with 0 when every copy given is the same, 1 when one is different, 2 when none is different but one was not decided.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { linesOf, TERMS, termsPageProblems } from "./terms-in-force.mjs";
 
+/** Answers of the guard that say nothing about the words. */
+const UNCLEAR = /^(?:words that a reader does not see|the page was not found|more than one list of changes)/;
 const undecided = (why, locale) => ({ verdict: "NOT DECIDED", why, locale });
 
 /** The verdict on one saved page: `{ verdict, why, locale }`. */
@@ -27,9 +30,10 @@ export function copyVerdict(html, terms = TERMS) {
   // The title of the page: the third line above the terms. An error page or another page has none.
   if (!linesOf(main).includes(terms.frame[locale][2])) return undecided("this is not the page of the terms", locale);
   if (/data-terms-start|data-earlier-terms/.test(main)) return undecided("the page already shows new terms with a first day", locale);
-  const [problem] = termsPageProblems(html, locale, terms);
+  // The published page is compared with the terms themselves, without what a new build may show differently.
+  const [problem] = termsPageProblems(html, locale, { ...terms, changes: [] });
   if (!problem) return { verdict: "SAME", why: `the terms of ${terms.updated}`, locale };
-  return problem.startsWith("words that a reader does not see") ? undecided(problem, locale) : { verdict: "DIFFERENT", why: problem, locale };
+  return UNCLEAR.test(problem) ? undecided(problem, locale) : { verdict: "DIFFERENT", why: problem, locale };
 }
 
 /** The lines to print and the number to end with. `read(file)` gives the text of a file. */

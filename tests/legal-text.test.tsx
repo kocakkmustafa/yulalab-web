@@ -488,6 +488,24 @@ describe("the list of versions", () => {
     expect(legalDoc("terms").current).toEqual({ date: day, changes: noted("accountName").map((all) => ({ tr: all.tr, en: all.en, all })) });
   });
 
+  it("a second waiting change: the box goes back to its own day, not to the first one", async () => {
+    const steps = { ...NO_STEPS, accountName: FIRST, ageLifeos: LATER, approvalRecords: FIRST, approvalRefusal: "2099-02-08" };
+    switchOn(steps, "2099-02-08");
+    const { legalDoc } = await import("@/lib/legal-text");
+    const { current, archive } = legalDoc("terms");
+    expect(current.date).toBe("2099-02-08");
+    expect(current.changes.map(({ all }) => all)).toEqual([...noted("approvalRefusal"), ...noted("ageLifeos")]);
+    expect(archive.map(({ date }) => date)).toEqual([LATER, FIRST, "2026-10-30"]);
+  });
+
+  it("the terms changed by themselves while new ones wait: the box names that and what waits", async () => {
+    const own = { date: "2099-01-20", afterTexts: true, changes: [{ tr: "Yeni", en: "New" }] };
+    switchOn(NO_STEPS);
+    vi.doMock("@/data/legal-versions", () => ({ LEGAL_VERSIONS: { ...LEGAL_VERSIONS, terms: { ...LEGAL_VERSIONS.terms, current: own } } }));
+    const { legalDoc } = await import("@/lib/legal-text");
+    expect(legalDoc("terms").current).toEqual({ date: own.date, changes: [...own.changes, ...noted().map((all) => ({ tr: all.tr, en: all.en, all }))] });
+  });
+
   it("the page that shows the address and tax data says so, and the published one says nothing", async () => {
     const said = LEGAL_TEXT.notes.filter(({ text }) => text.en.includes("business address and tax details"));
     expect(said).toHaveLength(1);

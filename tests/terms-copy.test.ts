@@ -44,6 +44,12 @@ describe("a saved copy of the terms", () => {
     expect(copyVerdict(html)).toMatchObject({ verdict: "NOT DECIDED", why: expect.stringMatching(why) });
   });
 
+  it("is compared with the published terms, not with what a new build may show", () => {
+    const terms = { ...TERMS, changes: [{ id: "x", kind: "words", why: "x", all: ["covers all five", "covers all six"] }] };
+    expect(copyVerdict(copy("en"), terms).verdict).toBe("SAME");
+    expect(copyVerdict(copy("en", swap(TERMS.updated, "2099-01-05")), terms).verdict).toBe("DIFFERENT");
+  });
+
   it("several copies: one line each, the languages without a verdict, and the worst one decides", () => {
     const files: Record<string, string> = { "a.html": copy("tr"), "b.html": copy("en"), "c.html": "", "d.html": copy("en", swap("covers all five", "covers all six")) };
     const report = (...names: string[]) => copiesReport(names, (name: string) => {
@@ -70,5 +76,7 @@ describe("the command", () => {
     const { status, stdout } = spawnSync(process.execPath, ["scripts/ops/terms-copy.mjs", file], { cwd: path.resolve(import.meta.dirname, ".."), encoding: "utf8" });
     expect(stdout).toContain("DIFFERENT · en · terms.html · ");
     expect(status).toBe(1);
+    const gone = spawnSync(process.execPath, ["scripts/ops/terms-copy.mjs", path.join(dir, "gone.html")], { cwd: path.resolve(import.meta.dirname, ".."), encoding: "utf8" });
+    expect([gone.status, gone.stdout.includes("NOT DECIDED · ? · gone.html")]).toEqual([2, true]);
   }, 60_000);
 });

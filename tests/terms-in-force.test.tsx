@@ -9,6 +9,7 @@ import { LEGAL_RECIPIENT_NAMES } from "@/data/legal-recipients";
 import inForce from "@/data/terms-in-force.json";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { LEGAL_TEXT, LEGAL_WORDING } from "@/lib/legal-text";
+import { copyVerdict } from "../scripts/ops/terms-copy.mjs";
 import { CLASSES, expectedTerms, TERMS, termsPageProblems, termsProblems } from "../scripts/ops/terms-in-force.mjs";
 
 vi.mock("next-intl/server", () => ({ setRequestLocale: vi.fn() }));
@@ -65,6 +66,17 @@ describe("the page of the terms", () => {
     expect(problems(pages)).toEqual([]);
     expect(TERMS.changes).toEqual([]); // word for word the published terms
     for (const locale of SUPPORTED_LOCALES) expect(pages[locale], locale).not.toMatch(/data-terms-start|what-changed-terms/);
+  }, 60_000);
+
+  it("a saved copy of the real page is the same while the switch is off, and not decided with new terms on it", async () => {
+    const copy = (locale: string, inside: string) => `<!DOCTYPE html><html lang="${locale}" class="a b"><body><header>Menu</header><main id="main-content" tabindex="-1" class="c"><div style="opacity:1">${inside}</div></main><script>1</script></body></html>`;
+    switched(false);
+    const pages = await render();
+    for (const locale of SUPPORTED_LOCALES) expect(copyVerdict(copy(locale, pages[locale])), locale).toMatchObject({ verdict: "SAME", locale });
+    expect(copyVerdict(copy("en", pages.en.replace("covers all five", "covers all six")))).toMatchObject({ verdict: "DIFFERENT" });
+    vi.useRealTimers();
+    switched(true);
+    expect(copyVerdict(copy("en", (await render()).en))).toMatchObject({ verdict: "NOT DECIDED" });
   }, 60_000);
 
   it("switch on: new terms with their first day, and the terms in force below them", async () => {

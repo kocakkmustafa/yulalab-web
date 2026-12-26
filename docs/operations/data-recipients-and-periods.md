@@ -143,7 +143,7 @@ One switch, `PRIVACY_NOTICE_LIVE` in `src/data/privacy-notice-switch.ts` (off), 
   - After `from` nothing is to be done: the earlier terms stay readable below. With the next significant change `texts` becomes the terms that
     apply at that time and `changes` becomes empty, in the same commit.
   - `node scripts/ops/terms-copy.mjs <saved page.html>` compares a saved copy of the published page with the same list: same, different with
-    the first difference, or not decided. It reads files only.
+    the first difference, or not decided. It reads files only, and compares the words in the main part of the page.
   - It does not judge whether a class is right or whether people were told. A build outside `build-production` has only the test.
 - `LEGAL_TEXT_DAY` in `legal-steps.ts` is the day the texts are first shown. It never changes; only the site notice gets newer
   versions (`NEXT_NOTICE_VERSION`).
