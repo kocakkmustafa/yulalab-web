@@ -61,3 +61,53 @@ for (const { name, lang, theme, pictures } of [
     expect(showWeak(weak)).toEqual([]);
   });
 }
+
+// YL-085 (question 58): a picture that hangs, neither here nor failed. The ground is dark from the start, and the picture is
+// put in when it comes. Only the scene's own request for the ground is held; the picture on the card has its own.
+type Hanging = { __hanging: (() => void)[] };
+async function hang(page: Page) {
+  await page.addInitScript((product) => {
+    const hanging: (() => void)[] = [];
+    (window as unknown as Hanging).__hanging = hanging;
+    const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src")!;
+    window.Image = class extends window.Image {
+      get src() { return src.get!.call(this) as string; }
+      set src(value: string) {
+        const ask = () => src.set!.call(this, value);
+        if (decodeURIComponent(value).includes(`/projects/${product}/`)) hanging.push(ask); else ask();
+      }
+    };
+  }, FRONT);
+}
+
+/** The light of the ground: the mean of the window's pixels, 0 to 255, with everything of the page above the canvas hidden. */
+const groundLight = async (page: Page) => {
+  const picture = (await page.screenshot({ scale: "css" })).toString("base64");
+  return page.evaluate(async (data) => {
+    const image = document.createElement("img");
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const context = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const { data: pixels } = context.getImageData(0, 0, image.width, image.height);
+    let sum = 0;
+    for (let i = 0; i < pixels.length; i += 4) sum += (pixels[i]! + pixels[i + 1]! + pixels[i + 2]!) / 3;
+    return sum / (pixels.length / 4);
+  }, picture);
+};
+
+for (const { lang, theme } of [{ lang: EN, theme: "light" }, { lang: TR, theme: "dark" }] as const) {
+  test(`the product wall is readable while the picture in front hangs · ${lang.locale} · ${theme}`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.setViewportSize(DESKTOP);
+    await prepare(page, theme);
+    await hang(page);
+    await openScene(page, lang, WALL);
+    expect(await page.evaluate(() => (window as unknown as Hanging).__hanging.length), "the scene's request that hangs").toBeGreaterThan(0);
+    await expect(page.locator("[data-yula-experience]")).toHaveAttribute("data-active-product", FRONT);
+    const { inside, weak } = await weakTexts(page, ACTIVE_STAGE);
+    expect(inside, "the stage's own text is measured").toBeGreaterThan(0);
+    expect(showWeak(weak)).toEqual([]);
+  });
+}
