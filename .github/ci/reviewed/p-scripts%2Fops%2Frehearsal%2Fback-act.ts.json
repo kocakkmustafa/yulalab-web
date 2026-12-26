@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/rehearsal/back-act.ts",
+  "publishedSha256": null,
+  "candidateSha256": "a967546ec390abd6b46c46c512798b1c62c754b8921aab131bd752ad79ff482a",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-092: one version back with open forms, walked with an earlier commit; the old host's file gives its forms neither switch nor database"
+}
