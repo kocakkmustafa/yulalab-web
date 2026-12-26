@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/host-move.ts",
   "publishedSha256": null,
-  "candidateSha256": "c0d64fd268072f55160bd94be5ab6b9d214e0daef608066b73b4f206acdb4409",
+  "candidateSha256": "6fc5bb3a73c04d41d6d40e6e3712604268edddd716f64f76742e3fecc3e4abb8",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-MOVE1: the version of the first move. Without a day in src/data/host-move.ts (none is set) no page names another host; from that day on two pages name the next host and three get a dated entry. The two by-hand tools know this version as a kind of its own. Italian and Hindi: one word each put right on the two Motion pages. YL-MOVE1, the day of the first move: from this day the pages name the next host."
+  "reason": "YL-MOVE1: the version of the first move. Without a day in src/data/host-move.ts (none is set) no page names another host; from that day on two pages name the next host and three get a dated entry. The two by-hand tools know this version as a kind of its own. Italian and Hindi: one word each put right on the two Motion pages. YL-MOVE1, the day of the first move: from this day the pages name the next host. YL-MOVE1: the day of the move is 2026-12-26."
 }
