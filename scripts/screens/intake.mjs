@@ -86,7 +86,7 @@ function maskDifference(a, b) {
  */
 /** @param {{ site: string, from: string, facts: unknown, out?: string, product?: string | null, checkOnly?: boolean, statusBarLookedAt?: boolean, now?: string }} options */
 export async function intake({ site, from, facts, out, product = null, checkOnly = false, statusBarLookedAt = false, now = new Date().toISOString().slice(0, 10) }) {
-  if (product !== null && !PRODUCTS.includes(product)) return { faults: [`unknown product "${product}", use one of ${PRODUCTS.join(", ")}`], warnings: [], written: [], lookAt: [], records: {}, missing: [] };
+  if (product !== null && product !== undefined && !PRODUCTS.includes(product)) return { faults: [`unknown product "${product}", use one of ${PRODUCTS.join(", ")}`], warnings: [], written: [], lookAt: [], records: {}, missing: [] };
   const sharp = loadSharp(site);
   // One product: only its places are asked for, only its facts are read. The other product is not touched.
   const slots = product ? SLOTS.filter((slot) => slot.slug === product) : SLOTS;
@@ -95,12 +95,20 @@ export async function intake({ site, from, facts, out, product = null, checkOnly
   const ready = [];
   const seen = new Map();
   const recordsFile = path.join(site, "src/data/product-screens-records.json");
-  const existing = existsSync(recordsFile) ? JSON.parse(readFileSync(recordsFile, "utf8")) : {};
-  // A picture of the other product that is already in must not be the same picture again (as when both are taken together).
+  let existing = {};
+  try { existing = existsSync(recordsFile) ? JSON.parse(readFileSync(recordsFile, "utf8")) : {}; } catch { faults.push("src/data/product-screens-records.json cannot be read as JSON (repair it first, nothing is written)"); }
+  // The other product's pictures that are already in: the same picture must not come again, and its status bar counts in the
+  // comparison below, so that taking the products one after the other gives the same verdict as taking them together.
+  const others = [];
   for (const slot of SLOTS.filter((s) => !slots.includes(s))) {
     const rel = `/projects/${slot.slug}/screens/${slot.id}.png`;
     const file = path.join(site, "public", rel);
-    if (existing[rel] && existsSync(file)) seen.set(createHash("sha256").update(await sharp(readFileSync(file)).raw().toBuffer()).digest("hex"), rel.slice(1));
+    if (!existing[rel] || !existsSync(file)) continue;
+    try {
+      const png = readFileSync(file);
+      seen.set(createHash("sha256").update(await sharp(png).raw().toBuffer()).digest("hex"), rel.slice(1));
+      others.push({ name: rel.slice(1), mask: await statusBarMask(sharp, png) });
+    } catch { faults.push(`${rel.slice(1)}: the picture already in cannot be read (repair it first, nothing is written)`); }
   }
   for (const slot of slots) {
     const name = `${slot.slug}-${slot.id}.png`;
@@ -125,13 +133,15 @@ export async function intake({ site, from, facts, out, product = null, checkOnly
     ready.push({ slot, name, png, mask: await statusBarMask(sharp, png), hadMetadata, f: facts?.[slot.slug] ?? {} });
   }
 
-  // The clock, the island and the icons must be the same in all the pictures taken now (status_bar override 9:41, full battery, same bars);
-  // a carrier name, another time or a notification dot makes one of them differ.
+  // The clock, the island and the icons must be the same in all the pictures that make the set (status_bar override 9:41, full battery,
+  // same bars): every pair of the pictures taken now and those of the other product already in is compared, so the verdict is the same
+  // whether the products come together or one after the other. A carrier name, another time or a notification dot makes a pair differ.
   if (ready.length === slots.length) {
-    const first = ready[0];
-    const different = ready.slice(1).filter((r) => maskDifference(first.mask, r.mask) > 0.06).map((r) => r.name);
-    if (different.length) {
-      const text = `status bar differs from ${first.name}: ${different.join(", ")} (override with xcrun simctl status_bar ... --time 9:41 ... and take them again)`;
+    const set = [...others, ...ready];
+    const pairs = [];
+    for (let i = 0; i < set.length; i++) for (let j = i + 1; j < set.length; j++) if (j >= others.length && maskDifference(set[i].mask, set[j].mask) > 0.06) pairs.push(`${set[i].name} / ${set[j].name}`);
+    if (pairs.length) {
+      const text = `status bar differs: ${pairs.join(", ")} (override with xcrun simctl status_bar ... --time 9:41 ... and take them again)`;
       if (statusBarLookedAt) warnings.push(`${text} - accepted after a person looked`); else faults.push(text);
     }
   }
@@ -193,17 +203,18 @@ export async function intake({ site, from, facts, out, product = null, checkOnly
     "status bar: 9:41, full battery, no carrier name (open status-bars.png: the strips stand one above the other)",
     "the words are true for the alternative texts: made-up sample entries, session, values, requests, events, limits",
   ];
+  const tag = product ? `-${product}` : "";
   if (out) {
     mkdirSync(out, { recursive: true });
     const cell = 300;
     const cellH = Math.round((cell * SIZE.height) / SIZE.width);
     const sheet = await sharp({ create: { width: cell * ready.length + (ready.length + 1) * 10, height: cellH + 20, channels: 3, background: "#888888" } })
       .composite(await Promise.all(ready.map(async (r, i) => ({ input: await sharp(r.png).resize({ width: cell }).png().toBuffer(), left: 10 + i * (cell + 10), top: 10 })))).png().toBuffer();
-    writeFileSync(path.join(out, "contact-sheet.png"), sheet);
+    writeFileSync(path.join(out, `contact-sheet${tag}.png`), sheet);
     const stripW = 1206;
     const strips = await sharp({ create: { width: stripW, height: ready.length * (STATUS_BAR_ROWS + 6), channels: 3, background: "#ff00ff" } })
       .composite(await Promise.all(ready.map(async (r, i) => ({ input: await sharp(r.png).extract({ left: 0, top: 0, width: stripW, height: STATUS_BAR_ROWS }).png().toBuffer(), left: 0, top: i * (STATUS_BAR_ROWS + 6) })))).png().toBuffer();
-    writeFileSync(path.join(out, "status-bars.png"), strips);
+    writeFileSync(path.join(out, `status-bars${tag}.png`), strips);
     const report = [
       `# Screens intake ${now}`, "",
       `## Checked by the command (all ${ready.length} passed${product ? `, product ${product} only` : ""})`,
@@ -214,9 +225,9 @@ export async function intake({ site, from, facts, out, product = null, checkOnly
       "## A person still has to look at",
       ...lookAt.map((l, i) => (i === 0 ? l : `- [ ] ${l}`)), "",
       ...(missingText ? ["## NOT COMPLETE", missingText, ""] : []),
-      "Files: contact-sheet.png (overview only), status-bars.png.", "",
+      `Files: contact-sheet${tag}.png (overview only), status-bars${tag}.png.`, "",
     ].join("\n");
-    writeFileSync(path.join(out, "report.md"), report);
+    writeFileSync(path.join(out, `report${tag}.md`), report);
   }
   return { faults, warnings, written, lookAt, records, missing, missingText };
 }
@@ -227,10 +238,12 @@ export function missingPlaces(missing) {
   const by = {};
   for (const m of missing) (by[m.split("-")[0]] ??= []).push(m.slice(m.indexOf("-") + 1));
   const parts = Object.entries(by).map(([slug, ids]) => `${slug}: ${ids.length === 1 ? "1 app place" : `${ids.length} app places`} without a picture (${ids.join(", ")}) - its product page shows no app screens at all, nothing empty and no "coming soon"`);
-  return `NOT COMPLETE: the set of six is not complete. ${parts.join("; ")}. The press page stays off.`;
+  return `NOT COMPLETE: the set of six is not complete. ${parts.join("; ")}. Taking pictures does not switch the press page on.`;
 }
 
 function arg(name, fallback) {
+  const joined = process.argv.find((a) => a.startsWith(`${name}=`));
+  if (joined) return joined.slice(name.length + 1);
   const i = process.argv.indexOf(name);
   return i >= 0 ? process.argv[i + 1] : fallback;
 }
@@ -242,6 +255,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const out = path.resolve(arg("--out", path.join(from, "intake-out")));
   if (!existsSync(factsFile)) { console.error(`no facts file: ${factsFile}`); process.exit(2); }
   const product = arg("--product", null);
+  // A flag with no word after it must never fall back to "both products".
+  if ((process.argv.includes("--product") || process.argv.some((a) => a.startsWith("--product="))) && (typeof product !== "string" || product === "" || product.startsWith("--"))) {
+    console.error(`--product needs one word: ${PRODUCTS.join(" or ")}`);
+    process.exit(2);
+  }
   const result = await intake({
     site, from, out, product, facts: JSON.parse(readFileSync(factsFile, "utf8")),
     checkOnly: process.argv.includes("--check-only"), statusBarLookedAt: process.argv.includes("--status-bar-looked-at"),

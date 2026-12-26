@@ -148,7 +148,7 @@ describe("one product at a time (--product)", () => {
     for (const place of ["approval-queue", "activity-audit", "settings-budget"]) expect(first.missingText).toContain(place);
     expect(first.missingText).not.toMatch(/lifeos/);
     expect(first.missingText).toMatch(/nothing empty and no "coming soon"/);
-    expect(first.missingText).toMatch(/press page stays off/);
+    expect(first.missingText).toMatch(/does not switch the press page on/);
     const afterLifeos = states(sites.lb);
     expect(Object.keys(JSON.parse(afterLifeos.records)).sort()).toEqual(LIFEOS.map((n) => `/projects/lifeos/screens/${n.slice(7)}.png`).sort());
     expect(afterLifeos.public.every((l) => l.startsWith("projects/lifeos/"))).toBe(true);
@@ -207,6 +207,55 @@ describe("one product at a time (--product)", () => {
     expect(both.faults.join()).toMatch(/the same picture as lifeos-focus.png/);
   }, 90_000);
 
+  it("the status bar of the other product counts: the same verdict one after the other as together, and the two reports stay side by side", async () => {
+    // Braavolabs consistently with another clock: three alike among themselves, different from LifeOS
+    const d = await folder("one-product-bar", (slot) => (slot.slug === "braavolabs" ? { clock: 400 } : {}));
+    const site = newSite(path.join(TMP, "one-product-bar/site"));
+    expect((await intake({ site, from: d.from, facts, product: "lifeos", out: d.out })).faults).toEqual([]);
+    const before = states(site);
+    const second = await intake({ site, from: d.from, facts, product: "braavolabs", out: d.out });
+    expect(second.faults.join()).toMatch(/status bar differs: .*lifeos.*braavolabs/);
+    expect(second.written).toEqual([]);
+    expect(states(site)).toEqual(before);
+    const together = await intake({ site: newSite(path.join(TMP, "one-product-bar/site-both")), from: d.from, facts });
+    expect(together.faults.join()).toMatch(/status bar differs/);
+    // a person who looked may accept it, and then both reports exist
+    expect((await intake({ site, from: d.from, facts, product: "braavolabs", out: d.out, statusBarLookedAt: true })).faults).toEqual([]);
+    expect(readdirSync(d.out).sort()).toEqual(["contact-sheet-braavolabs.png", "contact-sheet-lifeos.png", "report-braavolabs.md", "report-lifeos.md", "status-bars-braavolabs.png", "status-bars-lifeos.png"]);
+  }, 120_000);
+
+  it("a records file or a recorded picture that cannot be read is a fault, not a crash, and nothing is written", async () => {
+    const d = await folder("one-product-broken");
+    const site = newSite(path.join(TMP, "one-product-broken/site"));
+    writeFileSync(path.join(site, "src/data/product-screens-records.json"), "{ not json");
+    expect((await intake({ site, from: d.from, facts, product: "lifeos" })).faults.join()).toMatch(/cannot be read as JSON/);
+    expect(existsSync(path.join(site, "public"))).toBe(false);
+    expect((await intake({ site, from: d.from, facts, product: "lifeos" })).written).toEqual([]);
+    const site2 = newSite(path.join(TMP, "one-product-broken/site2"));
+    expect((await intake({ site: site2, from: d.from, facts, product: "lifeos" })).faults).toEqual([]);
+    writeFileSync(path.join(site2, "public/projects/lifeos/screens/today.png"), "broken");
+    const result = await intake({ site: site2, from: d.from, facts, product: "braavolabs" });
+    expect(result.faults.join()).toMatch(/projects\/lifeos\/screens\/today.png: the picture already in cannot be read/);
+    expect(result.written).toEqual([]);
+  }, 90_000);
+
+  it("--product needs a word, and --product=word works", async () => {
+    const d = await folder("one-product-flag");
+    const site = newSite(path.join(TMP, "one-product-flag/site"));
+    const factsFile = path.join(TMP, "one-product-flag/facts.json");
+    writeFileSync(factsFile, JSON.stringify(facts));
+    const base = ["scripts/screens/intake.mjs", "--site", site, "--from", d.from, "--facts", factsFile, "--out", d.out];
+    for (const bad of [["--product"], ["--product", "--check-only"], ["--product="]]) {
+      let code = 0;
+      let err = "";
+      try { execFileSync("node", [...base, ...bad], { cwd: ROOT, encoding: "utf8", stdio: "pipe" }); } catch (e) { code = (e as { status?: number }).status ?? -1; err = String((e as { stderr?: string }).stderr); }
+      expect([bad.join(" "), code]).toEqual([bad.join(" "), 2]);
+      expect(err).toMatch(/--product needs one word/);
+      expect(existsSync(path.join(site, "public"))).toBe(false);
+    }
+    expect(execFileSync("node", [...base, "--product=braavolabs", "--check-only"], { cwd: ROOT, encoding: "utf8" })).toMatch(/OK: three pictures of braavolabs/);
+  }, 90_000);
+
   it("an unknown product word is refused", async () => {
     const d = await folder("one-product-word");
     const result = await intake({ site: d.site, from: d.from, facts, product: "ostinato" });
@@ -223,7 +272,8 @@ describe("one product at a time (--product)", () => {
     const ok = execFileSync("node", [...args, "--product", "lifeos"], { cwd: ROOT, encoding: "utf8" });
     expect(ok).toMatch(/OK: three pictures of lifeos passed/);
     expect(ok).toMatch(/NOT COMPLETE: the set of six is not complete. braavolabs: 3 app places without a picture \(approval-queue, activity-audit, settings-budget\)/);
-    expect(readFileSync(path.join(d.out, "report.md"), "utf8")).toContain("## NOT COMPLETE");
+    expect(readFileSync(path.join(d.out, "report-lifeos.md"), "utf8")).toContain("## NOT COMPLETE");
+    expect(readdirSync(d.out).sort()).toEqual(["contact-sheet-lifeos.png", "report-lifeos.md", "status-bars-lifeos.png"]);
     let refusal = "";
     try { execFileSync("node", args, { cwd: ROOT, encoding: "utf8", stdio: "pipe" }); } catch (e) { refusal = String((e as { stderr?: string }).stderr); }
     expect(refusal).toMatch(/REFUSED, nothing written/);
