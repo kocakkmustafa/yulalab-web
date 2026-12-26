@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+// YL-085: a press on plain text while the opening loads does not reach React; everything else does. In a real browser,
+// with React's own listeners: e2e/experience-early-tap.spec.ts.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { holdEarlyTaps } from "@/lib/early-taps";
+
+const PRESSES = ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend", "click"];
+const heard = vi.fn((event: Event) => event.type);
+const opening = () => document.querySelector<HTMLElement>("[data-yula-experience]")!;
+const press = (selector: string, type = "pointerdown") => {
+  heard.mockClear();
+  document.querySelector(selector)!.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
+  return heard.mock.calls.length;
+};
+
+beforeEach(() => {
+  document.body.innerHTML = `<header><a href="/lab"><span id="in-link">Lab</span></a></header>
+    <div data-yula-experience="true" data-experience-mounted="false" tabindex="-1">
+      <h1>Title</h1><p>Text</p><button><i id="in-button"></i></button><details><summary>Menu</summary></details>
+      <label>Name</label><input><select></select><textarea></textarea><div role="button" id="role"></div><div tabindex="0" id="stop"></div>
+    </div>`;
+  // Where React listens.
+  for (const type of PRESSES) document.addEventListener(type, heard, true);
+});
+afterEach(() => {
+  // The end of the wait takes the listeners of the window away with the next press.
+  opening().dataset.experienceMounted = "true";
+  press("h1");
+  for (const type of PRESSES) document.removeEventListener(type, heard, true);
+});
+
+describe("a press while the opening loads", () => {
+  it("on a title or a text does not reach the document", () => {
+    expect(press("h1")).toBe(1);
+    holdEarlyTaps();
+    for (const type of PRESSES) expect([type, press("h1", type), press("p", type)]).toEqual([type, 0, 0]);
+  });
+
+  it("on a control, or on something inside one, reaches it as before", () => {
+    holdEarlyTaps();
+    for (const control of ["#in-link", "#in-button", "summary", "label", "input", "select", "textarea", "#role", "#stop"]) {
+      expect([control, press(control)]).toEqual([control, 1]);
+    }
+  });
+
+  it("keeps the browser's own answer", () => {
+    holdEarlyTaps();
+    const event = new Event("mousedown", { bubbles: true, cancelable: true });
+    document.querySelector("h1")!.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it("ends as soon as React has the opening, for good", () => {
+    holdEarlyTaps();
+    expect(press("h1")).toBe(0);
+    opening().dataset.experienceMounted = "true";
+    expect(press("h1")).toBe(1);
+    opening().dataset.experienceMounted = "false";
+    expect(press("h1")).toBe(1);
+  });
+
+  it("ends when the opening is no longer in the page", () => {
+    holdEarlyTaps();
+    const gone = opening();
+    gone.remove();
+    expect(press("#in-link")).toBe(1);
+    document.body.append(gone);
+    expect(press("h1")).toBe(1);
+  });
+
+  it("does not begin on a page React already has, or on one without the opening", () => {
+    opening().dataset.experienceMounted = "true";
+    holdEarlyTaps();
+    opening().dataset.experienceMounted = "false";
+    expect(press("h1")).toBe(1);
+    const gone = opening();
+    gone.remove();
+    holdEarlyTaps();
+    document.body.append(gone);
+    expect(press("h1")).toBe(1);
+  });
+});
