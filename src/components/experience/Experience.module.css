@@ -3369,6 +3369,9 @@
   .provenance { grid-template-columns: minmax(56px, min-content) minmax(0, 1fr); column-gap: 9px; }
   .provenance div { grid-column: 1 / -1; grid-template-columns: subgrid; }
   .provenance dt { overflow-wrap: normal; word-break: keep-all; }
+  /* The small line under the consulting button stands on its own line, however short it is. Full width, not another
+     display: the box stays as high as it is where the words wrap by themselves, so nothing moves under the opening card. */
+  .heroNotice { width: 100%; }
 }
 
 /* Arabic and Devanagari letters join, spacing pulls them apart: the rule of globals.css, which leaves the 3D opening to
