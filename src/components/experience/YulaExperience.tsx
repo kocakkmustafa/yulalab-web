@@ -242,12 +242,13 @@ function GlyphControl({ label, help, rotation, onChange }: {
       if (bottom - own.height < floor) label.style.visibility = "hidden";
       else if (bottom < own.bottom) label.style.bottom = `${frame.bottom - bottom}px`;
     };
-    const sizes = new ResizeObserver(place);
-    sizes.observe(button);
-    sizes.observe(copy);
+    // Where the browser has no ResizeObserver the label is placed once and on every resize of the window.
+    const sizes = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(place);
+    sizes?.observe(button);
+    sizes?.observe(copy);
     window.addEventListener("resize", place);
     place();
-    return () => { sizes.disconnect(); window.removeEventListener("resize", place); };
+    return () => { sizes?.disconnect(); window.removeEventListener("resize", place); };
   }, [label, turned]);
 
   return (
