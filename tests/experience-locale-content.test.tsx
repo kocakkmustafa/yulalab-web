@@ -54,7 +54,9 @@ async function load(locale: Locale) {
   navigation.locale = locale;
   const page = await LandingPage({ params: Promise.resolve({ locale }) });
   // The page is a fragment: the journey first, then the seven-scene block.
-  const parts = (page as ReactElement<{ children: ReactElement<{ copy?: ExperienceCopy }>[] }>).props.children;
+  // The opening stands in a part of its own for React (Activity), so its element is that part's child.
+  type Part = ReactElement<{ copy?: ExperienceCopy; children?: Part }>;
+  const parts = (page as ReactElement<{ children: Part[] }>).props.children.map((part) => part.props.children ?? part);
   return parts.find((part) => part.props.copy)!.props as unknown as { copy: ExperienceCopy; products: ExperienceProduct[] };
 }
 function provider(locale: Locale, children: ReactElement) {

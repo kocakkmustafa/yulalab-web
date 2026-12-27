@@ -3,7 +3,7 @@ name: Speed comparison of two commits (manual, read-only)
 # scripts/lighthouse.mjs runs unchanged, eleven times per state, in turns (old, new, old, new ...), so that a slow
 # moment of the machine does not fall on one state only: 33 values per page, enough for a sure median although the modelled
 # largest paint has two levels (docs/operations/speed-comparison.md). Each turn also takes one phone run per page with the
-# slow line really applied (scripts/speed-compare.mjs applied), one modelled phone run per page over HTTP/2 (http2) and one visit per page with real taps and keys
+# slow line really applied (scripts/speed-compare.mjs applied), one modelled phone run per page over HTTP/2 (http2) and one visit per row with real taps and keys
 # (scripts/speed-taps.mjs); the first turn keeps the browser's recordings (traced), the first three also one of the first page with its taps. After 195 minutes no new round starts,
 # and the comparison counts the rounds that ended. Taps that fail stop nothing; the table then calls them missing. The comparison itself: scripts/speed-compare.mjs compare.
 #
