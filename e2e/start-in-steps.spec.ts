@@ -15,6 +15,73 @@ const store = (page: Page, theme: string) => page.addInitScript(([key, value]) =
 }, [KEY, theme]);
 
 type Frame = { theme: string; ground: string; lists: string[] };
+/** Notes every frame of every document from the moment its title is there. */
+const record = (page: Page) => page.addInitScript(() => {
+  const frames: Frame[] = [];
+  (window as unknown as { __frames: Frame[] }).__frames = frames;
+  const tick = () => {
+    if (document.querySelector("main h1")) frames.push({
+      theme: document.documentElement.dataset.theme ?? "none",
+      ground: [document.documentElement, document.body].map((el) => getComputedStyle(el).backgroundColor).join(" "),
+      lists: Array.from(document.querySelectorAll<HTMLSelectElement>(".theme-control select"), (list) => (list.disabled ? "closed" : list.value)),
+    });
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+});
+const recorded = (page: Page) => page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames);
+const themes = (frames: Frame[]) => [...new Set(frames.map((frame) => frame.theme))];
+
+// The theme script stands in the HTML alone, once (src/components/common/InlineScript.tsx): it has to do its work with nothing else there.
+for (const route of ["/", "/tr/consulting"]) {
+  for (const { stored, system, shown } of [
+    { stored: "light", system: "dark", shown: "light" },
+    { stored: "system", system: "light", shown: "light" },
+    { stored: "system", system: "dark", shown: "dark" },
+  ] as const) {
+    test(`${route}, stored ${stored}, system ${system}: the first picture has the theme before any script file arrives`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: system });
+      await store(page, stored);
+      await page.route(/\/_next\/static\/.*\.js(\?|$)/, () => {}); // held for good
+      await record(page);
+      await page.goto(route, { waitUntil: "commit" });
+      await expect.poll(async () => (await recorded(page)).length, { timeout: 20_000 }).toBeGreaterThan(3);
+      expect(await page.evaluate(() => "next" in window)).toBe(false);
+      expect(themes(await recorded(page))).toEqual([shown]);
+      expect(await page.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(shown === "dark");
+    });
+  }
+}
+
+test("after a change of language the page keeps the stored theme in every frame", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await store(page, "light");
+  await record(page);
+  await page.goto("/tr/manifesto");
+  const list = page.locator("header").getByRole("combobox", { name: "Dil", exact: true });
+  await expect(list).toBeEnabled();
+  await list.selectOption("en");
+  await expect(page).toHaveURL(/:\d+\/manifesto$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator(".theme-control select").first()).toHaveValue("light");
+  await page.waitForTimeout(500);
+  const frames = await recorded(page);
+  expect(frames.length).toBeGreaterThan(5);
+  expect(themes(frames)).toEqual(["light"]);
+});
+
+test("a missing page has the stored theme in every frame", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await store(page, "light");
+  await record(page);
+  expect((await page.goto("/tr/yula-404-theme"))!.status()).toBe(404);
+  await expect(page.locator(".theme-control select").first()).toBeEnabled();
+  await page.waitForTimeout(500);
+  const frames = await recorded(page);
+  expect(frames.length).toBeGreaterThan(5);
+  expect(themes(frames)).toEqual(["light"]);
+});
 
 for (const route of ["/", "/consulting"]) {
   for (const { stored, system, shown } of [
@@ -26,23 +93,11 @@ for (const route of ["/", "/consulting"]) {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.emulateMedia({ colorScheme: system });
       await store(page, stored);
-      await page.addInitScript(() => {
-        const frames: Frame[] = [];
-        (window as unknown as { __frames: Frame[] }).__frames = frames;
-        const tick = () => {
-          if (document.querySelector("main h1")) frames.push({
-            theme: document.documentElement.dataset.theme ?? "none",
-            ground: [document.documentElement, document.body].map((el) => getComputedStyle(el).backgroundColor).join(" "),
-            lists: Array.from(document.querySelectorAll<HTMLSelectElement>(".theme-control select"), (list) => (list.disabled ? "closed" : list.value)),
-          });
-          requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-      });
+      await record(page);
       await page.goto(route);
       await expect(page.locator(".theme-control select").first()).toBeEnabled();
       await page.waitForTimeout(1_000);
-      const frames = await page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames);
+      const frames = await recorded(page);
       expect(frames.length).toBeGreaterThan(5);
       expect([...new Set(frames.map((frame) => frame.theme))]).toEqual([shown]);
       expect([...new Set(frames.map((frame) => frame.ground))], "colours of the ground").toHaveLength(1);
