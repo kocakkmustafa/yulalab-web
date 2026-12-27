@@ -27,7 +27,7 @@ this Worker; besides the founder only the second person of the record can open t
 
 | | You see | Way | Minutes | Who |
 |---|---|---|---|---|
-| 1 | the last change was less than three minutes ago | wait, reload once, look again. Single old answers, also a 5xx, and "This page couldn't load" or "This page could not be loaded completely" belong to a change | 3 | nobody presses |
+| 1 | the last change was less than three minutes ago | wait, reload once, look again. Single old answers, also a 5xx, a page that loads itself once more, "This page couldn't load", and a page with only a "Try again" button at its lower edge belong to a change | 3 | nobody presses |
 | 2 | `1103` in the body of `/api/health` | spending limit. **No change of version**: card [Spending limit](cards/spending-limit.md) | a few, not measured | founder |
 | 3 | `Error 1027` | the requests of the day are used up. **No change of version**: it ends at 00:00 UTC, more requests cost money | until then | founder decides |
 | 4 | name not found or a warning about the certificate, from a second network too | **no change of version**: card [Domain or certificate](cards/domain-or-certificate.md) | not measured | founder |
@@ -61,7 +61,7 @@ else presses: call again, change nothing.
    Never "the previous one", always the id. Does the warning name a secret: confirm all the same, the founder enters today's value again afterwards. That makes a new id with the same commit: write it down as the version that runs.
 3. **Check, three minutes after "bastım", or after the press of the second person, and not before** (until then the broken version may still give single answers, and the tool calls a 5xx red at once):
    `node scripts/verify-switch.mjs $H --expect-sha <all 40 characters of the commit of that version> --settle`. Exit 0 is good; exit 3 is row 5; exit 64 is a typing mistake; exit 1: run it
-   once more, and if it stays, begin again at "Look" with the version that runs now. Then the home page on a computer and on a phone. "This page couldn't load", "This page could not be loaded completely", or a menu that does not react: reload once.
+   once more, and if it stays, begin again at "Look" with the version that runs now. Then the home page on a computer and on a phone. "This page couldn't load", a "Try again" button at the lower edge, or a menu that does not react: reload once.
    Same commit before and after: whoever pressed also reads out the id of the top row.
 4. **Write down** time, sign, both ids. No other change until the cause is known. The way forward is the same step with the id of the full version, or of a new, proven repair; never the id that was broken.
 
