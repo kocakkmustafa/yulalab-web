@@ -202,7 +202,7 @@ async function acquireLeadClient(pool: Connectable, deadline: number): Promise<P
     abandoned = true;
     if (acquired && !released) {
       released = true;
-      acquired.release(true);
+      acquired.release(); // No statement was sent yet, so it serves the next form (YL-110).
     }
   };
   return withinLeadBudget(async () => {
