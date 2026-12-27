@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   applyThemeToDocument, DEFAULT_THEME_PREFERENCE, isThemePreference, resolveTheme, THEME_STORAGE_KEY,
   type ResolvedTheme, type ThemePreference,
@@ -29,12 +29,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   });
   const preferenceRef = useRef<ThemePreference>(DEFAULT_THEME_PREFERENCE);
   const sessionOnlyRef = useRef(false);
-  const update = useCallback((preference: ThemePreference, systemDark: boolean, sessionOnly = sessionOnlyRef.current, tell = (state: () => void) => state()) => {
+  const update = useCallback((preference: ThemePreference, systemDark: boolean, sessionOnly = sessionOnlyRef.current, tell = true) => {
     preferenceRef.current = preference;
     sessionOnlyRef.current = sessionOnly;
     const resolved = resolveTheme(preference, systemDark);
     applyThemeToDocument(document, preference, resolved);
-    tell(() => setState({ preference, resolved, ready: true, sessionOnly }));
+    if (tell) setState({ preference, resolved, ready: true, sessionOnly });
   }, []);
 
   useEffect(() => {
@@ -43,15 +43,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
       if (isThemePreference(saved)) preference = saved;
     } catch { /* System CSS remains usable when storage is blocked. */ }
-    // YL-085: the document has its colours already. While the 3D opening still waits for React, the state is told as a transition,
-    // or React takes the whole opening over at once and in one piece, and a tap in that moment waits for it. The transition is done
-    // only when React has the rest of the page too, and the opening card, which draws every frame, can hold that up for seconds;
-    // the scene waits for the theme. So from the first frame after the takeover the state is told once more, at once.
+    // YL-085: the document has its colours already. While the 3D opening still waits for React, the state is not told, or React takes
+    // the whole opening over at once and in one piece, and a tap in that moment waits for it. It is told in the first frame after
+    // the takeover; the scene waits for it. Not as a transition: the opening card, which draws every frame, can hold one up for
+    // seconds, and with it the router's way to the next page.
     let finish = () => {};
     const opening = document.querySelector('[data-yula-experience][data-experience-mounted="false"]');
     if (!opening) update(preference, systemIsDark());
     else {
-      update(preference, systemIsDark(), undefined, startTransition);
+      update(preference, systemIsDark(), undefined, false);
       const taken = new MutationObserver(() => {
         taken.disconnect();
         finish = afterPaint(() => {
