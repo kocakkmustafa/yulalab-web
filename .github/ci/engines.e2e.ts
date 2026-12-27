@@ -324,3 +324,37 @@ test("the choice about the count is asked, kept and can be changed", async ({ pa
   await expect(panel).toHaveCount(0);
   expect(faults).toEqual([]);
 });
+
+// The files of the page are held back until the press begins. "A slow mouse" has React take the page over between down and up;
+// the other three come just before or while it does, which of the two is for the engine to say.
+for (const way of ["finger", "mouse", "a slow mouse", "Enter"] as const) {
+  test(`pressed while the page wakes up, a link leads on (${way})`, async ({ page }) => {
+    const scripts = await holdScripts(page);
+    let documents = 0;
+    page.on("request", (request) => { if (request.isNavigationRequest()) documents += 1; });
+    await page.goto(at("tr", "/"), { waitUntil: "commit" });
+    const link = page.locator('main a[href^="/"]').first();
+    const awake = () => link.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactProps$")));
+    await link.scrollIntoViewIfNeeded();
+    const to = (await link.getAttribute("href"))!;
+    expect(to).not.toBe(at("tr", "/")); // a link to the page itself would prove nothing
+    await page.evaluate(() => document.fonts.ready); // the link stands where it stays
+    const { x, y, width, height } = (await link.boundingBox())!;
+    const spot = [x + width / 2, y + height / 2] as const;
+    expect(await awake()).toBe(false);
+    if (way === "Enter") await link.focus();
+    else if (way !== "finger") await page.mouse.move(...spot);
+    scripts.release();
+    if (way === "finger") await page.touchscreen.tap(...spot);
+    else if (way === "Enter") await page.keyboard.press("Enter");
+    else {
+      await page.mouse.down();
+      if (way === "a slow mouse") await expect.poll(awake, { timeout: 30_000 }).toBe(true); // React has come between down and up
+      await page.mouse.up();
+    }
+    await expect(page).toHaveURL(ends(to));
+    await expect(page.locator("main h1").first()).toBeVisible();
+    expect(documents).toBeLessThanOrEqual(2); // this page and at most one more: the press counted once
+    expect(faults).toEqual([]);
+  });
+}
