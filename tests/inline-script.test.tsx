@@ -26,8 +26,6 @@ function serverHtml(name: (typeof SCRIPTS)[number][0]) {
   }
 }
 
-const WORD = "Noch \"einmal\"";
-
 describe("inline scripts", () => {
   let root: Root | undefined;
   afterEach(() => {
@@ -42,19 +40,6 @@ describe("inline scripts", () => {
 
   it.each(SCRIPTS)("%s: in full in the HTML, nothing around it", (name, text) => {
     expect(serverHtml(name)).toBe(`<script>${text}</script>`);
-  });
-
-  it("the word in the language of the page stands on the element, and React leaves it too", async () => {
-    vi.stubGlobal("window", undefined);
-    const host = document.createElement("div");
-    host.innerHTML = renderToString(<InlineScript name="pageFiles" word={WORD} />);
-    vi.unstubAllGlobals();
-    const script = document.body.appendChild(host).querySelector("script")!;
-    expect({ ...script.dataset }).toEqual({ word: WORD });
-    const complaints = vi.spyOn(console, "error").mockImplementation(() => {});
-    await act(async () => { root = hydrateRoot(host, <InlineScript name="pageFiles" word={WORD} />); });
-    expect([host.querySelector("script"), script.textContent, complaints.mock.calls.length]).toEqual([script, PAGE_FILES_SCRIPT, 0]);
-    complaints.mockRestore();
   });
 
   it.each(SCRIPTS)("%s: React leaves the script it finds alone and says nothing", async (name, text) => {

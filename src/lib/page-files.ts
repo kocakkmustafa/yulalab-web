@@ -10,16 +10,13 @@
  * a fault (a blocker, an old browser): then nothing is loaded again as long as the files are there. With a sign it
  * asks for public/brand/page-files.js, which does the rest: that half stands at a fixed address, so every page stays small.
  *
- * Fixed text, runs in <head>, in a script of its own; the word for the button stands on its element.
+ * Every byte here is in the HTML of every page, and the home page with the opening on stands close to its limit: what can
+ * wait stands in the other file, the word for the button in 14 languages too.
  */
 export const PAGE_FILES_ADDRESS = "/brand/page-files.js";
 
-export const PAGE_FILES_SCRIPT = `(function(){try{
-var d=document,s=d.createElement("script"),at='^="/_next/static/"]';
-s.word=d.currentScript.dataset.word;
-s.files=[].slice.call(d.querySelectorAll("script[src"+at+":not([nomodule]),link[href"+at));
-addEventListener("input",function(){s.typed=true},true);
+export const PAGE_FILES_SCRIPT = `(function(d,s){try{s=d.createElement("script");
+addEventListener("input",function(){s.typed=1},true);
 addEventListener("load",function(){setTimeout(function(){
-if(!window.next||d.documentElement.id==="__next_error__"||s.files.some(function(f){var seen=performance.getEntriesByName(f.src||f.href)[0];return f.rel==="stylesheet"&&!f.sheet||seen&&seen.responseStatus>399})){s.src="${PAGE_FILES_ADDRESS}";d.head.append(s)}
-},0)})
-}catch(e){}})()`;
+if(!window.next||d.documentElement.id||[].some.call(d.querySelectorAll("link[rel=stylesheet]"),function(f){return !f.sheet})||performance.getEntriesByType("resource").some(function(r){return r.responseStatus>399&&/_next.static/.test(r.name)})){s.src="${PAGE_FILES_ADDRESS}";d.head.append(s)}
+})})}catch(e){}})(document)`;

@@ -2,9 +2,10 @@
 // A page whose own files are gone loads itself again once, and says so when that did not help. e2e/page-files.spec.ts shows it in a browser.
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { PAGE_FILES_ADDRESS, PAGE_FILES_SCRIPT } from "@/lib/page-files";
 
-const WORD = "Noch einmal";
+const word = (locale: string): string => JSON.parse(readFileSync(`messages/${locale}.json`, "utf8")).labDemos.retry;
 const SECOND_HALF = readFileSync(`public${PAGE_FILES_ADDRESS}`, "utf8");
 const reload = vi.fn();
 const asked = vi.fn<(address: string) => Promise<{ ok: boolean }>>();
@@ -19,16 +20,15 @@ async function visit({ next = false, sheet = true, visit: type = "navigate", see
     <script nomodule src="/_next/static/old.js"></script><link rel="icon" href="/icon.svg">`;
   document.body.innerHTML = body;
   Object.defineProperty(document.querySelector("link")!, "sheet", { value: sheet ? {} : null });
-  const own = document.createElement("script");
-  own.dataset.word = WORD;
-  Object.defineProperty(document, "currentScript", { value: own, configurable: true });
   vi.stubGlobal("next", next ? {} : undefined);
   vi.stubGlobal("fetch", asked);
   const load: (() => void)[] = [];
   const listen = (name: string, heard: () => void, early?: boolean) => (name === "load" ? load.push(heard) : window.addEventListener(name, heard, early));
   const performance = {
     getEntriesByName: () => (seen ? [{ responseStatus: seen }] : []),
-    getEntriesByType: () => (type === null ? [] : [{ type }]),
+    getEntriesByType: (kind: string) => (kind === "resource"
+      ? (seen ? [{ name: "http://localhost/_next/static/b.js", responseStatus: seen }] : [])
+      : (type === null ? [] : [{ type }])),
   };
   new Function("location", "addEventListener", "performance", PAGE_FILES_SCRIPT)({ reload }, listen, performance);
   act?.();
@@ -45,6 +45,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
   document.documentElement.removeAttribute("id");
+  document.documentElement.removeAttribute("lang");
 });
 
 describe("a page and its own files", () => {
@@ -94,7 +95,7 @@ describe("a page and its own files", () => {
     await visit({ visit: type });
     expect(reload).not.toHaveBeenCalled();
     expect(line()!.getAttribute("role")).toBe("alert");
-    expect(line()!.textContent).toBe(WORD);
+    expect(line()!.textContent).toBe(word("en"));
     line()!.querySelector("button")!.click();
     expect(reload).toHaveBeenCalledOnce();
   });
@@ -122,11 +123,21 @@ describe("a page and its own files", () => {
     expect(PAGE_FILES_SCRIPT + SECOND_HALF).not.toMatch(/localStorage|sessionStorage|cookie/);
   });
 
+  it.each(SUPPORTED_LOCALES)("%s: the button uses the word the site already has", async (locale) => {
+    document.documentElement.lang = locale;
+    await visit({ visit: "reload" });
+    expect(line()!.textContent).toBe(word(locale));
+  });
+
+  it("the half in the head stays small", () => {
+    expect(PAGE_FILES_SCRIPT.length).toBeLessThanOrEqual(560); // it was 854 when the home page went over its limit by 54 bytes
+  });
+
   // Pages of the version before and after share the second half: what they agree on may grow, never change.
-  it("the second half fits the pages of every version: a fixed address, no other file, the same three names", () => {
+  it("the second half fits the pages of every version: a fixed address, no other file, the same name", () => {
     expect(PAGE_FILES_ADDRESS).toBe("/brand/page-files.js");
-    expect(SECOND_HALF).not.toMatch(/\bimport\b|\brequire\b|_next\/|TURBOPACK/);
-    expect([...new Set(SECOND_HALF.match(/\bown\.\w+/g))].sort()).toEqual(["own.files", "own.typed", "own.word"]);
-    for (const name of ["files", "typed", "word"]) expect(PAGE_FILES_SCRIPT).toContain(`s.${name}=`);
+    expect(SECOND_HALF).not.toMatch(/\bimport\b|\brequire\b|_next\/static\/\w|TURBOPACK/);
+    expect([...new Set(SECOND_HALF.match(/\bown\.\w+/g))].sort()).toEqual(["own.typed"]);
+    expect(PAGE_FILES_SCRIPT).toContain("s.typed=");
   });
 });
