@@ -798,7 +798,10 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-090 (2026-12-25, night order, item brief YL-090): the icon for the home screen of an iPhone is a PNG (metadata.icons.apple), iOS does not use an SVG there; nothing else changed
     # (3dd9212b… → e15eeaa2…, `shasum -a 256`); not a founder or legal approval.
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the saved choice, the line in the visitor's language and the links for a browser without script (e15eeaa2… → ddfbaeee…, `shasum -a 256`).
-    "src/app/[locale]/layout.tsx": "ddfbaeee56b51b450c31a49cb8fd7fbf0a449278f2820d563b3b17558bdef6b3",
+    # YL-DAY6 (2026-12-27, repair, question 64): one inline script more in the head: a page whose own files are gone loads itself again once. The theme script is written by <InlineScript>
+    # as well: the same text at the same place, no second copy in the page data; the speed measurement, if switched on, stands right after it in a script of its own. No text, no metadata changed
+    # (ddfbaeee… → c111ddc6…, `shasum -a 256`); not a founder or legal approval.
+    "src/app/[locale]/layout.tsx": "c111ddc6882cb481af00effe8bff002b804fb5c0c93123ddfd782464b83464bb",
     # WEB-180-F (2026-12-13, Orchestration bileti YENİ-16 F): ISR kaldirildi; `revalidate` export'u ve {lapsed} maddesi silindi (3ddace18… → c720713e…, `shasum -a 256`).
     # YL-029b (2026-12-22, Yulalab item brief): the two count formats now call formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat(locale) (same output) (c720713e… → 49cb197e…, `shasum -a 256`); founder approval it is NOT.
     # YL-038b (2026-12-23, Yulalab item brief): generateMetadata hands its title and description to withShareCard() (src/lib/share-card.ts), so a shared link shows them; text on the page unchanged (49cb197e… → 60cbaf6f…, `shasum -a 256`); founder approval it is NOT.
@@ -999,7 +1002,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "tests/stat-cards.test.tsx": "21bb058cb60440a6f27fd452a522242c37ad3ad8d26acc15842f7f5ccbc3f228",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): burunfarki.ts silindi; test slug'i sabit dizeden alir, config.stats beklentisi projects aramasina cevrildi (792c437e… → dbc78a5a…, `shasum -a 256`).
     "tests/stat-number-locales.test.tsx": "dbc78a5a96ed26e02ad850c59f132e0b05457be2757c0cbe7a29a3d702de855a",
-    "tests/theme-boot.test.ts": "bf9704733cc16e485742f5ea62975954beea3b8be4ad31160564000dc1a8e606",
+    # YL-DAY6 (2026-12-27, repair, question 64): follows the layout: the theme script is written there by <InlineScript name="theme" />, and the test asks for that line between <head> and <body>; nothing else changed
+    # (bf970473… → 396df421…, `shasum -a 256`); not a founder or legal approval.
+    "tests/theme-boot.test.ts": "396df42158836e3af7e4efc8faff49995333512a2bf57b482766daa28308bc30",
     "tests/theme.test.tsx": "743bda43a4e8df30645dd235d0c4d9040bf6ac50214e00b4f2aedc0f34a13090"
 }
 # END REVIEWED THEME14 SOURCE HASHES
