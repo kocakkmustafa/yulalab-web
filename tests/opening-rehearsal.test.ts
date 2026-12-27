@@ -9,7 +9,7 @@ import { SETTINGS } from "../scripts/ops/cut-over-list.mjs";
 import { MAIL_PROVIDER } from "@/data/mail-provider-switch";
 import { googleTransport } from "@/server/mail-google";
 import { forgetGoogleToken, googleMailSetup } from "@/server/mail-google-auth";
-import { reason } from "../scripts/ops/rehearsal/acts";
+import { answerOf, neither, reason, solvedBefore, traffic } from "../scripts/ops/rehearsal/acts";
 import { FAULTS } from "../scripts/ops/rehearsal/mail-acts";
 import { type Mail, readMail, startBoxes } from "../scripts/ops/rehearsal/mailbox";
 import { senderIn, withSender } from "../scripts/ops/rehearsal/run";
@@ -190,6 +190,45 @@ describe("what a person was told", () => {
     [200, "{}", "half", "half"], [500, "", "half", "half"], [502, "", "half", "half"], [0, "", "half", "half"], [503, "", "half", "half"], [403, '{"error":"origin"}', "half", "half"],
   ])("%i %s: %s", (status, body, word, told) => {
     expect(saidBy(status, body)).toEqual({ word, told });
+  });
+});
+
+/** YL-110: main was red once with "6 accepted, 13 closed of 20", and nobody could say what the twentieth had been told. */
+describe("a closing names the request that got neither answer", () => {
+  it.each<[string, Parameters<typeof answerOf>[0], string]>([
+    ["the site's own word", { status: 503, body: '{"error":"storage_unavailable"}', proof: 200 }, "503 storage_unavailable, check against robots 200"],
+    ["an answer of the front", { status: 502, body: "", proof: 200 }, "502 without a word of the site, check against robots 200"],
+    ["a broken connection", { status: 0, body: "", error: "connection", proof: 200 }, "no answer (connection), check against robots 200"],
+    ["no answer in time, after a check that broke off", { status: 0, body: "", error: "timeout", proof: "connection" }, "no answer (timeout), check against robots connection"],
+    ["never a longer piece of the body", { status: 400, body: '{"error":"a sentence with nobody@example.com"}', proof: 200 }, "400 without a word of the site, check against robots 200"],
+  ])("%s", (_, got, says) => {
+    expect(answerOf(got)).toBe(says);
+  });
+  it("says when it was sent and answered, on either side of the change, and is silent about the others", () => {
+    const one = { kind: "contact", says: "503 storage_unavailable, check against robots 200" } as const;
+    const sent = [
+      { ...one, from: 1_000, at: 1_100, word: "accepted" }, { ...one, from: 1_400, at: 2_600, word: "unavailable" }, { ...one, from: 2_100, at: 2_200, word: "closed" },
+    ];
+    expect(neither(sent, 2_000)).toBe("; contact unavailable: 503 storage_unavailable, check against robots 200, sent 600 ms before the change, answered 600 ms after it");
+    expect(neither([sent[0], sent[2]], 2_000)).toBe("");
+  });
+  it("four of five have done the check before they send, each for the form they send; every fifth does it on the spot", async () => {
+    const asked: string[] = [];
+    const solved = await solvedBefore({ solve: async (kind) => { asked.push(kind); return { from: "nobody", altcha: kind, proof: 200 }; } }, 20);
+    expect(solved.map((one, i) => (one ? "" : i)).filter(String)).toEqual([2, 7, 12, 17]);
+    expect(asked).toHaveLength(16);
+    expect(solved.slice(3, 11).map((one) => one?.altcha)).toEqual(["request", "contact", "request", "studio", undefined, "contact", "request", "studio"]);
+  });
+});
+
+describe("people who send while something is switched", () => {
+  it("each sends with the check they have done, and with none when they do it on the spot", async () => {
+    const sent: unknown[][] = [];
+    const day = { submit: async (kind: string, { solved }: { solved?: { from: string } }) => { sent.push([kind, solved?.from]); return { word: "accepted", status: 202, body: "", proof: 200 }; } };
+    const flow = traffic(day as unknown as Parameters<typeof traffic>[0], 4, 1_000, [{ from: "first", proof: 200 }, { from: "second", proof: 200 }, undefined, { from: "fourth", proof: 200 }]);
+    await flow.all;
+    expect(sent).toEqual([["contact", "first"], ["request", "second"], ["studio", undefined], ["request", "fourth"]]);
+    expect(flow.sent).toHaveLength(4);
   });
 });
 
