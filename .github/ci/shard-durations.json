@@ -150,8 +150,8 @@
      "seconds": 8.9
     },
     "early-press.spec.ts": {
-     "tests": 12,
-     "seconds": 26.0
+     "tests": 14,
+     "seconds": 32.4
     },
     "first-screen-entrance.spec.ts": {
      "tests": 6,

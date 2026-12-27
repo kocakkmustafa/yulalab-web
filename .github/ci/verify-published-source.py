@@ -915,7 +915,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-LANG2 (2026-12-25): one attribute, autocomplete="off": the list waits for the scripts again when Firefox loads the page again (f587b139… → 02cf051d…, `shasum -a 256`); not a founder approval.
     "src/components/theme/ThemeControl.tsx": "02cf051d36b3b02ebebf399d63e8d60e2ff9c798777480850aca91b4cdde2928",
     # YL-085 (2026-12-27, Yulalab item brief): while the 3D opening waits for React the stored theme is told in small steps, and one frame after the takeover at the latest; every other page as before; no new look; founder approval it is NOT (474ae6ca… → e57da67a…, `shasum -a 256`).
-    "src/components/theme/ThemeProvider.tsx": "e57da67a274eff31fa6229fa59f2bd47f538aa12c925df10acddc749e1157f03",
+    # YL-085 (2026-12-27): repair, a press while the page loads makes React take over one part of it, not all of it; no text, price or legal statement (founder's decision 64, 2026-12-27: sessions renew the hash of a pure repair; e57da67a… → 7af6a1b0…, `shasum -a 256`).
+    "src/components/theme/ThemeProvider.tsx": "7af6a1b03fa5470c3744e304f6a57f455754ac4fdb4a85d65a19a9d06bf38642",
     "src/components/theme/theme-copy.ts": "d614e9655f272a2b0e0fe86f3cf0bd7b001762f3db9c3b1f6e4c8ae581fa7d7c",
     # YENİ-32 dar (Yulalab Orchestration kararı, 2026-12-15): yalnız NEXT_LOCALE oturum çerezi cümlesi 14 dilde eklendi; kurucu ya da hukuk onayı DEĞİLDİR; 14 dilin anadil gözden geçirmesi yapılmadı (94c5753e… → 38cb9e0b…, `shasum -a 256`).
     # WEB-216 (Yulalab Orchestration, 2026-12-18): Arapça cümlede "ملف جلسة" → "ملف تعريف ارتباط للجلسة" (oturum çerezi); anlam aynı, tek terim (38cb9e0b… → 93e6518b…, `shasum -a 256`).
