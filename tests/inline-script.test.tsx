@@ -9,10 +9,11 @@ import { InlineScript } from "@/components/common/InlineScript";
 import { MONO_LATER_SCRIPT } from "@/lib/mono-later";
 import { PAGE_FILES_SCRIPT } from "@/lib/page-files";
 import { PAGE_WITHOUT_3D_SCRIPT } from "@/lib/page-without-3d";
+import { SECTION_AT_ONCE_SCRIPT } from "@/lib/section-at-once";
 import { THEME_BOOTSTRAP } from "@/lib/theme";
 
 const SCRIPTS = [
-  ["monoLater", MONO_LATER_SCRIPT],
+  ["monoLater", SECTION_AT_ONCE_SCRIPT + MONO_LATER_SCRIPT],
   ["pageFiles", PAGE_FILES_SCRIPT],
   ["theme", THEME_BOOTSTRAP],
   ["without3d", PAGE_WITHOUT_3D_SCRIPT],

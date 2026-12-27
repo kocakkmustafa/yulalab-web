@@ -235,6 +235,27 @@ test("a change of language keeps the section of the page", async ({ page }) => {
   expect(faults).toEqual([]);
 });
 
+test("an address with a section name opens at the section at once", async ({ page }) => {
+  // The first place the page is seen at after its top. A page that glides there is cut off on the way when it is busy
+  // while it loads (WebKit), so on a slow machine it stayed near its top.
+  await page.addInitScript(() => {
+    const look = () => {
+      const box = window.scrollY > 0 && document.getElementById("motion-account-deletion")?.getBoundingClientRect();
+      if (box) (window as unknown as { firstPlace: number }).firstPlace = box.top / window.innerHeight;
+      else requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto(`${at("tr", "/privacy/motion")}#motion-account-deletion`);
+  const first = await page.waitForFunction(() => (window as unknown as { firstPlace?: number }).firstPlace);
+  expect(await first.jsonValue(), "top of the section, in heights of the window").toBeLessThan(1);
+  await settled(page);
+  await expect(page.locator("#motion-account-deletion")).toBeInViewport();
+  // What the style sheet says about gliding counts again for the links of the page.
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.scrollBehavior)).toBe("");
+  expect(faults).toEqual([]);
+});
+
 test("a change of language settles, and Back and Forward too", async ({ page }) => {
   const menu = page.locator("[aria-controls=site-mobile-navigation]");
   const place = page.locator(isPhone(page) ? "#site-mobile-navigation" : "header");

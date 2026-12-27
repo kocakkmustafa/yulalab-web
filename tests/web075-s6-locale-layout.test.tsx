@@ -38,6 +38,7 @@ import { routing } from "@/i18n/routing";
 import { PAGE_FILES_SCRIPT } from "@/lib/page-files";
 import { THEME_BOOTSTRAP } from "@/lib/theme";
 import { MONO_LATER_SCRIPT } from "@/lib/mono-later";
+import { SECTION_AT_ONCE_SCRIPT } from "@/lib/section-at-once";
 
 const render = async (locale: string, studio = false) => {
   flags.studio = studio;
@@ -77,7 +78,7 @@ describe("locale layout", () => {
   it("adds nothing to the page while the speed measurement is off, and one inline script when it is on (YL-103)", async () => {
     vi.stubEnv("YULA_BUILD_SHA", "a1".repeat(20));
     const headScripts = async () => [...(await render("de")).split("</head>")[0]!.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-    const usual = [THEME_BOOTSTRAP, MONO_LATER_SCRIPT, PAGE_FILES_SCRIPT];
+    const usual = [THEME_BOOTSTRAP, SECTION_AT_ONCE_SCRIPT + MONO_LATER_SCRIPT, PAGE_FILES_SCRIPT];
     for (const value of [undefined, "", "0", "true"]) {
       vi.stubEnv("NEXT_PUBLIC_FIELD_SPEED_ENABLED", value);
       expect(await headScripts()).toEqual(usual);
@@ -111,10 +112,10 @@ describe("locale layout", () => {
     for (const locale of ["tr", "ar"]) expect(await links(locale)).toEqual([["/terms", "en"]]);
   });
 
-  it("holds the mono typeface back in a script of its own in the head, before anything of the page (YL-041)", async () => {
+  it("goes to a #name at once and holds the mono typeface back, in a script of its own in the head, before anything of the page (YL-041)", async () => {
     const html = await render("ar");
     expect(html.split(MONO_LATER_SCRIPT)).toHaveLength(2);
-    expect(html.slice(0, html.indexOf("</head>"))).toContain(`<script>${MONO_LATER_SCRIPT}</script>`);
+    expect(html.slice(0, html.indexOf("</head>"))).toContain(`<script>${SECTION_AT_ONCE_SCRIPT}${MONO_LATER_SCRIPT}</script>`);
   });
 
   it("leaves the page as it was while both switches are off, and brings the choice with either of them (YL-079)", async () => {
