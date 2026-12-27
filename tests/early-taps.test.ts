@@ -88,6 +88,20 @@ describe("a press while the opening loads", () => {
       }
     });
 
+    it("to another page is heard once, and the browser goes there itself, not the router", async () => {
+      const left = vi.fn();
+      const { origin, pathname, search } = window.location;
+      vi.stubGlobal("location", { origin, pathname, search, assign: left });
+      document.querySelector("#link")!.setAttribute("href", "/consulting");
+      holdEarlyTaps();
+      expect(click("#in-own-link").defaultPrevented).toBe(true);
+      expect(left).not.toHaveBeenCalled();
+      await frame();
+      expect(clicks().map((event) => [(event.target as Element).id, event.defaultPrevented])).toEqual([["link", true]]);
+      expect(left.mock.calls).toEqual([[`${origin}/consulting`]]);
+      vi.unstubAllGlobals();
+    });
+
     it("two clicks come as two", async () => {
       holdEarlyTaps();
       click("#link");
@@ -159,7 +173,7 @@ describe("a press while the opening loads", () => {
         expect(clicks().map((event) => [(event.target as Element).id, event.detail, event.clientX])).toEqual([["new", 1, 7]]);
       });
 
-      it("a middle button or a modifier key stays what it was", async () => {
+      it("a modifier key stays what it was, and the middle button becomes the key that opens a new tab", async () => {
         for (const init of [{ button: 1 }, { metaKey: true }]) {
           opening().innerHTML = '<h1>Title</h1><a id="link" href="#works">Works</a>';
           opening().dataset.experienceMounted = "false";
@@ -171,8 +185,8 @@ describe("a press while the opening loads", () => {
           await frame();
           const own = heard.mock.calls.map(([event]) => event as MouseEvent).filter((event) => event.type.endsWith("click"));
           expect(own).toHaveLength(1);
-          expect([own[0].type, own[0].defaultPrevented]).toEqual([init.button ? "auxclick" : "click", false]);
-          expect(own[0]).toMatchObject(init);
+          expect([own[0].type, own[0].defaultPrevented]).toEqual(["click", false]);
+          expect(own[0]).toMatchObject(init.button ? { button: 0, metaKey: true, ctrlKey: true } : init);
         }
       });
 

@@ -9,7 +9,8 @@ import { afterPaint } from "@/lib/after-paint";
  * over the page in its own small steps.
  *
  * What the browser answers by itself is kept from React too: it opens the menu without React. A plain click on a link waits for
- * the next frame; then React takes over the opening and gets the click, once, so that the link does all it does later. When
+ * the next frame; then React takes over the opening and gets the click, once, so that the link does all it does later; to
+ * another page the browser goes itself, as before React is there. When
  * React draws the opening anew while a mouse button is down on a link, the browser makes no click of it: the link that stands
  * in its place gets one. A click with a modifier key or the middle button is the browser's (a new tab, at once); what counts
  * the clicks hears of it afterwards. Enter on a link is such a click too: taken over inside the key, the link would be gone
@@ -52,22 +53,23 @@ function click(link: HTMLAnchorElement, like: MouseEvent, detail: number): void 
   }));
 }
 
+const leaves = ({ origin, pathname, search }: HTMLAnchorElement) => origin + pathname + search !== window.location.origin + window.location.pathname + window.location.search;
+
 /** Gives React the opening, then the click it has not heard yet. */
 function deliver(link: HTMLAnchorElement, held: MouseEvent): void {
   // An event nobody here listens for; React answers it by taking over what is under it.
   if (link.isConnected) link.dispatchEvent(new Event("pointerup", { bubbles: true }));
   const now = standing(link);
-  if (!elsewhere(held)) {
-    if (now) click(now, held, held.detail);
-    else window.location.assign(link.href);
-    return;
-  }
-  // The browser has opened it already: this one is only to be heard.
+  // Within this page the click does everything itself.
+  if (now && !elsewhere(held) && !leaves(now)) { click(now, held, held.detail); return; }
+  // This one is only to be heard. The browser has opened the new tab already; and to another page it goes itself, below: the
+  // router would wait until the scene, which starts now, leaves it time (seconds on a slow phone).
   const once = (event: Event) => event.preventDefault();
   for (const type of ["click", "auxclick"]) window.addEventListener(type, once, true);
   try { if (now) click(now, held, held.detail); } finally {
     for (const type of ["click", "auxclick"]) window.removeEventListener(type, once, true);
   }
+  if (!elsewhere(held)) window.location.assign(link.href);
 }
 
 /** The mouse button went down on a link that is gone, and up on the one in its place. */
@@ -80,7 +82,10 @@ function release(link: HTMLAnchorElement, up: MouseEvent): void {
   for (const type of ["click", "auxclick"]) window.addEventListener(type, own, true);
   afterPaint(() => {
     for (const type of ["click", "auxclick"]) window.removeEventListener(type, own, true);
-    if (!done) click(now, up, 1);
+    if (done) return;
+    // No browser opens a tab for a made click of the middle button; for one with the key for a new tab (Mac: Command, else Control) it does.
+    if (up.button === 1) click(now, new MouseEvent("click", { view: up.view, metaKey: true, ctrlKey: true, clientX: up.clientX, clientY: up.clientY, screenX: up.screenX, screenY: up.screenY }), 1);
+    else click(now, up, 1);
   });
 }
 

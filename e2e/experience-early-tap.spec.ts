@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { pressEarly, seen } from "./helpers/early-press";
 
 // YL-085: a tap on the title while the home page with the 3D opening loads. React used to take over the whole opening inside that
 // tap, in one piece (240 to 304 ms in the speed run, limit 200). No clock here, a busy machine would decide: the page presses
@@ -48,116 +49,50 @@ for (const { name, target, inside } of [
   });
 }
 
-// What a click does must not depend on when it comes: the link is followed, once, as later. Where the browser has a graphics
-// card, React draws the opening anew and the link is the router's; without one (a runner) the plain page stays, and its link
-// loads the next document. The renderer's name is replaced for the first kind, as in experience-first-view.spec.ts.
-const CONSULTING = "#experience-hero a[href$='/consulting']", WORKS = "#experience-hero a[href$='#experience-portfolio']";
-type How = "tap" | "click" | "slow" | "enter" | "enter held" | "new tab" | "new tab, slow" | "middle" | "middle, slow";
-const isTab = (how: How) => how.startsWith("new tab") || how.startsWith("middle");
+// A press leads where the link leads, once, whenever it comes. With the 3D React draws the opening anew, in a browser without 3D (a
+// runner) the text stays. The browser loads the next page itself, where the router would wait for the starting scene; only a mouse
+// button let go after the takeover is a click like any later one, so there it is the router's.
+const CONSULTING = "#experience-hero a[href$='/consulting'],[data-experience-stage='hero'] a[href$='/consulting']";
+const WORKS = "#experience-hero a[href$='#experience-portfolio'],[data-experience-stage='hero'] a[href$='#experience-portfolio']";
 
-/** Presses the link while the opening still waits for React; one that came later says nothing, then a new visit, as in scripts/speed-taps.mjs. */
-async function pressEarly(page: Page, selector: string, how: How, card: boolean): Promise<string[]> {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
-  await page.addInitScript((renderer) => {
-    const original = WebGL2RenderingContext.prototype.getParameter;
-    WebGL2RenderingContext.prototype.getParameter = function (key: number) {
-      const value = original.call(this, key);
-      return typeof value === "string" && /swiftshader|llvmpipe|software|metal|angle|gpu/i.test(value) ? renderer : value;
-    };
-    // Kept over a new document.
-    const note = (event: Event) => {
-      if (!event.isTrusted || sessionStorage.getItem("early")) return;
-      sessionStorage.setItem("early", String(document.querySelector("[data-yula-experience]")?.getAttribute("data-experience-mounted") === "false"));
-    };
-    for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, note, { capture: true });
-    for (const type of ["click", "auxclick"]) {
-      document.addEventListener(type, (event) => {
-        if (!(event.target as Element).closest?.("a[href]")) return;
-        if ((event.target as Element).closest("[data-experience-stage='hero'],#experience-hero")) sessionStorage.setItem("in first view", "yes");
-        sessionStorage.setItem("clicks", String(Number(sessionStorage.getItem("clicks")) + 1));
-      });
-    }
-  }, card ? "Test GPU" : "SwiftShader");
-  let documents: string[] = [];
-  page.on("request", (request) => { if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documents.push(new URL(request.url()).pathname); });
-  for (let visit = 0; visit < 4; visit += 1) {
-    documents = [];
-    const tabs = page.context().pages().length;
-    await page.goto("/", { waitUntil: "commit" });
-    await page.evaluate(() => sessionStorage.clear());
-    const place = await page.waitForFunction((wanted) => {
-      const link = document.querySelector<HTMLElement>(wanted);
-      if (!link || !Object.keys(document).some((key) => key.startsWith("_reactListening"))) return undefined;
-      (window as unknown as { __link: Element }).__link = link;
-      const { x, y, width, height } = link.getBoundingClientRect();
-      return width > 0 ? { x: x + width / 2, y: y + height / 2 } : undefined;
-    }, selector, { polling: 10 });
-    const { x, y } = (await place.jsonValue())!;
-    const redrawn = () => page.waitForFunction(() => {
-      const { __link: link } = window as unknown as { __link: Element };
-      return !link.isConnected;
-    }, undefined, { timeout: 30_000 });
-    const button = how.startsWith("middle") ? "middle" : "left";
-    if (how.startsWith("new tab")) await page.keyboard.down("ControlOrMeta");
-    if (how === "tap") await page.touchscreen.tap(x, y);
-    else if (how.startsWith("enter")) {
-      await page.evaluate(() => (window as unknown as { __link: HTMLElement }).__link.focus());
-      await page.keyboard.down("Enter");
-      if (how === "enter held") await page.waitForTimeout(400);
-      await page.keyboard.up("Enter");
-    } else {
-      await page.mouse.move(x, y);
-      await page.mouse.down({ button });
-      if (how.endsWith("slow")) await redrawn();
-      await page.mouse.up({ button });
-    }
-    if (how.startsWith("new tab")) await page.keyboard.up("ControlOrMeta");
-    if (isTab(how)) await expect.poll(() => page.context().pages().length, { timeout: 30_000 }).toBe(tabs + 1);
-    else await expect(page).toHaveURL(selector === CONSULTING ? /\/consulting$/ : /#experience-portfolio$/, { timeout: 30_000 });
-    // The key that goes with the click is a key press of its own: what counts is where the opening was at the first of them.
-    if (await page.evaluate(() => sessionStorage.getItem("early") === "true")) return documents;
-  }
-  throw new Error("four times React had the opening before the press");
-}
-const heard = (page: Page) => page.evaluate(() => sessionStorage.getItem("clicks"));
-
-for (const { name, how, card } of [
-  { name: "by finger", how: "tap", card: true },
-  { name: "by mouse", how: "click", card: true },
+for (const { name, how, kind } of [
+  { name: "by finger", how: "tap", kind: "3D" },
+  { name: "by mouse", how: "click", kind: "3D" },
   // The opening is drawn anew between the two halves of the click.
-  { name: "by a slow mouse button", how: "slow", card: true },
-  { name: "with Enter", how: "enter", card: true },
-  { name: "with Enter held through the takeover", how: "enter held", card: true },
-  { name: "by finger on the plain page", how: "tap", card: false },
-  { name: "by mouse on the plain page", how: "click", card: false },
-  { name: "with Enter on the plain page", how: "enter", card: false },
+  { name: "by a slow mouse button", how: "click, slow", kind: "3D" },
+  { name: "with Enter", how: "enter", kind: "3D" },
+  { name: "with Enter held through the takeover", how: "enter, held", kind: "3D" },
+  { name: "by finger", how: "tap", kind: "opening, no 3D" },
+  { name: "by mouse", how: "click", kind: "opening, no 3D" },
+  { name: "by a slow mouse button", how: "click, slow", kind: "opening, no 3D" },
+  { name: "with Enter", how: "enter", kind: "opening, no 3D" },
 ] as const) {
-  test(`the first link pressed ${name} while the opening loads leads to its page, once`, async ({ page }) => {
+  test(`opening on, ${kind === "3D" ? "3D" : "no 3D in this browser"}: the first link pressed ${name} while it loads leads to its page, once`, async ({ page }) => {
     test.setTimeout(150_000);
-    const documents = await pressEarly(page, CONSULTING, how, card);
+    const documents = await pressEarly(page, CONSULTING, how, kind);
     await expect(page.locator("main h1").first()).toBeVisible();
-    expect(await heard(page), "the page heard the click once").toBe("1");
-    expect(documents, card ? "the router's way, no new document" : "one new document").toEqual(card ? ["/"] : ["/", "/consulting"]);
+    expect((await seen(page)).clicks, "the page heard the click once").toBe(1);
+    const router = kind === "3D" && how === "click, slow";
+    expect(documents, router ? "the router's way, no new document" : "one new document").toEqual(router ? ["/"] : ["/", "/consulting"]);
   });
 }
 
-for (const { name, how, card } of [
-  { name: "with the command key", how: "new tab", card: true },
-  { name: "with the command key and a slow button", how: "new tab, slow", card: true },
-  { name: "with the middle button", how: "middle", card: true },
-  { name: "with the middle button, slowly", how: "middle, slow", card: true },
-  { name: "with the command key on the plain page", how: "new tab", card: false },
-  { name: "with the middle button on the plain page", how: "middle", card: false },
+for (const { name, how, kind } of [
+  { name: "with the command key", how: "new tab", kind: "3D" },
+  { name: "with the command key and a slow button", how: "new tab, slow", kind: "3D" },
+  { name: "with the middle button", how: "middle", kind: "3D" },
+  { name: "with the middle button, slowly", how: "middle, slow", kind: "3D" },
+  { name: "with the command key", how: "new tab", kind: "opening, no 3D" },
+  { name: "with the middle button", how: "middle", kind: "opening, no 3D" },
 ] as const) {
-  test(`the first link pressed ${name} while the opening loads opens one new tab, and this page stays`, async ({ page }) => {
+  test(`opening on, ${kind === "3D" ? "3D" : "no 3D in this browser"}: the first link pressed ${name} while it loads opens one new tab, and this page stays`, async ({ page }) => {
     test.setTimeout(150_000);
-    const documents = await pressEarly(page, CONSULTING, how, card);
+    const documents = await pressEarly(page, CONSULTING, how, kind);
     // A second tab would come with the click that React hears afterwards.
     await expect.poll(() => page.locator("[data-yula-experience]").getAttribute("data-experience-mounted"), { timeout: 30_000 }).toBe("true");
     await page.waitForTimeout(1_000);
     expect(page.context().pages()).toHaveLength(2);
-    expect(await heard(page), "the page heard the click once").toBe("1");
+    expect((await seen(page)).clicks, "the page heard the click once").toBe(1);
     expect([documents, new URL(page.url()).pathname]).toEqual([["/"], "/"]);
   });
 }
@@ -165,6 +100,6 @@ for (const { name, how, card } of [
 // The header has a link with the same address, and only the one of the first view is counted (home_primary_cta).
 test("the main link pressed while the opening loads is heard by the first view's own link, once", async ({ page }) => {
   test.setTimeout(150_000);
-  expect(await pressEarly(page, WORKS, "tap", true)).toEqual(["/"]);
-  expect([await heard(page), await page.evaluate(() => sessionStorage.getItem("in first view"))]).toEqual(["1", "yes"]);
+  expect(await pressEarly(page, WORKS, "tap", "3D")).toEqual(["/"]);
+  expect(await seen(page)).toMatchObject({ clicks: 1, inFirstView: true });
 });
