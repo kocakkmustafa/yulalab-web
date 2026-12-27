@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/i18n/navigation.ts",
+  "publishedSha256": "4eac3a5e9df01eea731b75538bad1a967b1b9d8595179ba11cce7ca29ca3a089",
+  "candidateSha256": "1b1c906f6194daf0de7d123abe9e2656d61d3019c52fcb91676c07756e40283e",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-DAY6: another language is opened as a page of its own; no text, price or legal statement changed"
+}
