@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/lib/page-files.ts",
+  "publishedSha256": null,
+  "candidateSha256": "dd2f97ff38dee2cdd440bc1de53a4ac780fb2516660880022441bc7c1d41aa50",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "batch 158: joined on main cdb3e50e"
+}
