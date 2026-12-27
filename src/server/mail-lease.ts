@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { type ClientSource, DRAIN_DB_TIMEOUT_MS, MailDrainTimeoutError, acquireClient, boundedQueries, type Queryable } from "@/server/mail-budget";
+import {
+  type ClientSource, DRAIN_CONNECT_TIMEOUT_MS, DRAIN_DB_TIMEOUT_MS, MailDrainTimeoutError, acquireClient, boundedQueries, type Queryable,
+} from "@/server/mail-budget";
 
 /**
  * YL-061c1: the mail drain's consumer lease, one row in `mail_drain_lease` (migration 0014). It replaces a session
@@ -21,14 +23,21 @@ export class MailLeaseLostError extends Error {
   readonly name = "MailLeaseLostError";
 }
 
+/** `connectMs`: what is left for connecting. That time moves the deadline of the statements; without it both share the deadline. */
+type Clock = { deadline: number; connectMs?: number };
+
 /** Runs `work` on one bounded connection; a timed-out connection is destroyed, never reused. */
-async function onConnection<T>(
-  pool: ClientSource, work: (db: Queryable) => Promise<T>, deadline = performance.now() + 4 * DRAIN_DB_TIMEOUT_MS,
-): Promise<T> {
-  const client = await acquireClient(pool, deadline);
+async function onConnection<T>(pool: ClientSource, work: (db: Queryable) => Promise<T>, clock: Clock): Promise<T> {
+  const asked = performance.now();
+  const client = await acquireClient(pool, clock.connectMs === undefined ? clock.deadline : asked + clock.connectMs);
+  if (clock.connectMs !== undefined) {
+    const waited = performance.now() - asked;
+    clock.connectMs -= waited;
+    clock.deadline += waited;
+  }
   let failed = true;
   try {
-    const result = await work(boundedQueries(client, deadline, () => {}));
+    const result = await work(boundedQueries(client, clock.deadline, () => {}));
     failed = false;
     return result;
   } finally {
@@ -45,19 +54,22 @@ export type LeaseTake = { owner: string; takenOver: boolean } | "busy";
  * YL-092: a step that got no answer in its second is asked again until the deadline, on a new connection. A COMMIT waits for
  * the disk of the database, and on a busy one that took longer: the run gave up and left a lease behind that nobody held.
  * The name of the owner is this run's own for all its tries, so it knows the lease it has taken without hearing of it.
+ *
+ * YL-110: connecting has 5 s of its own for all tries together, the statements keep their 4 s. When the 5 s are used up the run ends.
  */
 export async function takeDrainLease(pool: ClientSource): Promise<LeaseTake> {
-  const deadline = performance.now() + 4 * DRAIN_DB_TIMEOUT_MS;
+  const clock: Clock = { deadline: performance.now() + 4 * DRAIN_DB_TIMEOUT_MS, connectMs: DRAIN_CONNECT_TIMEOUT_MS };
   const run = { owner: randomUUID(), takenOver: false };
-  const unanswered = (error: unknown) => error instanceof MailDrainTimeoutError && performance.now() < deadline;
+  const unanswered = (error: unknown) =>
+    error instanceof MailDrainTimeoutError && error.stage !== "connect" && performance.now() < clock.deadline;
   for (;;) {
     try {
-      return await tryTake(pool, run, deadline);
+      return await tryTake(pool, run, clock);
     } catch (error) {
       if (unanswered(error)) continue;
       if ((error as { code?: unknown } | null)?.code !== "55P03") throw error; // 55P03: locked, by someone else or by our own last try
       try {
-        if (await heldByAnother(pool, run.owner, deadline)) return "busy";
+        if (await heldByAnother(pool, run.owner, clock)) return "busy";
       } catch (unknown) {
         if (unanswered(unknown)) continue;
         throw unknown;
@@ -68,7 +80,7 @@ export async function takeDrainLease(pool: ClientSource): Promise<LeaseTake> {
   }
 }
 
-async function heldByAnother(pool: ClientSource, owner: string, deadline: number): Promise<boolean> {
+async function heldByAnother(pool: ClientSource, owner: string, clock: Clock): Promise<boolean> {
   return onConnection(pool, async (db) => {
     await db.query(BEGIN_BOUNDED);
     const { rows } = await db.query<{ live: boolean }>(
@@ -76,11 +88,11 @@ async function heldByAnother(pool: ClientSource, owner: string, deadline: number
     );
     await db.query("COMMIT");
     return rows[0]?.live;
-  }, deadline);
+  }, clock);
 }
 
 /** `run.takenOver` outlives a try whose answer never came: the next one finds only its own name in the row. */
-async function tryTake(pool: ClientSource, run: { owner: string; takenOver: boolean }, deadline: number): Promise<LeaseTake> {
+async function tryTake(pool: ClientSource, run: { owner: string; takenOver: boolean }, clock: Clock): Promise<LeaseTake> {
   return onConnection(pool, async (db) => {
     await db.query(BEGIN_BOUNDED);
     const { rows } = await db.query<{ held: boolean; live: boolean; mine: boolean }>(
@@ -100,7 +112,7 @@ async function tryTake(pool: ClientSource, run: { owner: string; takenOver: bool
     }
     await db.query("COMMIT");
     return busy ? "busy" : run;
-  }, deadline);
+  }, clock);
 }
 
 /**
@@ -136,7 +148,7 @@ export async function releaseDrainLease(pool: ClientSource, owner: string): Prom
           if (rows[0]?.free) return;
         }
         throw new MailLeaseLostError("mail drain lease lost");
-      }, deadline);
+      }, { deadline });
     } catch (error) {
       if (!(error instanceof MailDrainTimeoutError) || performance.now() >= deadline) throw error;
     }

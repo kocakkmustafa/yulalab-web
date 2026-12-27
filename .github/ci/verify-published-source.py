@@ -178,7 +178,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     "tests/experience-locale-content.test.tsx": "e3e8bd2ecb8b5d8b37bbe3b43de5c53fd82a9a00af5c3bbf7be358a8b94cec1a",
     # YL-092 (2026-12-25, Yulalab item brief): a message asks in three trips instead of one question after the other; the same
     # checks on the new statements, and one more for an answer that never comes (cedd7a69… → cd241a47…; then the opening words with the time limit for the database, exactly compared → 337ffd5a…; then the time after which the database ends a silent form → 0fb0c6b1…, `shasum -a 256`); not a founder approval.
-    "tests/leads-contract.test.ts": "0fb0c6b1e9dec43c74d7c94ea5142dfd806df8c5a2d349f91bd2f5a5e705f38a",
+    # YL-110 (2026-12-27): a database connection that comes late and unused is given back, not destroyed; the test expects that (0fb0c6b1… → 5a442fb5…, `shasum -a 256`); founder, 2026-12-27, to a session changing such a hash for a repair: "Evet, onarımlarda" (question 64); diff read by the Git manager.
+    "tests/leads-contract.test.ts": "5a442fb5f152ff24346c97cc206e25da37526f5eddf150a6ff4445b6df017ab0",
     # YL-066 (2026-12-22, Yulalab item brief): form in 14 languages with the switch on, today's pages with it off (`shasum -a 256`).
     # YL-104 (2026-12-25): the first sentence and the description name the form only while the page shows it, 14 languages; nothing taken out (10589778… → 0e8098af…, `shasum -a 256`).
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (0e8098af… → 87c9687d…, `shasum -a 256`).
@@ -200,7 +201,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     # YL-062 (2026-12-22): both changes together, YL-067's sender name and the line above (6e3bf8e4… and c2868936… → 799be85b…, `shasum -a 256`); not a founder approval.
     # YL-063b (2026-12-22, Yulalab item brief): the link token of a data request is computed with the address of the request (799be85b… → 28e221a1…, `shasum -a 256`); founder approval it is NOT.
     # YL-110 (2026-12-23, Yulalab item brief): one import line, the test holds the sender it speaks to; no case changed (28e221a1… → 1337cae0…, `shasum -a 256`); not a founder approval.
-    "tests/mail-budget.test.ts": "1337cae0215db45cf226d9f0ea6b9b1c9e644c708d416466dafcd24d83a1b89b",
+    # YL-110 (2026-12-27): the mail run waits up to 5 s for its connection and says when none came; the late connection is given back unused (1337cae0… → 1bc830fd…, `shasum -a 256`); founder, 2026-12-27, to a session changing such a hash for a repair: "Evet, onarımlarda" (question 64); diff read by the Git manager.
+    "tests/mail-budget.test.ts": "1bc830fd093029a8ac6be6272f548f9e5c21e967b220bb0c92309d77e6d55f42",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
     # YL-043 (2026-12-23, Yulalab item brief): one colour class, the caption in the dark box takes the stronger grey (contrast); no text changes; founder approval it is NOT (8e8f3b65… → bbcc0dbe…, `shasum -a 256`).
@@ -818,7 +820,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-MOVE1 (2026-12-26, Yulalab item brief): from the day of the move on, one sentence says which company hosts the site; without that day the page is the same; the founder decided the move, he did not read the sentence (d436d7d0… → cd26beda…, `shasum -a 256`).
     # YL-085 (2026-12-27, repair): the version date stood turned round on the Arabic page; it now lies in a <time> with its own left-to-right direction; words and version of the notice unchanged
     # (cd26beda… → 678a637b…, `shasum -a 256`); not a legal approval.
-    "src/app/[locale]/privacy/page.tsx": "678a637bf025a06ba5676af00edf1851e69c15143c81735fb9a61ee26685bc6d",
+    # YL-090 (2026-12-27, repair, joined with the line above): the two product labels of the cards are marked as English, so Turkish small capitals leave their letters; no word changed
+    # (678a637b… → d6b01ae3…, `shasum -a 256`); not a legal approval.
+    "src/app/[locale]/privacy/page.tsx": "d6b01ae3c83dadacab9f4eb4f3905f526cc499edbe3907a3af47388702f05b02",
     # WEB-200 (2026-12-15): 404 OG/twitter adresi 308 yerine dogrudan statik PNG (a9d32171… → 0f75bf2a…, `shasum -a 256`). Yulalab Orchestration karari (WEB-200); bagimsiz inceleme bekliyor; kurucu ya da hukuk onayi DEGILDIR.
     # WEB-226 (2026-12-16): 404 OG karti bilerek Turkce kalir; yalniz gerekce yorum satiri eklendi (0f75bf2a… → c5c91bd2…, `shasum -a 256`). Yulalab Orchestration karari (WEB-226).
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): falls back to the default language and has the line (c5c91bd2… → ea76eb40…, `shasum -a 256`).
