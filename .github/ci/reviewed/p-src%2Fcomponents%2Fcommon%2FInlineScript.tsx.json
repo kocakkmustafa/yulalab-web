@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/common/InlineScript.tsx",
   "publishedSha256": null,
-  "candidateSha256": "679af90a26d12bd62bfc2663280131e09b392c6b468baae06678b71ba703c09c",
+  "candidateSha256": "039d9572f45b530581957d31506dd21a5b98c4dd73ebd5e36c9f51174115ed05",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-041l: parts of the page for React, inline scripts once, no language list in the headers, the page counted as sent"
+  "reason": "YL-041l: parts of the page for React, inline scripts once, no language list in the headers, the page counted as sent YL-DAY6 (2026-12-27): a page whose own files are gone loads itself again once; the scripts of the head stand in the page once Row 1b 2026-12-27: an address with a section name is reached in one step while the page loads; script text and its tests only."
 }

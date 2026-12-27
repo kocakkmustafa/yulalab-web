@@ -484,17 +484,17 @@ jobs:
             raise SystemExit('FULL_AUDIT_OUTSIDE_ACCEPTED_RISK_OR_UNVERIFIED')
         PY_GATE
   unit-shard:
-    name: Unit tests with disposable PostgreSQL 17, shard ${{ matrix.shard }}/2 (flag off)
+    name: Unit tests with disposable PostgreSQL 17, shard ${{ matrix.shard }}/3 (flag off)
     # YL-081e: the test files run one after the other (they share the catalogs of one PostgreSQL), so a slow runner took 10.9 min
-    # on 2026-12-23. Two shards, each with a PostgreSQL of its own; the same command, version and four flag-on exclusions, only
-    # `--shard` is added. Half of the tests cannot reach the coverage floor, so the floor is judged on both halves together in the
-    # job `unit`, together with the counts and the list of files. No `needs`.
+    # on 2026-12-23. Three shards since 2026-12-27 (with two, one took 12.4 to 14.9 of its 15 minutes), each with a PostgreSQL of
+    # its own; the same command, version and four flag-on exclusions, only `--shard` is added. A part of the tests cannot reach the
+    # coverage floor, so the floor is judged on all parts together in the job `unit`, with the counts and the list of files. No `needs`.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       LINKS_COMMIT: 46d3852c0e0df6d735b7439cdfd68ed32ded29de
@@ -553,7 +553,7 @@ jobs:
         JS_PG
           # Production mode (flag off): these four files assert the flag-on homepage (27 of their tests fail on a flag-off
           # build, measured); they run in the w8-regression job instead. Everything else runs here.
-          pnpm test --exclude tests/home-page-claim-gate.test.tsx --exclude tests/content-locale-wiring.test.tsx --exclude tests/experience-locale-content.test.tsx --exclude tests/page-revalidate.test.tsx --shard=${{ matrix.shard }}/2 --coverage --coverage.thresholds.lines=0 --coverage.thresholds.branches=0 --reporter=default --reporter=blob --outputFile.blob="$RUNNER_TEMP/verification-evidence/unit-blob-${{ matrix.shard }}.json"
+          pnpm test --exclude tests/home-page-claim-gate.test.tsx --exclude tests/content-locale-wiring.test.tsx --exclude tests/experience-locale-content.test.tsx --exclude tests/page-revalidate.test.tsx --shard=${{ matrix.shard }}/3 --coverage --coverage.thresholds.lines=0 --coverage.thresholds.branches=0 --reporter=default --reporter=blob --outputFile.blob="$RUNNER_TEMP/verification-evidence/unit-blob-${{ matrix.shard }}.json"
         } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/unit.log"
       env:
         USER: postgres
@@ -580,8 +580,8 @@ jobs:
         retention-days: 3
         overwrite: true
   unit:
-    name: Unit tests gate (both shard reports, coverage floor, no test skipped)
-    # YL-081e: judges the two unit shards together: both ended `success`, exactly two reports, the coverage floor of
+    name: Unit tests gate (all three shard reports, coverage floor, no test skipped)
+    # YL-081e: judges the three unit shards together: all ended `success`, exactly three reports, the coverage floor of
     # vitest.config.mts, zero skipped, todo or failed, and every test file of the tree ran in exactly one shard. The required
     # check build-and-test needs this job. `always()`: a failed, cancelled or skipped shard still ends this job red.
     needs: [unit-shard]
@@ -593,7 +593,7 @@ jobs:
       EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
       SHARDS_RESULT: ${{ needs.unit-shard.result }}
     steps:
-    - name: Both unit shards ended success
+    - name: All unit shards ended success
       shell: bash
       run: |
         echo "unit-shard result=$SHARDS_RESULT"
@@ -624,11 +624,11 @@ jobs:
         pattern: unit-shard-*
         path: ${{ runner.temp }}/unit-shards
         merge-multiple: true
-    - name: Both halves together, with the coverage floor
+    - name: All three parts together, with the coverage floor
       run: |
         set -euo pipefail
         mkdir -p "$RUNNER_TEMP/verification-evidence"
-        test "$(ls "$RUNNER_TEMP/unit-shards" | tr '\n' ' ')" = "unit-blob-1.json unit-blob-2.json "
+        test "$(ls "$RUNNER_TEMP/unit-shards" | tr '\n' ' ')" = "unit-blob-1.json unit-blob-2.json unit-blob-3.json "
         pnpm test --merge-reports="$RUNNER_TEMP/unit-shards" --coverage --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/verification-evidence/unit-results.json" 2>&1 | tee "$RUNNER_TEMP/verification-evidence/unit.log"
       id: unit
       shell: bash
@@ -1460,7 +1460,7 @@ jobs:
       shell: bash
       env:
         # YL-081d: slice sizes cut by measured time, not by count
-        PWTEST_SHARD_WEIGHTS: '84:42:68:21:10:16:9:61:57:104'
+        PWTEST_SHARD_WEIGHTS: '85:41:68:22:9:16:10:62:62:105'
         PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/w8-results-shard-${{ matrix.shard }}.json
       run: pnpm exec playwright test --project=w8-regression --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/10
     - name: Shard report exists and is not empty; skipped test files by name (YL-081a)

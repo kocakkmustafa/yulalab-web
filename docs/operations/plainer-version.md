@@ -27,7 +27,7 @@ this Worker; besides the founder only the second person of the record can open t
 
 | | You see | Way | Minutes | Who |
 |---|---|---|---|---|
-| 1 | the last change was less than three minutes ago | wait, reload once, look again. Single old answers, also a 5xx, and "This page couldn't load" belong to a change | 3 | nobody presses |
+| 1 | the last change was less than three minutes ago | wait, reload once, look again. Single old answers, also a 5xx, a page that loads itself once more, "This page couldn't load", and a bar with one button ("Try again" in the language of the page) at the lower edge belong to a change | 3 | nobody presses |
 | 2 | `1103` in the body of `/api/health` | spending limit. **No change of version**: card [Spending limit](cards/spending-limit.md) | a few, not measured | founder |
 | 3 | `Error 1027` | the requests of the day are used up. **No change of version**: it ends at 00:00 UTC, more requests cost money | until then | founder decides |
 | 4 | name not found or a warning about the certificate, from a second network too | **no change of version**: card [Domain or certificate](cards/domain-or-certificate.md) | not measured | founder |
@@ -61,7 +61,7 @@ else presses: call again, change nothing.
    Never "the previous one", always the id. Does the warning name a secret: confirm all the same, the founder enters today's value again afterwards. That makes a new id with the same commit: write it down as the version that runs.
 3. **Check, three minutes after "bastım", or after the press of the second person, and not before** (until then the broken version may still give single answers, and the tool calls a 5xx red at once):
    `node scripts/verify-switch.mjs $H --expect-sha <all 40 characters of the commit of that version> --settle`. Exit 0 is good; exit 3 is row 5; exit 64 is a typing mistake; exit 1: run it
-   once more, and if it stays, begin again at "Look" with the version that runs now. Then the home page on a computer and on a phone; "This page couldn't load": reload once.
+   once more, and if it stays, begin again at "Look" with the version that runs now. Then the home page on a computer and on a phone. "This page couldn't load", the bar with one button, or a menu that does not react: reload once. Still so after that: begin again at "Look".
    Same commit before and after: whoever pressed also reads out the id of the top row.
 4. **Write down** time, sign, both ids. No other change until the cause is known. The way forward is the same step with the id of the full version, or of a new, proven repair; never the id that was broken.
 
@@ -112,8 +112,9 @@ Both versions built from one commit on one computer, run side by side on the Wor
 | a page is open, the version changes, a link is pressed | 84 of 84 good, full to plainer and plainer to full, desktop and phone width. Each link was a whole load, so it took the new version |
 | the same while both versions answer in turn | 35 of 42 good, 7 say "This page couldn't load" |
 | the page itself from one version, all its files from the other | 14 of 14 say "This page couldn't load"; after one reload 14 of 14 good |
+| the same on 2026-12-27 with the page that loads itself again (`src/lib/page-files.ts`); two servers on one computer, not the Worker; Chromium, WebKit and Firefox, five pages, both directions | the other version answers alone from the second opening on: 30 of 30 loaded themselves again once and were whole. It stays mixed: 30 of 30 loaded themselves again once and then showed the bar with one button, never a third time. All files there: 30 of 30 stayed as they were |
 
-So whoever opens a page in the seconds of the change can see that sentence once; this is so at every deploy, not only on the way back.
+So whoever opens a page in the seconds of the change sees it load once more, or that sentence, or the bar; this is so at every deploy, not only on the way back.
 On the preview the older version answered steadily after 15 to 20 s, the newer one after about 10 s ([`cloudflare-rollback.md`](cloudflare-rollback.md)).
 
 **Not proven:** the change on `yulalab-web` itself. It has to be tried there with `www`, once to the plainer version and once forward, before the root moves,

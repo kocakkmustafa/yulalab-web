@@ -215,6 +215,94 @@ test("a link to a section, and Back", async ({ page }) => {
   expect(faults).toEqual([]);
 });
 
+test("a change of language keeps the section of the page", async ({ page }) => {
+  const section = page.locator("#motion-account-deletion");
+  const menu = page.locator("[aria-controls=site-mobile-navigation]");
+  const place = page.locator(isPhone(page) ? "#site-mobile-navigation" : "header");
+  await page.goto(`${at("tr", "/privacy/motion")}#motion-account-deletion`);
+  // Far below the first screen, so being in view means that the page went there.
+  expect(await section.evaluate((node) => node.getBoundingClientRect().top + window.scrollY > window.innerHeight)).toBe(true);
+  for (const lang of ["en", "ar", "en"] as const) {
+    const language = place.locator("select:has(option[value=hi])");
+    await expect(language).toBeEnabled();
+    if (isPhone(page)) await menu.tap();
+    await language.selectOption(lang);
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await expect(page).toHaveURL(ends(`${at(lang, "/privacy/motion")}#motion-account-deletion`));
+    await settled(page);
+    await expect(section).toBeInViewport();
+  }
+  expect(faults).toEqual([]);
+});
+
+test("an address with a section name opens at the section at once", async ({ page }) => {
+  // The first place the page is seen at after its top. A page that glides there is cut off on the way when it is busy
+  // while it loads (WebKit), so on a slow machine it stayed near its top.
+  await page.addInitScript(() => {
+    const look = () => {
+      const box = window.scrollY > 0 && document.getElementById("motion-account-deletion")?.getBoundingClientRect();
+      if (box) (window as unknown as { firstPlace: number }).firstPlace = box.top / window.innerHeight;
+      else requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto(`${at("tr", "/privacy/motion")}#motion-account-deletion`);
+  const first = await page.waitForFunction(() => (window as unknown as { firstPlace?: number }).firstPlace);
+  expect(await first.jsonValue(), "top of the section, in heights of the window").toBeLessThan(1);
+  await settled(page);
+  await expect(page.locator("#motion-account-deletion")).toBeInViewport();
+  // What the style sheet says about gliding counts again for the links of the page.
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.scrollBehavior)).toBe("");
+  expect(faults).toEqual([]);
+});
+
+test("a change of language settles, and Back and Forward too", async ({ page }) => {
+  const menu = page.locator("[aria-controls=site-mobile-navigation]");
+  const place = page.locator(isPhone(page) ? "#site-mobile-navigation" : "header");
+  let asked: number[] = [];
+  page.on("request", (request) => {
+    if (!/[?&]_rsc=/.test(request.url())) return;
+    asked.push(Date.now());
+    // One document, one language: a page under /tr/ or /ar/ asks for nothing outside it.
+    const own = /^\/(?:tr|ar)(?=\/|$)/.exec(new URL(request.headers().referer ?? page.url()).pathname)?.[0];
+    if (own && !new RegExp(`^${own}(/|$)`).test(new URL(request.url()).pathname)) faults.push(`${own} asked for ${request.url()}`);
+  });
+  /** The page in this language, which asks for what it wants in advance and is then quiet. */
+  const quiet = async (lang: Lang, path: string) => {
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await expect(page).toHaveURL(ends(at(lang, path)));
+    await settled(page);
+    const start = Date.now();
+    await expect.poll(() => Date.now() - Math.max(start, ...asked), { timeout: 15_000 }).toBeGreaterThan(1500);
+    expect(asked.length).toBeLessThanOrEqual(60);
+    asked = [];
+  };
+  const change = async (lang: Lang, path: string) => {
+    const language = place.locator("select:has(option[value=hi])");
+    await expect(language).toBeEnabled();
+    if (isPhone(page)) await menu.tap();
+    asked = [];
+    await language.selectOption(lang);
+    await quiet(lang, path);
+  };
+  await page.goto(at("tr", "/contact"));
+  for (const path of ["/", "/privacy/motion", "/projects/lifeos"]) {
+    await page.goto(at("tr", path));
+    await quiet("tr", path);
+    for (const lang of ["en", "ar", "en"] as const) await change(lang, path);
+  }
+  // Three languages later there is still one step from page to page.
+  await page.goBack();
+  await quiet("en", "/privacy/motion");
+  await page.goBack();
+  await quiet("en", "/");
+  await page.goBack();
+  await quiet("tr", "/contact");
+  await page.goForward();
+  await quiet("en", "/");
+  expect(faults).toEqual([]);
+});
+
 test("contact form: an empty field, an answer that fails, then stored", async ({ page }) => {
   const copy = tr.leadForm;
   let answer: { status: number; json: object } = { status: 503, json: { error: "storage_unavailable" } };
@@ -303,3 +391,48 @@ test("the choice about the count is asked, kept and can be changed", async ({ pa
   await expect(panel).toHaveCount(0);
   expect(faults).toEqual([]);
 });
+
+// The files of the page are held back until the press begins. "A slow mouse" has React take the page over between down and up;
+// the other three come just before or while it does, which of the two is for the engine to say.
+for (const way of ["finger", "mouse", "a slow mouse", "Enter"] as const) {
+  test(`pressed while the page wakes up, a link leads on (${way})`, async ({ page }) => {
+    const scripts = await holdScripts(page);
+    let documents = 0;
+    page.on("request", (request) => { if (request.isNavigationRequest()) documents += 1; });
+    await page.goto(at("tr", "/"), { waitUntil: "commit" });
+    const link = page.locator('main a[href^="/"]').first();
+    const awake = () => link.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactProps$")));
+    // In the upper part of the screen: with React the question about counting comes up from the lower edge, and on a phone it
+    // would lie over the link between down and up, in all three engines. Then the release belongs to the question, not to the link.
+    await link.evaluate((node) => window.scrollBy({ top: node.getBoundingClientRect().top - 150, behavior: "instant" }));
+    const to = (await link.getAttribute("href"))!;
+    expect(to).not.toBe(at("tr", "/")); // a link to the page itself would prove nothing
+    // The link stands where it stays: five times the same box. Not `document.fonts.ready`: WebKit answers that only once the
+    // page has loaded, and here its scripts are held back.
+    let box = await link.boundingBox();
+    let still = 0;
+    await expect.poll(async () => {
+      const next = await link.boundingBox();
+      still = next && JSON.stringify(next) === JSON.stringify(box) ? still + 1 : 0;
+      box = next;
+      return still;
+    }, { timeout: 30_000, intervals: [100] }).toBeGreaterThanOrEqual(5);
+    const { x, y, width, height } = box!;
+    const spot = [x + width / 2, y + height / 2] as const;
+    expect(await awake()).toBe(false);
+    if (way === "Enter") await link.focus();
+    else if (way !== "finger") await page.mouse.move(...spot);
+    scripts.release();
+    if (way === "finger") await page.touchscreen.tap(...spot);
+    else if (way === "Enter") await page.keyboard.press("Enter");
+    else {
+      await page.mouse.down();
+      if (way === "a slow mouse") await expect.poll(awake, { timeout: 30_000 }).toBe(true); // React has come between down and up
+      await page.mouse.up();
+    }
+    await expect(page).toHaveURL(ends(to));
+    await expect(page.locator("main h1").first()).toBeVisible();
+    expect(documents).toBeLessThanOrEqual(2); // this page and at most one more: the press counted once
+    expect(faults).toEqual([]);
+  });
+}

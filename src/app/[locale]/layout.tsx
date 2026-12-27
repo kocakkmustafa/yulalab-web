@@ -23,7 +23,7 @@ import { previewRobots } from "@/lib/preview-robots";
 import { company } from "@/data/company";
 import { studioEnabled } from "@/server/studio-surface";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
-import { THEME_BOOTSTRAP, THEME_COLORS } from "@/lib/theme";
+import { THEME_COLORS } from "@/lib/theme";
 import { fieldSpeedScript } from "@/lib/field-speed";
 import { MEASUREMENT_TEXTS } from "@/data/measurement-choice-texts";
 import { activePurposes } from "@/lib/measurement-choice";
@@ -112,6 +112,7 @@ export default async function LocaleLayout({
   }
   setRequestLocale(locale);
   const studioOpen = studioEnabled();
+  const speedScript = fieldSpeedScript();
   const headerT = await getTranslations({ locale, namespace: "header" });
   // Only the client-side subset of the active locale goes to the browser (WEB-180-C), and of that only what
   // every page needs; a section with forms or demos adds its own texts in its layout (YL-041).
@@ -139,8 +140,10 @@ export default async function LocaleLayout({
         <FontPreload locale={locale} />
         <meta name="color-scheme" content="light dark" />
         <meta name="theme-color" content={THEME_COLORS.dark} />
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP + fieldSpeedScript() }} />
+        <InlineScript name="theme" />
+        {speedScript ? <script dangerouslySetInnerHTML={{ __html: speedScript }} /> : null}
         <InlineScript name="monoLater" />
+        <InlineScript name="pageFiles" />
       </head>
       <body className="bg-ink-900 text-ink-50 antialiased">
         <StructuredData />
