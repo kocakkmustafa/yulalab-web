@@ -18,7 +18,7 @@ export const seen = (page: Page): Promise<Seen> => page.evaluate(() => JSON.pars
  * or beside the link because the page still moved, says nothing: then a new visit, as in scripts/speed-taps.mjs.
  * Gives back the documents the page asked for.
  */
-export async function pressEarly(page: Page, selector: string, how: How, kind: Kind): Promise<string[]> {
+export async function pressEarly(page: Page, selector: string, how: How, kind: Kind, at = "/"): Promise<string[]> {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
   await page.addInitScript(({ wanted, kind }) => {
@@ -52,7 +52,7 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
   for (let visit = 0; visit < 6; visit += 1) {
     documents = [];
     const tabs = page.context().pages().length;
-    await page.goto("/", { waitUntil: "commit" });
+    await page.goto(at, { waitUntil: "commit" });
     await page.evaluate(() => sessionStorage.clear());
     const place = await page.waitForFunction(({ wanted, kind }) => {
       const link = document.querySelector<HTMLAnchorElement>(wanted);

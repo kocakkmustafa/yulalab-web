@@ -103,3 +103,20 @@ test("the main link pressed while the opening loads is heard by the first view's
   expect(await pressEarly(page, WORKS, "tap", "3D")).toEqual(["/"]);
   expect(await seen(page)).toMatchObject({ clicks: 1, inFirstView: true });
 });
+
+for (const kind of ["3D", "opening, no 3D"] as const) {
+  test(`opening on, ${kind === "3D" ? "3D" : "no 3D in this browser"}: after an early press language and appearance are kept, and the way back leads to a home page that works`, async ({ page }) => {
+    test.setTimeout(150_000);
+    await page.addInitScript(() => { if (!localStorage.getItem("yula.appearance.v1")) localStorage.setItem("yula.appearance.v1", "light"); });
+    await pressEarly(page, CONSULTING, "tap", kind, "/tr");
+    await expect(page).toHaveURL(/\/tr\/consulting$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "tr");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await page.goBack({ waitUntil: "commit" });
+    await expect(page).toHaveURL(/\/tr$/);
+    await expect(page.locator("[data-yula-experience]")).toHaveAttribute("data-experience-mounted", "true", { timeout: 30_000 });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await page.locator(CONSULTING).first().click({ timeout: 30_000 });
+    await expect(page).toHaveURL(/\/tr\/consulting$/, { timeout: 30_000 });
+  });
+}
