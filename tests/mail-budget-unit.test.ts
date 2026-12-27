@@ -79,7 +79,7 @@ describe("acquireClient", () => {
     expect(client.release).not.toHaveBeenCalled();
   });
 
-  it("destroys a client that connected after the deadline", async () => {
+  it("gives back unused a client that connected after the deadline", async () => {
     const client = { release: vi.fn() } as unknown as PoolClient;
     const pool = {
       connect: vi.fn(async () => {
@@ -93,7 +93,7 @@ describe("acquireClient", () => {
     const spy = vi.spyOn(performance, "now");
     spy.mockReturnValueOnce(deadline - 1).mockReturnValue(deadline + 100);
     await expect(acquireClient(pool, deadline)).rejects.toThrow("mail connect deadline exceeded");
-    expect(client.release).toHaveBeenCalledWith(true);
+    expect(client.release).toHaveBeenCalledExactlyOnceWith();
     spy.mockRestore();
   });
 });
