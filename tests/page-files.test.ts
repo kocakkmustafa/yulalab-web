@@ -8,14 +8,31 @@ import { PAGE_FILES_ADDRESS, PAGE_FILES_SCRIPT } from "@/lib/page-files";
 const word = (locale: string): string => JSON.parse(readFileSync(`messages/${locale}.json`, "utf8")).labDemos.retry;
 const SECOND_HALF = readFileSync(`public${PAGE_FILES_ADDRESS}`, "utf8");
 const reload = vi.fn();
-const asked = vi.fn<(address: string) => Promise<{ status: number }>>();
+const asked = vi.fn<(address: string, given?: { signal: AbortSignal }) => Promise<{ status: number }>>();
 const line = () => document.getElementById("page-files");
 /** The page asked for the second half of the script. */
 const second = () => document.querySelector<HTMLScriptElement>(`script[src="${PAGE_FILES_ADDRESS}"]`);
 
-type Case = { next?: boolean; visit?: string | null; seen?: number | null; body?: string; act?: () => void };
+/** What the second half put off: `atRest` for a page that has stood for a while, `stillHere` for one that was left and is still there. */
+let putOff: { wait: number; act: () => void }[] = [];
+const later = (act: () => void, wait: number) => { const one = { wait, act }; putOff.push(one); return one; };
+const never = (one: (typeof putOff)[number]) => { putOff = putOff.filter((other) => other !== one); };
+const passed = (wait: number) => async () => {
+  const due = putOff.filter((one) => one.wait === wait);
+  putOff = putOff.filter((one) => one.wait !== wait);
+  due.forEach((one) => one.act());
+  await new Promise((done) => setTimeout(done, 20));
+};
+const atRest = passed(2_000);
+const stillHere = passed(10_000);
+const leaves = (name = "beforeunload") => window.dispatchEvent(new Event(name));
+const comesBack = (persisted: boolean) => window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
+/** Takes the page away with everything it listens to. */
+let away = () => {};
+
+type Case = { stands?: boolean; next?: boolean; visit?: string | null; seen?: number | null; body?: string; act?: () => void };
 /** The page as it is when the load event has passed. `seen`: the answer the browser noted for a file; null: a browser that does not tell. */
-async function visit({ next = false, visit: type = "navigate", seen, body = "", act }: Case = {}) {
+async function visit({ stands = true, next = false, visit: type = "navigate", seen, body = "", act }: Case = {}) {
   document.head.innerHTML = `<link rel="stylesheet" href="/_next/static/a.css"><script src="/_next/static/b.js"></script>
     <script nomodule src="/_next/static/old.js"></script><link rel="icon" href="/icon.svg">`;
   document.body.innerHTML = body;
@@ -35,12 +52,18 @@ async function visit({ next = false, visit: type = "navigate", seen, body = "", 
   await new Promise((done) => setTimeout(done, 20));
   if (!second()) return;
   Object.defineProperty(document, "currentScript", { value: second(), configurable: true });
-  new Function("location", "performance", SECOND_HALF)({ reload }, performance);
+  away();
+  const heard: [string, () => void][] = [];
+  const hear = (name: string, act: () => void) => { heard.push([name, act]); window.addEventListener(name, act); };
+  away = () => { putOff = []; heard.forEach(([name, act]) => window.removeEventListener(name, act)); };
+  new Function("location", "performance", "addEventListener", "setTimeout", "clearTimeout", SECOND_HALF)({ reload }, performance, hear, later, never);
   await new Promise((done) => setTimeout(done, 20));
+  if (stands) await atRest();
 }
 
 beforeEach(() => { asked.mockResolvedValue({ status: 404 }); });
 afterEach(() => {
+  away();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
   document.documentElement.removeAttribute("id");
@@ -96,11 +119,61 @@ describe("a page and its own files", () => {
     expect(line()).not.toBeNull();
   });
 
-  it("the visitor is on the way to another page: not called back", async () => {
-    asked.mockImplementation(async () => { window.dispatchEvent(new Event("beforeunload")); return { status: 404 }; });
+  const SAFARI: Case = { next: true, seen: null };
+  it("nothing is missing for all to see: the files are read only once the page has stood for a while", async () => {
+    await visit({ ...SAFARI, stands: false });
+    expect(asked).not.toHaveBeenCalled();
+    await atRest();
+    expect(asked).toHaveBeenCalledTimes(2);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it.each(["beforeunload", "pagehide"])("left before that (%s): not one file is read, nothing is said", async (name) => {
+    await visit({ ...SAFARI, stands: false });
+    leaves(name);
+    await atRest();
+    expect([asked.mock.calls.length, reload.mock.calls.length, line()]).toEqual([0, 0, null]);
+  });
+
+  it.each(["beforeunload", "pagehide"])("left while the files are read (%s): the readings end, the visitor is not called back", async (name) => {
+    const ends: (AbortSignal | undefined)[] = [];
+    asked.mockImplementation(async (_, given) => { ends.push(given?.signal); if (ends.length === 2) leaves(name); return { status: 404 }; });
+    await visit();
+    expect(ends.map((end) => end?.aborted)).toEqual([true, true]);
+    expect([reload.mock.calls.length, line()]).toEqual([0, null]);
+  });
+
+  it.each<[string, () => Promise<void>]>([
+    ["the leaving was called off", () => stillHere()],
+    ["Back brings the page as it was", async () => { leaves("pagehide"); comesBack(true); await atRest(); }],
+  ])("%s: looked at from the start and loaded again, once", async (_, then) => {
+    asked.mockImplementationOnce(async () => { leaves(); return { status: 404 }; });
     await visit();
     expect(reload).not.toHaveBeenCalled();
-    expect(line()).not.toBeNull();
+    await then();
+    expect(reload).toHaveBeenCalledOnce();
+    leaves(); // loading again is a leaving too, and may be slow
+    await stillHere();
+    comesBack(true);
+    await atRest();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it("a whole page is read once, however often it is left and comes back", async () => {
+    asked.mockResolvedValue({ status: 200 });
+    await visit(SAFARI);
+    for (let i = 0; i < 3; i += 1) { leaves(); leaves("pagehide"); comesBack(true); await atRest(); await stillHere(); }
+    expect(asked).toHaveBeenCalledTimes(2);
+  });
+
+  it("no connection at first: looked at again after Back, and never two buttons", async () => {
+    asked.mockRejectedValue(new TypeError("no network"));
+    await visit({ visit: "reload" });
+    expect(line()).toBeNull();
+    asked.mockImplementation(async (address) => (address.endsWith(".js") ? { status: 404 } : Promise.reject(new TypeError("no network"))));
+    for (let i = 0; i < 2; i += 1) { leaves("pagehide"); comesBack(true); await atRest(); }
+    expect(document.querySelectorAll("#page-files")).toHaveLength(1);
+    expect(reload).not.toHaveBeenCalled();
   });
 
   it.each<[string, () => void]>([
