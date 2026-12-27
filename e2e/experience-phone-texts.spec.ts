@@ -76,6 +76,13 @@ for (const locales of [SUPPORTED_LOCALES.slice(0, half), SUPPORTED_LOCALES.slice
         const control = page.locator("[data-yula-glyph-control]");
         await expect(control).toHaveCount(scene ? 1 : 0);
         if (scene) await expect(control).toHaveAccessibleName(name);
+        // The small line under the consulting button has its own line: how far it begins below the button.
+        const gap = await page.evaluate(() => {
+          const button = [...document.querySelectorAll('[data-yula-experience] a[href$="/consulting"]')]
+            .find((link) => link.getBoundingClientRect().height > 0 && link.nextElementSibling?.tagName === "P")!;
+          return button.nextElementSibling!.getBoundingClientRect().top - button.getBoundingClientRect().bottom;
+        });
+        expect.soft(gap, `${locale}, ${size.width}x${size.height}: the notice begins below the button`).toBeGreaterThanOrEqual(0);
         for (const colorScheme of ["dark", "light"] as const) {
           // The page starts dark; the light theme is the attribute the appearance control sets.
           await page.evaluate((theme) => document.documentElement.setAttribute("data-theme", theme), colorScheme);
