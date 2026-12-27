@@ -26,7 +26,7 @@ function serverHtml(name: (typeof SCRIPTS)[number][0]) {
   }
 }
 
-const WORDS = { text: "Diese Seite \"fehlt\".", reload: "Neu laden" };
+const WORD = "Noch \"einmal\"";
 
 describe("inline scripts", () => {
   let root: Root | undefined;
@@ -44,15 +44,15 @@ describe("inline scripts", () => {
     expect(serverHtml(name)).toBe(`<script>${text}</script>`);
   });
 
-  it("words in the language of the page stand on the element, and React leaves them too", async () => {
+  it("the word in the language of the page stands on the element, and React leaves it too", async () => {
     vi.stubGlobal("window", undefined);
     const host = document.createElement("div");
-    host.innerHTML = renderToString(<InlineScript name="pageFiles" words={WORDS} />);
+    host.innerHTML = renderToString(<InlineScript name="pageFiles" word={WORD} />);
     vi.unstubAllGlobals();
     const script = document.body.appendChild(host).querySelector("script")!;
-    expect({ ...script.dataset }).toEqual(WORDS);
+    expect({ ...script.dataset }).toEqual({ word: WORD });
     const complaints = vi.spyOn(console, "error").mockImplementation(() => {});
-    await act(async () => { root = hydrateRoot(host, <InlineScript name="pageFiles" words={WORDS} />); });
+    await act(async () => { root = hydrateRoot(host, <InlineScript name="pageFiles" word={WORD} />); });
     expect([host.querySelector("script"), script.textContent, complaints.mock.calls.length]).toEqual([script, PAGE_FILES_SCRIPT, 0]);
     complaints.mockRestore();
   });

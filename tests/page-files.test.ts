@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
 // A page whose own files are gone loads itself again once, and says so when that did not help. e2e/page-files.spec.ts shows it in a browser.
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PAGE_FILES_TEXTS } from "@/data/page-files-texts";
-import { SUPPORTED_LOCALES } from "@/i18n/locales";
-import { PAGE_FILES_ID, PAGE_FILES_SCRIPT } from "@/lib/page-files";
+import { PAGE_FILES_ADDRESS, PAGE_FILES_SCRIPT } from "@/lib/page-files";
 
-const WORDS = PAGE_FILES_TEXTS.de;
+const WORD = "Noch einmal";
+const SECOND_HALF = readFileSync(`public${PAGE_FILES_ADDRESS}`, "utf8");
 const reload = vi.fn();
 const asked = vi.fn<(address: string) => Promise<{ ok: boolean }>>();
-const line = () => document.getElementById(PAGE_FILES_ID);
+const line = () => document.getElementById("page-files");
+/** The page asked for the second half of the script. */
+const second = () => document.querySelector<HTMLScriptElement>(`script[src="${PAGE_FILES_ADDRESS}"]`);
 
 type Case = { next?: boolean; sheet?: boolean; visit?: string | null; seen?: number; body?: string; act?: () => void };
 /** The page as it is when the load event has passed. */
@@ -18,7 +20,7 @@ async function visit({ next = false, sheet = true, visit: type = "navigate", see
   document.body.innerHTML = body;
   Object.defineProperty(document.querySelector("link")!, "sheet", { value: sheet ? {} : null });
   const own = document.createElement("script");
-  Object.assign(own.dataset, WORDS);
+  own.dataset.word = WORD;
   Object.defineProperty(document, "currentScript", { value: own, configurable: true });
   vi.stubGlobal("next", next ? {} : undefined);
   vi.stubGlobal("fetch", asked);
@@ -32,6 +34,10 @@ async function visit({ next = false, sheet = true, visit: type = "navigate", see
   act?.();
   load.forEach((heard) => heard());
   await new Promise((done) => setTimeout(done, 20));
+  if (!second()) return;
+  Object.defineProperty(document, "currentScript", { value: second(), configurable: true });
+  new Function("location", "performance", SECOND_HALF)({ reload }, performance);
+  await new Promise((done) => setTimeout(done, 20));
 }
 
 beforeEach(() => { asked.mockResolvedValue({ ok: false }); });
@@ -44,7 +50,7 @@ afterEach(() => {
 describe("a page and its own files", () => {
   it("a page that has started asks for nothing and says nothing", async () => {
     await visit({ next: true });
-    expect([asked.mock.calls.length, reload.mock.calls.length, line()]).toEqual([0, 0, null]);
+    expect([second(), asked.mock.calls.length, reload.mock.calls.length, line()]).toEqual([null, 0, 0, null]);
   });
 
   it.each<[string, Case]>([["the scripts are gone", {}], ["only the styles are gone", { next: true, sheet: false }]])("%s: loaded again once, without a word", async (_, given) => {
@@ -84,11 +90,11 @@ describe("a page and its own files", () => {
     expect([reload.mock.calls.length, line()]).toEqual([0, null]);
   });
 
-  it.each([["reload"], [null]])("still gone after a reload, or the browser does not say how the page was opened (%s): never by itself, one line with a button", async (type) => {
+  it.each([["reload"], [null]])("still gone after a reload, or the browser does not say how the page was opened (%s): never by itself, one button", async (type) => {
     await visit({ visit: type });
     expect(reload).not.toHaveBeenCalled();
     expect(line()!.getAttribute("role")).toBe("alert");
-    expect(line()!.textContent).toBe(`${WORDS.text} ${WORDS.reload}`);
+    expect(line()!.textContent).toBe(WORD);
     line()!.querySelector("button")!.click();
     expect(reload).toHaveBeenCalledOnce();
   });
@@ -100,7 +106,7 @@ describe("a page and its own files", () => {
     ["a word in the message", () => { field<HTMLTextAreaElement>("text").value = "x"; }],
     ["a tick", () => { field<HTMLInputElement>("yes").checked = true; }],
     ["a choice in a list", () => { field("kind").dispatchEvent(new Event("input", { bubbles: true })); }],
-  ])("%s: the page is not loaded again by itself, the line says it", async (_, act) => {
+  ])("%s: the page is not loaded again by itself, the button stands there", async (_, act) => {
     await visit({ body: form, act });
     expect(reload).not.toHaveBeenCalled();
     expect(line()).not.toBeNull();
@@ -111,9 +117,8 @@ describe("a page and its own files", () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
-  it("the script can stand in a page, and each language has its own words", () => {
-    expect(PAGE_FILES_SCRIPT).not.toMatch(/<\/|<!--|localStorage|sessionStorage|cookie/);
-    expect(Object.keys(PAGE_FILES_TEXTS).sort()).toEqual([...SUPPORTED_LOCALES].sort());
-    expect(new Set(Object.values(PAGE_FILES_TEXTS).map((words) => words.text)).size).toBe(SUPPORTED_LOCALES.length);
+  it("the script can stand in a page, and neither half stores anything", () => {
+    expect(PAGE_FILES_SCRIPT).not.toMatch(/<\/|<!--/);
+    expect(PAGE_FILES_SCRIPT + SECOND_HALF).not.toMatch(/localStorage|sessionStorage|cookie/);
   });
 });

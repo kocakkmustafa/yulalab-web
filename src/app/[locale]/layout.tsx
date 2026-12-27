@@ -26,7 +26,6 @@ import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { THEME_BOOTSTRAP, THEME_COLORS } from "@/lib/theme";
 import { fieldSpeedScript } from "@/lib/field-speed";
 import { MEASUREMENT_TEXTS } from "@/data/measurement-choice-texts";
-import { PAGE_FILES_TEXTS } from "@/data/page-files-texts";
 import { activePurposes } from "@/lib/measurement-choice";
 
 // W1: tek govde+baslik ailesi Hanken Grotesk (degisken agirlik), menu/etiket IBM Plex Mono.
@@ -114,6 +113,7 @@ export default async function LocaleLayout({
   setRequestLocale(locale);
   const studioOpen = studioEnabled();
   const headerT = await getTranslations({ locale, namespace: "header" });
+  const demosT = await getTranslations({ locale, namespace: "labDemos" });
   // Only the client-side subset of the active locale goes to the browser (WEB-180-C), and of that only what
   // every page needs; a section with forms or demos adds its own texts in its layout (YL-041).
   const clientMessages = pickMessages(await getMessages({ locale }), SHELL_MESSAGE_PATHS);
@@ -142,7 +142,7 @@ export default async function LocaleLayout({
         <meta name="theme-color" content={THEME_COLORS.dark} />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP + fieldSpeedScript() }} />
         <InlineScript name="monoLater" />
-        <InlineScript name="pageFiles" words={PAGE_FILES_TEXTS[locale]} />
+        <InlineScript name="pageFiles" word={demosT("retry")} />
       </head>
       <body className="bg-ink-900 text-ink-50 antialiased">
         <StructuredData />

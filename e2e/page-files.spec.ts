@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PAGE_FILES_TEXTS } from "../src/data/page-files-texts";
-import { PAGE_FILES_ID } from "../src/lib/page-files";
+import ar from "../messages/ar.json";
+import en from "../messages/en.json";
 
 // The page comes from one version of the site, its files from another that does not have them (src/lib/page-files.ts).
 const FILES = /\/_next\/static\//;
-const line = (page: Page) => page.locator(`#${PAGE_FILES_ID}`);
+const line = (page: Page) => page.locator("#page-files");
 const alive = (page: Page) => page.waitForFunction(() => "next" in window);
 
 /** Refuses the files of one kind for the first `visits` times the page is opened. Counts how often it was opened. */
@@ -35,7 +35,7 @@ for (const kind of ["script", "stylesheet"] as const) {
 test("one single file gone: whichever it is, the page is whole at the end", async ({ page }) => {
   const names: string[] = [];
   page.on("request", (request) => { if (FILES.test(request.url()) && request.resourceType() === "script") names.push(new URL(request.url()).pathname); });
-  await page.goto("/privacy");
+  const html = await (await page.goto("/privacy"))!.text();
   await quiet(page);
   const all = [...new Set(names)];
   expect(all.length).toBeGreaterThan(3);
@@ -44,20 +44,22 @@ test("one single file gone: whichever it is, the page is whole at the end", asyn
     const only = (url: URL) => url.pathname === name;
     await page.route(only, (route) => (refused ? route.fallback() : ((refused = true), route.fulfill({ status: 404, body: "Not Found" }))));
     await page.goto("/privacy");
-    await expect.poll(() => page.evaluate(() => performance.getEntriesByType("navigation").map((entry) => (entry as PerformanceNavigationTiming).type)[0]).catch(() => "leaving"), name).toBe("reload");
+    // A file the page does not name comes later, for something extra: without it the page stays as it is and works.
+    if (html.includes(name)) await expect.poll(() => page.evaluate(() => performance.getEntriesByType("navigation").map((entry) => (entry as PerformanceNavigationTiming).type)[0]).catch(() => "leaving"), name).toBe("reload");
+    else { await quiet(page); expect(await page.evaluate(() => document.documentElement.id), name).not.toBe("__next_error__"); await expect(line(page), name).toHaveCount(0); }
     await expect(page.locator("header select:has(option[value=system])").first(), name).toBeEnabled(); // React has the page
     await page.unroute(only);
   }
 });
 
-test("still gone after that: no third time, one line in the language of the page, and its button loads it again", async ({ page }) => {
+test("still gone after that: no third time, one button in the language of the page, and it loads the page again", async ({ page }) => {
   const opened = await gone(page, "script", 2);
   await page.goto("/ar/privacy");
-  await expect(line(page)).toContainText(PAGE_FILES_TEXTS.ar.text);
+  await expect(line(page)).toHaveText(ar.labDemos.retry);
   await quiet(page);
   expect(opened.times).toBe(2);
   await expect(page.locator("h1").first()).toBeVisible();
-  const button = line(page).getByRole("button", { name: PAGE_FILES_TEXTS.ar.reload, exact: true });
+  const button = line(page).getByRole("button", { name: ar.labDemos.retry, exact: true });
   await expect(button).toBeInViewport({ ratio: 1 });
   await button.click();
   await alive(page);
@@ -65,7 +67,7 @@ test("still gone after that: no third time, one line in the language of the page
   await expect(line(page)).toHaveCount(0);
 });
 
-test("something is entered in a form: the page stays, with the text and the line", async ({ page }) => {
+test("something is entered in a form: the page stays, with the text and the button", async ({ page }) => {
   let hold = () => {};
   const held = new Promise<void>((done) => { hold = done; });
   const opened = await gone(page, "script", 9);
@@ -78,7 +80,7 @@ test("something is entered in a form: the page stays, with the text and the line
   await page.locator("main").evaluate((main) => main.insertAdjacentHTML("afterbegin", '<textarea id="own"></textarea>'));
   await page.locator("#own").fill("half a letter");
   hold();
-  await expect(line(page)).toContainText(PAGE_FILES_TEXTS.en.text);
+  await expect(line(page)).toHaveText(en.labDemos.retry);
   await quiet(page);
   expect(opened.times).toBe(1);
   await expect(page.locator("#own")).toHaveValue("half a letter");
@@ -86,7 +88,7 @@ test("something is entered in a form: the page stays, with the text and the line
 
 test("a page with all its files: nothing is asked for twice and nothing is said", async ({ page }) => {
   const asked: string[] = [];
-  page.on("request", (request) => { if (request.resourceType() === "fetch" && FILES.test(request.url())) asked.push(request.url()); });
+  page.on("request", (request) => { if ((request.resourceType() === "fetch" && FILES.test(request.url())) || request.url().endsWith("/brand/page-files.js")) asked.push(request.url()); });
   await page.goto("/privacy");
   await quiet(page);
   expect(asked).toEqual([]);
