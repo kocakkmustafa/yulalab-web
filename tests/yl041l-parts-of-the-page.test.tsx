@@ -20,6 +20,7 @@ vi.mock("@/components/landing/HomeScenes", () => ({ HomeScenes: function HomeSce
 import LocaleLayout from "@/app/[locale]/layout";
 import LandingPage from "@/app/[locale]/page";
 import { MONO_LATER_SCRIPT } from "@/lib/mono-later";
+import { PAGE_FILES_SCRIPT } from "@/lib/page-files";
 import { THEME_BOOTSTRAP } from "@/lib/theme";
 
 /** For every component of the written tree: does it stand in a part of its own (and is that part shown)? */
@@ -48,11 +49,11 @@ describe("what React takes over on its own (YL-041)", () => {
     expect([found.get("Header"), found.get("Footer")]).toEqual([false, true]);
   });
 
-  it("of the inline scripts of the head only the theme goes into the page data, where it stands a second time", async () => {
+  it("no inline script of the head goes into the page data, where it would stand a second time", async () => {
     const params = Promise.resolve({ locale: "tr" });
     const tree = await LocaleLayout({ children: null, params });
     const written = JSON.stringify(tree, (key, value) => (key === "_owner" || key === "_store" ? undefined : value));
-    expect(written).toContain(JSON.stringify(THEME_BOOTSTRAP));
-    expect(written).not.toContain(JSON.stringify(MONO_LATER_SCRIPT));
+    expect(written).toContain('"name":"theme"');
+    for (const text of [THEME_BOOTSTRAP, MONO_LATER_SCRIPT, PAGE_FILES_SCRIPT]) expect(written).not.toContain(JSON.stringify(text));
   });
 });

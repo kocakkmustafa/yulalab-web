@@ -54,8 +54,9 @@ describe("fixed public prepaint bootstrap and display-theme frame", () => {
 
   it("keeps the fixed bootstrap in head before body and leaves generic CSP unchanged", () => {
     const layout = readFileSync(path.resolve(import.meta.dirname, "../src/app/[locale]/layout.tsx"), "utf8");
-    expect(layout.indexOf("__html: THEME_BOOTSTRAP")).toBeGreaterThan(layout.indexOf("<head>"));
-    expect(layout.indexOf("__html: THEME_BOOTSTRAP")).toBeLessThan(layout.indexOf("<body"));
+    const boot = layout.indexOf('<InlineScript name="theme" />');
+    expect(boot).toBeGreaterThan(layout.indexOf("<head>"));
+    expect(boot).toBeLessThan(layout.indexOf("<body"));
     expect(layout).toContain("<ThemeProvider>");
     const config = readFileSync(path.resolve(import.meta.dirname, "../next.config.mjs"), "utf8");
     expect(config).toContain("script-src 'self' 'unsafe-inline'");

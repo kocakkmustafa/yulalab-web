@@ -35,6 +35,7 @@ import LocaleLayout, { generateMetadata, generateStaticParams } from "@/app/[loc
 import { LINE_SCRIPT, SAVED_LANGUAGE_SCRIPT, READ_HERE } from "@/i18n/language-line";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { routing } from "@/i18n/routing";
+import { PAGE_FILES_SCRIPT } from "@/lib/page-files";
 import { THEME_BOOTSTRAP } from "@/lib/theme";
 import { MONO_LATER_SCRIPT } from "@/lib/mono-later";
 
@@ -75,13 +76,16 @@ describe("locale layout", () => {
 
   it("adds nothing to the page while the speed measurement is off, and one inline script when it is on (YL-103)", async () => {
     vi.stubEnv("YULA_BUILD_SHA", "a1".repeat(20));
-    const headScript = async () => /<script>([\s\S]*?)<\/script>/.exec(await render("de"))?.[1];
+    const headScripts = async () => [...(await render("de")).split("</head>")[0]!.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    const usual = [THEME_BOOTSTRAP, MONO_LATER_SCRIPT, PAGE_FILES_SCRIPT];
     for (const value of [undefined, "", "0", "true"]) {
       vi.stubEnv("NEXT_PUBLIC_FIELD_SPEED_ENABLED", value);
-      expect(await headScript()).toBe(THEME_BOOTSTRAP);
+      expect(await headScripts()).toEqual(usual);
     }
     vi.stubEnv("NEXT_PUBLIC_FIELD_SPEED_ENABLED", "1");
-    expect(await headScript()).toContain("/api/field-speed");
+    const [theme, speed, ...others] = await headScripts();
+    expect(speed).toContain("/api/field-speed");
+    expect([theme, ...others]).toEqual(usual);
     vi.unstubAllEnvs();
   });
 
