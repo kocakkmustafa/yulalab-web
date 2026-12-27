@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/data/product-screens-released.json",
+  "publishedSha256": null,
+  "candidateSha256": "a18012cfb3ca710037808f81ac6069de98e2cf25afd0ec7235d01d538a145d37",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-024 c: a product page draws only the app screens marked as in the released version"
+}
