@@ -12,6 +12,15 @@ Object.defineProperty(globalThis, Symbol.for("__cloudflare-context__"), { get: (
 async function answer(request: Request, context: Context): Promise<Response> {
   const { pathname, searchParams } = new URL(request.url);
   const pool = await getPool(pathname === "/mail" ? "mail" : "intake");
+  if (pathname === "/form-steps") {
+    // What a form does before it is stored, in the order of the routes (YL-110).
+    // Loaded here as the site loads a route: these files draw random values, which the runtime allows inside a request only.
+    const [{ claimOnce }, { consumeRequestGate }] = await Promise.all([import("../../src/server/once-claim"), import("../../src/server/request-gate")]);
+    const now = new Date();
+    const first = await claimOnce(pool, "t_worker", searchParams.get("token") ?? "", 600, { now });
+    const gate = await consumeRequestGate(pool, "198.51.100.41", [{ scope: "t_worker", limit: 100, windowSeconds: 3600 }], { now });
+    return Response.json({ first, allowed: gate.allowed });
+  }
   if (pathname === "/questions") {
     const client = await pool.connect();
     try {

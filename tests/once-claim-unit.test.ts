@@ -102,7 +102,7 @@ describe("claimOnce (WEB-075, fake pool)", () => {
     await expect(claimOnce(db, "s", "t", 60, { now: NOW })).rejects.toThrow("once-claim unavailable");
   });
 
-  it("gives up after timeout + 250 ms and destroys a connection that arrives late", async () => {
+  it("gives up after timeout + 250 ms and gives back unused a connection that arrives late", async () => {
     vi.useFakeTimers();
     try {
       const { db, release, queries } = fakeDb({ connectDelayMs: 400 });
@@ -115,13 +115,25 @@ describe("claimOnce (WEB-075, fake pool)", () => {
       expect(release).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(1);
       expect(await outcome).toBeInstanceOf(OnceClaimUnavailableError);
-      // The connection only arrives at 400 ms: it must be refused work and
-      // destroyed, never queried.
+      // The connection only arrives at 400 ms: it gets no work and goes
+      // back to the pool in good order.
       await vi.advanceTimersByTimeAsync(200);
       expect(queries).toHaveLength(0);
-      expect(release).toHaveBeenCalledWith(true);
+      expect(release).toHaveBeenCalledExactlyOnceWith();
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("destroys the connection when a statement is still under way after timeout + 250 ms", async () => {
+    vi.useFakeTimers();
+    const { db, client, release } = fakeDb();
+    client.query.mockImplementation(() => new Promise(() => undefined));
+    const outcome = claimOnce(db, "s", "t", 60, { now: NOW, timeoutMs: 50 }).catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(299);
+    expect(release).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await outcome).toBeInstanceOf(OnceClaimUnavailableError);
+    expect(release).toHaveBeenCalledExactlyOnceWith(true);
   });
 });
