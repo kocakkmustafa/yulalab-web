@@ -6,7 +6,7 @@ hand, reads only, uses no secret and deploys nothing. Its table and files are pu
 ## Start
 Actions, "Speed comparison of two commits (manual, read-only)", Run workflow, branch `main`, or a branch
 whose version of the workflow is wanted.
-- `new_commit`: full 40-character commit, or empty for the commit of the chosen branch. It must hold `scripts/speed-compare.mjs`, and for `page_set` = `products` the state of YL-085 or later.
+- `new_commit`: full 40-character commit, or empty for the commit of the chosen branch. It must hold `scripts/speed-compare.mjs`, whose rows are the ones that are measured (the two presses on `/` since YL-085, 2026-12-27), and for `page_set` = `products` the state of YL-085 or later.
 - `old_commit`: full 40-character commit. The default `eca3c6bd` is the last main before #375, the first change to the first
   view that counts for YL-041.
 
@@ -71,7 +71,7 @@ The usual pages; with `journey_pages` 1 or `page_set` `products` the same tools 
 | modelled | `scripts/lighthouse.mjs` unchanged, up to eleven times per state with its three runs each, 33 values | its own list, phone and desktop: `/`, `/tr`, `/lab` |
 | http2 | the modelled phone once more per round, through `scripts/speed-http2.mjs`, which speaks HTTP/2 to the browser | `/`, `/tr`, `/lab`, phone |
 | applied | the same Lighthouse version with the slow line and processor really applied, one value per round, 11 values | `/`, `/tr`, `/lab`, phone |
-| taps | `scripts/speed-taps.mjs`: real touches and keys in Chrome, processor four times slower, one visit per page and round | `/` (a tap while the page loads, menu open and closed), `/lab` (menu), `/contact` (tap and type in the name field), `/projects` (menu, language) |
+| taps | `scripts/speed-taps.mjs`: real touches and keys in Chrome, processor four times slower, one visit per row and round | `/` (a tap on the title while the page loads, menu open and closed); `/` twice more, each a visit and a row of its own: a press while the page loads on the first link (of the opening's text; without the opening the first link to another page; the next document is not loaded) and on the menu button. Such a press counts only when the finger came down on its control before React had the opening (heard after it is fine: that wait is part of the number); a visit whose finger came later is void and made again, at most twice; the raw file says what it met and which visits were void. Where the browser can run the 3D opening, its card lies over the menu while the page loads: the menu row is void there and the run incomplete; the machine of the workflow has no graphics card, so there the row is measured, `/lab` (menu), `/contact` (tap and type in the name field), `/projects` (menu, language) |
 
 After 195 minutes no new round starts, and the comparison counts the rounds that ended. The first round also keeps the
 browser's recordings of one phone run per page (`traced-1`), to look into a surprise; they are not part of the numbers.

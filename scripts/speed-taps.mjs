@@ -72,6 +72,66 @@ const changeLanguage = {
   },
 };
 
+/**
+ * YL-085: a press on a control while the page loads. React answers a control at once, unlike the title, so it can be slow when
+ * the title is not. As soon as React listens and the control is the topmost thing at its place. The first selector that is in the
+ * page decides, so the press never falls on something that only stands earlier in the document.
+ * @param {string} name
+ * @param {string[]} selectors
+ * @returns {{ name: string, early: boolean, run: (page: any) => Promise<void> }}
+ */
+const pressEarly = (name, selectors) => ({
+  name,
+  early: true,
+  run: async (page) => {
+    const at = await page.waitForFunction((wanted) => {
+      // When React had the opening. A finger set down before that and heard after it waited behind the takeover, and that wait counts.
+      const opening = document.querySelector("[data-yula-experience]");
+      const has = () => opening?.getAttribute("data-experience-mounted") === "true";
+      if (opening && !window.__speedTakeover) {
+        const takeover = window.__speedTakeover = { at: has() ? 0 : Infinity };
+        new MutationObserver(() => { if (has()) takeover.at = Math.min(takeover.at, performance.now()); }).observe(opening, { attributeFilter: ["data-experience-mounted"] });
+      }
+      if (!Object.keys(document).some((key) => key.startsWith("_reactListening"))) return undefined;
+      for (const el of document.querySelectorAll(wanted.find((selector) => document.querySelector(selector)) ?? "none")) {
+        const box = el.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+        if (!(box.width > 0 && el.contains(document.elementFromPoint(x, y)))) continue;
+        // With 3D the opening card lies over the menu until React has long had the opening: no visitor can press it while the page loads.
+        const covered = has();
+        // What the press met, noted by the press itself: between this look and the touch the page goes on.
+        window.addEventListener("pointerdown", (event) => {
+          window.__speedPress = {
+            on: `${el.tagName} ${el.getAttribute("href") ?? el.getAttribute("aria-label") ?? el.textContent.trim()}`, hit: el.contains(event.target),
+            // Not a judgement, for reading: React may have the control a frame before the opening says so.
+            had: Object.keys(el).some((key) => key.startsWith("__reactProps$")),
+            covered,
+            taken: (window.__speedTakeover?.at ?? Infinity) <= event.timeStamp,
+          };
+        }, { capture: true, once: true });
+        return { x, y };
+      }
+      return undefined;
+    }, selectors, { polling: 10 });
+    const { x, y } = await at.jsonValue();
+    await page.touchscreen.tap(x, y);
+    return judgePress(await page.evaluate(() => window.__speedPress));
+  },
+});
+
+/**
+ * Only a press on its control, begun while the opening still waits for React, measures what the row says. Any other makes the
+ * visit void; one that only had to wait until React was done is no other, it is the slow case.
+ * @param {{ on: string, hit: boolean, had?: boolean, covered?: boolean, taken: boolean } | undefined} press
+ */
+export function judgePress(press) {
+  if (!press) throw new Error("the press never arrived");
+  if (!press.hit) throw new Error(`the press missed its control (${press.on})`);
+  // Another visit would meet the same.
+  if (press.covered) throw new Error(`the control could not be pressed before React had the opening (${press.on})`);
+  if (press.taken) throw Object.assign(new Error(`React had the opening before the press (${press.on})`), { early: false });
+  return press;
+}
+
 export const SCENARIOS = [
   {
     asked: "/",
@@ -98,7 +158,17 @@ export const SCENARIOS = [
     ],
   },
   { asked: "/projects", steps: [openMenu, changeLanguage] },
+  // Each a visit of its own: the first press of a visit takes the wait away from the second. The link is the first one of the
+  // opening's text, without the opening the first one of the page that leads to another page. `stay`: the browser does not load
+  // the next document, which could take the answer with it; React and its router still do all they do for such a press.
+  { asked: "/", row: "/ first link during loading", stay: true, steps: [pressEarly("first link during loading", ["#experience-hero a[href]", 'main a[href^="/"]'])] },
+  { asked: "/", row: "/ menu during loading", steps: [pressEarly("menu during loading", [MENU.replaceAll(":visible", "")])] },
 ];
+/**
+ * The name of a visit in the table: its page, or its own name where a page is visited more than once.
+ * @param {{ asked: string, row?: string }} scenario
+ */
+export const rowOf = ({ asked, row }) => row ?? asked;
 
 /** YL-104: the product list in the new look and in today's; the same touches fit both. */
 const openProduct = {
@@ -180,7 +250,7 @@ export function partsOf(entries, frames = []) {
 
 /** `counted`: the browser's own count of interactions, for each step. None in a step = its touch never arrived. */
 export function readVisit(asked, { actions, planned, counted, shown }) {
-  const done = actions.map(({ name, entries, frames, newDocument }) => ({ name, ms: slowestInteraction(entries), parts: partsOf(entries, frames), newDocument }));
+  const done = actions.map(({ name, entries, frames, newDocument, press }) => ({ name, ms: slowestInteraction(entries), parts: partsOf(entries, frames), newDocument, press }));
   const complete = done.length === planned && counted.length === planned && counted.every((n) => n > 0);
   return { asked, shown, inp: complete ? Math.max(...done.map((a) => a.ms)) : null, actions: done };
 }
@@ -219,12 +289,13 @@ function longFrames() {
   }));
 }
 
-async function visit(browser, devices, { asked, steps }) {
+async function visit(browser, devices, scenario) {
+  const { asked, steps, stay } = scenario;
   const context = await browser.newContext({ ...devices["Pixel 7"], locale: "en-US" });
   const actions = [];
   const counter = interactionCounter();
   const counted = [];
-  let shown = asked, reason;
+  let shown = asked, reason, tooLate = false;
   try {
     const page = await context.newPage();
     page.setDefaultTimeout(30_000);
@@ -249,6 +320,8 @@ async function visit(browser, devices, { asked, steps }) {
         new PerformanceObserver((list) => { if (list.getEntriesByName("first-contentful-paint").length) resolve(true); }).observe({ type: "paint", buffered: true });
       });
     }, SHORTEST_MS);
+    // Last of all listeners, and only the browser's own step.
+    if (stay) await page.addInitScript(() => addEventListener("click", (event) => { if (event.target.closest?.("a[href]")) event.preventDefault(); }));
     const early = steps[0].early === true;
     await page.goto(`http://localhost:${PORT}${asked}`, { waitUntil: early ? "commit" : "load" });
     if (early) await page.evaluate(() => window.__speedPainted);
@@ -259,7 +332,7 @@ async function visit(browser, devices, { asked, steps }) {
     for (const step of steps) {
       entries = [];
       const documents = counter.documents();
-      await step.run(page);
+      const press = await step.run(page);
       // Two frames for the answer, then time for the browser to report it. After an early tap the page also finishes loading.
       if (step.early) await page.waitForLoadState("load");
       await page.waitForTimeout(step.early ? 2_500 : 1_000);
@@ -272,15 +345,17 @@ async function visit(browser, devices, { asked, steps }) {
       const since = counter.step();
       counted.push(newDocument ? Math.max(since, interactionsIn(entries)) : since);
       // The long frames of the old document went with it: not read, which is not the same as none.
-      actions.push({ name: step.name, entries, frames: newDocument ? null : frames, newDocument });
+      actions.push({ name: step.name, entries, frames: newDocument ? null : frames, newDocument, press: press ?? undefined });
     }
   } catch (error) {
     reason = String(error?.message ?? error).split("\n")[0];
+    tooLate = error?.early === false;
   } finally {
     await context.close();
   }
-  const result = readVisit(asked, { actions, planned: steps.length, counted, shown });
-  return result.inp === null ? { ...result, reason: reason ?? `the browser counted no interaction for: ${steps.filter((_, i) => !(counted[i] > 0)).map((s) => s.name).join(", ")}` } : result;
+  const row = rowOf(scenario);
+  const result = readVisit(row, { actions, planned: steps.length, counted, shown: shown === asked ? row : shown });
+  return result.inp === null ? { ...result, tooLate, reason: reason ?? `the browser counted no interaction for: ${steps.filter((_, i) => !(counted[i] > 0)).map((s) => s.name).join(", ")}` } : result;
 }
 
 /** What the recording holds: tasks, who asked for style and layout, samples of the running functions. */
@@ -314,9 +389,16 @@ async function main() {
     browser = await chromium.launch({ channel: "chrome" });
     if (recording) return await recordHome(browser, devices, out);
     for (const scenario of SETS[SET].scenarios) {
-      const result = await visit(browser, devices, scenario);
-      writeFileSync(path.join(raw, `${scenario.asked.replace(/\W+/g, "") || "root"}.json`), JSON.stringify(result, null, 2) + "\n");
-      console.log(`${scenario.asked}: ${result.inp === null ? `failed (${result.reason})` : `${result.inp} ms`}; ${result.actions.map((a) => `${a.name} ${a.ms}${a.newDocument ? " (new document)" : ""}${a.parts ? ` (waiting ${a.parts.waiting}, own ${a.parts.own}, drawing ${a.parts.drawing})` : ""}`).join(", ")}`);
+      let result = await visit(browser, devices, scenario);
+      const voids = [];
+      // A press that came after the takeover measured nothing: another visit, at most two more. Every void one is told.
+      for (let more = 2; result.tooLate && more > 0; more -= 1) {
+        console.log(`${rowOf(scenario)}: void (${result.reason}), once more`);
+        voids.push(result.reason);
+        result = await visit(browser, devices, scenario);
+      }
+      writeFileSync(path.join(raw, `${rowOf(scenario).replace(/\W+/g, "") || "root"}.json`), JSON.stringify(voids.length ? { ...result, voids } : result, null, 2) + "\n");
+      console.log(`${rowOf(scenario)}: ${result.inp === null ? `failed (${result.reason})` : `${result.inp} ms`}; ${result.actions.map((a) => `${a.name} ${a.ms}${a.newDocument ? " (new document)" : ""}${a.parts ? ` (waiting ${a.parts.waiting}, own ${a.parts.own}, drawing ${a.parts.drawing})` : ""}`).join(", ")}`);
     }
   } finally {
     await browser?.close();

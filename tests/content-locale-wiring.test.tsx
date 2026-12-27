@@ -50,7 +50,9 @@ const claim = {
 describe.each(SUPPORTED_LOCALES)("content consumers in %s", (locale) => {
   it("joins all homepage products and provenance using the selected locale", async () => {
     const result = await LandingPage({ params: Promise.resolve({ locale }) });
-    const parts = (result as ReactElement<{ children: ReactElement<{ copy?: ExperienceCopy }>[] }>).props.children;
+    // The opening stands in a part of its own for React (Activity), so its element is that part's child.
+    type Part = ReactElement<{ copy?: ExperienceCopy; children?: Part }>;
+    const parts = (result as ReactElement<{ children: Part[] }>).props.children.map((part) => part.props.children ?? part);
     const { products, copy } = parts.find((part) => part.props.copy)!.props as unknown as { products: ExperienceProduct[]; copy: ExperienceCopy };
     expect(copy.locale).toBe(locale);
     expect(products).toHaveLength(projects.length);

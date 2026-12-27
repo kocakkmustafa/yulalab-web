@@ -80,8 +80,10 @@ describe("no ISR (WEB-180-F; was SEC-WEB-01a)", () => {
       vi.useFakeTimers({ toFake: ["Date"] });
       vi.setSystemTime(now);
       const ui = await LandingPage({ params: Promise.resolve({ locale: "tr" }) });
-      const children = (ui as { props: { children: Array<{ props: { products?: ExperienceProduct[] } }> } }).props.children;
-      const products = children.find((c) => c.props.products)!.props.products!;
+      // The opening stands in a part of its own for React (Activity), so its element is that part's child.
+      type Part = { props: { products?: ExperienceProduct[]; children?: Part } };
+      const children = (ui as unknown as { props: { children: Part[] } }).props.children;
+      const products = children.map((c) => c.props.children ?? c).find((c) => c.props.products)!.props.products!;
       return products.flatMap((p) => p.claims).filter((c) => c.withheld).length;
     };
     const before = await withheld(BEFORE);
