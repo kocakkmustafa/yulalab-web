@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
-  "path": "public/projects/braavolabs/screens/activity-audit-480w.webp",
+  "path": "public/projects/braavolabs/iphone-activity-audit-480w.webp",
   "publishedSha256": null,
   "candidateSha256": "c410641b22d4873893fc251703f085883f323d5b5a13a3ae51b5e596dc63d86a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-024 c: three Braavolabs app screens (iPhone simulator, made-up data) with their records; the intake command keeps every twin at 40 % of its PNG; documents and press tests follow"
+  "reason": "App screens straight in the product folder and asked for before the plan demo (YL-024, return of #595)"
 }

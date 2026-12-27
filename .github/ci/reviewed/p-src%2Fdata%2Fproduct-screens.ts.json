@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/product-screens.ts",
   "publishedSha256": null,
-  "candidateSha256": "c98679fb20868bb33d5209a0668967b31a3faacbe82af916769812fe0a1e0cdd",
+  "candidateSha256": "885393a8db8bb8a2cd5947a17a25029cd5f0d89f834baa3af1c3b4cafee7dba8",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-024: targets test, picture weight test, three unused images removed, screen places with records and 14-language alt texts, address-followed error texts end in a colon YL-024: review fixes in tests and screen texts YL-108 screens step YL-024 c: three Braavolabs app screens (iPhone simulator, made-up data) with their records; the intake command keeps every twin at 40 % of its PNG; documents and press tests follow YL-024 c: a product page draws only the app screens marked as in the released version"
+  "reason": "YL-024: targets test, picture weight test, three unused images removed, screen places with records and 14-language alt texts, address-followed error texts end in a colon YL-024: review fixes in tests and screen texts YL-108 screens step YL-024 c: three Braavolabs app screens (iPhone simulator, made-up data) with their records; the intake command keeps every twin at 40 % of its PNG; documents and press tests follow YL-024 c: a product page draws only the app screens marked as in the released version App screens straight in the product folder and asked for before the plan demo (YL-024, return of #595)"
 }
