@@ -34,7 +34,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { classifyRun, extractRun, LIGHTHOUSE_VERSION, measureCell, median, THRESHOLDS } from "./lighthouse.mjs";
-import { SET, SETS } from "./speed-taps.mjs";
+import { rowOf, SET, SETS } from "./speed-taps.mjs";
 
 export const STATES = ["old", "new"];
 /** What has to be measured: a page that failed in BOTH states leaves no report and must still be missed. */
@@ -45,7 +45,7 @@ export const pagesOf = (set) => {
     modelled: [...pages("mobile", routes), ...(desktop ? pages("desktop", listed) : [])],
     applied: pages("mobile", routes),
     http2: pages("mobile", routes),
-    taps: pages("mobile", scenarios.map((s) => s.asked)),
+    taps: pages("mobile", scenarios.map(rowOf)),
   };
 };
 export const PAGES = pagesOf("site");

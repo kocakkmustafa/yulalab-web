@@ -46,8 +46,10 @@ async function renderHome(now: Date) {
   const { default: LandingPage } = await import("@/app/[locale]/page");
   const ui = await LandingPage({ params: Promise.resolve({ locale: "tr" }) });
   // The page returns <YulaExperience products=.../>; read the props the page built.
-  const children = (ui as { props: { children: Array<{ props: { products?: ExperienceProduct[] } }> } }).props.children;
-  const products = children.find((c) => c.props.products)!.props.products!;
+  // The opening stands in a part of its own for React (Activity), so its element is that part's child.
+  type Part = { props: { products?: ExperienceProduct[]; children?: Part } };
+  const children = (ui as unknown as { props: { children: Part[] } }).props.children;
+  const products = children.map((c) => c.props.children ?? c).find((c) => c.props.products)!.props.products!;
   return products.flatMap((p) => p.claims);
 }
 

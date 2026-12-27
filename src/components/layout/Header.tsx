@@ -11,6 +11,7 @@ import { ThemeControl } from "@/components/theme/ThemeControl";
 import { goToSection } from "@/components/common/SectionLink";
 import { SlotLabel } from "@/components/common/SlotLabel";
 import { HEADER_CTA, HEADER_NAV, MOBILE_EXTRA_NAV } from "./nav-config";
+import { afterPaint } from "@/lib/after-paint";
 import { HOME_DOORS } from "@/components/landing/home-doors";
 
 const isActiveHref = (href: string, stripped: string) =>
@@ -109,9 +110,13 @@ export function Header() {
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
+    // Asked before the next frame, it makes the browser work the page out once more, just for this.
+    const cancelFirst = afterPaint(onScroll);
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      cancelFirst();
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   return (

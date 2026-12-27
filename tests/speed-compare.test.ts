@@ -8,7 +8,7 @@ import { asExpected, builtWith, compare, decides, failures, limitMet, loadReport
 import http from "node:http";
 import http2 from "node:http2";
 import { http2Front, passedOn } from "../scripts/speed-http2.mjs";
-import { interactionCounter, interactionsIn, partsOf, readVisit, SCENARIOS, SETS, slowestInteraction } from "../scripts/speed-taps.mjs";
+import { interactionCounter, interactionsIn, partsOf, readVisit, rowOf, SCENARIOS, SETS, slowestInteraction } from "../scripts/speed-taps.mjs";
 import { getProjectSlugs } from "@/data/projects";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -137,7 +137,7 @@ describe("speed comparison", () => {
     expect(list("presets")).toEqual(["mobile", "desktop"]);
     expect(PAGES.applied.map((p: { asked: string }) => p.asked)).toEqual(["/", "/tr", "/lab"]);
     expect(PAGES.http2).toEqual(PAGES.applied);
-    expect(PAGES.taps).toEqual(SCENARIOS.map((s) => ({ preset: "mobile", asked: s.asked })));
+    expect(PAGES.taps).toEqual(["/", "/lab", "/contact", "/projects", "/ first link during loading", "/ menu during loading"].map((asked) => ({ preset: "mobile", asked })));
     expect(() => compare(runs("new", [1]).map((r) => ({ ...r, asked: "/de" })), { old: machine, new: machine }, { modelled: 1 })).toThrow("page not on the list");
   });
 
@@ -578,12 +578,29 @@ describe("speed-taps.mjs", () => {
     const names = SCENARIOS.flatMap((s) => s.steps.map((step) => step.name));
     for (const name of ["tap during loading", "open the menu", "close the menu", "change the language", "tap the name field", "type in the name field"]) expect(names).toContain(name);
     // The one Enter stands on the language list, on the page without a form; the step runs nowhere else.
-    const [before, language, after, ...more] = readFileSync(path.join(ROOT, "scripts/speed-taps.mjs"), "utf8").split(/(?=const changeLanguage = )|(?=export const SCENARIOS)/);
+    const [before, language, press, after, ...more] = readFileSync(path.join(ROOT, "scripts/speed-taps.mjs"), "utf8").split(/(?=const changeLanguage = )|(?=const pressEarly = )|(?=export const SCENARIOS)/);
     expect(more).toEqual([]);
     expect(language.match(/"Enter"/g)).toHaveLength(1);
-    for (const part of [before, after]) expect(part).not.toMatch(/"Enter"/i);
-    expect([before, language, after].join("")).not.toMatch(/submit/i);
+    for (const part of [before, press, after]) expect(part).not.toMatch(/"Enter"/i);
+    expect([before, language, press, after].join("")).not.toMatch(/submit/i);
     expect(SCENARIOS.filter((s) => s.steps.some((step) => step.name === "change the language")).map((s) => s.asked)).toEqual(["/projects"]);
+  });
+
+  it("presses the first link and the menu of the home page while it loads, each in a visit and a row of its own (YL-085)", () => {
+    const [title, ...controls] = SCENARIOS.filter((s) => s.asked === "/");
+    // The step that was there stays as it was.
+    expect([rowOf(title), title.steps.map((s) => [s.name, "early" in s])]).toEqual(["/", [["tap during loading", true], ["open the menu", false], ["close the menu", false]]]);
+    expect(controls.map((s) => [rowOf(s), s.steps.map((step) => [step.name, "early" in step && step.early])])).toEqual([
+      ["/ first link during loading", [["first link during loading", true]]],
+      ["/ menu during loading", [["menu during loading", true]]],
+    ]);
+    expect(new Set(SCENARIOS.map((s) => rowOf(s).replace(/\W+/g, ""))).size, "a file for each").toBe(SCENARIOS.length);
+    // Same limit; the row over it is red although the title is well under it.
+    const rows = SCENARIOS.flatMap((s) => ["old", "new"].map((state) => ({ state, kind: "taps", preset: "mobile", asked: rowOf(s), shown: rowOf(s), inp: state === "new" && s === controls[1] ? 208 : 90 })));
+    const result = compare(rows as never, { old: machine, new: machine }, { taps: 1 }, { taps: PAGES.taps });
+    expect(result.rows.flatMap((r) => r.numbers.filter((n) => n.met === false).map(() => r.asked))).toEqual(["/ menu during loading"]);
+    // A press the browser never counted is missing, not quick.
+    expect(compare(rows.map((r) => (r.asked === "/ menu during loading" ? { ...r, inp: null } : r)) as never, { old: machine, new: machine }, { taps: 1 }, { taps: PAGES.taps }).missing).not.toEqual([]);
   });
 
   it("measures the product list in three languages, and touches the list itself, not only the header (YL-104)", () => {

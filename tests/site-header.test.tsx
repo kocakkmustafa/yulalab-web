@@ -94,6 +94,12 @@ describe("Header (WEB-075)", () => {
     expect(header().className).toContain("bg-transparent");
   });
 
+  it("is solid without a scroll on a page opened in its middle (Back, an address with #)", async () => {
+    Object.defineProperty(window, "scrollY", { value: 900, configurable: true });
+    render(<Header />);
+    await vi.waitFor(() => expect(header().className).toContain("backdrop-blur"));
+  });
+
   it("opens the doors panel, lists every door, and closes on Escape with focus back on the trigger", () => {
     render(<Header />);
     expect(doorsTrigger().getAttribute("aria-expanded")).toBe("false");
