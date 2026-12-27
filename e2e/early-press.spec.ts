@@ -1,0 +1,62 @@
+import { expect, test } from "@playwright/test";
+import { opensTab, otherTabs, pressEarly, seen } from "./helpers/early-press";
+
+// YL-085: the home page without the 3D opening, pressed while it loads. src/lib/early-taps.ts keeps presses from React only where the
+// opening waits; here it is not even started, and nothing that came with it may lose a press or do it twice. With the opening:
+// experience-early-tap.spec.ts.
+test.use({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true });
+
+const LINK = 'main a[href^="/"]';
+
+for (const { name, how } of [
+  { name: "by finger", how: "tap" },
+  { name: "by mouse", how: "click" },
+  { name: "by a slow mouse button", how: "click, slow" },
+  { name: "with Enter", how: "enter" },
+  { name: "with Enter held through the takeover", how: "enter, held" },
+  { name: "with the command key", how: "new tab" },
+  { name: "with the command key and a slow button", how: "new tab, slow" },
+  { name: "with the middle button", how: "middle" },
+  { name: "with the middle button, slowly", how: "middle, slow" },
+] as const) {
+  test(`opening off: the first link pressed ${name} while the page loads ${opensTab(how) ? "opens one new tab, and this page stays" : "leads to its page, once"}`, async ({ page }) => {
+    test.setTimeout(150_000);
+    const documents = await pressEarly(page, LINK, how, "no opening");
+    await expect(page.locator("main h1").first()).toBeVisible();
+    if (opensTab(how)) await page.waitForTimeout(1_000);
+    expect(await otherTabs(page)).toBe(opensTab(how) ? 1 : 0);
+    if (opensTab(how)) {
+      expect(documents).toEqual(["/"]);
+      await expect.poll(() => seen(page).clicks, { message: "the page heard the click once" }).toBe(1);
+      return;
+    }
+    // The browser goes at once, and the page may be gone before it could tell of the click. More than one it would have told.
+    expect(seen(page).clicks ?? 1, "clicks").toBe(1);
+    expect(documents.length, "documents: this page, and the next one at most once").toBeLessThanOrEqual(2);
+  });
+}
+
+for (const { name, how } of [{ name: "by finger", how: "tap" }, { name: "by mouse", how: "click" }, { name: "with Enter", how: "enter" }] as const) {
+  test(`opening off: the menu pressed ${name} as soon as React listens opens, and stays open`, async ({ page }) => {
+    test.setTimeout(90_000);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+    await page.goto("/", { waitUntil: "commit" });
+    const place = await page.waitForFunction(() => {
+      const button = document.querySelector<HTMLElement>("header button[aria-controls='site-mobile-navigation']");
+      if (!button || !Object.keys(document).some((key) => key.startsWith("_reactListening"))) return undefined;
+      const { x, y, width, height } = button.getBoundingClientRect();
+      return width > 0 ? { x: x + width / 2, y: y + height / 2 } : undefined;
+    }, undefined, { polling: 10 });
+    const { x, y } = (await place.jsonValue())!;
+    if (how === "tap") await page.touchscreen.tap(x, y);
+    else if (how === "click") await page.mouse.click(x, y);
+    else {
+      await page.locator("header button[aria-controls='site-mobile-navigation']").focus();
+      await page.keyboard.press("Enter");
+    }
+    await expect(page.locator("#site-mobile-navigation")).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(1_000);
+    await expect(page.locator("#site-mobile-navigation")).toBeVisible();
+  });
+}
