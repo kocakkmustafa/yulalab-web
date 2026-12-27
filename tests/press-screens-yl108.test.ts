@@ -36,7 +36,7 @@ describe("press page and the six app screens", () => {
     expect(pressScreens()).toHaveLength(Object.keys(SCREEN_RECORDS).length);
     for (const locale of SUPPORTED_LOCALES) {
       const out = html(locale, false);
-      expect(out, locale).not.toContain("/screens/");
+      expect(out, locale).not.toContain("/iphone-");
       expect(out, locale).not.toContain(PRESS_TEXTS[locale].screenNote);
       expect(out, locale).not.toContain(PRESS_TEXTS[locale].orScreen);
     }
@@ -64,9 +64,9 @@ describe("press page and the six app screens", () => {
     const out = html("en", true);
     const lifeos = out.indexOf('id="press-lifeos"');
     const braava = out.indexOf('id="press-braavolabs"');
-    expect(out.indexOf("/projects/lifeos/screens/today.png")).toBeGreaterThan(lifeos);
-    expect(out.indexOf("/projects/braavolabs/screens/approval-queue.png")).toBeGreaterThan(braava);
-    const boxes = [...out.matchAll(/<div class="([^"]*)"><img src="\/projects\/[^"]*\/screens\//g)].map((m) => m[1]);
+    expect(out.indexOf("/projects/lifeos/iphone-today.png")).toBeGreaterThan(lifeos);
+    expect(out.indexOf("/projects/braavolabs/iphone-approval-queue.png")).toBeGreaterThan(braava);
+    const boxes = [...out.matchAll(/<div class="([^"]*)"><img src="\/projects\/[^"]*\/iphone-/g)].map((m) => m[1]);
     expect(boxes).toHaveLength(6);
     for (const cls of boxes) expect(cls).toMatch(/(^| )h-72( |$)/);
   });

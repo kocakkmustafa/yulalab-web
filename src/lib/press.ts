@@ -34,7 +34,7 @@ export function pressProducts(): PressProduct[] {
 }
 
 /**
- * A real app screen on the press page (YL-024 c / YL-108). It is the site's own file under public/projects/<slug>/screens
+ * A real app screen on the press page (YL-024 c / YL-108). It is the site's own file under public/projects/<slug>/iphone-*
  * (no second copy), shown only for a slot with a complete record; with no record there is no screen and the page does not change.
  */
 export type PressScreen = { slug: string; id: string; altKey: ScreenAltKey; path: string; thumb: string; record: ScreenRecord };

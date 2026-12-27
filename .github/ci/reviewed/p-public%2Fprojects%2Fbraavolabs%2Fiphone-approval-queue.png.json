@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/projects/braavolabs/iphone-approval-queue.png",
+  "publishedSha256": null,
+  "candidateSha256": "b1b2bc0c851e33bfb1d999177eb21243f7d0e75384ea9259c49acc53a1282365",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "App screens straight in the product folder and asked for before the plan demo (YL-024, return of #595)"
+}
