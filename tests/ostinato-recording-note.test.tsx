@@ -236,8 +236,8 @@ describe("terms and support: only Ostinato is published today", () => {
     const question = escaped(
       text(
         locale,
-        "Motion uygulamaları (Choreia · Lissom · Gravita · JabLab · Ostinato) için de aynısı geçerli mi?",
-        "Is this also true for the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?",
+        "Bütün Motion uygulamaları (Choreia · Lissom · Gravita · JabLab · Ostinato) için neler geçerli?",
+        "What applies to all Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?",
       ),
     );
     const block = html.split("<details").find((part) => part.includes(question));
