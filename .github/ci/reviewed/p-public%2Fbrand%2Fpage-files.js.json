@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "public/brand/page-files.js",
   "publishedSha256": null,
-  "candidateSha256": "6194bdd795888f1fffcdfdb4513e8e88e3eda7a918bb4fa078f5831015516039",
+  "candidateSha256": "f3309d5d347ad77a4e7f2887677874dcc0c09bcaa3fe96f6e37efe27fa8034f0",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-DAY6 (2026-12-27): a page whose own files are gone loads itself again once; the scripts of the head stand in the page once"
+  "reason": "YL-DAY6 (2026-12-27): a page whose own files are gone loads itself again once; the scripts of the head stand in the page once 2026-12-27, YL-ROW3: the files of a page are looked at once it is at rest and no longer when it leaves; the cases for it"
 }
