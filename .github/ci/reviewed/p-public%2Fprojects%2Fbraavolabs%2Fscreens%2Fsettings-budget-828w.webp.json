@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/projects/braavolabs/screens/settings-budget-828w.webp",
+  "publishedSha256": null,
+  "candidateSha256": "1efa42ef5bafeda72b8fc1803904de3be8662607e56e6b96af7dd53e965dc27e",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-024 c: three Braavolabs app screens (iPhone simulator, made-up data) with their records; the intake command keeps every twin at 40 % of its PNG; documents and press tests follow"
+}

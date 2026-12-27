@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/projects/braavolabs/screens/approval-queue-828w.webp",
+  "publishedSha256": null,
+  "candidateSha256": "f0ebe2a033080266dc70e28c5576b90ec4d12482373b55a96fcaaa8f9e981622",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-024 c: three Braavolabs app screens (iPhone simulator, made-up data) with their records; the intake command keeps every twin at 40 % of its PNG; documents and press tests follow"
+}
