@@ -50,6 +50,18 @@ it("the app screens and the plan demo of Braavolabs are in the same part", () =>
   expect(html.slice(from, to)).not.toMatch(/<!--\/?&-->/);
 });
 
+it("the icons of the strip give way to the page's scripts, every one of them", () => {
+  const html = renderToString(
+    <NextIntlClientProvider locale="en" messages={en} timeZone="Europe/Istanbul">
+      <ProductPage project={projects[0]} />
+    </NextIntlClientProvider>,
+  );
+  const strip = html.slice(html.indexOf('data-testid="project-strip"'), html.indexOf("</nav>", html.indexOf('data-testid="project-strip"')));
+  const icons = strip.match(/<img [^>]*>/g) ?? [];
+  expect(icons.length).toBeGreaterThan(2);
+  for (const icon of icons) expect(icon).toMatch(/fetchpriority="low"/i);
+});
+
 // Left to itself the browser measures all fourteen names, each in its own script, when the phone menu is first shown.
 it("the language list with names says its width instead of having every name measured", () => {
   render(<NextIntlClientProvider locale="en" messages={en} timeZone="Europe/Istanbul"><LocaleSwitcher /></NextIntlClientProvider>);
