@@ -798,7 +798,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-090 (2026-12-25, night order, item brief YL-090): the icon for the home screen of an iPhone is a PNG (metadata.icons.apple), iOS does not use an SVG there; nothing else changed
     # (3dd9212b… → e15eeaa2…, `shasum -a 256`); not a founder or legal approval.
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the saved choice, the line in the visitor's language and the links for a browser without script (e15eeaa2… → ddfbaeee…, `shasum -a 256`).
-    "src/app/[locale]/layout.tsx": "ddfbaeee56b51b450c31a49cb8fd7fbf0a449278f2820d563b3b17558bdef6b3",
+    # YL-DAY6 (2026-12-27, repair, question 64): one inline script line in the head: a page whose own files are gone loads itself again once; its button uses the existing word labDemos.retry; no text changed
+    # (ddfbaeee… → 2f26e8b1…, `shasum -a 256`); written by the Git manager, diff read; founder, 2026-12-27: "Evet, onarımlarda"; not a legal approval.
+    "src/app/[locale]/layout.tsx": "2f26e8b12cbeda98c9cf5c5043a730e105b61c75b575402e386072427905d1ea",
     # WEB-180-F (2026-12-13, Orchestration bileti YENİ-16 F): ISR kaldirildi; `revalidate` export'u ve {lapsed} maddesi silindi (3ddace18… → c720713e…, `shasum -a 256`).
     # YL-029b (2026-12-22, Yulalab item brief): the two count formats now call formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat(locale) (same output) (c720713e… → 49cb197e…, `shasum -a 256`); founder approval it is NOT.
     # YL-038b (2026-12-23, Yulalab item brief): generateMetadata hands its title and description to withShareCard() (src/lib/share-card.ts), so a shared link shows them; text on the page unchanged (49cb197e… → 60cbaf6f…, `shasum -a 256`); founder approval it is NOT.
