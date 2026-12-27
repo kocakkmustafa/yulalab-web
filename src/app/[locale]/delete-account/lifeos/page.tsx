@@ -10,6 +10,7 @@ import { lastUpdated, legalPage } from "@/lib/legal-text";
 import { AccountDeletionRequestForm } from "@/components/legal/AccountDeletionRequestForm";
 import { leadsEnabled } from "@/server/lead-surface";
 import { withShareCard } from "@/lib/share-card";
+import { KeptNames } from "@/components/common/KeptNames";
 
 const { text } = legalPage("delete-lifeos");
 
@@ -50,7 +51,7 @@ export default async function LifeosAccountDeletionPage({
             href="/privacy/lifeos"
             className="font-mono text-[11px] tracking-widest uppercase text-ink-300 hover:text-ink-100 link-wipe"
           >
-            <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {text(locale, "LifeOS gizlilik politikası", "LifeOS privacy policy")}
+            <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> <KeptNames>{text(locale, "LifeOS gizlilik politikası", "LifeOS privacy policy")}</KeptNames>
           </Link>
 
           <div className="mt-6"><EyebrowChip>LifeOS · Yula Lab</EyebrowChip></div>
