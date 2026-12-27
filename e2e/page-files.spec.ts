@@ -21,8 +21,8 @@ async function gone(page: Page, kind: "script" | "stylesheet", visits: number) {
   });
   return opened;
 }
-/** Long enough for one more opening, had there been one. */
-const quiet = async (page: Page) => { await page.waitForLoadState("load"); await page.waitForTimeout(1_500); };
+/** Long enough for one more opening, had there been one; the second half may wait two seconds until the page is at rest. */
+const quiet = async (page: Page) => { await page.waitForLoadState("load"); await page.waitForTimeout(3_000); };
 
 for (const kind of ["script", "stylesheet"] as const) {
   test(`${kind} files gone: the page is loaded again once and is whole`, async ({ page }) => {
