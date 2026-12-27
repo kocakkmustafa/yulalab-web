@@ -818,7 +818,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (ed213d7b… → a148f16b…, `shasum -a 256`); not a founder or legal approval.
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): its addresses come from localeAlternates; no text changed (a148f16b… → d436d7d0…, `shasum -a 256`).
     # YL-MOVE1 (2026-12-26, Yulalab item brief): from the day of the move on, one sentence says which company hosts the site; without that day the page is the same; the founder decided the move, he did not read the sentence (d436d7d0… → cd26beda…, `shasum -a 256`).
-    "src/app/[locale]/privacy/page.tsx": "cd26beda10a102e5bba7e9bbcaabe93ecea527f813a8df96292f1ffe2defd173",
+    # YL-085 (2026-12-27, repair): the version date stood turned round on the Arabic page; it now lies in a <time> with its own left-to-right direction; words and version of the notice unchanged
+    # (cd26beda… → 678a637b…, `shasum -a 256`); not a legal approval.
+    "src/app/[locale]/privacy/page.tsx": "678a637bf025a06ba5676af00edf1851e69c15143c81735fb9a61ee26685bc6d",
     # WEB-200 (2026-12-15): 404 OG/twitter adresi 308 yerine dogrudan statik PNG (a9d32171… → 0f75bf2a…, `shasum -a 256`). Yulalab Orchestration karari (WEB-200); bagimsiz inceleme bekliyor; kurucu ya da hukuk onayi DEGILDIR.
     # WEB-226 (2026-12-16): 404 OG karti bilerek Turkce kalir; yalniz gerekce yorum satiri eklendi (0f75bf2a… → c5c91bd2…, `shasum -a 256`). Yulalab Orchestration karari (WEB-226).
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): falls back to the default language and has the line (c5c91bd2… → ea76eb40…, `shasum -a 256`).
@@ -917,7 +919,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-LANG2 (2026-12-25): one attribute, autocomplete="off": the list waits for the scripts again when Firefox loads the page again (f587b139… → 02cf051d…, `shasum -a 256`); not a founder approval.
     "src/components/theme/ThemeControl.tsx": "02cf051d36b3b02ebebf399d63e8d60e2ff9c798777480850aca91b4cdde2928",
     # YL-085 (2026-12-27, Yulalab item brief): while the 3D opening waits for React the stored theme is told in small steps, and one frame after the takeover at the latest; every other page as before; no new look; founder approval it is NOT (474ae6ca… → e57da67a…, `shasum -a 256`).
-    "src/components/theme/ThemeProvider.tsx": "e57da67a274eff31fa6229fa59f2bd47f538aa12c925df10acddc749e1157f03",
+    # YL-085 (2026-12-27): repair, while the 3D opening waits for React the stored theme is told only after the takeover and not as a transition, so that a link pressed early does not wait for the scene; no text, price or legal statement (founder's decision 64, 2026-12-27: sessions renew the hash of a pure repair; e57da67a… → 7af6a1b0…, `shasum -a 256`).
+    "src/components/theme/ThemeProvider.tsx": "7af6a1b03fa5470c3744e304f6a57f455754ac4fdb4a85d65a19a9d06bf38642",
     "src/components/theme/theme-copy.ts": "d614e9655f272a2b0e0fe86f3cf0bd7b001762f3db9c3b1f6e4c8ae581fa7d7c",
     # YENİ-32 dar (Yulalab Orchestration kararı, 2026-12-15): yalnız NEXT_LOCALE oturum çerezi cümlesi 14 dilde eklendi; kurucu ya da hukuk onayı DEĞİLDİR; 14 dilin anadil gözden geçirmesi yapılmadı (94c5753e… → 38cb9e0b…, `shasum -a 256`).
     # WEB-216 (Yulalab Orchestration, 2026-12-18): Arapça cümlede "ملف جلسة" → "ملف تعريف ارتباط للجلسة" (oturum çerezi); anlam aynı, tek terim (38cb9e0b… → 93e6518b…, `shasum -a 256`).
