@@ -54,7 +54,7 @@ of work and for each count of the request gate, 1 s for each question of a messa
 
 Past the limit the visitor gets the usual 503 and nothing was stored or counted. In the proof and the gate a connection is destroyed when a statement of
 ours failed or was still under way. The pool itself gives up connecting after 5 s; a data request without the two steps before it waits that long. Tests: `tests/connect-within-db.test.ts`, and for the Worker `tests/database-scope-worker.test.ts`. A message
-without the two steps before it (`acquireLeadClient` in `leads.ts`) and the mail run (`acquireClient` in `mail-budget.ts`, 1 s) do not keep a late connection.
+without the two steps before it (`acquireLeadClient` in `leads.ts`) and the mail run (`acquireClient` in `mail-budget.ts`, 1 s) keep a late connection too.
 
 ## Who may use one without a proof
 

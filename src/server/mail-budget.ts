@@ -64,7 +64,7 @@ export async function acquireClient(pool: ClientSource, deadline: number): Promi
   return withinBudget(async () => {
     const client = await pool.connect();
     if (abandoned || performance.now() >= deadline) {
-      client.release(true);
+      client.release(); // No statement was sent yet, so it serves the next step (YL-110).
       throw new MailDrainTimeoutError("connect");
     }
     return client;
