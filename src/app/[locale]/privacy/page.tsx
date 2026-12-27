@@ -82,7 +82,7 @@ function PrivacyIndex({ formOpen }: { formOpen: boolean }) {
           </h1>
 
           <p className="mt-4 font-mono text-[11px] tracking-widest uppercase text-ink-400">
-            {text(locale, "Bildirim sürümü", "Notice version")}: {CURRENT_NOTICE_VERSION}
+            {text(locale, "Bildirim sürümü", "Notice version")}: <time dateTime={CURRENT_NOTICE_VERSION} dir="ltr">{CURRENT_NOTICE_VERSION}</time>
           </p>
 
           <p className="mt-7 max-w-[52ch] text-[16.5px] md:text-[17.5px] leading-[1.6] text-ink-300">
