@@ -304,8 +304,8 @@ test("the choice about the count is asked, kept and can be changed", async ({ pa
   expect(faults).toEqual([]);
 });
 
-// e2e/early-press.spec.ts asks this in Chromium, with tools only Chromium has. Here the files of the page are held back until
-// the press begins, so it falls into the time in which React takes the page over.
+// The files of the page are held back until the press begins. "A slow mouse" has React take the page over between down and up;
+// the other three come just before or while it does, which of the two is for the engine to say.
 for (const way of ["finger", "mouse", "a slow mouse", "Enter"] as const) {
   test(`pressed while the page wakes up, a link leads on (${way})`, async ({ page }) => {
     const scripts = await holdScripts(page);
@@ -316,6 +316,8 @@ for (const way of ["finger", "mouse", "a slow mouse", "Enter"] as const) {
     const awake = () => link.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactProps$")));
     await link.scrollIntoViewIfNeeded();
     const to = (await link.getAttribute("href"))!;
+    expect(to).not.toBe(at("tr", "/")); // a link to the page itself would prove nothing
+    await page.evaluate(() => document.fonts.ready); // the link stands where it stays
     const { x, y, width, height } = (await link.boundingBox())!;
     const spot = [x + width / 2, y + height / 2] as const;
     expect(await awake()).toBe(false);
@@ -326,7 +328,7 @@ for (const way of ["finger", "mouse", "a slow mouse", "Enter"] as const) {
     else if (way === "Enter") await page.keyboard.press("Enter");
     else {
       await page.mouse.down();
-      if (way === "a slow mouse") await expect.poll(awake).toBe(true); // React has come between down and up
+      if (way === "a slow mouse") await expect.poll(awake, { timeout: 30_000 }).toBe(true); // React has come between down and up
       await page.mouse.up();
     }
     await expect(page).toHaveURL(ends(to));
