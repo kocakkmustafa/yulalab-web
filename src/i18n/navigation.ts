@@ -27,7 +27,9 @@ export function useRouter(): Router {
       const locale = options?.locale;
       if (!locale || locale === current) return router[how](href, options);
       saveLanguage(locale);
-      window.location[how === "push" ? "assign" : "replace"](getPathname({ href, locale }));
+      // Without the #name: with it "/#name" would become "/de/#name", which leads on to a second address.
+      const [path, name] = typeof href === "string" ? href.split(/(?=#)/) : [href];
+      window.location[how === "push" ? "assign" : "replace"](getPathname({ href: path || "/", locale }) + (name ?? ""));
     };
     return {
       ...router,

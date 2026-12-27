@@ -239,7 +239,13 @@ test("a change of language settles, and Back and Forward too", async ({ page }) 
   const menu = page.locator("[aria-controls=site-mobile-navigation]");
   const place = page.locator(isPhone(page) ? "#site-mobile-navigation" : "header");
   let asked: number[] = [];
-  page.on("request", (request) => { if (/[?&]_rsc=/.test(request.url())) asked.push(Date.now()); });
+  page.on("request", (request) => {
+    if (!/[?&]_rsc=/.test(request.url())) return;
+    asked.push(Date.now());
+    // One document, one language: a page under /tr/ or /ar/ asks for nothing outside it.
+    const own = /^\/(?:tr|ar)(?=\/|$)/.exec(new URL(request.headers().referer ?? page.url()).pathname)?.[0];
+    if (own && !new RegExp(`^${own}(/|$)`).test(new URL(request.url()).pathname)) faults.push(`${own} asked for ${request.url()}`);
+  });
   /** The page in this language, which asks for what it wants in advance and is then quiet. */
   const quiet = async (lang: Lang, path: string) => {
     await expect(page.locator("html")).toHaveAttribute("lang", lang);

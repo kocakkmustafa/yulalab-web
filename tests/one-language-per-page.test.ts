@@ -35,6 +35,8 @@ describe("a change of language", () => {
     expect(cookie).toMatch(/^NEXT_LOCALE=en; Path=\/; SameSite=Lax/);
     router.replace("/", { locale: "de" });
     expect(opened.replace).toHaveBeenLastCalledWith("/de");
+    router.replace("/#products", { locale: "de" });
+    expect(opened.replace).toHaveBeenLastCalledWith("/de#products");
     router.push("/contact", { locale: "ar" });
     expect(opened.assign).toHaveBeenLastCalledWith("/ar/contact");
     router.prefetch("/contact", { locale: "ar" });
@@ -59,7 +61,7 @@ describe("the ways through the site", () => {
   const using = (what: RegExp) => files.filter(({ text }) => what.test(text)).map(({ name }) => name).sort();
 
   it("next/link, which puts no language in front, stands only where the address has been looked at", () => {
-    expect(using(/from ["']next\/(?:link|form)["']/)).toEqual([
+    expect(using(/["']next\/(?:link|form)["']/)).toEqual([
       "app/global-not-found.tsx", // localePath(locale)
       "components/common/SectionLink.tsx", // only a #name
       "components/experience/ExperienceOverlay.tsx", // product.href, localized by the page
@@ -74,7 +76,8 @@ describe("the ways through the site", () => {
       "app/[locale]/studio/page.tsx", // localePath(locale, …)
     ]);
   });
-  it("no link of the router names a language of its own", () => {
+  it("no link of the router names a language of its own, and nobody leads on to another one from a component", () => {
+    expect(using(/\b(?:redirect|permanentRedirect)\b[^;]*from ["']@\/i18n\/navigation["']/)).toEqual([]);
     expect(using(/<(?:Link|NextLink)\b(?:[^<>]|=>)*?\slocale=/)).toEqual([]);
   });
 });
