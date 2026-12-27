@@ -228,6 +228,7 @@ export async function intake({ site, from, facts, out, product = null, checkOnly
     "NOTHING CUT OFF: no line, number or dot row clipped at the top under the header or at the bottom above the tab bar (the old three failed here)",
     "status bar: 9:41, full battery, no carrier name (open status-bars.png: the strips stand one above the other)",
     "the words are true for the alternative texts: made-up sample entries, session, values, requests, events, limits",
+    "the released version: a product page draws a picture only with its mark in src/data/product-screens-released.json (docs/screens-intake.md)",
   ];
   const tag = product ? `-${product}` : "";
   if (out) {

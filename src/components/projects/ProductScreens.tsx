@@ -1,16 +1,16 @@
 import { useTranslations } from "next-intl";
 /* eslint-disable @next/next/no-img-element -- intrinsic width/height reserve the box; lazy + async decode. */
-import { SCREEN_RECORDS, SCREEN_SIZE, SCREEN_SLOTS, SCREEN_TWIN_WIDTHS, screenPath } from "@/data/product-screens";
+import { inReleasedVersion, SCREEN_SIZE, SCREEN_SLOTS, SCREEN_TWIN_WIDTHS, screenPath } from "@/data/product-screens";
 import { previewWebpSrcSet } from "@/lib/preview-webp";
 
-/** Slots of a product whose picture has a complete record; nothing else is ever drawn. */
+/** Slots of a product whose picture has a complete record and the mark "in the released version"; nothing else is ever drawn. */
 export function readyScreens(slug: string) {
-  return SCREEN_SLOTS.filter((slot) => slot.slug === slug && SCREEN_RECORDS[screenPath(slot)] !== undefined);
+  return SCREEN_SLOTS.filter((slot) => slot.slug === slug && inReleasedVersion(screenPath(slot)));
 }
 
 /**
  * Real screens from the iPhone simulator with made-up data (YL-024). Draws nothing until a slot has its
- * file and its record, so adding the files is the only step left.
+ * file, its record and its mark.
  */
 export function ProductScreens({ slug }: { slug: string }) {
   const t = useTranslations("productScreens");

@@ -14,7 +14,7 @@ import { SCREEN_SLOTS } from "@/data/product-screens";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { pressScreens } from "@/lib/press";
 
-// Only LifeOS is in: three stand-in records, no file. They live in this test only; the committed records file stays as it is.
+// Only LifeOS is in: three stand-in records with their marks, no file. They live in this test only; the committed records file stays as it is.
 vi.mock("@/data/product-screens-records.json", () => {
   const record = (id: string) => ({
     path: `/projects/lifeos/screens/${id}.png`, sha256: "0".repeat(64), bytes: 900_000, width: 1206, height: 2622, origin: "ios-simulator",
@@ -22,6 +22,10 @@ vi.mock("@/data/product-screens-records.json", () => {
     rightBasis: "own app, own capture", usageConfirmedAt: "2026-12-26", usageConfirmedBy: "a looking session",
   });
   return { default: { "/projects/lifeos/screens/today.png": record("today"), "/projects/lifeos/screens/focus.png": record("focus"), "/projects/lifeos/screens/health-score.png": record("health-score") } };
+});
+vi.mock("@/data/product-screens-released.json", () => {
+  const mark = { sha256: "0".repeat(64), version: "1.0.0", source: "lifeos@0123456", checkedAt: "2026-12-26" };
+  return { default: { "/projects/lifeos/screens/today.png": mark, "/projects/lifeos/screens/focus.png": mark, "/projects/lifeos/screens/health-score.png": mark } };
 });
 afterEach(cleanup);
 

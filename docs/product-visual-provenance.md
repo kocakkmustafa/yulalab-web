@@ -9,7 +9,7 @@ Result of this slice: **no new image was added**, because no further screen with
 |---|---|---|---|
 | Transparency page (`src/app/[locale]/transparency/page.tsx`) via `DevelopmentPreviewSection` (ostinato, lifeos, choreia, jablab, gravita, lissom); not on the product pages | `developmentPreviews` in `src/data/product-presentations.ts` | real development-build captures, dated 2026-10-16 | PNG master + committed WebP twins (`-480w/-828w/-1206w`, WEB-016, `src/lib/preview-webp.ts`) |
 | Product page `DesignPreviewSection` (`ProductPage.tsx`) (lifeos x6, braavolabs x5) | `designPreviews` | design boards, labelled as design (not app screens) | PNG master + WebP twins |
-| Product page `ProductScreens` (`ProductPage.tsx`) (braavolabs x3) | `src/data/product-screens-records.json`, written by `scripts/screens/intake.mjs` | real app screens from the iPhone simulator, made-up data, 2026-12-27 | PNG master + WebP twins (`-480w/-828w/-1206w`) |
+| Product page `ProductScreens` (`ProductPage.tsx`) (braavolabs x2; the third is for the press page) | `src/data/product-screens-records.json`, written by `scripts/screens/intake.mjs`; drawn only with the mark in `src/data/product-screens-released.json` | real app screens from the iPhone simulator, made-up data, 2026-12-27 | PNG master + WebP twins (`-480w/-828w/-1206w`) |
 | Home / experience | `developmentPreviews: []` in `src/app/[locale]/page.tsx` (founder decision K1, 2026-10-31): icons only, no captures | none | n/a |
 | OG images | `public/brand/og`, per product `og.png` | brand cards | PNG |
 
@@ -55,7 +55,7 @@ The five boards use the colours and the English interface labels of our own Braa
 ## Gap (left as is)
 
 - **LifeOS in-app screens (WEB-014):** the product page still shows six design boards plus one first-start capture. `ventures/lifeos/app` holds no store screenshots (only Flutter test goldens, which are test renders, not product screens) and has no built simulator app (`build/` holds only a device ipa/xcarchive, no simulator `.app`). A capture needs a new simulator build with demo data and the shared simulator lock: a separate task.
-- **Braavolabs:** beside the design boards the product page carries three app screens since 2026-12-27 (YL-024 c; tool, build, day, rights and sha256 in the records file); two older captures (`screenshot-audit-trail.png`, `screenshot-builder.png`) had no proven origin and were removed in YL-024 (the git history keeps them).
+- **Braavolabs:** beside the design boards the product page carries two app screens since 2026-12-27 (YL-024 c; tool, build, day, rights and sha256 in the records file); two older captures (`screenshot-audit-trail.png`, `screenshot-builder.png`) had no proven origin and were removed in YL-024 (the git history keeps them).
 - **Old store sets** (`ventures/ostinato/app/docs/store/screenshots`, `ventures/gravita/app/docs/store/screenshots`, 2026-08-16): their own READMEs say they are historical and not valid for today's product (28 lessons / 31 movements, old scope). Not used: they would show claims that are not true today.
 - `ventures/choreia/app/docs/evidence/.../screenshots`: evidence images of "not built" states; not suitable as showcase.
 - AVIF: not added; WebP twins already cut each PNG to 2-36 % of its bytes, and no new asset was produced.

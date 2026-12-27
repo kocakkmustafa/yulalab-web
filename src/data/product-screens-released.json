@@ -1,0 +1,14 @@
+{
+  "/projects/braavolabs/screens/approval-queue.png": {
+    "sha256": "b1b2bc0c851e33bfb1d999177eb21243f7d0e75384ea9259c49acc53a1282365",
+    "version": "1.2.0",
+    "source": "braavolabs-mobile@cbfc764",
+    "checkedAt": "2026-12-27"
+  },
+  "/projects/braavolabs/screens/activity-audit.png": {
+    "sha256": "5464e3fa94ea357b650cf58eca8093e0707e205472025165f34579d896182cb0",
+    "version": "1.2.0",
+    "source": "braavolabs-mobile@cbfc764",
+    "checkedAt": "2026-12-27"
+  }
+}
