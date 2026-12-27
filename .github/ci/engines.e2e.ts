@@ -317,8 +317,17 @@ for (const way of ["finger", "mouse", "a slow mouse", "Enter"] as const) {
     await link.scrollIntoViewIfNeeded();
     const to = (await link.getAttribute("href"))!;
     expect(to).not.toBe(at("tr", "/")); // a link to the page itself would prove nothing
-    await page.evaluate(() => document.fonts.ready); // the link stands where it stays
-    const { x, y, width, height } = (await link.boundingBox())!;
+    // The link stands where it stays: five times the same box. Not `document.fonts.ready`: WebKit answers that only once the
+    // page has loaded, and here its scripts are held back.
+    let box = await link.boundingBox();
+    let still = 0;
+    await expect.poll(async () => {
+      const next = await link.boundingBox();
+      still = next && JSON.stringify(next) === JSON.stringify(box) ? still + 1 : 0;
+      box = next;
+      return still;
+    }, { timeout: 30_000, intervals: [100] }).toBeGreaterThanOrEqual(5);
+    const { x, y, width, height } = box!;
     const spot = [x + width / 2, y + height / 2] as const;
     expect(await awake()).toBe(false);
     if (way === "Enter") await link.focus();
