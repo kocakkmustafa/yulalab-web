@@ -4,6 +4,7 @@ import path from "node:path";
 import { Pool } from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/mail/route";
+import { CLOSE_LIMIT_MS } from "@/server/database-scope";
 import { resetPool } from "@/server/db";
 import { readJobAges } from "@/server/job-ages";
 import { drainOutbox, settleMailEvents } from "@/server/mail";
@@ -125,7 +126,8 @@ const NO_CONNECTION = "mail drain got no connection to the database: what was no
 const WAITS = { attempts: 0, started: false, delivered: false };
 
 describe("a mail run whose connection takes its time", () => {
-  it.each([1_500, 3_000])("%i ms: the mail leaves, over one connection", async (ms) => {
+  // The last one is past the 4 s after which the run used to give up.
+  it.each([1_500, 3_000, 4_200])("%i ms: the mail leaves, over one connection", async (ms) => {
     const id = await queueNote();
     const result = await run(ms);
     expect(result).toMatchObject({ status: 200, opened: 1, body: { delivered: 1, remaining: 0, aborted: false, connectFailed: false } });
@@ -136,6 +138,7 @@ describe("a mail run whose connection takes its time", () => {
     const id = await queueNote();
     const result = await run(6_000);
     expect(result).toMatchObject({ status: 503, body: { delivered: 0, uncertain: 0, remaining: null, aborted: true, connectFailed: true } });
+    expect(result.tookMs).toBeGreaterThan(DRAIN_CONNECT_TIMEOUT_MS - 100);
     expect(result.tookMs).toBeLessThan(DRAIN_CONNECT_TIMEOUT_MS + 1_000);
     expect(console.error).toHaveBeenCalledWith(NO_CONNECTION);
     expect([mails.attempts.length, await row(id), await leaseHeld()]).toEqual([0, WAITS, false]);
@@ -157,11 +160,11 @@ describe("a mail run whose connection takes its time", () => {
 });
 
 describe("the sum of the times", () => {
-  it("connecting, the run and giving the lease back end at least 2 s before the timers give up", () => {
+  it("connecting, the run, giving the lease back and closing the connection end at least 2 s before the timers give up", () => {
     const workflow = readFileSync(path.resolve(import.meta.dirname, "../.github/workflows/mail-drain.yml"), "utf8");
     const timers = Math.min(REQUEST_TIMEOUT_MS, Number(/--max-time (\d+)/.exec(workflow)?.[1]) * 1_000);
     expect(DRAIN_CONNECT_TIMEOUT_MS).toBeLessThan(DRAIN_TIME_BUDGET_MS); // It is part of the run's 20 s.
-    expect(DRAIN_TIME_BUDGET_MS + 2 * DRAIN_DB_TIMEOUT_MS + 2_000).toBeLessThanOrEqual(timers);
+    expect(DRAIN_TIME_BUDGET_MS + 2 * DRAIN_DB_TIMEOUT_MS + CLOSE_LIMIT_MS + 2_000).toBeLessThanOrEqual(timers);
   });
 
   it("a run that has no time left for its first mail is no good run", async () => {

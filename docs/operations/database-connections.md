@@ -62,12 +62,14 @@ without the two steps before it (`acquireLeadClient` in `leads.ts`) and the mail
 |---|---|
 | the run, connecting included | 20 s |
 | giving the lease back | 2 s |
-| together | 22 s |
+| closing the connection, on the Worker (`CLOSE_LIMIT_MS`) | 1 s |
+| together | 23 s |
 | the timers that call it give up (`workers/mail-trigger`, `mail-drain.yml`) | 25 s |
 
 A mail is started only while 13 s of the run are left (18 s without its reserve for the end). So with quick statements mails leave as long as connecting takes less than
 about 4.5 s. Between that and 5 s the run connects but starts no mail; past 5 s it ends. Both answer 503 and the mails stay in the queue
-(`mail-recovery.md`, step 2). The provider's report (`/api/mail/events`) still waits 1 s. Test: `tests/mail-drain-connect.test.ts`.
+(`mail-recovery.md`, step 2). Two runs without time for a mail still answer 200 with `budgetExhausted`: one whose statements were slow too, and one with
+nothing but the daily summary waiting. The alarm sees them by the age of the mails (30 minutes, 26 hours). The provider's report (`/api/mail/events`) still waits 1 s. Test: `tests/mail-drain-connect.test.ts`.
 
 ## Who may use one without a proof
 

@@ -16,8 +16,8 @@ export const DRAIN_TIME_BUDGET_MS = 20_000;
 export const DRAIN_DB_TIMEOUT_MS = 1_000;
 /**
  * YL-110: how long the run waits for a connection, apart from its statements. Nobody waits in front of a mail run. It is
- * part of the 20 s above, so the sum stays: at most 20 s with connecting + 2 s to give the lease back = 22 s, and the
- * timers that call the run give up after 25 s.
+ * part of the 20 s above, so the sum stays: at most 20 s with connecting + 2 s to give the lease back + 1 s to
+ * close the connection on the Worker = 23 s, and the timers that call the run give up after 25 s.
  */
 export const DRAIN_CONNECT_TIMEOUT_MS = 5_000;
 export const DRAIN_TAIL_RESERVE_MS = 2_000;
