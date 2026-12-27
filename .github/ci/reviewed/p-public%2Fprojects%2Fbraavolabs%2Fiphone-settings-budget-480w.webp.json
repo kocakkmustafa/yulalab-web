@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/projects/braavolabs/iphone-settings-budget-480w.webp",
+  "publishedSha256": null,
+  "candidateSha256": "9daa5493a60870a7b5cf93037c913c0baf873ca963376164d18787f3d42a08e9",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "App screens straight in the product folder and asked for before the plan demo (YL-024, return of #595)"
+}

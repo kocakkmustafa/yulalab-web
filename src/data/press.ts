@@ -1,6 +1,6 @@
 // YL-108: the files on the press page. Only files whose origin is recorded (docs/product-visual-provenance.md, YL-082).
 // Each press file is a byte copy of `original` (a file the site already carries); tests/press-page.test.ts proves the copy,
-// the size and the pixel size. No screen capture is on the page.
+// the size and the pixel size. App screens are not in this list: they come from src/data/product-screens-records.json.
 // Names, state, version and dates of products are NOT written here: they come from src/data/public-registry.ts.
 export type PressOrigin = "mark" | "icon" | "logo";
 
