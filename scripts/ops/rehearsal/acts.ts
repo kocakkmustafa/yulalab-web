@@ -457,6 +457,8 @@ export async function actClosing(day: Day, browser: Browser | null, resting: rea
   for (const [w, way] of ways.entries()) {
     const openOnes: Open[] = [];
     try {
+      // First of all: it takes ten seconds in which nobody sends, as long as the site keeps an idle connection to the database.
+      const solved = await solvedBefore(day, 20);
       // Before: one request whose link is opened only after closing, and forms filled in but not sent.
       const early = await day.submit("request");
       await day.mailRun();
@@ -468,7 +470,6 @@ export async function actClosing(day: Day, browser: Browser | null, resting: rea
       const asked = performance.now();
       const next = await way.begin();
       const readyAfter = performance.now() - asked;
-      const solved = await solvedBefore(day, 20);
       day.box.delay(300);
       const stopTimer = mailTimer(day);
       const flow = traffic(day, 20, 5, solved);
