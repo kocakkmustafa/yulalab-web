@@ -221,6 +221,8 @@ test("a change of language keeps the section of the page", async ({ page }) => {
   const menu = page.locator("[aria-controls=site-mobile-navigation]");
   const place = page.locator(isPhone(page) ? "#site-mobile-navigation" : "header");
   await page.goto(`${at("tr", "/privacy/motion")}#motion-account-deletion`);
+  // Far below the first screen, so being in view means that the page went there.
+  expect(await section.evaluate((node) => node.getBoundingClientRect().top + window.scrollY > window.innerHeight)).toBe(true);
   for (const lang of ["en", "ar", "en"] as const) {
     const language = place.locator("select:has(option[value=hi])");
     await expect(language).toBeEnabled();

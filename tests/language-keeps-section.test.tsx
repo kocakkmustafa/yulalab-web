@@ -4,9 +4,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocaleSwitcher } from "@/components/layout/LocaleSwitcher";
 
-const navigation = vi.hoisted(() => ({ locale: "tr" }));
+const navigation = vi.hoisted(() => ({ locale: "tr", page: "/privacy/motion" }));
 vi.mock("next-intl", () => ({ useLocale: () => navigation.locale, useTranslations: () => () => "Language" }));
-vi.mock("@/i18n/navigation", () => ({ usePathname: () => "/privacy/motion", useRouter: () => ({ replace: () => {} }) }));
+vi.mock("@/i18n/navigation", () => ({ usePathname: () => navigation.page, useRouter: () => ({ replace: () => {} }) }));
 
 const scrolled = vi.fn();
 const go = (address: string) => window.history.replaceState(null, "", address);
@@ -22,7 +22,7 @@ function choose(value: string, { locale = value, address }: { locale?: string; a
 }
 
 beforeEach(() => {
-  navigation.locale = "tr";
+  Object.assign(navigation, { locale: "tr", page: "/privacy/motion" });
   go("/tr/privacy/motion#motion-account-deletion");
   Element.prototype.scrollIntoView = scrolled;
 });
@@ -30,8 +30,11 @@ afterEach(() => { cleanup(); scrolled.mockClear(); vi.restoreAllMocks(); });
 
 describe("the section of the page after a change of language", () => {
   it("is put back into the address and onto the screen, once, when the browser lost it", () => {
+    const entries = window.history.length;
     choose("en", { address: "/privacy/motion" });
     expect(where()).toBe("/privacy/motion#motion-account-deletion");
+    expect(window.history.length).toBe(entries); // "Back" has no new step
+    expect(scrolled).toHaveBeenCalledWith({ behavior: "instant" });
     expect(scrolled.mock.contexts).toEqual([document.getElementById("motion-account-deletion")]);
     cleanup();
     go("/privacy/motion");
@@ -53,6 +56,15 @@ describe("the section of the page after a change of language", () => {
     go("/privacy/motion");
     render(<LocaleSwitcher />);
     expect(where()).toBe("/privacy/motion");
+  });
+
+  it("is not brought to another page in the chosen language", () => {
+    choose("en", { locale: "tr", address: "/tr/privacy/motion" }); // the change did not come about
+    cleanup();
+    Object.assign(navigation, { locale: "en", page: "/contact" });
+    go("/contact");
+    render(<LocaleSwitcher />);
+    expect(where()).toBe("/contact");
   });
 
   it("a page opened without a section gets none", () => {
