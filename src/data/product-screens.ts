@@ -8,11 +8,11 @@ import released from "./product-screens-released.json";
  * A slot is only a place with its size and its alt text key. A picture is shown on a product page when, and
  * only when, `SCREENS_IN_RELEASE` marks it (below) and `SCREEN_RECORDS` holds a complete record for its file:
  * where it was captured, with what build, that all data is made up, who holds the rights and who confirmed the use. tests/product-screens-yl024.test.tsx
- * refuses a file under `public/projects/<slug>/screens/` without such a record, and a record that does not
+ * refuses a file under `public/projects/<slug>/iphone-*` without such a record, and a record that does not
  * match its file. A product without records or marks shows no app screens at all. The press page needs the record only.
  *
  * To fill the slots: `node scripts/screens/intake.mjs` (docs/screens-intake.md) checks the six raw captures, writes the PNGs
- * and their three WebP twins (`<id>-480w.webp`, `-828w.webp`, `-1206w.webp`) into `public/projects/<slug>/screens/` and the
+ * and their three WebP twins (`iphone-<id>-480w.webp`, `-828w.webp`, `-1206w.webp`) into `public/projects/<slug>/` and the
  * records into `product-screens-records.json`. Nobody types a record by hand.
  */
 export const SCREEN_SIZE = { width: 1206, height: 2622 } as const;
@@ -40,7 +40,8 @@ export const SCREEN_SLOTS: readonly ScreenSlot[] = [
   { id: "settings-budget", slug: "braavolabs", altKey: "braavolabsBudget" },
 ];
 
-export const screenPath = (slot: ScreenSlot) => `/projects/${slot.slug}/screens/${slot.id}.png`;
+/** Straight in the product's folder: the header rules take `/projects/<slug>/<file>` for a file and anything deeper for a page. */
+export const screenPath = (slot: ScreenSlot) => `/projects/${slot.slug}/iphone-${slot.id}.png`;
 
 export type ScreenRecord = {
   /** Public path of the PNG, equal to `screenPath(slot)`. */

@@ -10,7 +10,7 @@
 // its records, its facts. A missing or wrong picture of the chosen product still stops everything. Taking the second product later gives
 // the same files and the same records file, byte for byte, as taking both together. The command ends by naming the places that still
 // have no picture, so nobody takes the set for complete.
-// Files out (all of the asked places or none): public/projects/<product>/screens/<id>.png, its three WebP twins, and the records in
+// Files out (all of the asked places or none): public/projects/<product>/iphone-<id>.png, its three WebP twins, and the records in
 // src/data/product-screens-records.json. Then the report: what was checked by the machine, and the short list of what a person
 // still has to look at (contact sheet in the report folder). Docs: docs/screens-intake.md.
 import { createHash } from "node:crypto";
@@ -121,7 +121,7 @@ export async function intake({ site, from, facts, out, product = null, checkOnly
   // comparison below, so that taking the products one after the other gives the same verdict as taking them together.
   const others = [];
   for (const slot of SLOTS.filter((s) => !slots.includes(s))) {
-    const rel = `/projects/${slot.slug}/screens/${slot.id}.png`;
+    const rel = `/projects/${slot.slug}/iphone-${slot.id}.png`;
     const file = path.join(site, "public", rel);
     if (!existing[rel] || !existsSync(file)) continue;
     try {
@@ -176,7 +176,7 @@ export async function intake({ site, from, facts, out, product = null, checkOnly
   const records = {};
   const written = [];
   for (const { slot, name, png, twins, f } of ready) {
-    const rel = `/projects/${slot.slug}/screens/${slot.id}.png`;
+    const rel = `/projects/${slot.slug}/iphone-${slot.id}.png`;
     records[rel] = {
       path: rel,
       sha256: createHash("sha256").update(png).digest("hex"),
@@ -194,20 +194,20 @@ export async function intake({ site, from, facts, out, product = null, checkOnly
       usageConfirmedBy: f.usageConfirmedBy.trim(),
     };
     if (checkOnly) continue;
-    const dir = path.join(site, "public/projects", slot.slug, "screens");
+    const dir = path.join(site, "public/projects", slot.slug);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(path.join(dir, `${slot.id}.png`), png);
-    written.push(`public/projects/${slot.slug}/screens/${slot.id}.png`);
+    writeFileSync(path.join(dir, `iphone-${slot.id}.png`), png);
+    written.push(`public/projects/${slot.slug}/iphone-${slot.id}.png`);
     for (const [w, twin] of twins) {
-      writeFileSync(path.join(dir, `${slot.id}-${w}w.webp`), twin);
-      written.push(`public/projects/${slot.slug}/screens/${slot.id}-${w}w.webp`);
+      writeFileSync(path.join(dir, `iphone-${slot.id}-${w}w.webp`), twin);
+      written.push(`public/projects/${slot.slug}/iphone-${slot.id}-${w}w.webp`);
     }
   }
   // The records file in the order of the places, whatever the order of the runs: the new records of this run, and every other
   // record exactly as it stands.
   const all = {};
   for (const slot of SLOTS) {
-    const rel = `/projects/${slot.slug}/screens/${slot.id}.png`;
+    const rel = `/projects/${slot.slug}/iphone-${slot.id}.png`;
     const record = records[rel] ?? existing[rel];
     if (record) all[rel] = record;
   }
@@ -216,7 +216,7 @@ export async function intake({ site, from, facts, out, product = null, checkOnly
     writeFileSync(recordsFile, `${JSON.stringify(all, null, 2)}\n`);
     written.push("src/data/product-screens-records.json");
   }
-  const missing = SLOTS.filter((slot) => !all[`/projects/${slot.slug}/screens/${slot.id}.png`]).map((slot) => `${slot.slug}-${slot.id}`);
+  const missing = SLOTS.filter((slot) => !all[`/projects/${slot.slug}/iphone-${slot.id}.png`]).map((slot) => `${slot.slug}-${slot.id}`);
   const missingText = missingPlaces(missing);
 
   // What a machine cannot tell: a contact sheet (all six, and the six status bars enlarged one above the other) and a list.
@@ -245,7 +245,7 @@ export async function intake({ site, from, facts, out, product = null, checkOnly
     const report = [
       `# Screens intake ${now}`, "",
       `## Checked by the command (all ${ready.length} passed${product ? `, product ${product} only` : ""})`,
-      ...ready.map((r) => `- ${r.name}: PNG ${SIZE.width}x${SIZE.height}, opaque, not blank, not a duplicate, ${records[`/projects/${r.slot.slug}/screens/${r.slot.id}.png`].bytes} bytes (limit ${MAX_PNG_BYTES}), simulator notes removed${r.hadMetadata ? " (it had some)" : ""}`),
+      ...ready.map((r) => `- ${r.name}: PNG ${SIZE.width}x${SIZE.height}, opaque, not blank, not a duplicate, ${records[`/projects/${r.slot.slug}/iphone-${r.slot.id}.png`].bytes} bytes (limit ${MAX_PNG_BYTES}), simulator notes removed${r.hadMetadata ? " (it had some)" : ""}`),
       "- facts: dates, build commit, the session that looked, no claim that the founder confirmed",
       `- status bar equal in all ${ready.length} (clock, island, icons)`,
       ...warnings.map((w) => `- WARNING: ${w}`), "",

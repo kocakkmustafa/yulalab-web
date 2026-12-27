@@ -240,7 +240,7 @@ describe("Arabic and phone repairs on the rendered page", () => {
     expect(readdirSync(join(root, "public/brand/press")).filter((f) => /screen|preview|capture/i.test(f))).toEqual([]);
     for (const locale of SUPPORTED_LOCALES) {
       const bare = renderToStaticMarkup(PressView({ locale, email: company.contact.email, rulesApproved: PRESS_USE_RULES_APPROVED, screens: [] }));
-      expect(bare, locale).not.toMatch(/screen-|preview-|\d{8}\.png|-480w|\/screens\//);
+      expect(bare, locale).not.toMatch(/screen-|preview-|\d{8}\.png|-480w|\/iphone-/);
       expect(bare, locale).toContain("<h1");
       const out = html(locale);
       expect(out, locale).not.toMatch(/screen-|preview-|\d{8}\.png/);
@@ -312,7 +312,7 @@ describe("YL-108b: second browser look", () => {
 
   it("the picture box has a fixed height, so nothing jumps when a picture loads", () => {
     const out = html("en");
-    const boxes = [...out.matchAll(/<div class="([^"]*)"><img src="([^"]*)"/g)].map((m) => ({ cls: m[1], screen: m[2].includes("/screens/") }));
+    const boxes = [...out.matchAll(/<div class="([^"]*)"><img src="([^"]*)"/g)].map((m) => ({ cls: m[1], screen: m[2].includes("/iphone-") }));
     expect(boxes).toHaveLength(PRESS_FILES.length + pressScreens().length);
     expect(boxes.filter((b) => b.screen)).toHaveLength(pressScreens().length);
     for (const b of boxes) expect(b.cls).toMatch(b.screen ? /(^| )h-72( |$)/ : /(^| )h-44( |$)/);

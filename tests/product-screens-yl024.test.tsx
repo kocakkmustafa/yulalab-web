@@ -85,12 +85,12 @@ describe("slots", () => {
 });
 
 describe("files and records", () => {
-  it("every picture under public/projects/<slug>/screens has a complete record, every record a slot and a file", () => {
+  it("every picture under public/projects/<slug>/iphone-* has a complete record, every record a slot and a file", () => {
     const found: string[] = [];
     for (const slug of ["lifeos", "braavolabs"]) {
-      const dir = path.join(PUBLIC, "projects", slug, "screens");
+      const dir = path.join(PUBLIC, "projects", slug);
       if (!existsSync(dir)) continue;
-      for (const name of readdirSync(dir)) if (/\.(png|jpe?g|webp)$/i.test(name) && !/-\d+w\.webp$/.test(name)) found.push(`/projects/${slug}/screens/${name}`);
+      for (const name of readdirSync(dir)) if (/^iphone-.*\.(png|jpe?g|webp)$/i.test(name) && !/-\d+w\.webp$/.test(name)) found.push(`/projects/${slug}/${name}`);
     }
     for (const file of found) {
       expect(SCREEN_SLOTS.map(screenPath), `${file} has no slot`).toContain(file);
@@ -105,8 +105,8 @@ describe("files and records", () => {
 
   it("the checker refuses what it must (tried on a throwaway folder)", () => {
     const tmp = path.join(ROOT, "node_modules/.cache/yl024-screens");
-    mkdirSync(path.join(tmp, "projects/lifeos/screens"), { recursive: true });
-    const rel = "/projects/lifeos/screens/today.png";
+    mkdirSync(path.join(tmp, "projects/lifeos"), { recursive: true });
+    const rel = "/projects/lifeos/iphone-today.png";
     const header = (w: number, h: number) => {
       const b = Buffer.alloc(32, 7);
       Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b, 0);
@@ -151,7 +151,7 @@ describe("files and records", () => {
     bad({ width: 100 }, "size");
     bad({ bytes: 1 }, "bytes");
     bad({ origin: "stock" as "device" }, "origin");
-    bad({ path: "/projects/lifeos/screens/missing.png" }, "file missing");
+    bad({ path: "/projects/lifeos/iphone-missing.png" }, "file missing");
     expect(problemsOf(good, rel, path.join(tmp, "nowhere")).join()).toContain("file missing");
   });
 });

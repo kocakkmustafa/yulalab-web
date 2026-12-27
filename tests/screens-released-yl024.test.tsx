@@ -47,7 +47,7 @@ describe("the mark: in the released version", () => {
         const { found, html } = drawn(slug, locale);
         expect(found, `${slug} ${locale}`).toEqual(wanted);
         for (const slot of slots.filter((s) => !marks[screenPath(s)])) {
-          expect(html, `${locale} ${slot.id}`).not.toContain(`/screens/${slot.id}`);
+          expect(html, `${locale} ${slot.id}`).not.toContain(`/iphone-${slot.id}`);
           expect(html, `${locale} ${slot.id}`).not.toContain(messages(locale).productScreens[slot.altKey]);
         }
       }
