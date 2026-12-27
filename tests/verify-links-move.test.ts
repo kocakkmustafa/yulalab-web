@@ -139,7 +139,7 @@ describe("after the move", () => {
 });
 
 describe("waiting", () => {
-  async function run(state: (at: number) => "old" | "new" | "bad" | "ENOTFOUND" | "ECONNRESET", waitSeconds = 0) {
+  async function run(state: (at: number) => "old" | "new" | "bad" | "worse" | "ENOTFOUND" | "ECONNRESET", waitSeconds = 0) {
     let at = 0;
     const said: string[] = [];
     const { answers } = planned(HOST, await read("old"), folder);
@@ -147,12 +147,23 @@ describe("waiting", () => {
       fetchImpl: (async (url: URL, init: RequestInit) => {
         const now = state(at);
         if (now === "ENOTFOUND" || now === "ECONNRESET") throw new TypeError("fetch failed", { cause: { code: now } });
-        return host(now === "old" ? "old" : "new", (u, a) => (now === "bad" && u.pathname === "/li" ? { ...a, status: 404 } : a)).fetchImpl(url, init);
+        return host(now === "old" ? "old" : "new", (u, a) => ((now === "bad" && u.pathname === "/li") || (now === "worse" && u.pathname === "/os") ? { ...a, status: 500 } : a)).fetchImpl(url, init);
       }) as unknown as typeof fetch,
       waitSeconds, now: () => at, sleep: async (s) => void (at += s), say: (line) => said.push(line),
     });
     return { result, at, said, problems };
   }
+
+  it("different and the same in turns: decided, not read for ever; two single faults in two runs are not one difference", async () => {
+    expect(await run((s) => (s % 40 ? "new" : "bad"))).toMatchObject({ result: "different", at: 40 });
+    expect(await run((s) => (s === 0 ? "bad" : s === 20 ? "worse" : "new"))).toMatchObject({ result: "same", at: 60 });
+  });
+
+  it("with a wait, runs count from the third minute", async () => {
+    expect(await run((s) => (s < 60 ? "ECONNRESET" : "new"), 600)).toMatchObject({ result: "same", at: 140 });
+    expect(await run(() => "bad", 600)).toMatchObject({ result: "different", at: 140 });
+    expect((await run(() => "bad", 600)).said[0]).toBe("0 s: different, not counted yet: GET /li");
+  });
 
   it("two runs in a row decide, also after one that was broken", async () => {
     expect(await run(() => "new")).toMatchObject({ result: "same", at: 20 });
@@ -162,7 +173,7 @@ describe("waiting", () => {
 
   it("the old host and a missing name are waited out, said in words; at the end the one is not decided, the other is red", async () => {
     const good = await run((s) => (s < 300 ? "old" : s < 900 ? "ENOTFOUND" : "new"), 35 * 60);
-    expect(good).toMatchObject({ result: "same", at: 920 });
+    expect(good).toMatchObject({ result: "same", at: 880 + 120 + 20 });
     expect(good.said[0]).toMatch(/^0 s: wait, \d+ of \d+ answers come from the old host; asked for up to 35 minutes$/);
     expect(good.said[20]).toBe("400 s: wait, the name has no answer yet; asked for up to 35 minutes");
     expect(await run(() => "old", 600)).toMatchObject({ result: "old host", at: 600 });

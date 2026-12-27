@@ -19,6 +19,7 @@
 //
 // Every expectation below is copied from a test that already pins it (named on each
 // constant); tests/verify-switch.test.ts fails when one of them drifts from its source.
+import { lookup } from "node:dns/promises";
 import { pathToFileURL } from "node:url";
 
 /** src/i18n/locales.ts SUPPORTED_LOCALES; English has no prefix (YL-LANG). */
@@ -56,6 +57,11 @@ const ADDED = "added on the way: ";
 export function providerProblems(body) {
   const text = body.toLowerCase();
   return PROVIDER_MARKS.filter((mark) => text.includes(mark)).map((mark) => ADDED + mark);
+}
+
+/** Lines of a provider in the headers of a page (read ahead, reports of failed connections): said, not red; they put nothing into the page. */
+export function addedHeaders(headers) {
+  return ["speculation-rules", "nel", "report-to"].filter((name) => headers.has(name));
 }
 
 /** Only our own names have the switch "http to https"; a preview address or this computer has none of ours. */
@@ -100,7 +106,7 @@ const localePath = (locale, path, root) => (locale === root ? path : path === "/
 /**
  * @typedef {{ path: string, status: number, kind: string, lang?: string, secure?: boolean,
  *   location?: string, targets?: string[], contentType?: RegExp }} Check
- * @typedef {{ fetchImpl?: typeof fetch, expectSha?: string, askTwice?: boolean, turkishRoot?: boolean, leadsToRoot?: boolean }} VerifyOptions
+ * @typedef {{ fetchImpl?: typeof fetch, expectSha?: string, askTwice?: boolean, turkishRoot?: boolean, leadsToRoot?: boolean, resolve?: (host: string) => Promise<unknown> }} VerifyOptions
  */
 
 /**
@@ -215,17 +221,33 @@ export function compare(check, res, { base, expectSha } = {}) {
   return problems;
 }
 
-/** The name itself has no answer (yet): not a refused connection, a bad certificate or a slow host. */
-export function isNameless(error) {
-  return ["ENOTFOUND", "EAI_AGAIN", "ENODATA"].includes(error?.cause?.code ?? error?.code);
+/**
+ * The name itself has no answer (yet): not a refused connection, a bad certificate or a slow host. Node gives up on a
+ * connection after about ten seconds, a slow resolver included; then the name is asked for by itself.
+ * @param {any} error @param {string} host @param {(host: string) => Promise<unknown>} [resolve]
+ */
+export async function isNameless(error, host, resolve = lookup) {
+  const missing = (e) => ["ENOTFOUND", "EAI_AGAIN", "EAI_FAIL", "ENODATA"].includes(e?.cause?.code ?? e?.code);
+  if (missing(error)) return true;
+  if (error?.name !== "TimeoutError" && error?.cause?.code !== "UND_ERR_CONNECT_TIMEOUT") return false;
+  let timer;
+  const late = new Promise((done) => { timer = setTimeout(() => done(true), 10_000); });
+  try {
+    return await Promise.race([resolve(host).then(() => false, missing), late]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
+
+/** So many addresses in a row without an answer: the others are not asked in this run, each would cost up to 40 seconds. */
+export const DEAD_AFTER = 3;
 
 /**
  * Runs every check against `base` with exactly one GET per path. Returns the rows.
  * @param {string} base
  * @param {VerifyOptions} [options]
  */
-export async function verify(base, { fetchImpl = fetch, expectSha, askTwice = false, turkishRoot = false, leadsToRoot = false } = {}) {
+export async function verify(base, { fetchImpl = fetch, expectSha, askTwice = false, turkishRoot = false, leadsToRoot = false, resolve } = {}) {
   const ask = async (check) => {
     const answer = await fetchImpl(new URL(check.path, base), {
       method: "GET",
@@ -239,27 +261,32 @@ export async function verify(base, { fetchImpl = fetch, expectSha, askTwice = fa
   /** @type {Record<string, unknown>} sha per kind ("health", "version"), when the body had one */
   const shas = {};
   let nameless = false;
+  let dead = 0;
   for (const check of buildChecks({ turkishRoot, base, leadsToRoot })) {
     let res;
     try {
-      // All rows ask one name. Without this a silent resolver would make one run last longer than the whole wait.
+      // All rows ask one name. Without these two a silent resolver or host would make one run last longer than the whole wait.
       if (nameless) throw Object.assign(new TypeError("not asked"), { code: "ENOTFOUND" });
+      if (askTwice && dead >= DEAD_AFTER) throw Object.assign(new Error("not asked"), { name: "not asked, the host gives no answer" });
       res = await ask(check).catch((error) => {
         if (askTwice) return ask(check); // One broken connection is the network's, two are the site's.
         throw error;
       });
     } catch (error) {
-      const noName = isNameless(error);
+      const noName = await isNameless(error, new URL(check.path, base).hostname, resolve);
+      dead++;
       nameless = askTwice && noName;
       rows.push({ check, status: "ERR", location: "", oldHost: false, noName, problems: [noName ? "the name has no answer" : `request failed: ${error instanceof Error ? error.name : "unknown"}`] });
       continue;
     }
+    dead = 0;
     rows.push({
       check,
       status: res.status,
       location: res.headers.get("location") ?? "",
       oldHost: isOldHost(res.headers),
       noName: false,
+      added: check.kind === "page" && !isOldHost(res.headers) ? addedHeaders(res.headers) : [],
       problems: compare(check, res, { base, expectSha }),
     });
     if (check.kind === "health" || check.kind === "version") {
@@ -276,6 +303,8 @@ export async function verify(base, { fetchImpl = fetch, expectSha, askTwice = fa
   }
   return rows;
 }
+
+const paths = (rows) => rows.map((r) => r.check.path).join(" ");
 
 /** Seconds after a change in which one address may still answer from the build before it. */
 export const SETTLE_SECONDS = 120;
@@ -307,7 +336,7 @@ export function countsAtOnce({ check, status, location, problems, oldHost = fals
  * @param {string} base
  * @param {VerifyOptions & { oldHostSeconds?: number, now?: () => number, sleep?: (seconds: number) => Promise<unknown>, say?: (line: string) => void }} [options]
  */
-export async function settle(base, { fetchImpl, expectSha, turkishRoot, oldHostSeconds, now = () => performance.now() / 1000, sleep = (s) => new Promise((r) => setTimeout(r, s * 1000)), say = () => {} } = {}) {
+export async function settle(base, { fetchImpl, expectSha, turkishRoot, resolve, oldHostSeconds, now = () => performance.now() / 1000, sleep = (s) => new Promise((r) => setTimeout(r, s * 1000)), say = () => {} } = {}) {
   if (!expectSha) throw new Error("settle needs the expected commit: without it an old build that is in order would be green");
   const start = now();
   let since = 0;
@@ -316,16 +345,16 @@ export async function settle(base, { fetchImpl, expectSha, turkishRoot, oldHostS
   let excused = false; // One silent run was waited out since the count began; without this end, silence in every other run would never be decided.
   for (let clean = 0; ;) {
     const at = Math.round(now() - start);
-    const rows = await verify(base, { fetchImpl, expectSha, turkishRoot, askTwice: true });
+    const rows = await verify(base, { fetchImpl, expectSha, turkishRoot, resolve, askTwice: true });
     const old = rows.filter((r) => r.oldHost);
     const red = rows.filter((r) => r.problems.length && !r.oldHost);
     const naming = oldHostSeconds !== undefined && at < oldHostSeconds;
     const patient = oldHostSeconds !== undefined && !silent && !excused;
-    const excuse = (r) => r.status === "ERR" && (r.noName ? naming || (patient && !unnamed) : patient);
+    const excuse = (r) => r.status === "ERR" && (r.noName ? naming || (oldHostSeconds !== undefined && old.length > 0) || (patient && !unnamed) : patient);
     const severe = rows.filter((r) => countsAtOnce(r, base) && !excuse(r));
     const waits = red.length > 0 && red.every(excuse);
     unnamed = rows.some((r) => r.noName);
-    silent = rows.some((r) => r.status === "ERR" && !(naming && r.noName));
+    silent = rows.some((r) => r.status === "ERR" && !(r.noName && (naming || old.length)));
     // An old build lacks a page or two. Where most are missing, the new one is broken.
     const fresh = rows.length - old.length;
     const gone = fresh >= 10 && red.filter((r) => Number(r.status) >= 400).length > fresh / 2;
@@ -338,12 +367,19 @@ export async function settle(base, { fetchImpl, expectSha, turkishRoot, oldHostS
       since = Math.round(now() - start); // Its last answer, not the start of this run.
       clean = 0;
       excused = false;
-      say(`${at} s: wait, ${old.length} of ${rows.length} answers come from the old host${red.length ? `; red at the new one: ${red.map((r) => r.check.path).join(" ")}` : ""}`);
+      const answered = red.filter((r) => r.status !== "ERR");
+      say(`${at} s: wait, ${old.length} of ${rows.length} answers come from the old host${answered.length ? `; red at the new one: ${paths(answered)}` : ""}${red.length > answered.length ? `; ${red.length - answered.length} without an answer` : ""}`);
       if (at >= (oldHostSeconds ?? SETTLE_SECONDS)) return { result: "old host", rows };
     } else {
       if (counted && red.length) [clean, excused] = [0, excused || silent];
       else if (counted) clean++;
-      say(`${at} s: ${red.length ? `wait, ${waits && unnamed ? `the name has no answer yet${naming ? `; that is red only after ${oldHostSeconds / 60} minutes` : ""}` : `${waits ? "no answer" : "maybe still the old build"}: ${red.map((r) => r.check.path).join(" ")}`}` : counted ? `clean run ${clean} of 2` : "clean, not counted yet"}`);
+      if (unnamed && naming) [since, clean, excused] = [Math.round(now() - start), 0, false]; // As after the old host: the two minutes begin when the name answers.
+      const others = red.filter((r) => !r.noName);
+      const words = [
+        ...(unnamed ? [`the name has no answer yet${naming ? `; that is red only after ${oldHostSeconds / 60} minutes` : ""}`] : []),
+        ...(others.length ? [`${others.every((r) => r.status === "ERR") ? "no answer" : "maybe still the old build"}: ${paths(others)}`] : []),
+      ];
+      say(`${at} s: ${words.length ? `wait, ${words.join("; ")}` : counted ? `clean run ${clean} of 2` : "clean, not counted yet"}`);
       if (clean === 2) return { result: "green", rows };
     }
     await sleep(PAUSE_SECONDS);
@@ -356,13 +392,14 @@ export function formatTable(rows) {
   const widths = head.map((h, i) => Math.max(h.length, ...lines.map((l) => l[i].length)));
   const fmt = (cells) => cells.map((c, i) => (i === cells.length - 1 ? c : c.padEnd(widths[i]))).join("  ").trimEnd();
   const failed = rows.filter((r) => r.problems.length).length;
-  return [fmt(head), ...lines.map(fmt), `${rows.length - failed}/${rows.length} rows match`].join("\n");
+  const added = [...new Set(rows.flatMap((r) => r.added ?? []))];
+  return [fmt(head), ...lines.map(fmt), ...(added.length ? [`NOTE headers that the provider adds to pages: ${added.join(", ")} (settings of the zone, not red)`] : []), `${rows.length - failed}/${rows.length} rows match`].join("\n");
 }
 
 /** Red rows that a setting of the zone explains, for the last line: the build is not at fault and going back mends nothing. */
 export function onlyZoneSettings(rows) {
   const red = rows.filter((r) => r.problems.length && !r.oldHost);
-  return red.length > 0 && red.every((r) => (r.check.kind === "step" ? Number(r.status) < 500 : r.problems.every((p) => p.startsWith(ADDED))));
+  return red.length > 0 && red.every((r) => (r.check.kind === "step" ? Number(r.status) < 400 && (!URL.canParse(r.location) || isOwnName(new URL(r.location).origin.replace("http:", "https:"))) : r.problems.every((p) => p.startsWith(ADDED))));
 }
 const ZONE = "These red rows come from settings of the zone (http to https, or something added to our pages), not from the build: put the setting right and ask again. No reason for a way back.";
 

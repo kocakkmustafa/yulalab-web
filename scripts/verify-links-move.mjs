@@ -7,13 +7,14 @@
 // the checks of a move are run from one checkout, and it shares the rules for old answers, missing names and http.
 // Only GET and HEAD, no redirect followed, no credentials, no dependency beyond Node. The bodies are kept as fingerprints.
 // compare waits up to n minutes for answers of the old host and for a name without an answer (a resolver may keep "no such
-// record" for half an hour), then wants two runs in a row with the same outcome.
-// Exit: 0 the same (or list written), 1 different or no answer, 3 the old host still answers (not decided, no way back), 64 usage.
+// record" for half an hour). With that option runs count from the third minute after such answers end, as in verify-switch.
+// Same: two runs in a row without a difference. Different: one address differs in two of the runs that count.
+// Exit: 0 the same (or list written), 1 different or no answer, 3 the old host still answers (not decided, no way back), 64 usage or a file that cannot be read.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { isNameless, isOldHost, isOwnName, stepProblems } from "./verify-switch.mjs";
+import { DEAD_AFTER, SETTLE_SECONDS, isNameless, isOldHost, isOwnName, stepProblems } from "./verify-switch.mjs";
 
 /** The short addresses, and the part of the first page each one leads to. */
 export const SHORT = {
@@ -58,12 +59,13 @@ const partOf = (ask) => SHORT[pathOf(ask).replace(/(.)\/$/, "$1")];
 
 /**
  * One pass over all addresses. A Location of the host itself is kept without its origin.
- * @param {string} base @param {{ fetchImpl?: typeof fetch }} [options] @returns {Promise<Record<string, any>>}
+ * @param {string} base @param {{ fetchImpl?: typeof fetch, resolve?: (host: string) => Promise<unknown> }} [options] @returns {Promise<Record<string, any>>}
  */
-export async function readAll(base, { fetchImpl = fetch } = {}) {
+export async function readAll(base, { fetchImpl = fetch, resolve } = {}) {
   const origin = new URL(base).origin;
   const answers = {};
   let nameless = false;
+  let dead = 0;
   for (const ask of addresses(origin)) {
     const url = new URL(ask.path, ask.http ? origin.replace("https:", "http:") : origin);
     const once = async () => {
@@ -72,7 +74,9 @@ export async function readAll(base, { fetchImpl = fetch } = {}) {
     };
     try {
       if (nameless) throw Object.assign(new TypeError("not asked"), { code: "ENOTFOUND" });
+      if (dead >= DEAD_AFTER) throw new Error("not asked");
       const { res, body } = await once().catch(once);
+      dead = 0;
       const headers = {};
       for (const name of HEADERS) if (res.headers.has(name)) headers[name] = res.headers.get(name).replace(/\s*,\s*/g, ", ").trim();
       if (headers.location && !ask.http && URL.canParse(headers.location, url)) {
@@ -82,7 +86,8 @@ export async function readAll(base, { fetchImpl = fetch } = {}) {
       if (headers["set-cookie"]) headers["set-cookie"] = "(a cookie)"; // Its value is nobody's business.
       answers[nameOf(ask)] = { status: res.status, headers, ...fingerprint(body), oldHost: isOldHost(res.headers) };
     } catch (error) {
-      nameless = isNameless(error);
+      nameless = await isNameless(error, url.hostname, resolve);
+      dead++;
       answers[nameOf(ask)] = { status: "ERR", noName: nameless, headers: {}, bytes: 0, sha256: "", oldHost: false };
     }
   }
@@ -187,29 +192,38 @@ export function differences(base, before, now) {
 }
 
 /**
- * Reads until two runs in a row say the same thing about the new host.
+ * Reads until the new host is certain: two runs in a row without a difference, or one address that differs in two counted runs.
  * @param {string} base @param {Record<string, any>} before
- * @param {{ fetchImpl?: typeof fetch, waitSeconds?: number, now?: () => number, sleep?: (seconds: number) => Promise<unknown>, say?: (line: string) => void }} [options]
+ * @param {{ fetchImpl?: typeof fetch, resolve?: (host: string) => Promise<unknown>, waitSeconds?: number, now?: () => number, sleep?: (seconds: number) => Promise<unknown>, say?: (line: string) => void }} [options]
  */
-export async function compareMove(base, before, { fetchImpl, waitSeconds = 0, now = () => performance.now() / 1000, sleep = (s) => new Promise((r) => setTimeout(r, s * 1000)), say = () => {} } = {}) {
+export async function compareMove(base, before, { fetchImpl, resolve, waitSeconds = 0, now = () => performance.now() / 1000, sleep = (s) => new Promise((r) => setTimeout(r, s * 1000)), say = () => {} } = {}) {
   const start = now();
-  for (let last; ;) {
+  let since = 0;
+  /** @type {Map<string, number>} how often an address differed in the runs that count */
+  const seen = new Map();
+  for (let clean = 0; ;) {
     const at = Math.round(now() - start);
-    const answers = await readAll(base, { fetchImpl });
+    const answers = await readAll(base, { fetchImpl, resolve });
     const all = Object.values(answers);
     const old = all.filter((a) => a.oldHost).length;
     const nameless = all.some((a) => a.noName);
     const problems = differences(base, before, answers);
+    const names = [...new Set(problems.map((p) => p.split(": ")[0]))];
     if ((old || nameless) && at < waitSeconds) {
-      say(`${at} s: wait, ${old ? `${old} of ${all.length} answers come from the old host` : "the name has no answer yet"}; asked for up to ${waitSeconds / 60} minutes`);
-      last = undefined;
+      const red = names.filter((name) => answers[name].status !== "ERR");
+      say(`${at} s: wait, ${old ? `${old} of ${all.length} answers come from the old host` : "the name has no answer yet"}; asked for up to ${waitSeconds / 60} minutes${red.length ? `; different at the new one: ${red.join(", ")}` : ""}`);
+      since = Math.round(now() - start);
+      clean = 0;
     } else if (old) {
       return { result: "old host", problems };
+    } else if (waitSeconds && !nameless && at - since < SETTLE_SECONDS) {
+      say(`${at} s: ${names.length ? `different, not counted yet: ${names.join(", ")}` : "the same, not counted yet"}`);
     } else {
-      const result = problems.length ? "different" : "same";
-      if (result === last) return { result, problems };
-      say(`${at} s: ${result === "same" ? "the same" : `${problems.length} differences`}, asked once more`);
-      last = result;
+      clean = names.length ? 0 : clean + 1;
+      for (const name of names) seen.set(name, (seen.get(name) ?? 0) + 1);
+      if (clean === 2) return { result: "same", problems };
+      if (names.some((name) => (seen.get(name) ?? 0) >= 2)) return { result: "different", problems };
+      say(`${at} s: ${names.length ? `different: ${names.join(", ")}` : "the same"}; asked once more`);
     }
     await sleep(PAUSE_SECONDS);
   }
@@ -252,12 +266,20 @@ async function main() {
     console.log(`LIST WRITTEN: ${Object.keys(answers).length} answers of the old host`);
     return;
   }
-  const list = JSON.parse(readFileSync(args.file, "utf8"));
-  const plan = planned(args.base, list.answers, args.release);
+  let list;
+  let plan;
+  try {
+    list = JSON.parse(readFileSync(args.file, "utf8"));
+    if (list.base !== args.base) console.log(`NOTE the list was read from ${list.base}`);
+    plan = planned(args.base, list.answers, args.release);
+  } catch (error) {
+    console.error(`NOTHING ASKED, the list or the release folder cannot be read: ${error instanceof Error ? error.message : error}`);
+    process.exit(64);
+  }
   for (const line of plan.changes) console.log(`PLANNED ${line}`);
   const { result, problems } = await compareMove(args.base, plan.answers, { waitSeconds: args.waitSeconds, say: (line) => console.log(line) });
   for (const line of problems) console.log(`DIFFERENT ${line}`);
-  console.log(result === "same" ? `THE SAME as the list of ${list.readAt}${plan.changes.length ? " with the planned changes" : ""}` : result === "old host" ? "NOT DECIDED: this network still gets the old host. No reason for a way back; ask from another network, or later." : `${problems.length} DIFFERENCES`);
+  console.log(result === "same" ? `THE SAME as the list of ${list.readAt}${plan.changes.length ? " with the planned changes" : ""}` : result === "old host" ? "NOT DECIDED: this network still gets the old host. No reason for a way back; ask from another network, or later. DIFFERENT rows above, if any, are findings about the new host." : `${problems.length} DIFFERENCES`);
   process.exit(EXIT[result]);
 }
 

@@ -21,6 +21,7 @@ import { EXIT,
   countsAtOnce,
   corpExpected,
   formatTable,
+  isNameless,
   onlyZoneSettings,
   parseArgs,
   settle,
@@ -389,6 +390,21 @@ describe("nothing that a provider adds on the way", () => {
     expect(await said(ROBOTS_TXT.slice(0, -2))).toEqual([["robots.txt is not our text"], false]);
   });
 
+  it("headers that the provider adds are said, not red; the old host's are not said", async () => {
+    const added = { "speculation-rules": '"/cdn-cgi/speculation"', nel: "{}" };
+    const rows = await verify(BASE, { fetchImpl: fakeHost((_p, a) => ({ ...a, headers: { ...a.headers, ...added } })).fetchImpl });
+    expect(failing(rows)).toEqual({});
+    expect(formatTable(rows)).toContain("NOTE headers that the provider adds to pages: speculation-rules, nel (");
+    expect(formatTable(await verify(BASE, { fetchImpl: fakeHost().fetchImpl }))).not.toContain("NOTE");
+  });
+
+  it("over http, another site or an error is no setting of ours", async () => {
+    const said = async (send: (url: URL) => string | null, status: number) => onlyZoneSettings(await verify(LIVE, { fetchImpl: ownHost(send, status).fetchImpl }));
+    expect(await said(() => "https://other.example/", 301)).toBe(false);
+    expect(await said(() => null, 404)).toBe(false);
+    expect(await said(() => null, 200)).toBe(true);
+  });
+
   it("a fault of the build beside it is not called a setting of the zone", async () => {
     const { fetchImpl } = fakeHost((p, a) => (p === "/" ? { ...a, body: `${a.body}/cdn-cgi/` } : p === "/pl" ? { ...a, status: 404 } : a));
     expect(onlyZoneSettings(await verify(BASE, { fetchImpl }))).toBe(false);
@@ -497,7 +513,7 @@ describe("right after a change (--settle)", () => {
 
   it.each(["ENOTFOUND", "EAI_AGAIN"])("during a move a name without an answer (%s) is waited out for the given minutes, said in words, and red only after them", async (code) => {
     const back = await unnamed((s) => (s < 1_800 ? code : undefined), 35 * 60);
-    expect(back).toMatchObject({ result: "green", at: 1_820 });
+    expect(back).toMatchObject({ result: "green", at: 1_780 + 120 + 20 });
     expect(back.said[0]).toBe("0 s: wait, the name has no answer yet; that is red only after 35 minutes");
     // One name for all rows: a run asks it twice, not twice for each row, or a slow resolver would eat the time.
     expect(back.asked).toBe((1_800 / 20) * 2);
@@ -510,13 +526,51 @@ describe("right after a change (--settle)", () => {
     // A name that comes and goes, then a new host that fails: red in that run.
     expect(await unnamed((s) => (s < 60 ? "ENOTFOUND" : undefined), 35 * 60, (_s, p, a) => (p === "/en" ? { ...a, status: 503 } : a))).toMatchObject({ result: "red", at: 60 });
     // The missing name does not use up the one run that a broken connection has.
-    expect(await unnamed((s) => (s < 60 ? "ENOTFOUND" : s === 60 ? "ECONNRESET" : undefined), 35 * 60)).toMatchObject({ result: "green", at: 140 });
-    expect(await unnamed((s) => (s === 120 || s === 160 ? "ENOTFOUND" : s === 200 ? "ECONNRESET" : undefined), 35 * 60)).toMatchObject({ result: "green", at: 240 });
+    expect(await unnamed((s) => (s < 60 ? "ENOTFOUND" : s === 60 ? "ECONNRESET" : undefined), 35 * 60)).toMatchObject({ result: "green", at: 40 + 120 + 20 });
+    expect(await unnamed((s) => (s === 120 || s === 160 ? "ENOTFOUND" : s === 200 ? "ECONNRESET" : undefined), 35 * 60)).toMatchObject({ result: "green", at: 160 + 120 + 20 });
   });
 
   it("a name that is lost and an old host in turns: waited out, then the two minutes, then two clean runs", async () => {
     const back = await unnamed((s) => (s >= 600 && s < 1_200 ? "ENOTFOUND" : undefined), 35 * 60, (s, p, a) => (s < 600 ? oldHost(p, a) : a));
-    expect(back).toMatchObject({ result: "green", at: 1_220 });
+    expect(back).toMatchObject({ result: "green", at: 1_180 + 120 + 20 });
+    // An old page in the first two minutes after the name is back is no fault of the build.
+    expect(await unnamed((s) => (s < 1_200 ? "ENOTFOUND" : undefined), 35 * 60, (s, p, a) => (s === 1_200 ? old(p, a) : a))).toMatchObject({ result: "green", at: 1_320 });
+  });
+
+  it("the old host and a missing name in one run, after the time: not decided, never red", async () => {
+    const run = async (oldHostSeconds: number) => {
+      let at = 0;
+      let asked = 0;
+      const { fetchImpl } = fakeHost((p, a) => oldHost(p, a));
+      const { result } = await settle(BASE, {
+        fetchImpl: (async (url: URL, init: RequestInit) => {
+          if (asked++ > 2) throw new TypeError("fetch failed", { cause: { code: "ENOTFOUND" } });
+          return fetchImpl(url, init);
+        }) as unknown as typeof fetch,
+        expectSha: SHA, oldHostSeconds, now: () => at, sleep: async (s) => { at += s; asked = 0; },
+      });
+      return [result, at];
+    };
+    expect(await run(600)).toEqual(["old host", 600]);
+  });
+
+  it("a connection that ran out of time asks for the name by itself: a slow resolver is a missing name, a slow host is not", async () => {
+    const timeout = new TypeError("fetch failed", { cause: { code: "UND_ERR_CONNECT_TIMEOUT" } });
+    expect(await isNameless(timeout, "x", async () => { throw Object.assign(new Error("x"), { code: "EAI_AGAIN" }); })).toBe(true);
+    expect(await isNameless(timeout, "x", async () => ({ address: "192.0.2.1" }))).toBe(false);
+    expect(await isNameless(new DOMException("x", "TimeoutError"), "x", async () => { throw Object.assign(new Error("x"), { code: "ENOTFOUND" }); })).toBe(true);
+    const never = async () => { throw new Error("the name must not be asked for"); };
+    expect(await isNameless(new TypeError("fetch failed", { cause: { code: "ECONNREFUSED" } }), "x", never)).toBe(false);
+    expect(await isNameless(new TypeError("fetch failed", { cause: { code: "EAI_FAIL" } }), "x", never)).toBe(true);
+  });
+
+  it("a host that gives no answer is not asked for every address: three, twice each", async () => {
+    let asked = 0;
+    const rows = await verify(BASE, { askTwice: true, fetchImpl: (async () => { asked++; throw new TypeError("network"); }) as unknown as typeof fetch });
+    expect(asked).toBe(6);
+    expect(rows).toHaveLength(buildChecks().length);
+    expect(rows.every((r) => r.status === "ERR" && !r.noName)).toBe(true);
+    expect(rows[5].problems).toEqual(["request failed: not asked, the host gives no answer"]);
   });
 
   it("a page of the provider or a missing step to https is waited out for two minutes, then red", async () => {
