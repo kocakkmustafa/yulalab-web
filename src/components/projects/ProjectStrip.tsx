@@ -50,6 +50,8 @@ export function ProjectStrip({
                   <Image
                     src={STRIP_ICON_SLUGS.has(o.slug) ? `/projects/${o.slug}/icon-512.webp` : `/projects/${o.slug}/icon.png`}
                     unoptimized
+                    // YL-085: the text comes first. Unsaid, the browser puts these large files before the page's scripts in some visits and after them in others.
+                    fetchPriority="low"
                     alt=""
                     width={200}
                     height={200}

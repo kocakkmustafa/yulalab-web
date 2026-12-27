@@ -1,3 +1,4 @@
+import { Activity } from "react";
 import { fillOstinatoCountsFor } from "@/data/ostinato-counts";
 import { DesignPreviewSection } from "@/components/projects/DesignPreviewSection";
 import { ProductScreens } from "@/components/projects/ProductScreens";
@@ -127,10 +128,15 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
           </span>
         </div>
 
-        {/* LK0 — horizontal project strip, after the reference "Works" rail */}
-        <div className="pt-12">
-          <ProjectStrip projects={projects} currentSlug={project.slug} label={t("back")} />
-        </div>
+        {/* LK0 — horizontal project strip, after the reference "Works" rail.
+            YL-085: each Activity on this page is a part of its own for React. A press while the page loads makes React take over
+            at once what is pressed, in one piece; without the parts that was the whole page, and the press waited for all of it.
+            Nothing is drawn for them. Activity, not Suspense: Suspense moves large markup. */}
+        <Activity>
+          <div className="pt-12">
+            <ProjectStrip projects={projects} currentSlug={project.slug} label={t("back")} />
+          </div>
+        </Activity>
 
         {/* hero */}
         <header className="relative pt-16 pb-16">
@@ -174,6 +180,7 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
           {/* (1) value proposition — founder direction 2026-11-02: a short
               promotional read of the finished product, every sentence backed
               by what the product's main branch ships today */}
+          <Activity>
           {p.pitchTitle ? (
             <section className="pb-24" aria-labelledby="product-pitch-heading" data-testid="product-pitch" data-item="1">
               <Reveal>
@@ -325,6 +332,9 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
             </section>}
           </div>
 
+          </Activity>
+
+          <Activity>
           {/* YL-107: a proven example of use, only where one is on record (none today) */}
           <ProductExample project={project} />
 
@@ -338,6 +348,11 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
             />
           </div>
 
+          </Activity>
+
+          <Activity>
+          {/* One part down to the last fold: the pictures must be asked for before the demo can be used (ScreensBeforeDemo), and on a
+              phone all sections must fold at once, before the page goes to the one its address names (ResponsiveDetails). */}
           {/* W3-6: the design previews are always visible (also on mobile); only the product shots and the demo fold. */}
           <div className="pb-12 lg:pb-24"><DesignPreviewSection slug={project.slug} locale={locale} /><ProductScreens slug={project.slug} beforeDemo={project.slug === "braavolabs"} /></div>
 
@@ -429,9 +444,11 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
               </div>
             </ResponsiveDetails>
           ) : null}
+          </Activity>
         </div>
 
         {/* cross-navigation */}
+        <Activity>
         <nav
           aria-label={t("otherNext")}
           className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:gap-4 pb-20"
@@ -451,6 +468,7 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
             </Link>
           ))}
         </nav>
+        </Activity>
       </div>
     </div>
   );
