@@ -12,8 +12,9 @@ import { afterPaint } from "@/lib/after-paint";
  * the next frame; then React takes over the opening and gets the click, once, so that the link does all it does later. When
  * React draws the opening anew while a mouse button is down on a link, the browser makes no click of it: the link that stands
  * in its place gets one. A click with a modifier key or the middle button is the browser's (a new tab, at once); what counts
- * the clicks hears of it afterwards. Buttons, fields and lists keep everything they had, and so do keys, a link that always
- * opens elsewhere and every press outside the opening (one beside the open menu closes it).
+ * the clicks hears of it afterwards. Enter on a link is such a click too: taken over inside the key, the link would be gone
+ * before the browser follows it. Buttons, fields and lists keep everything they had, and so do all other keys, a link that
+ * always opens elsewhere and every press outside the opening (one beside the open menu closes it).
  *
  * What waits on the window for the visitor's first gesture while the event rises (the scene on a phone, which React may have
  * before the opening) is told of the press after the next frame, so that its work is not part of the press either. What listens
@@ -24,11 +25,12 @@ import { afterPaint } from "@/lib/after-paint";
  *
  * Called from src/instrumentation-client.ts, before React begins: one press before the hold is there takes over everything.
  */
-const BY_BROWSER = 'a[href]:not([target],[download],[href^="mailto:"]),summary';
+const LINK = 'a[href]:not([target],[download],[href^="mailto:"])';
+const BY_BROWSER = `${LINK},summary`;
 const CONTROLS = 'a[href],button,input,select,textarea,summary,label,audio,video,iframe,[role="button"],[contenteditable],[tabindex="0"]';
-/** Every event of a finger or a mouse that React answers by taking over; a swipe ends in pointercancel, a long press in contextmenu. */
+/** Every event of a finger or a mouse that React answers by taking over, and of a key (only Enter on a link is held); a swipe ends in pointercancel, a long press in contextmenu. */
 const PRESSES = ["pointerdown", "pointerup", "pointercancel", "mousedown", "mouseup", "touchstart", "touchend", "touchcancel", "click", "auxclick", "dblclick",
-  "contextmenu", "dragstart", "dragend"] as const;
+  "contextmenu", "dragstart", "dragend", "keydown", "keypress"] as const;
 /** The header's open menu closes with a press beside it, also with one on the opening. */
 const OPEN_MENU = '[data-site-doors-trigger][aria-expanded="true"]';
 
@@ -101,6 +103,7 @@ export function holdEarlyTaps(): void {
     }
     if (!(event.target instanceof Element) || !opening.contains(event.target) || document.querySelector(OPEN_MENU)) return;
     const control = event.target.closest(CONTROLS);
+    if (event instanceof KeyboardEvent && !(event.key === "Enter" && control?.matches(LINK))) return;
     if (event.type === "pointerdown") pressed = undefined;
     if (!control || control.matches(BY_BROWSER)) {
       const link = control instanceof HTMLAnchorElement && event instanceof MouseEvent;

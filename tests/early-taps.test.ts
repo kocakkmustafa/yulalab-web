@@ -7,6 +7,7 @@ import { holdEarlyTaps } from "@/lib/early-taps";
 
 const PRESSES = ["pointerdown", "pointerup", "pointercancel", "mousedown", "mouseup", "touchstart", "touchend", "touchcancel", "click", "auxclick", "dblclick",
   "contextmenu", "dragstart", "dragend"];
+const KEYS = ["keydown", "keypress"];
 const heard = vi.fn((event: Event) => event.type);
 const opening = () => document.querySelector<HTMLElement>("[data-yula-experience]")!;
 const press = (selector: string, type = "pointerdown") => {
@@ -22,13 +23,13 @@ beforeEach(() => {
       <label>Name</label><input><select></select><textarea></textarea><div role="button" id="role"></div><div tabindex="0" id="stop"></div>
     </div>`;
   // Where React listens.
-  for (const type of PRESSES) document.addEventListener(type, heard, true);
+  for (const type of [...PRESSES, ...KEYS]) document.addEventListener(type, heard, true);
 });
 afterEach(() => {
   // The end of the wait takes the listeners of the window away with the next press.
   opening().dataset.experienceMounted = "true";
   press("h1");
-  for (const type of PRESSES) document.removeEventListener(type, heard, true);
+  for (const type of [...PRESSES, ...KEYS]) document.removeEventListener(type, heard, true);
 });
 
 describe("a press while the opening loads", () => {
@@ -69,6 +70,22 @@ describe("a press while the opening loads", () => {
       expect([(clicks()[0].target as Element).id, clicks()[0].detail, clicks()[0].clientX, clicks()[0].defaultPrevented]).toEqual(["link", 1, 7, false]);
       await frame();
       expect(clicks()).toHaveLength(1);
+    });
+
+    it("made with Enter is held as well, from the key on; every other key, and Enter elsewhere, reaches React as before", () => {
+      holdEarlyTaps();
+      const key = (selector: string, type: string, name: string) => {
+        heard.mockClear();
+        const event = new KeyboardEvent(type, { bubbles: true, cancelable: true, key: name });
+        document.querySelector(selector)!.dispatchEvent(event);
+        return [heard.mock.calls.length, event.defaultPrevented];
+      };
+      for (const type of KEYS) {
+        expect([type, key("#link", type, "Enter")]).toEqual([type, [0, false]]);
+        for (const [selector, name] of [["#link", "Tab"], ["#link", " "], ["summary", "Enter"], ["#elsewhere", "Enter"], ["input", "Enter"], ["h1", "Tab"], ["#in-link", "Enter"]]) {
+          expect([type, selector, name, key(selector, type, name)]).toEqual([type, selector, name, [1, false]]);
+        }
+      }
     });
 
     it("two clicks come as two", async () => {
