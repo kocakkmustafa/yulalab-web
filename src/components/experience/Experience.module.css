@@ -3363,3 +3363,15 @@
     pointer-events: none;
   }
 }
+
+/* On a phone the label column of a proof card is as wide as its longest word, the same in every row of the card. */
+@media (max-width: 767px) {
+  .provenance { grid-template-columns: minmax(56px, min-content) minmax(0, 1fr); column-gap: 9px; }
+  .provenance div { grid-column: 1 / -1; grid-template-columns: subgrid; }
+  .provenance dt { overflow-wrap: normal; word-break: keep-all; }
+}
+
+/* Arabic and Devanagari letters join, spacing pulls them apart: the rule of globals.css, which leaves the 3D opening to
+   this file. */
+:global(:is([lang="ar"], [lang="hi"])) .journey,
+:global(:is([lang="ar"], [lang="hi"])) .journey * { letter-spacing: normal !important; }
