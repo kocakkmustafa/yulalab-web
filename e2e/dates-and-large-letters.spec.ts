@@ -1,35 +1,56 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 /** Pages in Arabic with a date behind Arabic letters: the year stands left of the day, as everywhere else. */
-const DATED = ["/ar/transparency", "/ar/lab", "/ar/accessibility", "/ar/notes/how-we-verify-claims", "/ar/notes/lifeos-on-device-encryption", "/ar/notes/braavolabs-primitives-and-providers"];
+const DATED = ["/ar/transparency", "/ar/lab", "/ar/accessibility", "/ar/notes/how-we-verify-claims", "/ar/notes/lifeos-on-device-encryption", "/ar/notes/braavolabs-primitives-and-providers", "/ar/privacy"];
+
+/** Every date in the text of the page: how many are drawn, and which of them stand turned round. */
+const datesOf = (page: Page) =>
+  page.evaluate(() => {
+    // A date in a closed part has no place on the screen: open every one.
+    for (const closed of document.querySelectorAll("details")) closed.open = true;
+    const turned: string[] = [];
+    let dates = 0;
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const node = texts.currentNode as Text;
+      for (const date of node.data.matchAll(/(?<![\w.-])\d{4}-\d{2}-\d{2}(?![\w-])/g)) {
+        const box = (from: number, to: number) => {
+          const range = document.createRange();
+          range.setStart(node, date.index + from);
+          range.setEnd(node, date.index + to);
+          return range.getClientRects()[0];
+        };
+        const year = box(0, 4), day = box(8, 10);
+        if (!year?.width || !day?.width) continue;
+        dates += 1;
+        // Over two lines the sides say nothing.
+        if (Math.abs(year.top - day.top) < 3 && year.left > day.left) turned.push(node.data.trim().slice(0, 60));
+      }
+    }
+    return { dates, turned };
+  });
 
 test("a date keeps its order in Arabic", async ({ page }) => {
   for (const url of DATED) {
     await page.goto(url);
-    const seen = await page.evaluate(() => {
-      const turned: string[] = [];
-      let dates = 0;
-      const texts = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
-      while (texts.nextNode()) {
-        const node = texts.currentNode as Text;
-        for (const date of node.data.matchAll(/(?<![\w.-])\d{4}-\d{2}-\d{2}(?![\w-])/g)) {
-          const box = (from: number, to: number) => {
-            const range = document.createRange();
-            range.setStart(node, date.index + from);
-            range.setEnd(node, date.index + to);
-            return range.getClientRects()[0];
-          };
-          const year = box(0, 4), day = box(8, 10);
-          if (!year?.width || !day?.width) continue;
-          dates += 1;
-          // Over two lines the sides say nothing.
-          if (Math.abs(year.top - day.top) < 3 && year.left > day.left) turned.push(node.data.trim().slice(0, 60));
-        }
-      }
-      return { dates, turned };
-    });
+    const seen = await datesOf(page);
     expect(seen.dates, url).toBeGreaterThan(0);
     expect.soft(seen.turned, url).toEqual([]);
+  }
+});
+
+/** The pages come from the site's own sitemap, so a new page is looked at without a line here. */
+test("no page in Arabic shows a date turned round", async ({ page, request }) => {
+  test.setTimeout(240_000);
+  const xml = await (await request.get("/sitemap.xml")).text();
+  const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1].trim()).pathname);
+  const urls = new Set(paths.filter((p) => p === "/ar" || p.startsWith("/ar/")));
+  expect(urls.size).toBeGreaterThan(10);
+  for (const url of DATED) expect([...urls], "the sitemap holds the pages with a date").toContain(url);
+  for (const url of urls) {
+    const answer = await page.goto(url, { waitUntil: "domcontentloaded" });
+    expect(answer?.status(), url).toBe(200);
+    expect.soft((await datesOf(page)).turned, url).toEqual([]);
   }
 });
 
