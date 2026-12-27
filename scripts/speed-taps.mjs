@@ -100,6 +100,9 @@ const pressEarly = (name, selectors) => ({
         const covered = has();
         // What the press met, noted by the press itself: between this look and the touch the page goes on.
         window.addEventListener("pointerdown", (event) => {
+          // Not judged either: when the page was through with the click, seen from the finger. A click that is held until after
+          // the frame leaves the number of the row and is found here.
+          window.addEventListener("click", () => { window.__speedPress.clicked = Math.round(performance.now() - event.timeStamp); }, { once: true });
           window.__speedPress = {
             on: `${el.tagName} ${el.getAttribute("href") ?? el.getAttribute("aria-label") ?? el.textContent.trim()}`, hit: el.contains(event.target),
             // Not a judgement, for reading: React may have the control a frame before the opening says so.
@@ -338,6 +341,7 @@ async function visit(browser, devices, scenario) {
       await page.waitForTimeout(step.early ? 2_500 : 1_000);
       // All of this page: the frame a touch waits for can have begun before it. partsOf() picks by time. Without them the number still counts.
       const frames = await page.evaluate(longFrames).catch(() => null);
+      if (press) press.clicked = await page.evaluate(() => window.__speedPress?.clicked).catch(() => undefined);
       await readCount();
       // Then the number is the answer up to the moment the old document was left, not the loading of the new one. The last
       // count of the old one is often lost on the way, its reports are not: they were handed out before.

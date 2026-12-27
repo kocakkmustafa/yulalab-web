@@ -74,7 +74,8 @@ export function holdEarlyTaps(): void {
   let delivering = false;
   let pressed: HTMLAnchorElement | undefined;
   const hold = (event: Event) => {
-    if (delivering) return;
+    // Our own events: the held click, and what the window is told below.
+    if (delivering || !(event.target instanceof Node)) return;
     const opening = waiting();
     if (!opening) {
       if (coming()) return;

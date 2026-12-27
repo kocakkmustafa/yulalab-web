@@ -48,45 +48,68 @@ for (const { name, target, inside } of [
   });
 }
 
-// What a click does must not depend on when it comes: the link is followed, once, with all that hangs on it.
-for (const { name, script } of [{ name: "by finger", script: "tap" }, { name: "by mouse", script: "click" },
+// What a click does must not depend on when it comes: the link is followed, once, as later. Where the browser has a graphics
+// card, React draws the opening anew and the link is the router's; without one (a runner) the plain page stays, and its link
+// loads the next document. The renderer's name is replaced for the first kind, as in experience-first-view.spec.ts.
+const CONSULTING = "#experience-hero a[href$='/consulting']";
+for (const { name, press, card } of [
+  { name: "by finger", press: "tap", card: true },
+  { name: "by mouse", press: "click", card: true },
   // The opening is drawn anew between the two halves of the click.
-  { name: "by a slow mouse button", script: "slow" }] as const) {
-  test(`the first link pressed ${name} while the opening loads leads to its page, once, without a new document`, async ({ page }) => {
-    test.setTimeout(90_000);
+  { name: "by a slow mouse button", press: "slow", card: true },
+  { name: "by finger on the plain page", press: "tap", card: false },
+  { name: "by mouse on the plain page", press: "click", card: false },
+] as const) {
+  test(`the first link pressed ${name} while the opening loads leads to its page, once`, async ({ page }) => {
+    test.setTimeout(150_000);
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
-    await page.addInitScript(() => {
-      const w = window as unknown as { __clicks: number; __early?: boolean };
-      w.__clicks = 0;
-      document.addEventListener("click", (event) => { if ((event.target as Element).closest?.("a[href]")) w.__clicks += 1; });
+    await page.addInitScript((renderer) => {
+      const original = WebGL2RenderingContext.prototype.getParameter;
+      WebGL2RenderingContext.prototype.getParameter = function (key: number) {
+        const value = original.call(this, key);
+        return typeof value === "string" && /swiftshader|llvmpipe|software|metal|angle|gpu/i.test(value) ? renderer : value;
+      };
+      // Kept over a new document.
       window.addEventListener("pointerdown", () => {
-        w.__early ??= document.querySelector("[data-yula-experience]")?.getAttribute("data-experience-mounted") === "false";
-      }, { capture: true });
-    });
-    const documents: string[] = [];
-    page.on("request", (request) => { if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documents.push(request.url()); });
-    await page.goto("/", { waitUntil: "commit" });
-    const place = await page.waitForFunction(() => {
-      const link = document.querySelector("#experience-hero a[href$='/consulting']");
-      if (!link || !Object.keys(document).some((key) => key.startsWith("_reactListening"))) return undefined;
-      const { x, y, width, height } = link.getBoundingClientRect();
-      return width > 0 ? { x: x + width / 2, y: y + height / 2 } : undefined;
-    }, undefined, { polling: 10 });
-    const { x, y } = (await place.jsonValue())!;
-    if (script === "tap") await page.touchscreen.tap(x, y);
-    else if (script === "click") await page.mouse.click(x, y);
-    else {
-      const pressed = await page.evaluateHandle(() => document.querySelector("#experience-hero a[href$='/consulting']"));
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      await page.waitForFunction((link) => !link?.isConnected, pressed);
-      await page.mouse.up();
+        const waits = document.querySelector("[data-yula-experience]")?.getAttribute("data-experience-mounted") === "false";
+        sessionStorage.setItem("early", String(waits));
+      }, { capture: true, once: true });
+      document.addEventListener("click", (event) => {
+        if ((event.target as Element).closest?.("a[href]")) sessionStorage.setItem("clicks", String(Number(sessionStorage.getItem("clicks")) + 1));
+      });
+    }, card ? "Test GPU" : "SwiftShader");
+    let documents: string[] = [];
+    page.on("request", (request) => { if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documents.push(new URL(request.url()).pathname); });
+
+    // A press that came after the takeover says nothing about an early one: a new visit, as in scripts/speed-taps.mjs.
+    let early = false;
+    for (let visit = 0; visit < 4 && !early; visit += 1) {
+      documents = [];
+      await page.goto("/", { waitUntil: "commit" });
+      await page.evaluate(() => sessionStorage.clear());
+      const place = await page.waitForFunction((selector) => {
+        const link = document.querySelector(selector);
+        if (!link || !Object.keys(document).some((key) => key.startsWith("_reactListening"))) return undefined;
+        (window as unknown as { __link: Element }).__link = link;
+        const { x, y, width, height } = link.getBoundingClientRect();
+        return width > 0 ? { x: x + width / 2, y: y + height / 2 } : undefined;
+      }, CONSULTING, { polling: 10 });
+      const { x, y } = (await place.jsonValue())!;
+      if (press === "tap") await page.touchscreen.tap(x, y);
+      else if (press === "click") await page.mouse.click(x, y);
+      else {
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.waitForFunction(() => !(window as unknown as { __link: Element }).__link.isConnected, undefined, { timeout: 30_000 });
+        await page.mouse.up();
+      }
+      await expect(page).toHaveURL(/\/consulting$/, { timeout: 30_000 });
+      early = await page.evaluate(() => sessionStorage.getItem("early") === "true");
     }
-    await expect(page).toHaveURL(/\/consulting$/);
+    expect(early, "pressed before React had the opening").toBe(true);
     await expect(page.locator("main h1").first()).toBeVisible();
-    const seen = await page.evaluate(() => { const w = window as unknown as { __clicks: number; __early?: boolean }; return [w.__early, w.__clicks]; });
-    expect(seen, "pressed before React had the opening, and heard once by the page").toEqual([true, 1]);
-    expect(documents, "the page's own way, not a new document").toHaveLength(1);
+    expect(await page.evaluate(() => sessionStorage.getItem("clicks")), "the page heard the click once").toBe("1");
+    expect(documents, card ? "the router's way, no new document" : "one new document").toEqual(card ? ["/"] : ["/", "/consulting"]);
   });
 }

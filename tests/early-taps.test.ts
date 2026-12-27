@@ -92,6 +92,23 @@ describe("a press while the opening loads", () => {
       expect(clicks().map((event) => (event.target as Element).id)).toEqual(["new"]);
     });
 
+    it("stays with the link that was pressed as long as it is there, also behind another with the same address", async () => {
+      document.querySelector("#link")!.insertAdjacentHTML("beforebegin", '<section id="experience-hero"><a id="before" href="#works">Works</a></section>');
+      holdEarlyTaps();
+      click("#link");
+      await frame();
+      expect(clicks().map((event) => (event.target as Element).id)).toEqual(["link"]);
+    });
+
+    it("leads to its address when no link stands in its place", async () => {
+      holdEarlyTaps();
+      click("#link");
+      document.querySelector("#link")!.remove();
+      await frame();
+      expect([clicks(), window.location.hash]).toEqual([[], "#works"]);
+      window.location.hash = "";
+    });
+
     it("goes to the first view's link, not to the one of the header with the same address", async () => {
       holdEarlyTaps();
       click("#link");
@@ -118,6 +135,8 @@ describe("a press while the opening loads", () => {
         holdEarlyTaps();
         pointer("#in-own-link", "pointerdown");
         drawAnew();
+        // Longer than the frame after which the window is told of the press.
+        await frame();
         pointer("#in-new", "pointerup");
         await frame();
         expect(clicks().map((event) => [(event.target as Element).id, event.detail, event.clientX])).toEqual([["new", 1, 7]]);
@@ -154,6 +173,9 @@ describe("a press while the opening loads", () => {
         document.querySelector("#link")!.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 1 }));
         expect([type, heard.mock.calls.length]).toEqual([type, 1]);
       }
+      heard.mockClear();
+      document.querySelector("#link")!.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, metaKey: true }));
+      expect(heard).toHaveBeenCalledTimes(1);
       for (const init of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
         expect([click("#link", init).defaultPrevented, clicks().length]).toEqual([false, 1]);
         await frame();
