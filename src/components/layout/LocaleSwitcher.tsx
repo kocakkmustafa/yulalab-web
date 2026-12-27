@@ -10,6 +10,22 @@ let chosen: { locale: string; compact: boolean; at: number } | null = null;
 /** The new page and its opening card take no longer; after that the choice is forgotten. */
 const CHOICE_MS = 20_000;
 
+/**
+ * The section the visitor stood at. English is reached through `/en/…`, which leads on to the address without it, and
+ * WebKit does not tell a page what stood behind the # once a request was led on: Next then opens the page without it.
+ */
+let section: { locale: string; hash: string; at: number } | null = null;
+function returnToSection(locale: string): void {
+  const kept = section;
+  if (kept?.locale !== locale) return;
+  section = null;
+  if (window.location.hash || performance.now() - kept.at > CHOICE_MS) return;
+  window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${kept.hash}`);
+  let id = kept.hash.slice(1);
+  try { id = decodeURIComponent(id); } catch { /* a broken % stays as it is */ }
+  document.getElementById(id)?.scrollIntoView();
+}
+
 /** The 3D opening asks for its own list, when its card has left (YulaExperience). */
 export function returnToLanguageList(list: HTMLElement | null | undefined): void {
   if (chosen && performance.now() - chosen.at > CHOICE_MS) chosen = null;
@@ -36,6 +52,7 @@ export function LocaleSwitcher({ onNavigate, compact = false }: Props) {
   const [looking, setLooking] = useState<Locale | null>(null);
   const stepping = useRef(false);
   const list = useRef<HTMLSelectElement>(null);
+  useEffect(() => returnToSection(locale), [locale]);
   useEffect(() => {
     if (chosen?.locale !== locale || chosen.compact !== compact || list.current?.closest("[data-yula-experience]")) return;
     // The list of the menu drawer: the new page has the drawer closed, so the focus goes to the button that opens it.
@@ -59,6 +76,7 @@ export function LocaleSwitcher({ onNavigate, compact = false }: Props) {
     setLooking(null);
     if (nextLocale === locale) return;
     chosen = list.current?.matches(":focus-visible") ? { locale: nextLocale, compact, at: performance.now() } : null;
+    section = window.location.hash ? { locale: nextLocale, hash: window.location.hash, at: performance.now() } : null;
     // Preserve page sections; private query values never cross locales.
     router.replace(`${pathname}${window.location.hash}`, { locale: nextLocale });
     onNavigate?.();
