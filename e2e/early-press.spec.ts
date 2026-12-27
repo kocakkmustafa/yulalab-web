@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { opensTab, otherTabs, pressEarly, seen } from "./helpers/early-press";
+import { hasPressedLink, opensTab, otherTabs, pressEarly, seen } from "./helpers/early-press";
 
 // YL-085: the home page without the 3D opening, pressed while it loads. src/lib/early-taps.ts keeps presses from React only where the
 // opening waits; here it is not even started, and nothing that came with it may lose a press or do it twice. With the opening:
@@ -28,7 +28,8 @@ for (const { name, how } of [
     if (opensTab(how)) {
       expect(documents).toEqual(["/"]);
       await expect.poll(() => seen(page).made, { message: "the browser made one click of the press" }).toBe(1);
-      expect((seen(page).clicks ?? 0) + (seen(page).stopped ?? 0), "the page heard the click once, or React stopped it because a script was still missing").toBe(1);
+      await expect.poll(() => (seen(page).clicks ?? 0) + (seen(page).stopped ?? 0), { message: "the page heard the click once, or React stopped it because a script was still missing" }).toBe(1);
+      await expect.poll(() => hasPressedLink(page), { message: "React has the link in the end", timeout: 30_000 }).toBe(true);
       return;
     }
     // The browser goes at once, and the page may be gone before it could tell of the click. More than one it would have told.
@@ -46,8 +47,9 @@ for (const { name, how } of [{ name: "with the middle button", how: "middle" }, 
     expect(await pressEarly(page, LINK, how, "no opening", "/", true)).toEqual(["/"]);
     await page.waitForTimeout(1_000);
     expect(await otherTabs(page)).toBe(1);
-    expect(seen(page)).toMatchObject({ made: 1, stopped: 1 });
+    await expect.poll(() => seen(page)).toMatchObject({ made: 1, stopped: 1 });
     expect(seen(page).clicks, "heard by the page as well").toBeUndefined();
+    await expect.poll(() => hasPressedLink(page), { message: "React has the link once the script is there", timeout: 30_000 }).toBe(true);
     expect(new URL(page.url()).pathname).toBe("/");
   });
 }

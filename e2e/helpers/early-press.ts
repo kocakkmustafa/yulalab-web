@@ -12,13 +12,16 @@ export const opensTab = (how: How) => how.startsWith("new tab") || how.startsWit
 /**
  * `made`: clicks the browser made of the press, counted on the window before anyone can stop them. `clicks`: those that went all the way
  * to the page. `stopped`: those React stopped at the document, on their way down. It does so with a press on a part it can not take over
- * yet because a script of the page is still missing; the browser follows the link all the same. Stopped by anyone else, a click is missing.
+ * yet because a script of the page is still missing; the browser follows the link all the same. Stopped on the window (src/lib/early-taps.ts), a click is missing.
  */
 type Seen = { early?: boolean; hit?: boolean; made?: number; clicks?: number; stopped?: number; inFirstView?: boolean };
 type Count = "made" | "clicks" | "stopped";
 const notes = new WeakMap<Page, Seen>();
 /** What the page noted of the press. It tells the test at once: what it only kept itself could be lost when it is left in the same moment. */
 export const seen = (page: Page): Seen => notes.get(page) ?? {};
+
+/** React has the link that was pressed. After a click it stopped this must come: it had only not been that far. */
+export const hasPressedLink = (page: Page) => page.evaluate(() => Object.keys((window as unknown as { __link: Element }).__link).some((key) => key.startsWith("__reactProps$")));
 
 /** The other tabs of this visitor as the browser counts them: context.pages() now and then misses one that is open. */
 export async function otherTabs(page: Page, close = false): Promise<number> {
@@ -72,8 +75,8 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
     const stop = Event.prototype.stopPropagation;
     Event.prototype.stopPropagation = function () {
       const link = /^(aux)?click$/.test(this.type) ? linkOf(this) : null;
-      // Only what React does: at the document, on the way down, with a link it does not have.
-      if (link && this.isTrusted && this.currentTarget === document && this.eventPhase === Event.CAPTURING_PHASE && !Object.keys(link).some((key) => key.startsWith("__reactProps$"))) tell("stopped");
+      // At the document, on the way down: that is React. The one listener of ours there answers only its own links (MeasurementChoice).
+      if (link && this.isTrusted && this.currentTarget === document && this.eventPhase === Event.CAPTURING_PHASE && !link.matches("[data-measurement-choice]")) tell("stopped");
       stop.call(this);
     };
     for (const type of ["click", "auxclick"]) {
