@@ -69,6 +69,12 @@ describe("a page and its own files", () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
+  it("Next has started, but one file was refused: loaded again", async () => {
+    await visit({ next: true, seen: 404 });
+    expect(reload).toHaveBeenCalledOnce();
+    expect(asked).not.toHaveBeenCalled();
+  });
+
   it.each<[string, () => void]>([
     ["every file is there (a browser too old for them)", () => asked.mockResolvedValue({ ok: true })],
     ["no answer (no connection, or a blocker)", () => asked.mockRejectedValue(new TypeError("no network"))],
@@ -87,7 +93,7 @@ describe("a page and its own files", () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
-  const form = '<input id="name"><input type="checkbox" id="yes"><textarea id="text"></textarea><select id="kind"><option>a</option><option>b</option></select>';
+  const form = '<input type="hidden" id="token"><input id="name"><input type="checkbox" id="yes"><textarea id="text"></textarea><select id="kind"><option>a</option><option>b</option></select>';
   const field = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   it.each<[string, () => void]>([
     ["a word in a field", () => { field<HTMLInputElement>("name").value = "x"; }],
@@ -101,7 +107,7 @@ describe("a page and its own files", () => {
   });
 
   it("an untouched form holds nothing up", async () => {
-    await visit({ body: form });
+    await visit({ body: form, act: () => { field<HTMLInputElement>("token").value = "written by a script"; } });
     expect(reload).toHaveBeenCalledOnce();
   });
 

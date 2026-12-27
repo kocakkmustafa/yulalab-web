@@ -32,6 +32,24 @@ for (const kind of ["script", "stylesheet"] as const) {
   });
 }
 
+test("one single file gone: whichever it is, the page is whole at the end", async ({ page }) => {
+  const names: string[] = [];
+  page.on("request", (request) => { if (FILES.test(request.url()) && request.resourceType() === "script") names.push(new URL(request.url()).pathname); });
+  await page.goto("/privacy");
+  await quiet(page);
+  const all = [...new Set(names)];
+  expect(all.length).toBeGreaterThan(3);
+  for (const name of all) {
+    let refused = false;
+    const only = (url: URL) => url.pathname === name;
+    await page.route(only, (route) => (refused ? route.fallback() : ((refused = true), route.fulfill({ status: 404, body: "Not Found" }))));
+    await page.goto("/privacy");
+    await expect.poll(() => page.evaluate(() => performance.getEntriesByType("navigation").map((entry) => (entry as PerformanceNavigationTiming).type)[0]).catch(() => "leaving"), name).toBe("reload");
+    await expect(page.locator("header select:has(option[value=system])").first(), name).toBeEnabled(); // React has the page
+    await page.unroute(only);
+  }
+});
+
 test("still gone after that: no third time, one line in the language of the page, and its button loads it again", async ({ page }) => {
   const opened = await gone(page, "script", 2);
   await page.goto("/ar/privacy");
