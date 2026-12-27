@@ -6,7 +6,8 @@
  * there without its styles. Next itself only says something when React has started.
  *
  * After the load event this script looks for a sign: Next has not started, a style file is not there, the browser noted a
- * refused file, or Next shows its own error page. On every other page it ends there, without a request. With a sign it
+ * refused file, or Next shows its own error page. On every other page it ends there, without a request. A sign is not yet
+ * a fault (a blocker, an old browser): then nothing is loaded again as long as the files are there. With a sign it
  * asks for public/brand/page-files.js, which does the rest: that half stands at a fixed address, so every page stays small.
  *
  * Fixed text, runs in <head>, in a script of its own; the word for the button stands on its element.

@@ -60,7 +60,7 @@ describe("a page and its own files", () => {
     expect(line()).toBeNull();
   });
 
-  it("Next shows its own error page: loaded again once; after that the page of Next stays alone", async () => {
+  it("Next shows its own error page because a file is gone: loaded again once; after that the page of Next stays alone", async () => {
     document.documentElement.id = "__next_error__";
     await visit({ next: true });
     expect(reload).toHaveBeenCalledOnce();
