@@ -715,7 +715,7 @@ describe("verify-components --installed is blocking (YL-081b)", () => {
 });
 
 describe("the unit tests have their own job (YL-081)", () => {
-  // YL-081e: two shards do the work, the job `unit` judges them together.
+  // YL-081e: three shards do the work (two until 2026-12-27), the job `unit` judges them together.
   const shardJob = jobs["unit-shard"];
   const shardRuns = stepsOf(shardJob).map((st) => String(st.run ?? ""));
   const unitJob = jobs.unit;
@@ -729,8 +729,8 @@ describe("the unit tests have their own job (YL-081)", () => {
     expect(collectRun).not.toMatch(/'unit'|unit-results|unit_reports/);
   });
 
-  it("unit-shard is a plain job in two shards: no needs, no job-level if, no continue-on-error anywhere, PostgreSQL 17 started before the tests", () => {
-    expect(shardJob.strategy).toEqual({ "fail-fast": false, matrix: { shard: [1, 2] } });
+  it("unit-shard is a plain job in three shards: no needs, no job-level if, no continue-on-error anywhere, PostgreSQL 17 started before the tests", () => {
+    expect(shardJob.strategy).toEqual({ "fail-fast": false, matrix: { shard: [1, 2, 3] } });
     expect(Object.keys(shardJob)).not.toContain("needs");
     expect(Object.keys(shardJob)).not.toContain("if");
     expect(shardJob.name).not.toBe(REQUIRED_NAME);
@@ -743,10 +743,10 @@ describe("the unit tests have their own job (YL-081)", () => {
     expect(shardRuns.join("\n")).toContain("assert.match(result.rows[0].server_version_num, /^17[0-9]{4}$/)");
   });
 
-  it("same command as before with the four flag-on exclusions; only the shard, its report and the floor of zero for half of the tests are added", () => {
+  it("same command as before with the four flag-on exclusions; only the shard, its report and the floor of zero for a part of the tests are added", () => {
     const test = shardRuns.flatMap((r) => testCommandsOf(r));
     expect(test.map((t) => t.trim())).toEqual([
-      "pnpm test --exclude tests/home-page-claim-gate.test.tsx --exclude tests/content-locale-wiring.test.tsx --exclude tests/experience-locale-content.test.tsx --exclude tests/page-revalidate.test.tsx --shard=${{ matrix.shard }}/2 --coverage --coverage.thresholds.lines=0 --coverage.thresholds.branches=0 --reporter=default --reporter=blob --outputFile.blob=\"$RUNNER_TEMP/verification-evidence/unit-blob-${{ matrix.shard }}.json\"",
+      "pnpm test --exclude tests/home-page-claim-gate.test.tsx --exclude tests/content-locale-wiring.test.tsx --exclude tests/experience-locale-content.test.tsx --exclude tests/page-revalidate.test.tsx --shard=${{ matrix.shard }}/3 --coverage --coverage.thresholds.lines=0 --coverage.thresholds.branches=0 --reporter=default --reporter=blob --outputFile.blob=\"$RUNNER_TEMP/verification-evidence/unit-blob-${{ matrix.shard }}.json\"",
     ]);
     const unitStep = stepsOf(shardJob).find((st) => st.id === "unit");
     expect(unitStep?.env).toEqual({ USER: "postgres", ATTRIBUTION_TEST_DATABASE_URL: "postgres://postgres:postgres@127.0.0.1:5432/yula_attribution_test" });
@@ -760,7 +760,7 @@ describe("the unit tests have their own job (YL-081)", () => {
     }]]);
   });
 
-  it("the gate `unit` always runs, needs both shards green, exactly two reports, and keeps the real coverage floor and the report checks", () => {
+  it("the gate `unit` always runs, needs all shards green, exactly three reports, and keeps the real coverage floor and the report checks", () => {
     expect(unitJob.needs).toEqual(["unit-shard"]);
     expect(unitJob.if).toBe("${{ always() }}");
     expect(unitJob.name).not.toBe(REQUIRED_NAME);
@@ -777,13 +777,31 @@ describe("the unit tests have their own job (YL-081)", () => {
     expect(mergeStep).not.toHaveProperty("if");
     expect(gateSteps[0]).not.toHaveProperty("if");
     for (const st of gateSteps) expect([undefined, "${{ !cancelled() }}"], String(st.name)).toContain(st.if);
-    expect(unitRuns.join("\n")).toContain('= "unit-blob-1.json unit-blob-2.json "');
+    expect(unitRuns.join("\n")).toContain('= "unit-blob-1.json unit-blob-2.json unit-blob-3.json "');
     const dl = stepsOf(unitJob).filter((st) => String(st.uses ?? "").startsWith("actions/download-artifact@"));
     expect(dl.map((st) => st.with)).toEqual([{ pattern: "unit-shard-*", path: "${{ runner.temp }}/unit-shards", "merge-multiple": true }]);
     expect(unitRuns.join("\n")).toContain('check-reports.py unit --label "production-mode unit"');
     expect(unitRuns.join("\n")).toContain("coverage/coverage-summary.json");
     const first = (result: string) => spawnSync("bash", ["-e", "-c", unitRuns[0]], { env: { ...process.env, SHARDS_RESULT: result } }).status;
     expect([first("success"), first("failure"), first("cancelled"), first("skipped"), first("")]).toEqual([0, 1, 1, 1, 1]);
+  });
+
+  it("the report check is red with a missing third report, with any other one missing and with one too many", () => {
+    const line = unitRuns.flatMap((r) => r.split("\n")).find((l) => l.startsWith('test "$(ls "$RUNNER_TEMP/unit-shards"'));
+    expect(line).toBeDefined();
+    const run = (names: string[]) => {
+      const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "unit-reports-")));
+      mkdirSync(path.join(dir, "unit-shards"));
+      for (const n of names) writeFileSync(path.join(dir, "unit-shards", n), "");
+      const r = spawnSync("bash", ["-euo", "pipefail", "-c", String(line)], { env: { ...process.env, RUNNER_TEMP: dir } });
+      rmSync(dir, { recursive: true, force: true });
+      return r.status;
+    };
+    const all = [1, 2, 3].map((n) => `unit-blob-${n}.json`);
+    expect(run(all)).toBe(0);
+    for (const gone of all) expect(run(all.filter((n) => n !== gone)), `without ${gone}`).toBe(1);
+    expect(run([])).toBe(1);
+    expect(run([...all, "unit-blob-4.json"])).toBe(1);
   });
 
   it("the file step turns the gate red when a test file ran in no shard, in both, or is unknown", () => {
@@ -878,6 +896,8 @@ describe("the unit tests have their own job (YL-081)", () => {
       "menu, language and theme",
       ...["/projects", "/contact", "/delete-account/lifeos", "/studio"].map((page) => `loaded again, ${page} waits again before the scripts are there`),
       "a link to a section, and Back",
+      "a change of language keeps the section of the page",
+      "a change of language settles, and Back and Forward too",
       "contact form: an empty field, an answer that fails, then stored",
       "deletion form with the keyboard",
       "confirmation page: the link leaves the address, one press confirms",
