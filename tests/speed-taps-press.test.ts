@@ -2,7 +2,7 @@
 // YL-085: what the two presses of scripts/speed-taps.mjs on the loading home page really meet. The same code as in the tool, with
 // jsdom in place of the browser's page; the place of an element and what lies on top of it are given here.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { judgePress, rowOf, SCENARIOS } from "../scripts/speed-taps.mjs";
+import { judgePress, rowOf, SCENARIOS, stayHere } from "../scripts/speed-taps.mjs";
 
 const step = (row: string) => SCENARIOS.find((scenario) => rowOf(scenario) === row)!.steps[0] as unknown as { run: (page: unknown) => Promise<{ on: string }> };
 const LINK = "/ first link during loading", MENU = "/ menu during loading";
@@ -100,4 +100,16 @@ it("a finger set down before the takeover and heard after it counts: that wait i
   fingerAt = performance.now();
   beforeTouch = () => { document.querySelector("[data-yula-experience]")!.setAttribute("data-experience-mounted", "true"); };
   await expect(step(MENU).run(page)).resolves.toMatchObject({ on: "SUMMARY Menu", hit: true, had: false, taken: false });
+});
+
+it("the next document is answered with no content, so that the browser stays and can count the press; nothing else is held", async () => {
+  const sent: [string, unknown][] = [];
+  let paused: (event: { requestId: string }) => void = () => {};
+  await stayHere({
+    on: (_event: string, listener: typeof paused) => { paused = listener; },
+    send: async (method: string, options: unknown) => { sent.push([method, options]); },
+  } as never);
+  expect(sent).toEqual([["Fetch.enable", { patterns: [{ resourceType: "Document", requestStage: "Request" }] }]]);
+  paused({ requestId: "7" });
+  expect(sent[1]).toEqual(["Fetch.fulfillRequest", { requestId: "7", responseCode: 204 }]);
 });

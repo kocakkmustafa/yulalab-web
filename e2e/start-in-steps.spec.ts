@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// YL-085: what the page does when React starts was cut into smaller pieces, on every page: the theme as a transition, the scan of
+// YL-085: what the page does when React starts was cut into smaller pieces, on every page: the theme told after the opening, the scan of
 // the rising blocks and the header's first look after the next frame, presses on the opening's text kept from React. A visitor
 // must not notice any of it. Runs on both builds; without a frame and with the pieces one by one: tests/start-without-one-long-piece.test.tsx.
 const KEY = "yula.appearance.v1";
