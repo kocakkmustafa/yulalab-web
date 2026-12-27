@@ -112,8 +112,9 @@ Both versions built from one commit on one computer, run side by side on the Wor
 | a page is open, the version changes, a link is pressed | 84 of 84 good, full to plainer and plainer to full, desktop and phone width. Each link was a whole load, so it took the new version |
 | the same while both versions answer in turn | 35 of 42 good, 7 say "This page couldn't load" |
 | the page itself from one version, all its files from the other | 14 of 14 say "This page couldn't load"; after one reload 14 of 14 good |
+| the same on 2026-12-27 with the page that loads itself again (`src/lib/page-files.ts`); two servers on one computer, not the Worker; Chromium, WebKit and Firefox, five pages, both directions | the other version answers alone from the second opening on: 30 of 30 loaded themselves again once and were whole. It stays mixed: 30 of 30 loaded themselves again once and then showed the bar with one button, never a third time. All files there: 30 of 30 stayed as they were |
 
-So whoever opens a page in the seconds of the change can see that sentence once; this is so at every deploy, not only on the way back.
+So whoever opens a page in the seconds of the change sees it load once more, or that sentence, or the bar; this is so at every deploy, not only on the way back.
 On the preview the older version answered steadily after 15 to 20 s, the newer one after about 10 s ([`cloudflare-rollback.md`](cloudflare-rollback.md)).
 
 **Not proven:** the change on `yulalab-web` itself. It has to be tried there with `www`, once to the plainer version and once forward, before the root moves,
