@@ -24,10 +24,10 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: address, ignoreHTTPSErrors: true, locale: "tr-TR", trace: "retain-on-failure" },
   projects: [
-    // The early language list needs the wide window. Which case runs where stands by name in tests/ci-required-gate.test.ts.
+    // The early language list needs the wide window, a finger needs a phone. Which case runs where stands by name in tests/ci-required-gate.test.ts.
     { name: "webkit-phone", grepInvert: /a language chosen before the scripts are there/, use: { ...devices["iPhone 15"] } },
-    { name: "webkit-desktop", use: { ...devices["Desktop Safari"], viewport: { width: 1440, height: 900 } } },
-    { name: "firefox-desktop", use: { ...devices["Desktop Firefox"], viewport: { width: 1440, height: 900 } } },
+    { name: "webkit-desktop", grepInvert: /\(finger\)$/, use: { ...devices["Desktop Safari"], viewport: { width: 1440, height: 900 } } },
+    { name: "firefox-desktop", grepInvert: /\(finger\)$/, use: { ...devices["Desktop Firefox"], viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {
     command: `node .github/ci/https-front.mjs ${port}`,
