@@ -33,6 +33,7 @@ import {
   MIN_SEND_MS,
   SEND_TIMEOUT_MS,
   acquireClient,
+  isConnectFailure,
   boundedQueries,
   withinBudget,
   type Queryable,
@@ -455,9 +456,16 @@ function emptyDrainResult(): DrainResult {
     busy: false, leaseTakenOver: false, reconciled: 0,
     delivered: 0, failed: 0, uncertain: 0, budgetExhausted: false,
     skipped: 0, held: null, retrying: null, digests: 0, deferred: null, deferredRequests: null, transient: 0, transientStuck: false, dropped: 0, blocked: 0, remaining: null, dead: null,
-    aborted: false, missingConfig: [], quotaState: null, quotaWaiting: null, quotaStuck: false,
+    aborted: false, connectFailed: false, missingConfig: [], quotaState: null, quotaWaiting: null, quotaStuck: false,
     staffNoticeOverdue: false,
   };
+}
+
+/** The run's answer and its log say that the connection was missing, not only that the run stopped (YL-110). */
+function noteConnectFailure(result: DrainResult, error: unknown): void {
+  if (!isConnectFailure(error) || result.connectFailed) return;
+  result.connectFailed = true;
+  console.error("mail drain got no connection to the database: what was not sent waits for the next run");
 }
 
 /**
@@ -479,7 +487,9 @@ export async function drainWithLease(
   } catch (error) {
     console.error("mail drain aborted: the consumer lease could not be taken");
     reportError(error, "/api/mail");
-    return { ...emptyDrainResult(), aborted: true };
+    const result = { ...emptyDrainResult(), aborted: true };
+    noteConnectFailure(result, error);
+    return result;
   }
   if (lease === "busy") {
     console.warn("mail drain skipped: another drain holds the consumer lease");
@@ -500,6 +510,7 @@ export async function drainWithLease(
     await releaseDrainLease(pool, lease.owner);
   } catch (error) {
     result.aborted = true;
+    noteConnectFailure(result, error);
     console.error("mail drain aborted: the consumer lease was lost or not released cleanly");
     reportError(error, "/api/mail");
   }
@@ -604,8 +615,9 @@ export async function drainOutbox(
   let before: Awaited<ReturnType<typeof pending>>;
   try {
     before = await pending();
-  } catch {
+  } catch (error) {
     result.aborted = true;
+    noteConnectFailure(result, error);
     return result; // Counts remain unknown, never a fabricated empty queue.
   }
   result.blocked = before.unaddressable;
@@ -633,13 +645,19 @@ export async function drainOutbox(
   for (let i = 0; i < DRAIN_BATCH_LIMIT; i += 1) {
     if (workDeadline - performance.now() < MIN_ROW_BUDGET_MS) {
       result.budgetExhausted = true;
+      if (i === 0 && before.deliverable > 0) {
+        // Every run would end like this one while connecting stays that slow: it must not look like a good run (YL-110).
+        result.aborted = true;
+        console.error("mail drain had no time left for its first mail: connecting or the database is too slow");
+      }
       break;
     }
     let db: PoolClient;
     try {
       db = await acquireClient(pool, workDeadline);
-    } catch {
+    } catch (error) {
       result.aborted = true;
+      noteConnectFailure(result, error);
       break;
     }
     let poisoned = false;
@@ -903,8 +921,9 @@ export async function drainOutbox(
     if ((after.held ?? 0) > 0) {
       console.error("queued mail is held: a send was started and its outcome is unknown, operator check needed");
     }
-  } catch {
+  } catch (error) {
     result.aborted = true; // Preserve completed counts; unknown remains null.
+    noteConnectFailure(result, error);
   }
   return result;
 }
@@ -918,7 +937,7 @@ export async function drainOutbox(
  */
 export async function settleMailEvents(pool: ClientSource, events: readonly MailEvent[]): Promise<{ delivered: number; refused: number }> {
   const deadline = performance.now() + 5 * DRAIN_DB_TIMEOUT_MS;
-  const db = await acquireClient(pool, deadline);
+  const db = await acquireClient(pool, deadline, DRAIN_DB_TIMEOUT_MS); // The provider waits for this answer.
   let done = false;
   try {
     const queries = boundedQueries(db, deadline, () => {});
@@ -984,8 +1003,9 @@ async function sendLeadDigest(
   let db: PoolClient;
   try {
     db = await acquireClient(pool, workDeadline);
-  } catch {
+  } catch (error) {
     result.aborted = true;
+    noteConnectFailure(result, error);
     return false;
   }
   let poisoned = false;
