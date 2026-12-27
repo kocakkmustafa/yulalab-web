@@ -10,7 +10,7 @@
 // its records, its facts. A missing or wrong picture of the chosen product still stops everything. Taking the second product later gives
 // the same files and the same records file, byte for byte, as taking both together. The command ends by naming the places that still
 // have no picture, so nobody takes the set for complete.
-// Files out (all of the asked places or none): public/projects/<product>/screens/<id>.png, its three WebP twins, and the records in
+// Files out (all of the asked places or none): public/projects/<product>/iphone-<id>.png, its three WebP twins, and the records in
 // src/data/product-screens-records.json. Then the report: what was checked by the machine, and the short list of what a person
 // still has to look at (contact sheet in the report folder). Docs: docs/screens-intake.md.
 import { createHash } from "node:crypto";
@@ -31,6 +31,8 @@ export const PRODUCTS = ["lifeos", "braavolabs"];
 export const SIZE = { width: 1206, height: 2622 };
 export const MAX_PNG_BYTES = 1_800_000;
 export const TWIN_WIDTHS = [480, 828, 1206];
+/** The site's rule for a served twin (tests/image-weight-yl024.test.ts): at most this share of its PNG. */
+export const TWIN_MAX_SHARE = 0.4;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** The desks write a plain day or a full time stamp ("2026-12-24T23:34:21+03:00"); a record keeps the day. */
 const day = (value) => (typeof value === "string" && /^\d{4}-\d{2}-\d{2}(T|$)/.test(value) ? value.slice(0, 10) : "");
@@ -39,6 +41,24 @@ const STATUS_BAR_ROWS = 180; // the strip of an iPhone 16 Pro / 17 / 17 Pro capt
 function loadSharp(site) {
   const need = createRequire(path.resolve(site, "package.json"));
   try { return need("sharp"); } catch { return need(path.resolve(site, "node_modules/.pnpm/node_modules/sharp")); }
+}
+
+/**
+ * One WebP twin. A plain app screen is already a small PNG, so the usual quality can miss the share above at full width.
+ * Then the exact (lossless) twin is taken where it fits, else the best quality that fits; null when not even quality 60 does.
+ */
+export async function twinOf(sharp, png, width) {
+  const make = (options) => sharp(png).resize({ width }).webp({ effort: 6, ...options }).toBuffer();
+  const fits = (twin) => twin.length <= png.length * TWIN_MAX_SHARE;
+  const usual = await make({ quality: 84 });
+  if (fits(usual)) return usual;
+  const exact = await make({ lossless: true });
+  if (fits(exact)) return exact;
+  for (let quality = 82; quality >= 60; quality -= 2) {
+    const twin = await make({ quality });
+    if (fits(twin)) return twin;
+  }
+  return null;
 }
 
 /** The facts the records need; returns the problems (empty = fine). */
@@ -101,7 +121,7 @@ export async function intake({ site, from, facts, out, product = null, checkOnly
   // comparison below, so that taking the products one after the other gives the same verdict as taking them together.
   const others = [];
   for (const slot of SLOTS.filter((s) => !slots.includes(s))) {
-    const rel = `/projects/${slot.slug}/screens/${slot.id}.png`;
+    const rel = `/projects/${slot.slug}/iphone-${slot.id}.png`;
     const file = path.join(site, "public", rel);
     if (!existing[rel] || !existsSync(file)) continue;
     try {
@@ -127,10 +147,16 @@ export async function intake({ site, from, facts, out, product = null, checkOnly
     const png = await sharp(raw).removeAlpha().png({ compressionLevel: 9 }).toBuffer();
     if (png.length > MAX_PNG_BYTES) faults.push(`${name}: ${png.length} bytes after rewriting, limit ${MAX_PNG_BYTES} (take it again, plain, no editing)`);
     const pixels = createHash("sha256").update(await sharp(png).raw().toBuffer()).digest("hex");
+    const twins = [];
+    if (png.length <= MAX_PNG_BYTES) for (const width of TWIN_WIDTHS) {
+      const twin = await twinOf(sharp, png, width);
+      if (twin) twins.push([width, twin]);
+      else faults.push(`${name}: no light twin at ${width} px (over ${TWIN_MAX_SHARE * 100} % of the PNG even at quality 60)`);
+    }
     if (seen.has(pixels)) faults.push(`${name}: the same picture as ${seen.get(pixels)}`);
     seen.set(pixels, name);
     const hadMetadata = Boolean(meta.exif || meta.icc || meta.xmp || meta.iptc || (meta.comments && meta.comments.length));
-    ready.push({ slot, name, png, mask: await statusBarMask(sharp, png), hadMetadata, f: facts?.[slot.slug] ?? {} });
+    ready.push({ slot, name, png, twins, mask: await statusBarMask(sharp, png), hadMetadata, f: facts?.[slot.slug] ?? {} });
   }
 
   // The clock, the island and the icons must be the same in all the pictures that make the set (status_bar override 9:41, full battery,
@@ -149,8 +175,8 @@ export async function intake({ site, from, facts, out, product = null, checkOnly
 
   const records = {};
   const written = [];
-  for (const { slot, name, png, f } of ready) {
-    const rel = `/projects/${slot.slug}/screens/${slot.id}.png`;
+  for (const { slot, name, png, twins, f } of ready) {
+    const rel = `/projects/${slot.slug}/iphone-${slot.id}.png`;
     records[rel] = {
       path: rel,
       sha256: createHash("sha256").update(png).digest("hex"),
@@ -168,20 +194,20 @@ export async function intake({ site, from, facts, out, product = null, checkOnly
       usageConfirmedBy: f.usageConfirmedBy.trim(),
     };
     if (checkOnly) continue;
-    const dir = path.join(site, "public/projects", slot.slug, "screens");
+    const dir = path.join(site, "public/projects", slot.slug);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(path.join(dir, `${slot.id}.png`), png);
-    written.push(`public/projects/${slot.slug}/screens/${slot.id}.png`);
-    for (const w of TWIN_WIDTHS) {
-      await sharp(png).resize({ width: w }).webp({ quality: 84, effort: 6 }).toFile(path.join(dir, `${slot.id}-${w}w.webp`));
-      written.push(`public/projects/${slot.slug}/screens/${slot.id}-${w}w.webp`);
+    writeFileSync(path.join(dir, `iphone-${slot.id}.png`), png);
+    written.push(`public/projects/${slot.slug}/iphone-${slot.id}.png`);
+    for (const [w, twin] of twins) {
+      writeFileSync(path.join(dir, `iphone-${slot.id}-${w}w.webp`), twin);
+      written.push(`public/projects/${slot.slug}/iphone-${slot.id}-${w}w.webp`);
     }
   }
   // The records file in the order of the places, whatever the order of the runs: the new records of this run, and every other
   // record exactly as it stands.
   const all = {};
   for (const slot of SLOTS) {
-    const rel = `/projects/${slot.slug}/screens/${slot.id}.png`;
+    const rel = `/projects/${slot.slug}/iphone-${slot.id}.png`;
     const record = records[rel] ?? existing[rel];
     if (record) all[rel] = record;
   }
@@ -190,7 +216,7 @@ export async function intake({ site, from, facts, out, product = null, checkOnly
     writeFileSync(recordsFile, `${JSON.stringify(all, null, 2)}\n`);
     written.push("src/data/product-screens-records.json");
   }
-  const missing = SLOTS.filter((slot) => !all[`/projects/${slot.slug}/screens/${slot.id}.png`]).map((slot) => `${slot.slug}-${slot.id}`);
+  const missing = SLOTS.filter((slot) => !all[`/projects/${slot.slug}/iphone-${slot.id}.png`]).map((slot) => `${slot.slug}-${slot.id}`);
   const missingText = missingPlaces(missing);
 
   // What a machine cannot tell: a contact sheet (all six, and the six status bars enlarged one above the other) and a list.
@@ -202,6 +228,7 @@ export async function intake({ site, from, facts, out, product = null, checkOnly
     "NOTHING CUT OFF: no line, number or dot row clipped at the top under the header or at the bottom above the tab bar (the old three failed here)",
     "status bar: 9:41, full battery, no carrier name (open status-bars.png: the strips stand one above the other)",
     "the words are true for the alternative texts: made-up sample entries, session, values, requests, events, limits",
+    "the released version: a product page draws a picture only with its mark in src/data/product-screens-released.json (docs/screens-intake.md)",
   ];
   const tag = product ? `-${product}` : "";
   if (out) {
@@ -218,7 +245,7 @@ export async function intake({ site, from, facts, out, product = null, checkOnly
     const report = [
       `# Screens intake ${now}`, "",
       `## Checked by the command (all ${ready.length} passed${product ? `, product ${product} only` : ""})`,
-      ...ready.map((r) => `- ${r.name}: PNG ${SIZE.width}x${SIZE.height}, opaque, not blank, not a duplicate, ${records[`/projects/${r.slot.slug}/screens/${r.slot.id}.png`].bytes} bytes (limit ${MAX_PNG_BYTES}), simulator notes removed${r.hadMetadata ? " (it had some)" : ""}`),
+      ...ready.map((r) => `- ${r.name}: PNG ${SIZE.width}x${SIZE.height}, opaque, not blank, not a duplicate, ${records[`/projects/${r.slot.slug}/iphone-${r.slot.id}.png`].bytes} bytes (limit ${MAX_PNG_BYTES}), simulator notes removed${r.hadMetadata ? " (it had some)" : ""}`),
       "- facts: dates, build commit, the session that looked, no claim that the founder confirmed",
       `- status bar equal in all ${ready.length} (clock, island, icons)`,
       ...warnings.map((w) => `- WARNING: ${w}`), "",

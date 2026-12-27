@@ -345,22 +345,44 @@ export async function actStaff(day: Day): Promise<Notes> {
   return into;
 }
 
-type Sent = { at: number; word: string; kind: Kind };
+type Sent = { /** When it was sent, and when its answer was there. */ from: number; at: number; word: string; kind: Kind; says: string };
+/** What came back in place of "accepted" or "closed": the state, the site's own word for it, and what the check against robots had answered. */
+export const answerOf = ({ status, body, error, proof }: Pick<Awaited<ReturnType<Day["submit"]>>, "status" | "body" | "proof"> & { error?: string }) => {
+  const code = /^\{"error":"([a-z_]{1,40})"/i.exec(body)?.[1];
+  return `${error ? `no answer (${error})` : `${status} ${code ?? "without a word of the site"}`}, check against robots ${proof}`;
+};
+/** Names every request that got neither of the two answers of a closing, with its time around the change: a red says by itself what it was. */
+export const neither = (sent: readonly Sent[], shown: number) => sent.filter(({ word }) => word !== "accepted" && word !== "closed").map((one) => {
+  const [from, at] = [one.from, one.at].map((time) => `${Math.abs(Math.round(time - shown))} ms ${time < shown ? "before" : "after"}`);
+  return `; ${one.kind} ${one.word}: ${one.says}, sent ${from} the change, answered ${at} it`;
+}).join("");
 /** The old version ends what it has begun; one that never ends is a fault, not a reason to wait for ever. */
 export async function finished(day: Day, address: string) {
   for (const until = performance.now() + 60_000; day.front.busy(address); await wait(20)) if (performance.now() > until) throw new Error(`waited a minute for ${day.front.busy(address)} answers of the version that goes`);
 }
+const kindOf = (i: number) => (["contact", "request", "studio", "request"] as const)[i % 4];
+/**
+ * YL-110: people who have done the check against robots before they send. Outside each does it on a device of their own; here
+ * five a second would keep one and a half processors of the site's own computer busy (0.3 s each), and a slow one then turns
+ * forms away for want of time, not because of the change. Every fifth does it on the spot, one
+ * of them 0.2 s before the change comes at its earliest.
+ */
+export async function solvedBefore(day: Pick<Day, "solve">, count: number) {
+  const solved: (Awaited<ReturnType<Day["solve"]>> | undefined)[] = [];
+  for (let i = 0; i < count; i += 1) solved.push(i % 5 === 2 ? undefined : await day.solve(kindOf(i)));
+  return solved;
+}
 /** People who send at a steady pace while something is switched. */
-export function traffic(day: Day, count: number, perSecond: number) {
+export function traffic(day: Day, count: number, perSecond: number, solved: Awaited<ReturnType<typeof solvedBefore>> = []) {
   const sent: Sent[] = [];
-  const kinds: Kind[] = ["contact", "request", "studio", "request"];
   const all = (async () => {
     const from = performance.now();
     const running: Promise<unknown>[] = [];
     for (let i = 0; i < count; i += 1) {
       await wait(from + (i * 1_000) / perSecond - performance.now());
-      const kind = kinds[i % kinds.length];
-      running.push(day.submit(kind, { locale: THREE[i % THREE.length] }).then(({ word }) => { sent.push({ at: performance.now(), word, kind }); }));
+      const kind = kindOf(i);
+      const begun = performance.now();
+      running.push(day.submit(kind, { locale: THREE[i % THREE.length], solved: solved[i] }).then((got) => { sent.push({ from: begun, at: performance.now(), word: got.word, kind, says: answerOf(got) }); }));
     }
     await Promise.all(running);
   })();
@@ -416,6 +438,7 @@ async function change(day: Day, into: Notes, title: string, old: { address: stri
   await wait(1_500); // What it still does after its last answer: a mail on its way.
   await old.stop();
   into.lines.push(`${title}: new version ready after ${Math.round(next.readyAfter)} ms; last request still accepted ${Math.round(Math.max(0, ...late))} ms after the change, first closed answer after ${Math.round(Math.min(...refused, Infinity))} ms. Times of this computer, not of the host.`);
+  return shown;
 }
 
 /** Act 4: closing by switch and by the resting version, both in the middle of traffic, and opening again after each. */
@@ -434,6 +457,8 @@ export async function actClosing(day: Day, browser: Browser | null, resting: rea
   for (const [w, way] of ways.entries()) {
     const openOnes: Open[] = [];
     try {
+      // First of all: it takes ten seconds in which nobody sends, as long as the site keeps an idle connection to the database.
+      const solved = await solvedBefore(day, 20);
       // Before: one request whose link is opened only after closing, and forms filled in but not sent.
       const early = await day.submit("request");
       await day.mailRun();
@@ -447,11 +472,12 @@ export async function actClosing(day: Day, browser: Browser | null, resting: rea
       const readyAfter = performance.now() - asked;
       day.box.delay(300);
       const stopTimer = mailTimer(day);
-      const flow = traffic(day, 20, 5);
+      const flow = traffic(day, 20, 5, solved);
+      let shown = 0;
       try {
         await wait(1_600);
         await someoneAccepted(flow, into);
-        await change(day, into, way.title, site, { address: next.address, readyAfter }, flow);
+        shown = await change(day, into, way.title, site, { address: next.address, readyAfter }, flow);
         site = next;
       } finally {
         await stopTimer();
@@ -459,7 +485,7 @@ export async function actClosing(day: Day, browser: Browser | null, resting: rea
       }
       const words = flow.sent.map(({ word }) => word);
       say(`${way.title}: accepted before, closed after, nothing between`, words.includes("accepted") && words.includes("closed") && words.length === 20 && words.every((word) => word === "accepted" || word === "closed"),
-        `${words.filter((word) => word === "accepted").length} accepted, ${words.filter((word) => word === "closed").length} closed of ${words.length}`);
+        `${words.filter((word) => word === "accepted").length} accepted, ${words.filter((word) => word === "closed").length} closed of ${words.length}${neither(flow.sent, shown)}`);
       const refusal = JSON.parse((await day.submit("request")).body) as { contact?: string };
       say(`${way.title}: the closed answer names a mail address`, refusal.contact?.endsWith("@yulalab.com") === true, refusal.contact ?? "none");
       await counted(day, into, `${way.title}: just closed`, { moving: true });

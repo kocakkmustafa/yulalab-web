@@ -105,6 +105,8 @@ export function saidBy(status: number, body: string): { word: keyof typeof ANSWE
 }
 
 export type Kind = "contact" | "studio" | "request";
+/** The check against robots, done by the person with this address. `proof`: what was answered when it was asked for. */
+type Solved = { from: string; altcha?: string; proof: string | number };
 const LONG = "Made up for the rehearsal of the opening; nobody wrote this. ".repeat(3);
 export function bodyOf(kind: Kind, email: string, locale = "en"): Record<string, unknown> {
   const language = { locale: locale === "tr" ? "tr" : "en", displayLocale: locale };
@@ -231,21 +233,26 @@ export async function openDay({ name, postgres, sender, command, traces, steps =
           await wait(200);
         }
       },
-      /** What a form does, without its page: ask for the check, solve it, send, and note what was answered. */
-      async submit(kind: Kind, { locale = "en", key = person(), from: at = from() }: { locale?: string; key?: string; from?: string } = {}) {
+      /** The check against robots of one person: asked for and solved. */
+      async solve(kind: Kind, at = from()): Promise<Solved> {
         const asked = await driver.send("read", `/api/challenge?purpose=${kind === "request" ? "data_request" : "lead"}`, { from: at, good: () => true });
         let altcha: string | undefined;
         if (asked.status === 200) {
           const challenge = JSON.parse(asked.body) as Parameters<typeof solveChallenge>[0]["challenge"];
           altcha = Buffer.from(JSON.stringify({ challenge, solution: await solveChallenge({ challenge, deriveKey }) })).toString("base64");
         }
+        return { from: at, altcha, proof: asked.error ?? asked.status };
+      },
+      /** What a form does, without its page: ask for the check, solve it, send, and note what was answered. `solved`: the check was done before. */
+      async submit(kind: Kind, { locale = "en", key = person(), from: own, solved }: { locale?: string; key?: string; from?: string; solved?: Solved } = {}) {
+        const { from: at, altcha, proof } = solved ?? await day.solve(kind, own);
         const answer = await driver.send("write", kind === "request" ? "/api/data-request" : "/api/leads", {
           from: at, method: "POST", body: JSON.stringify({ ...bodyOf(kind, key, locale), ...(altcha ? { altcha } : {}) }), good: () => true,
         });
         const { word, told: said } = saidBy(answer.status, answer.body);
         const receipt = answer.status === 201 ? String((JSON.parse(answer.body) as { receiptId?: unknown }).receiptId) : undefined;
         told.push({ key, said, ...(receipt ? { receipt } : {}) });
-        return { key, word, status: answer.status, body: answer.body };
+        return { key, word, status: answer.status, body: answer.body, ...(answer.error ? { error: answer.error } : {}), proof };
       },
       confirm: async (token: string) => (await driver.send("write", "/api/data-request", { from: from(), method: "POST", body: JSON.stringify({ token }), good: () => true })).body,
       /** What our side does once the work in the product is done. */
