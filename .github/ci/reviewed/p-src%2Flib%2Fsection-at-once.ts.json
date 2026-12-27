@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/lib/section-at-once.ts",
+  "publishedSha256": null,
+  "candidateSha256": "3a90b0fc546bff9b29cb6c28a309783b060869fa9d5a18076731d6ffb71a2e94",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "Row 1b 2026-12-27: an address with a section name is reached in one step while the page loads; script text and its tests only."
+}
