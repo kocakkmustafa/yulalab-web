@@ -169,7 +169,11 @@ describe("the next texts off", () => {
       const [paragraph] = /<p [^>]*data-site-host="true"[^>]*>[^<]*<\/p>/.exec(on[locale])!;
       expect(paragraph.replace(/<[^>]+>/g, ""), locale).toBe(escaped(texts.site[locale]));
       expect(count(on[locale], "Cloudflare"), locale).toBe(1);
-      expect(on[locale].replace(paragraph, "").replace(DAY, "2026-10-20"), locale).toBe(off[locale]);
+      // The version stands twice, side by side: the machine-readable date and the words of the same <time>.
+      const version = (day: string) => `dateTime="${day}" dir="ltr">${day}</time>`;
+      const rest = on[locale].replace(paragraph, "");
+      expect([count(rest, DAY), count(rest, version(DAY))], locale).toEqual([2, 1]);
+      expect(rest.replace(version(DAY), version("2026-10-20")), locale).toBe(off[locale]);
     }
   }, 60_000);
 

@@ -44,6 +44,14 @@ test("@flag-off home serves the 2D showcase and requests no W8 code", async ({ p
   await expect(h1).toBeVisible();
   const top = await h1.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
   expect(top).toBeGreaterThan(64); // document offset clears the fixed header
+  // YL-090: the ground behind the title reaches both edges of the window; narrower, it stands there as a box.
+  const ground = await h1.evaluate((el) => {
+    let at: Element | null = el;
+    while (at && ["rgba(0, 0, 0, 0)", "transparent"].includes(getComputedStyle(at).backgroundColor)) at = at.parentElement;
+    const box = at?.getBoundingClientRect();
+    return { inMain: !!at?.closest("main"), left: box?.left, right: box?.right, window: document.documentElement.clientWidth };
+  });
+  expect(ground).toEqual({ inMain: true, left: 0, right: ground.window, window: ground.window });
 
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   console.log(`axe violations: ${results.violations.length}`);
