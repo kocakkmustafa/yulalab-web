@@ -178,7 +178,7 @@ describe("bounded lead transaction product correctness simulation, actual module
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("destroys a late acquired connection exactly once without issuing BEGIN", async () => {
+  it("gives back a late acquired connection exactly once, unused, without issuing BEGIN", async () => {
     const late = deferred<void>();
     const s = fixture([], () => late.promise);
     const failure = expect(createLead(s.pool, input, { now: NOW })).rejects.toMatchObject({ name: "LeadTransactionTimeoutError" });
@@ -187,7 +187,7 @@ describe("bounded lead transaction product correctness simulation, actual module
     expect(s.release).not.toHaveBeenCalled();
     late.resolve();
     await settleMicrotasks();
-    s.consumed(true);
+    expect(s.release).toHaveBeenCalledExactlyOnceWith();
     expect(s.query).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
   });

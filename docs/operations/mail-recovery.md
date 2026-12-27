@@ -53,6 +53,9 @@ run them **as the mail role**: row security is forced, so the table owner can se
    `GET /api/mail: 200` (not `skipped`), and the host log must not show the busy line above; if it does, run again.
 2. **A `503`** means `skipped` (no provider), `blocked` (template or address missing, see `missingConfig`; or, with the log line `a verification mail does not fit its request`, the token keys: the key the request was made with has to be the current or the previous one, and a request made before links named their address is mailed only while its key is the PREVIOUS one, `runbook.md`, "Bağlantı anahtarı"),
    `failed` / `uncertain` (provider trouble), `dead` > 0, `held` > 0 (step 5), or `aborted` (database or lease trouble).
+   With `"connectFailed": true` the run got no connection to the database in the time it had left (at most 5 s), or was refused one; with `aborted` and `budgetExhausted` together it had one, but too late to start a mail.
+   Nothing is lost: what was not sent waits and the next good run sends it once. Such runs are seen in three places: each one is an error of the Cloudflare mail timer and a red
+   run of the backup (the Netlify function only writes it to its log); and a mail that waits longer than 30 minutes opens the alarm "a mail waits" (`job-alarms.md`), or "Site" if the ages cannot be read either, once that alarm is switched on.
 3. **Dead rows:** fix the cause first (a provider 4xx: template, sender, address). These rows were
    clearly refused every time (a row with an unknown outcome is held or sent again instead, step 5):
 
