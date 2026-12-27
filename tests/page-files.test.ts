@@ -121,4 +121,12 @@ describe("a page and its own files", () => {
     expect(PAGE_FILES_SCRIPT).not.toMatch(/<\/|<!--/);
     expect(PAGE_FILES_SCRIPT + SECOND_HALF).not.toMatch(/localStorage|sessionStorage|cookie/);
   });
+
+  // Pages of the version before and after share the second half: what they agree on may grow, never change.
+  it("the second half fits the pages of every version: a fixed address, no other file, the same three names", () => {
+    expect(PAGE_FILES_ADDRESS).toBe("/brand/page-files.js");
+    expect(SECOND_HALF).not.toMatch(/\bimport\b|\brequire\b|_next\/|TURBOPACK/);
+    expect([...new Set(SECOND_HALF.match(/\bown\.\w+/g))].sort()).toEqual(["own.files", "own.typed", "own.word"]);
+    for (const name of ["files", "typed", "word"]) expect(PAGE_FILES_SCRIPT).toContain(`s.${name}=`);
+  });
 });

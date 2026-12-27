@@ -67,6 +67,22 @@ test("still gone after that: no third time, one button in the language of the pa
   await expect(line(page)).toHaveCount(0);
 });
 
+for (const how of ["missing", "blocked"] as const) {
+  test(`the second half of the script is ${how} too: the page stays as it came`, async ({ page }) => {
+    const faults: string[] = [];
+    page.on("pageerror", (error) => faults.push(String(error)));
+    const opened = await gone(page, "script", 9);
+    await page.route("**/brand/page-files.js", (route) => (how === "blocked" ? route.abort("blockedbyclient") : route.fulfill({ status: 404, contentType: "text/html", body: "<p>Not Found</p>" })));
+    const asked = page.waitForRequest("**/brand/page-files.js");
+    await page.goto("/privacy");
+    await asked;
+    await quiet(page);
+    expect([opened.times, faults]).toEqual([1, []]);
+    await expect(line(page)).toHaveCount(0);
+    await expect(page.locator("h1").first()).toBeVisible();
+  });
+}
+
 test("something is entered in a form: the page stays, with the text and the button", async ({ page }) => {
   let hold = () => {};
   const held = new Promise<void>((done) => { hold = done; });

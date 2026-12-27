@@ -1,6 +1,8 @@
 /*
  * Second half of src/lib/page-files.ts: asked for only by a page that shows a sign of missing files. At a fixed address,
- * so that every version of the site has it, also the one that does not have the files of the page.
+ * so that every version of the site has it, also the one that does not have the files of the page. Pages of the version
+ * before and of the version after run it: `files`, `word` and `typed` on its element keep their names, and nothing here
+ * may lean on another file. If this file is missing too, the page stays as it came.
  *
  * Only a refusal by the server counts (4xx, 5xx): without a connection, behind a blocker, or in a browser too old for the
  * scripts, nothing happens. Then the page is loaded again once. Never in a loop: a page that is itself the result of a
