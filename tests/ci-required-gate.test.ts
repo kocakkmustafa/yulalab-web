@@ -879,6 +879,7 @@ describe("the unit tests have their own job (YL-081)", () => {
       ...["/projects", "/contact", "/delete-account/lifeos", "/studio"].map((page) => `loaded again, ${page} waits again before the scripts are there`),
       "a link to a section, and Back",
       "a change of language keeps the section of the page",
+      "a change of language settles, and Back and Forward too",
       "contact form: an empty field, an answer that fails, then stored",
       "deletion form with the keyboard",
       "confirmation page: the link leaves the address, one press confirms",
