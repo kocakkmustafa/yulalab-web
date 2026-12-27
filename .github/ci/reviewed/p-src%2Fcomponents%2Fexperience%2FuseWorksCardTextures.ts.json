@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/experience/useWorksCardTextures.ts",
   "publishedSha256": null,
-  "candidateSha256": "564fab98d0d12f1a2fac5ba08e9093ac00172c196e2cb3c249953647d8619a57",
+  "candidateSha256": "1fc16b6eb135973dba47073ea5b647f8eccb3f67a7d060ec892cb6372ae9fd29",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-085: question 57, founder yes of 2026-12-26: plain dark ground where a product picture of the 3D opening does not load"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-085: question 57, founder yes of 2026-12-26: plain dark ground where a product picture of the 3D opening does not load YL-085 (questions 58, 59): the product wall is dark until its picture is in; the small number in Arabic on its plate"
 }

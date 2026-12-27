@@ -687,7 +687,7 @@ export function GridRoom({ frame, tier, worksTextures, wallTitles = ENGLISH_WALL
       );
   }, [wordFlow]);
 
-  const worksState = useRef({ idx: -1, prev: -1, t0: -10, lastFloat: 0, dir: 0 });
+  const worksState = useRef({ idx: -1, prev: -1, t0: -10, lastFloat: 0, dir: 0, next: null as Texture | null, from: null as Texture | null });
 
   useFrame((state) => {
     wordFlow.uFluid.value = fluidShared.texture;
@@ -739,12 +739,23 @@ export function GridRoom({ frame, tier, worksTextures, wallTitles = ENGLISH_WALL
     // The card swap reads halfway between two cards; the 2 s blend should be centred on it, so it starts a little earlier.
     const selected = cards.length ? Math.min(cards.length - 1, Math.max(0, Math.round(frame.productFloat + ws.dir * 0.25))) : -1;
     const now = state.clock.elapsedTime;
-    if (selected >= 0 && ws.idx < 0) { ws.idx = selected; ws.prev = selected; ws.t0 = -10; }
-    else if (selected >= 0 && selected !== ws.idx) { ws.prev = ws.idx; ws.idx = selected; ws.t0 = now; }
+    // YL-085: a dark ground (the only DataTexture here) stands until its picture is in. A picture that comes while the wall
+    // is seen takes the same blend, after a running one has ended: its coming is never one step.
+    const stands = (shown: Texture | null, card: Texture | null) =>
+      shown instanceof DataTexture && card !== shown && frame.world.worksBackdropMix > 0.001 && now - ws.t0 < 2;
+    if (selected >= 0 && ws.idx < 0) { ws.idx = selected; ws.prev = selected; ws.t0 = -10; ws.next = cards[selected] ?? null; }
+    else if (selected >= 0 && selected !== ws.idx) { ws.prev = ws.idx; ws.idx = selected; ws.t0 = now; ws.from = ws.next; ws.next = cards[selected] ?? null; }
+    const card = ws.idx >= 0 ? cards[ws.idx] ?? null : null;
+    if (card !== ws.next && !stands(ws.next, card)) {
+      if (ws.next instanceof DataTexture && frame.world.worksBackdropMix > 0.001) { ws.prev = ws.idx; ws.t0 = now; ws.from = ws.next; }
+      ws.next = card;
+    }
+    const cardBefore = ws.prev >= 0 ? cards[ws.prev] ?? null : null;
+    if (!stands(ws.from, cardBefore)) ws.from = cardBefore;
     const worksProgress = Math.min(1, Math.max(0, (now - ws.t0) / 2));
-    const texNext = ws.idx >= 0 ? cards[ws.idx] ?? null : null;
+    const texNext = ws.next;
     u.uWorksTexA.value = texNext;
-    u.uWorksTexB.value = (ws.prev >= 0 ? cards[ws.prev] ?? null : null) ?? texNext;
+    u.uWorksTexB.value = ws.from ?? texNext;
     u.uWorksAnim.value = worksEase(worksProgress);
     u.uWorksMix.value = texNext ? frame.world.worksBackdropMix : 0;
     if (worksProgress < 1 && u.uWorksMix.value > 0.001) state.invalidate();
