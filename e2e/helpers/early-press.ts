@@ -11,11 +11,11 @@ export const opensTab = (how: How) => how.startsWith("new tab") || how.startsWit
 
 /**
  * `made`: clicks the browser made of the press, counted on the window before anyone can stop them. `clicks`: those that went all the way
- * to the page. `stopped`: those React stopped at the document, on their way down. It does so with a press on a part it can not take over
+ * to the page, `scripted` how many of them our own code made (it does so only for the opening). `stopped`: those React stopped at the document, on their way down. It does so with a press on a part it can not take over
  * yet because a script of the page is still missing; the browser follows the link all the same. Stopped on the window (src/lib/early-taps.ts), a click is missing.
  */
-type Seen = { early?: boolean; hit?: boolean; made?: number; clicks?: number; stopped?: number; inFirstView?: boolean };
-type Count = "made" | "clicks" | "stopped";
+type Seen = { early?: boolean; hit?: boolean; made?: number; clicks?: number; stopped?: number; scripted?: number; inFirstView?: boolean };
+type Count = "made" | "clicks" | "stopped" | "scripted";
 const notes = new WeakMap<Page, Seen>();
 /** What the page noted of the press. It tells the test at once: what it only kept itself could be lost when it is left in the same moment. */
 export const seen = (page: Page): Seen => notes.get(page) ?? {};
@@ -75,7 +75,7 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
     const stop = Event.prototype.stopPropagation;
     Event.prototype.stopPropagation = function () {
       const link = /^(aux)?click$/.test(this.type) ? linkOf(this) : null;
-      // At the document, on the way down: that is React. The one listener of ours there answers only its own links (MeasurementChoice).
+      // At the document, on the way down: that is React. The one listener of ours there that stops a click does so only for its own links (MeasurementChoice).
       if (link && this.isTrusted && this.currentTarget === document && this.eventPhase === Event.CAPTURING_PHASE && !link.matches("[data-measurement-choice]")) tell("stopped");
       stop.call(this);
     };
@@ -83,6 +83,7 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
       window.addEventListener(type, (event) => { if (event.isTrusted && linkOf(event)) tell("made"); }, { capture: true });
       document.addEventListener(type, (event) => {
         const link = linkOf(event);
+        if (link && !event.isTrusted) tell("scripted");
         if (link) tell("clicks", link.closest("[data-experience-stage='hero'],#experience-hero") !== null);
       });
     }
@@ -151,7 +152,11 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
     if (how.startsWith("new tab")) await page.keyboard.up("ControlOrMeta");
     release();
     await expect.poll(() => seen(page).hit, { message: "the press arrived", timeout: 30_000 }).toBeDefined();
-    if (!seen(page).hit) continue;
+    if (!seen(page).hit) {
+      // Beside the link there may have been another one, and its tab would be counted for the next visit.
+      if (opensTab(how)) await otherTabs(page, true);
+      continue;
+    }
     if (opensTab(how)) await expect.poll(() => otherTabs(page), { timeout: 30_000 }).toBe(1);
     else await expect(page).toHaveURL(to, { timeout: 30_000 });
     if (seen(page).early) return documents;

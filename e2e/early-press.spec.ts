@@ -23,13 +23,17 @@ for (const { name, how } of [
     test.setTimeout(150_000);
     const documents = await pressEarly(page, LINK, how, "no opening");
     await expect(page.locator("main h1").first()).toBeVisible();
-    if (opensTab(how)) await page.waitForTimeout(1_000);
+    // What is counted is counted after React has the link: a press done once more would be done by then.
+    if (opensTab(how)) {
+      await expect.poll(() => hasPressedLink(page), { message: "React has the link in the end", timeout: 30_000 }).toBe(true);
+      await page.waitForTimeout(1_000);
+    }
     expect(await otherTabs(page)).toBe(opensTab(how) ? 1 : 0);
     if (opensTab(how)) {
       expect(documents).toEqual(["/"]);
-      await expect.poll(() => seen(page).made, { message: "the browser made one click of the press" }).toBe(1);
-      await expect.poll(() => (seen(page).clicks ?? 0) + (seen(page).stopped ?? 0), { message: "the page heard the click once, or React stopped it because a script was still missing" }).toBe(1);
-      await expect.poll(() => hasPressedLink(page), { message: "React has the link in the end", timeout: 30_000 }).toBe(true);
+      expect(seen(page).made, "the browser made one click of the press").toBe(1);
+      expect((seen(page).clicks ?? 0) + (seen(page).stopped ?? 0), "the page heard the click once, or React stopped it because a script was still missing").toBe(1);
+      expect(seen(page).scripted, "a click made by our own code").toBeUndefined();
       return;
     }
     // The browser goes at once, and the page may be gone before it could tell of the click. More than one it would have told.
@@ -44,12 +48,13 @@ for (const { name, how } of [
 for (const { name, how } of [{ name: "with the middle button", how: "middle" }, { name: "with the command key", how: "new tab" }] as const) {
   test(`opening off: the first link pressed ${name} while a script of the page is still missing opens one new tab, and this page stays`, async ({ page }) => {
     test.setTimeout(150_000);
-    expect(await pressEarly(page, LINK, how, "no opening", "/", true)).toEqual(["/"]);
-    await page.waitForTimeout(1_000);
-    expect(await otherTabs(page)).toBe(1);
-    await expect.poll(() => seen(page)).toMatchObject({ made: 1, stopped: 1 });
-    expect(seen(page).clicks, "heard by the page as well").toBeUndefined();
+    const documents = await pressEarly(page, LINK, how, "no opening", "/", true);
     await expect.poll(() => hasPressedLink(page), { message: "React has the link once the script is there", timeout: 30_000 }).toBe(true);
+    await page.waitForTimeout(1_000);
+    expect(documents).toEqual(["/"]);
+    expect(await otherTabs(page)).toBe(1);
+    expect(seen(page)).toMatchObject({ made: 1, stopped: 1 });
+    expect(seen(page).clicks, "heard by the page as well").toBeUndefined();
     expect(new URL(page.url()).pathname).toBe("/");
   });
 }
