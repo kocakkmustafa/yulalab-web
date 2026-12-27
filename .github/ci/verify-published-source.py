@@ -865,7 +865,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-088: no blur on the panels and the phone menu, which only Safari drew; the ground behind the menu is blurred alike in every browser
     # (a2755bd4… → 841d0ca7…, `shasum -a 256`); founder approval it is NOT.
     # YL-REST (2026-12-26, Yulalab item brief): home cards and the footer hold in German with letters twice as large; with normal letters nothing moves (841d0ca7… → 4b307f3f…, `shasum -a 256`); founder approval it is NOT.
-    "src/app/globals.css": "4b307f3f9433e1ab4d4ae0508b0680ded98da5850ddd4f6ccbe46b3aa0ee0c1c",
+    # Site repair (2026-12-27, founder's answer to question 64): no letter spacing on Arabic and Devanagari text outside the 3D opening; one rule and its comment (4b307f3f… → 51debb56…, `shasum -a 256`).
+    "src/app/globals.css": "51debb56a3cfac96b1a67027910061acb92b1ddf839ef33b6f7aab0c66b343a6",
     # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): scroll cue on the other side in Arabic, a low window gets the plain page, "Skip intro" brighter, focus ring by the ground, a way out seen only with the focus (33ef6aa3… → 2435ab30…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the emblem hint and the phone's product card take the theme's own text and ground, the Arabic copy ends before the scroll cue on a phone; the look waits for the founder (2435ab30… → c18be5e7…, `shasum -a 256`).
