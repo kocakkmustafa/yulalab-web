@@ -66,7 +66,9 @@ async function open(locale: "tr" | "ar", reducedMotion: boolean) {
   })) as never;
   vi.stubEnv("NEXT_PUBLIC_W8_EXPERIENCE", "1");
   const page = await LandingPage({ params: Promise.resolve({ locale }) });
-  const parts = (page as ReactElement<{ children: ReactElement<{ copy?: ExperienceCopy }>[] }>).props.children;
+  // The opening stands in a part of its own for React (Activity), so its element is that part's child.
+  type Part = ReactElement<{ copy?: ExperienceCopy; children?: Part }>;
+  const parts = (page as ReactElement<{ children: Part[] }>).props.children.map((part) => part.props.children ?? part);
   const props = parts.find((part) => part.props.copy)!.props as unknown as { copy: ExperienceCopy; products: ExperienceProduct[] };
   const view = render(
     <NextIntlClientProvider locale={locale} messages={messages as never} timeZone="UTC">

@@ -39,6 +39,9 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+// The opening stands in a part of its own for React (Activity), so its element is that part's child.
+type Part = { props: Record<string, unknown> & { children: Part } };
+
 describe("home page", () => {
   it("renders the flag-off showcase with its restated h1 and refuses an unknown locale", async () => {
     const page = await load();
@@ -50,8 +53,8 @@ describe("home page", () => {
   it("hands the journey to the experience when the build flag is on", async () => {
     vi.stubEnv("NEXT_PUBLIC_W8_EXPERIENCE", "1");
     const page = await load();
-    const tree = (await run(page)) as { props: { children: Array<{ props: Record<string, unknown> }> } };
-    const experience = tree.props.children[1]!.props as { products: unknown[]; copy: { locale: string } };
+    const tree = (await run(page)) as { props: { children: Part[] } };
+    const experience = tree.props.children[1]!.props.children.props as unknown as { products: unknown[]; copy: { locale: string } };
     expect(experience.products.length).toBeGreaterThan(5);
     expect(experience.copy.locale).toBe("en");
   });
@@ -89,8 +92,8 @@ describe("home page", () => {
     const renamed = await load({
       registry: (r) => r.map((x, i) => (i === 0 ? { ...(x as object), name: "Renamed" } : x)),
     });
-    const tree = (await run(renamed)) as { props: { children: Array<{ props: Record<string, unknown> }> } };
-    const products = (tree.props.children[1]!.props as { products: { slug: string; name: string }[] }).products;
+    const tree = (await run(renamed)) as { props: { children: Part[] } };
+    const products = (tree.props.children[1]!.props.children.props as unknown as { products: { slug: string; name: string }[] }).products;
     const first = (await vi.importActual<typeof import("@/data/public-registry")>("@/data/public-registry")).publicRegistry[0]!;
     expect(products.find((p) => p.slug === first.slug)?.name).toBe("Renamed");
   });
