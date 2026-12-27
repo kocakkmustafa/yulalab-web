@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { opensTab, pressEarly, seen } from "./helpers/early-press";
+import { opensTab, otherTabs, pressEarly, seen } from "./helpers/early-press";
 
 // YL-085: the home page without the 3D opening, pressed while it loads. src/lib/early-taps.ts keeps presses from React only where the
 // opening waits; here there is none, and nothing may be lost or done twice. With the opening: experience-early-tap.spec.ts.
@@ -23,7 +23,7 @@ for (const { name, how } of [
     await pressEarly(page, LINK, how, "no opening");
     await expect(page.locator("main h1").first()).toBeVisible();
     if (opensTab(how)) await page.waitForTimeout(1_000);
-    expect(page.context().pages()).toHaveLength(opensTab(how) ? 2 : 1);
+    expect(await otherTabs(page)).toBe(opensTab(how) ? 1 : 0);
     await expect.poll(() => seen(page).clicks, { message: "the page heard the click once" }).toBe(1);
   });
 }

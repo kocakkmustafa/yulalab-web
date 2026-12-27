@@ -156,21 +156,24 @@ describe("a press while the opening loads", () => {
         const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 7, ...init });
         Object.defineProperty(event, "pointerType", { value: pointerType });
         document.querySelector(selector)!.dispatchEvent(event);
+        // The browser sends both in one task.
+        if (type === "pointerup" && pointerType === "mouse") document.querySelector(selector)!.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true, ...init }));
       };
       const drawAnew = () => {
         opening().innerHTML = '<h1>Title</h1><a id="new" href="#works"><b id="in-new">Works</b></a>';
         opening().dataset.experienceMounted = "true";
       };
 
-      it("the link in its place gets the click, once", async () => {
+      it("the link in its place gets the click, once, inside the release", async () => {
         holdEarlyTaps();
         pointer("#in-own-link", "pointerdown");
         drawAnew();
         // Longer than the frame after which the window is told of the press.
         await frame();
         pointer("#in-new", "pointerup");
-        await frame();
         expect(clicks().map((event) => [(event.target as Element).id, event.detail, event.clientX])).toEqual([["new", 1, 7]]);
+        await frame();
+        expect(clicks()).toHaveLength(1);
       });
 
       it("a modifier key stays what it was, and the middle button becomes the key that opens a new tab", async () => {
@@ -190,13 +193,18 @@ describe("a press while the opening loads", () => {
         }
       });
 
-      it("a click the browser makes itself stays the only one", async () => {
+      it("a click the browser makes after all is not a second one, and the visitor's next click counts", async () => {
         holdEarlyTaps();
         pointer("#in-own-link", "pointerdown");
         drawAnew();
         pointer("#in-new", "pointerup");
-        click("#in-new");
+        expect(clicks()).toHaveLength(1);
+        heard.mockClear();
+        // It must open nothing either.
+        expect([click("#in-new").defaultPrevented, clicks()]).toEqual([true, []]);
         await frame();
+        // The next click of the visitor is a new one.
+        expect(click("#in-new").defaultPrevented).toBe(false);
         expect(clicks()).toHaveLength(1);
       });
 

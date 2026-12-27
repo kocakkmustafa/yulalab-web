@@ -72,23 +72,28 @@ function deliver(link: HTMLAnchorElement, held: MouseEvent): void {
   if (!elsewhere(held)) window.location.assign(link.href);
 }
 
-/** The mouse button went down on a link that is gone, and up on the one in its place. */
+/**
+ * The mouse button went down on a link that is gone, and up on the one in its place. The click is made inside the release, as
+ * the browser's own would be: only there does the browser take it as the visitor's, and opens a new tab behind this one.
+ */
 function release(link: HTMLAnchorElement, up: MouseEvent): void {
-  const now = standing(link);
-  if (up.button > 1 || !now || !(up.target instanceof Node) || !now.contains(up.target)) return;
-  // Should a browser make a click of it after all, that one comes before the next frame.
-  let done = false;
-  const own = (event: Event) => { if (event.target instanceof Node && now.contains(event.target)) done = true; };
-  for (const type of ["click", "auxclick"]) window.addEventListener(type, own, true);
-  afterPaint(() => {
-    for (const type of ["click", "auxclick"]) window.removeEventListener(type, own, true);
-    // It can have been drawn anew once more.
-    const still = standing(now);
-    if (done || !still) return;
+  const over = standing(link);
+  if (up.button > 1 || !over || !(up.target instanceof Node) || !over.contains(up.target)) return;
+  window.addEventListener("mouseup", () => {
+    const now = standing(over);
+    if (!now) return;
     // No browser opens a tab for a made click of the middle button; for one with the key for a new tab (Mac: Command, else Control) it does.
-    if (up.button === 1) click(still, new MouseEvent("click", { view: up.view, metaKey: true, ctrlKey: true, clientX: up.clientX, clientY: up.clientY, screenX: up.screenX, screenY: up.screenY }), 1);
-    else click(still, up, 1);
-  });
+    if (up.button === 1) click(now, new MouseEvent("click", { view: up.view, metaKey: true, ctrlKey: true, clientX: up.clientX, clientY: up.clientY, screenX: up.screenX, screenY: up.screenY }), 1);
+    else click(now, up, 1);
+    // Should a browser make a click of it after all, that one comes before the next frame and would be the second.
+    const second = (event: Event) => {
+      if (!(event.target instanceof Node) || !now.contains(event.target)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    for (const type of ["click", "auxclick"]) window.addEventListener(type, second, true);
+    afterPaint(() => { for (const type of ["click", "auxclick"]) window.removeEventListener(type, second, true); });
+  }, { capture: true, once: true });
 }
 
 export function holdEarlyTaps(): void {

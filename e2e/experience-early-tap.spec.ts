@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { pressEarly, seen } from "./helpers/early-press";
+import { otherTabs, pressEarly, seen } from "./helpers/early-press";
 
 // YL-085: a tap on the title while the home page with the 3D opening loads. React used to take over the whole opening inside that
 // tap, in one piece (240 to 304 ms in the speed run, limit 200). No clock here, a busy machine would decide: the page presses
@@ -91,7 +91,7 @@ for (const { name, how, kind } of [
     // A second tab would come with the click that React hears afterwards.
     await expect.poll(() => page.locator("[data-yula-experience]").getAttribute("data-experience-mounted"), { timeout: 30_000 }).toBe("true");
     await page.waitForTimeout(1_000);
-    expect(page.context().pages()).toHaveLength(2);
+    expect(await otherTabs(page)).toBe(1);
     await expect.poll(() => seen(page).clicks, { message: "the page heard the click once" }).toBe(1);
     expect([documents, new URL(page.url()).pathname]).toEqual([["/"], "/"]);
   });

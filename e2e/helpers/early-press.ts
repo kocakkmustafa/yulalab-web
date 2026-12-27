@@ -14,6 +14,21 @@ const notes = new WeakMap<Page, Seen>();
 /** What the page noted of the press. It tells the test at once: what it only kept itself could be lost when it is left in the same moment. */
 export const seen = (page: Page): Seen => notes.get(page) ?? {};
 
+/** The other tabs of this visitor as the browser counts them: context.pages() now and then misses one that is open. */
+export async function otherTabs(page: Page, close = false): Promise<number> {
+  const all = await page.context().browser()!.newBrowserCDPSession();
+  const own = await page.context().newCDPSession(page);
+  try {
+    const { targetInfo: here } = await own.send("Target.getTargetInfo");
+    const { targetInfos } = await all.send("Target.getTargets");
+    const others = targetInfos.filter((tab) => tab.type === "page" && tab.browserContextId === here.browserContextId && tab.targetId !== here.targetId);
+    if (close) for (const { targetId } of others) await all.send("Target.closeTarget", { targetId });
+    return others.length;
+  } finally {
+    await Promise.all([all.detach(), own.detach()]);
+  }
+}
+
 /**
  * Presses the first link of `selector` before React has it, and waits until it has led where it leads. A press that came later,
  * or beside the link because the page still moved, says nothing: then a new visit, as in scripts/speed-taps.mjs.
@@ -58,7 +73,6 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
 
   for (let visit = 0; visit < 6; visit += 1) {
     documents = [];
-    const tabs = page.context().pages().length;
     await page.goto(at, { waitUntil: "commit" });
     notes.delete(page);
     const place = await page.waitForFunction(({ wanted, kind }) => {
@@ -92,10 +106,11 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
     if (how.startsWith("new tab")) await page.keyboard.up("ControlOrMeta");
     await expect.poll(() => seen(page).hit, { message: "the press arrived", timeout: 30_000 }).toBeDefined();
     if (!seen(page).hit) continue;
-    if (opensTab(how)) await expect.poll(() => page.context().pages().length, { timeout: 30_000 }).toBe(tabs + 1);
+    if (opensTab(how)) await expect.poll(() => otherTabs(page), { timeout: 30_000 }).toBe(1);
     else await expect(page).toHaveURL(to, { timeout: 30_000 });
     if (seen(page).early) return documents;
-    for (const tab of page.context().pages()) if (tab !== page) await tab.close();
+    await otherTabs(page, true);
+    await expect.poll(() => otherTabs(page)).toBe(0);
   }
   throw new Error("six visits without a press on the link before React had it");
 }
