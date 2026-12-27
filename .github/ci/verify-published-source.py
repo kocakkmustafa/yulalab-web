@@ -820,7 +820,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-MOVE1 (2026-12-26, Yulalab item brief): from the day of the move on, one sentence says which company hosts the site; without that day the page is the same; the founder decided the move, he did not read the sentence (d436d7d0… → cd26beda…, `shasum -a 256`).
     # YL-085 (2026-12-27, repair): the version date stood turned round on the Arabic page; it now lies in a <time> with its own left-to-right direction; words and version of the notice unchanged
     # (cd26beda… → 678a637b…, `shasum -a 256`); not a legal approval.
-    "src/app/[locale]/privacy/page.tsx": "678a637bf025a06ba5676af00edf1851e69c15143c81735fb9a61ee26685bc6d",
+    # YL-090 (2026-12-27, repair, joined with the line above): the two product labels of the cards are marked as English, so Turkish small capitals leave their letters; no word changed
+    # (678a637b… → d6b01ae3…, `shasum -a 256`); not a legal approval.
+    "src/app/[locale]/privacy/page.tsx": "d6b01ae3c83dadacab9f4eb4f3905f526cc499edbe3907a3af47388702f05b02",
     # WEB-200 (2026-12-15): 404 OG/twitter adresi 308 yerine dogrudan statik PNG (a9d32171… → 0f75bf2a…, `shasum -a 256`). Yulalab Orchestration karari (WEB-200); bagimsiz inceleme bekliyor; kurucu ya da hukuk onayi DEGILDIR.
     # WEB-226 (2026-12-16): 404 OG karti bilerek Turkce kalir; yalniz gerekce yorum satiri eklendi (0f75bf2a… → c5c91bd2…, `shasum -a 256`). Yulalab Orchestration karari (WEB-226).
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): falls back to the default language and has the line (c5c91bd2… → ea76eb40…, `shasum -a 256`).
@@ -863,7 +865,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-088: no blur on the panels and the phone menu, which only Safari drew; the ground behind the menu is blurred alike in every browser
     # (a2755bd4… → 841d0ca7…, `shasum -a 256`); founder approval it is NOT.
     # YL-REST (2026-12-26, Yulalab item brief): home cards and the footer hold in German with letters twice as large; with normal letters nothing moves (841d0ca7… → 4b307f3f…, `shasum -a 256`); founder approval it is NOT.
-    "src/app/globals.css": "4b307f3f9433e1ab4d4ae0508b0680ded98da5850ddd4f6ccbe46b3aa0ee0c1c",
+    # Site repair (2026-12-27, founder's answer to question 64): no letter spacing on Arabic and Devanagari text outside the 3D opening; one rule and its comment (4b307f3f… → 51debb56…, `shasum -a 256`).
+    "src/app/globals.css": "51debb56a3cfac96b1a67027910061acb92b1ddf839ef33b6f7aab0c66b343a6",
     # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): scroll cue on the other side in Arabic, a low window gets the plain page, "Skip intro" brighter, focus ring by the ground, a way out seen only with the focus (33ef6aa3… → 2435ab30…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the emblem hint and the phone's product card take the theme's own text and ground, the Arabic copy ends before the scroll cue on a phone; the look waits for the founder (2435ab30… → c18be5e7…, `shasum -a 256`).

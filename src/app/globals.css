@@ -948,6 +948,9 @@ html[lang="hi"] { --font-sans: "Nirmala UI", "Kohinoor Devanagari", "Devanagari 
 html[lang="ko"] { --font-sans: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", sans-serif; --font-display: var(--font-sans); --font-grotesk: var(--font-sans); }
 html[lang="zh-Hans"] { --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; --font-display: var(--font-sans); --font-grotesk: var(--font-sans); }
 html:is([lang="hi"], [lang="ko"], [lang="zh-Hans"]) :is(h1,h2,h3,p,label,button,summary,select) { letter-spacing: normal; }
+/* Arabic and Devanagari letters join, spacing pulls them apart: none on any element of those languages, whatever class,
+   module or inline style sets it. The 3D opening keeps its own tracking rules. */
+:is([lang="ar"], [lang="ar"] *, [lang="hi"], [lang="hi"] *):not([data-yula-experience], [data-yula-experience] *) { letter-spacing: normal !important; }
 /* YL-088: Arabic and Hindi letters reach further up and down than the tight lines of the large titles leave room for. */
 html:is([lang="ar"], [lang="hi"]) :is(h1[class], h2[class*="leading-[1.0"]) { line-height: 1.3; }
 :root { --yula-exp-accent: #d9b9ff; --yula-danger: #e89db2; --yula-control-line: #777777; }
