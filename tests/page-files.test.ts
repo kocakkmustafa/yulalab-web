@@ -1,0 +1,113 @@
+// @vitest-environment jsdom
+// A page whose own files are gone loads itself again once, and says so when that did not help. e2e/page-files.spec.ts shows it in a browser.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PAGE_FILES_TEXTS } from "@/data/page-files-texts";
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
+import { PAGE_FILES_ID, PAGE_FILES_SCRIPT } from "@/lib/page-files";
+
+const WORDS = PAGE_FILES_TEXTS.de;
+const reload = vi.fn();
+const asked = vi.fn<(address: string) => Promise<{ ok: boolean }>>();
+const line = () => document.getElementById(PAGE_FILES_ID);
+
+type Case = { next?: boolean; sheet?: boolean; visit?: string | null; seen?: number; body?: string; act?: () => void };
+/** The page as it is when the load event has passed. */
+async function visit({ next = false, sheet = true, visit: type = "navigate", seen, body = "", act }: Case = {}) {
+  document.head.innerHTML = `<link rel="stylesheet" href="/_next/static/a.css"><script src="/_next/static/b.js"></script>
+    <script nomodule src="/_next/static/old.js"></script><link rel="icon" href="/icon.svg">`;
+  document.body.innerHTML = body;
+  Object.defineProperty(document.querySelector("link")!, "sheet", { value: sheet ? {} : null });
+  const own = document.createElement("script");
+  Object.assign(own.dataset, WORDS);
+  Object.defineProperty(document, "currentScript", { value: own, configurable: true });
+  vi.stubGlobal("next", next ? {} : undefined);
+  vi.stubGlobal("fetch", asked);
+  const load: (() => void)[] = [];
+  const listen = (name: string, heard: () => void, early?: boolean) => (name === "load" ? load.push(heard) : window.addEventListener(name, heard, early));
+  const performance = {
+    getEntriesByName: () => (seen ? [{ responseStatus: seen }] : []),
+    getEntriesByType: () => (type === null ? [] : [{ type }]),
+  };
+  new Function("location", "addEventListener", "performance", PAGE_FILES_SCRIPT)({ reload }, listen, performance);
+  act?.();
+  load.forEach((heard) => heard());
+  await new Promise((done) => setTimeout(done, 20));
+}
+
+beforeEach(() => { asked.mockResolvedValue({ ok: false }); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+  document.documentElement.removeAttribute("id");
+});
+
+describe("a page and its own files", () => {
+  it("a page that has started asks for nothing and says nothing", async () => {
+    await visit({ next: true });
+    expect([asked.mock.calls.length, reload.mock.calls.length, line()]).toEqual([0, 0, null]);
+  });
+
+  it.each<[string, Case]>([["the scripts are gone", {}], ["only the styles are gone", { next: true, sheet: false }]])("%s: loaded again once, without a word", async (_, given) => {
+    await visit(given);
+    expect(asked.mock.calls.map(([address]) => new URL(address).pathname)).toEqual(["/_next/static/a.css", "/_next/static/b.js"]);
+    expect(reload).toHaveBeenCalledOnce();
+    expect(line()).toBeNull();
+  });
+
+  it("Next shows its own error page: loaded again once; after that the page of Next stays alone", async () => {
+    document.documentElement.id = "__next_error__";
+    await visit({ next: true });
+    expect(reload).toHaveBeenCalledOnce();
+    await visit({ next: true, visit: "reload" });
+    expect(reload).toHaveBeenCalledOnce();
+    expect(line()).toBeNull();
+  });
+
+  it("the browser saw the file refused, although it is there now: loaded again", async () => {
+    asked.mockResolvedValue({ ok: true });
+    await visit({ seen: 404 });
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it.each<[string, () => void]>([
+    ["every file is there (a browser too old for them)", () => asked.mockResolvedValue({ ok: true })],
+    ["no answer (no connection, or a blocker)", () => asked.mockRejectedValue(new TypeError("no network"))],
+  ])("%s: nothing", async (_, given) => {
+    given();
+    await visit();
+    expect([reload.mock.calls.length, line()]).toEqual([0, null]);
+  });
+
+  it.each([["reload"], [null]])("still gone after a reload, or the browser does not say how the page was opened (%s): never by itself, one line with a button", async (type) => {
+    await visit({ visit: type });
+    expect(reload).not.toHaveBeenCalled();
+    expect(line()!.getAttribute("role")).toBe("alert");
+    expect(line()!.textContent).toBe(`${WORDS.text} ${WORDS.reload}`);
+    line()!.querySelector("button")!.click();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  const form = '<input id="name"><input type="checkbox" id="yes"><textarea id="text"></textarea><select id="kind"><option>a</option><option>b</option></select>';
+  const field = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  it.each<[string, () => void]>([
+    ["a word in a field", () => { field<HTMLInputElement>("name").value = "x"; }],
+    ["a word in the message", () => { field<HTMLTextAreaElement>("text").value = "x"; }],
+    ["a tick", () => { field<HTMLInputElement>("yes").checked = true; }],
+    ["a choice in a list", () => { field("kind").dispatchEvent(new Event("input", { bubbles: true })); }],
+  ])("%s: the page is not loaded again by itself, the line says it", async (_, act) => {
+    await visit({ body: form, act });
+    expect(reload).not.toHaveBeenCalled();
+    expect(line()).not.toBeNull();
+  });
+
+  it("an untouched form holds nothing up", async () => {
+    await visit({ body: form });
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it("the script can stand in a page, and each language has its own words", () => {
+    expect(PAGE_FILES_SCRIPT).not.toMatch(/<\/|<!--|localStorage|sessionStorage|cookie/);
+    expect(Object.keys(PAGE_FILES_TEXTS).sort()).toEqual([...SUPPORTED_LOCALES].sort());
+    expect(new Set(Object.values(PAGE_FILES_TEXTS).map((words) => words.text)).size).toBe(SUPPORTED_LOCALES.length);
+  });
+});

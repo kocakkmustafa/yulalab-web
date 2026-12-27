@@ -1,0 +1,76 @@
+import { expect, test, type Page } from "@playwright/test";
+import { PAGE_FILES_TEXTS } from "../src/data/page-files-texts";
+import { PAGE_FILES_ID } from "../src/lib/page-files";
+
+// The page comes from one version of the site, its files from another that does not have them (src/lib/page-files.ts).
+const FILES = /\/_next\/static\//;
+const line = (page: Page) => page.locator(`#${PAGE_FILES_ID}`);
+const alive = (page: Page) => page.waitForFunction(() => "next" in window);
+
+/** Refuses the files of one kind for the first `visits` times the page is opened. Counts how often it was opened. */
+async function gone(page: Page, kind: "script" | "stylesheet", visits: number) {
+  const opened = { times: 0 };
+  page.on("request", (request) => { if (request.isNavigationRequest()) opened.times += 1; });
+  await page.route(FILES, (route) => (opened.times <= visits && route.request().resourceType() === kind
+    ? route.fulfill({ status: 404, contentType: "text/plain", body: "Not Found" })
+    : route.fallback()));
+  return opened;
+}
+/** Long enough for one more opening, had there been one. */
+const quiet = async (page: Page) => { await page.waitForLoadState("load"); await page.waitForTimeout(1_500); };
+
+for (const kind of ["script", "stylesheet"] as const) {
+  test(`${kind} files gone: the page is loaded again once and is whole`, async ({ page }) => {
+    const opened = await gone(page, kind, 1);
+    await page.goto("/privacy");
+    await expect.poll(() => opened.times).toBe(2);
+    await quiet(page);
+    await alive(page);
+    expect(opened.times).toBe(2);
+    await expect(line(page)).toHaveCount(0);
+    expect(await page.evaluate(() => [...document.querySelectorAll<HTMLLinkElement>("link[rel=stylesheet]")].every((link) => link.sheet))).toBe(true);
+  });
+}
+
+test("still gone after that: no third time, one line in the language of the page, and its button loads it again", async ({ page }) => {
+  const opened = await gone(page, "script", 2);
+  await page.goto("/ar/privacy");
+  await expect(line(page)).toContainText(PAGE_FILES_TEXTS.ar.text);
+  await quiet(page);
+  expect(opened.times).toBe(2);
+  await expect(page.locator("h1").first()).toBeVisible();
+  const button = line(page).getByRole("button", { name: PAGE_FILES_TEXTS.ar.reload, exact: true });
+  await expect(button).toBeInViewport({ ratio: 1 });
+  await button.click();
+  await alive(page);
+  expect(opened.times).toBe(3);
+  await expect(line(page)).toHaveCount(0);
+});
+
+test("something is entered in a form: the page stays, with the text and the line", async ({ page }) => {
+  let hold = () => {};
+  const held = new Promise<void>((done) => { hold = done; });
+  const opened = await gone(page, "script", 9);
+  await page.route(FILES, async (route) => {
+    if (route.request().resourceType() === "script") await held;
+    await route.fallback();
+  });
+  await page.goto("/delete-account/lifeos", { waitUntil: "commit" });
+  // Before its scripts a form of ours may take no text; the reader's own field stands for one that does.
+  await page.locator("main").evaluate((main) => main.insertAdjacentHTML("afterbegin", '<textarea id="own"></textarea>'));
+  await page.locator("#own").fill("half a letter");
+  hold();
+  await expect(line(page)).toContainText(PAGE_FILES_TEXTS.en.text);
+  await quiet(page);
+  expect(opened.times).toBe(1);
+  await expect(page.locator("#own")).toHaveValue("half a letter");
+});
+
+test("a page with all its files: nothing is asked for twice and nothing is said", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => { if (request.resourceType() === "fetch" && FILES.test(request.url())) asked.push(request.url()); });
+  await page.goto("/privacy");
+  await quiet(page);
+  expect(asked).toEqual([]);
+  await expect(line(page)).toHaveCount(0);
+});

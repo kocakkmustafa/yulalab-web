@@ -26,6 +26,7 @@ import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { THEME_BOOTSTRAP, THEME_COLORS } from "@/lib/theme";
 import { fieldSpeedScript } from "@/lib/field-speed";
 import { MEASUREMENT_TEXTS } from "@/data/measurement-choice-texts";
+import { PAGE_FILES_TEXTS } from "@/data/page-files-texts";
 import { activePurposes } from "@/lib/measurement-choice";
 
 // W1: tek govde+baslik ailesi Hanken Grotesk (degisken agirlik), menu/etiket IBM Plex Mono.
@@ -141,6 +142,7 @@ export default async function LocaleLayout({
         <meta name="theme-color" content={THEME_COLORS.dark} />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP + fieldSpeedScript() }} />
         <InlineScript name="monoLater" />
+        <InlineScript name="pageFiles" words={PAGE_FILES_TEXTS[locale]} />
       </head>
       <body className="bg-ink-900 text-ink-50 antialiased">
         <StructuredData />
