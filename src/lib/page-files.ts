@@ -15,8 +15,4 @@
  */
 export const PAGE_FILES_ADDRESS = "/brand/page-files.js";
 
-export const PAGE_FILES_SCRIPT = `(function(d,s){try{s=d.createElement("script");
-addEventListener("input",function(){s.typed=1},true);
-addEventListener("load",function(){setTimeout(function(){
-if(!window.next||d.documentElement.id||[].some.call(d.querySelectorAll("link[rel=stylesheet]"),function(f){return !f.sheet})||performance.getEntriesByType("resource").some(function(r){return r.responseStatus>399&&/_next.static/.test(r.name)})){s.src="${PAGE_FILES_ADDRESS}";d.head.append(s)}
-})})}catch(e){}})(document)`;
+export const PAGE_FILES_SCRIPT = `{let d=document,s=d.createElement("script");addEventListener("input",()=>{s.typed=1},!0);addEventListener("load",()=>setTimeout(()=>{if(!window.next||d.documentElement.id||[...d.querySelectorAll("[rel=stylesheet]")].some(e=>!e.sheet)||performance.getEntries().some(e=>e.responseStatus>399&&/_next.static/.test(e.name)))s.src="${PAGE_FILES_ADDRESS}",d.head.append(s)}))}`;

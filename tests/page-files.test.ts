@@ -26,9 +26,8 @@ async function visit({ next = false, sheet = true, visit: type = "navigate", see
   const listen = (name: string, heard: () => void, early?: boolean) => (name === "load" ? load.push(heard) : window.addEventListener(name, heard, early));
   const performance = {
     getEntriesByName: () => (seen ? [{ responseStatus: seen }] : []),
-    getEntriesByType: (kind: string) => (kind === "resource"
-      ? (seen ? [{ name: "http://localhost/_next/static/b.js", responseStatus: seen }] : [])
-      : (type === null ? [] : [{ type }])),
+    getEntries: () => [{ name: "http://localhost/gone", responseStatus: 404 }, ...(seen ? [{ name: "http://localhost/_next/static/b.js", responseStatus: seen }] : [])],
+    getEntriesByType: () => (type === null ? [] : [{ type }]),
   };
   new Function("location", "addEventListener", "performance", PAGE_FILES_SCRIPT)({ reload }, listen, performance);
   act?.();
@@ -130,7 +129,7 @@ describe("a page and its own files", () => {
   });
 
   it("the half in the head stays small", () => {
-    expect(PAGE_FILES_SCRIPT.length).toBeLessThanOrEqual(560); // it was 854 when the home page went over its limit by 54 bytes
+    expect(PAGE_FILES_SCRIPT.length).toBeLessThanOrEqual(380); // it was 610 when the home page went over its limit by 54 bytes
   });
 
   // Pages of the version before and after share the second half: what they agree on may grow, never change.
