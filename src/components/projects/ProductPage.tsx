@@ -32,6 +32,7 @@ import { brandInk } from "@/lib/brand-ink";
 import { productPosition } from "@/lib/product-index";
 import { firstPublicLink, isComingSoon, isResearch, storeLinksOf } from "@/lib/store-slots";
 import type { Locale, ProjectConfig } from "@/lib/types";
+import { KeptNames } from "@/components/common/KeptNames";
 
 /**
  * Per-product accent used by the site's own pages.
@@ -123,7 +124,7 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
             <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {t("back")}
           </Link>
           <span className="font-mono text-[10.5px] tracking-[0.16em] uppercase">
-            {project.name}
+            <KeptNames>{project.name}</KeptNames>
           </span>
         </div>
 
