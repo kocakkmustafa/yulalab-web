@@ -21,6 +21,7 @@ const AS_FOUND = { __html: "" };
  * Written by a server component it stands in every page twice: as the script that runs, and again in the data React
  * keeps for the page. Here the text is written with the HTML only. The browser runs it from there, long before React;
  * React leaves the text of a script it finds alone, and a script made by React would not run, so it gets none.
+ * The theme script is the one text here that a browser file carries too: ThemeProvider needs its module.
  * The speed measurement (src/lib/field-speed.ts) is not written here: its text may not reach a browser file.
  */
 export function InlineScript({ name }: { name: keyof typeof TEXTS }) {

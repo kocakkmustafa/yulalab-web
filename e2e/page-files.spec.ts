@@ -32,6 +32,18 @@ for (const kind of ["script", "stylesheet"] as const) {
   });
 }
 
+// Safari does not say how a file was answered, and a refused style file looks like an empty one there.
+test("the browser does not say how files were answered: styles gone, loaded again once; a whole page stays", async ({ page }) => {
+  await page.addInitScript(() => { delete (PerformanceResourceTiming.prototype as { responseStatus?: number }).responseStatus; });
+  const opened = await gone(page, "stylesheet", 1);
+  await page.goto("/privacy");
+  await expect.poll(() => opened.times).toBe(2);
+  await page.waitForRequest("**/brand/page-files.js");
+  await quiet(page);
+  expect(opened.times).toBe(2);
+  await expect(line(page)).toHaveCount(0);
+});
+
 test("one single file gone: whichever it is, the page is whole at the end", async ({ page }) => {
   const names: string[] = [];
   page.on("request", (request) => { if (FILES.test(request.url()) && request.resourceType() === "script") names.push(new URL(request.url()).pathname); });
