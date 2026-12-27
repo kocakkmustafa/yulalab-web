@@ -14,6 +14,9 @@ vi.mock("lenis", () => ({
   },
 }));
 
+const fiber = vi.hoisted(() => ({ invalidate: vi.fn() }));
+vi.mock("@react-three/fiber", () => fiber);
+
 import { useSmoothScroll, SMOOTH_SCROLL_LERP } from "@/components/experience/useSmoothScroll";
 import { useWorksCardTextures, worksCardPath } from "@/components/experience/useWorksCardTextures";
 import { presentationImageUrl } from "@/components/experience/useShowcaseTextures";
@@ -23,7 +26,7 @@ import {
 import { resolveLoaderChars, scheduleAfterLoad } from "@/components/experience/loader";
 
 // ---- Image stub: every src resolves (load) unless listed in `failing` ----
-const images = vi.hoisted(() => ({ failing: new Set<string>(), size: { width: 400, height: 300 }, created: [] as string[] }));
+const images = vi.hoisted(() => ({ failing: new Set<string>(), size: { width: 400, height: 300 }, created: [] as string[], held: new Map<string, () => void>(), holding: new Set<string>() }));
 
 class FakeImage {
   onload: (() => void) | null = null;
@@ -32,7 +35,8 @@ class FakeImage {
   height = images.size.height;
   set src(value: string) {
     images.created.push(value);
-    queueMicrotask(() => (images.failing.has(value) ? this.onerror?.() : this.onload?.()));
+    const decide = () => (images.failing.has(value) ? this.onerror?.() : this.onload?.());
+    if (images.holding.has(value)) images.held.set(value, decide); else queueMicrotask(decide);
   }
 }
 
@@ -42,6 +46,8 @@ let getContextImpl: (kind: string) => unknown;
 beforeEach(() => {
   images.failing.clear();
   images.created.length = 0;
+  images.holding.clear();
+  images.held.clear();
   images.size = { width: 400, height: 300 };
   ctx2d.drawImage.mockClear();
   vi.stubGlobal("Image", FakeImage);
@@ -135,6 +141,54 @@ describe("works card textures", () => {
     unmount();
     await settle();
     expect(images.created.length).toBeGreaterThan(0);
+    expect(result.current).toEqual([]);
+  });
+
+  it("stands on one dark ground from the start and puts each picture in as it comes, without a new render (YL-085)", async () => {
+    images.holding.add("/slow.png");
+    let renders = 0;
+    const list = [product("a", { icon: "/a.png" }), product("slow", { icon: "/slow.png" }), product("b", { icon: "/b.png" })];
+    const { result, unmount } = renderHook(() => { renders += 1; return useWorksCardTextures(list, true); });
+    const dark = result.current[1]!;
+    expect(result.current.map(isDark), "dark before any picture is in").toEqual([true, true, true]);
+    expect(new Set(result.current).size, "one ground for all, sent to the card once").toBe(1);
+    const before = renders;
+    await settle();
+    expect(result.current.map(isDark), "the picture that hangs holds none of the others back").toEqual([false, true, false]);
+    const [a, , b] = result.current;
+    fiber.invalidate.mockClear();
+    await act(async () => { images.held.get("/slow.png")!(); });
+    expect(fiber.invalidate, "the scene draws only when asked: the late picture asks").toHaveBeenCalled();
+    expect(result.current.map(isDark)).toEqual([false, false, false]);
+    expect([result.current[0], result.current[2]], "the others are not made again").toEqual([a, b]);
+    expect(renders).toBe(before);
+    const freed = vi.fn();
+    [dark, ...result.current].forEach((texture) => texture.addEventListener("dispose", freed));
+    unmount();
+    expect(freed).toHaveBeenCalledTimes(4);
+  });
+
+  it("keeps the old picture until the new one is in when the list changes, and frees what falls away", async () => {
+    const { result, rerender } = renderHook(({ list }) => useWorksCardTextures(list, true), {
+      initialProps: { list: [product("a", { icon: "/a.png" }), product("b", { icon: "/b.png" })] },
+    });
+    await settle();
+    const [a, b] = result.current;
+    const freed = [vi.spyOn(a!, "dispose"), vi.spyOn(b!, "dispose")];
+    images.holding.add("/a2.png");
+    rerender({ list: [product("a", { icon: "/a2.png" })] });
+    expect(result.current).toHaveLength(1);
+    expect(result.current[0]).toBe(a);
+    expect(freed.map((spy) => spy.mock.calls.length)).toEqual([0, 1]);
+    await act(async () => { images.held.get("/a2.png")!(); });
+    expect(result.current[0]).not.toBe(a);
+    expect(freed.map((spy) => spy.mock.calls.length)).toEqual([1, 1]);
+  });
+
+  it("makes no texture of a picture that comes after the scene is gone", async () => {
+    const { result, unmount } = renderHook(() => useWorksCardTextures([product("a", { icon: "/a.png" })], true));
+    unmount();
+    await settle();
     expect(result.current).toEqual([]);
     // the late result must not even be turned into textures (they would never be disposed)
     expect(ctx2d.drawImage).not.toHaveBeenCalled();
