@@ -294,6 +294,15 @@ function longFrames() {
   }));
 }
 
+/**
+ * Keeps the open page also where the site itself sends the browser on (`location.assign`), which no listener can stop: the next
+ * document is answered with "no content", and the browser stays. Only documents are held, everything else loads as always.
+ */
+export async function stayHere(cdp) {
+  cdp.on("Fetch.requestPaused", ({ requestId }) => { cdp.send("Fetch.fulfillRequest", { requestId, responseCode: 204 }).catch(() => {}); });
+  await cdp.send("Fetch.enable", { patterns: [{ resourceType: "Document", requestStage: "Request" }] });
+}
+
 async function visit(browser, devices, scenario) {
   const { asked, steps, stay } = scenario;
   const context = await browser.newContext({ ...devices["Pixel 7"], locale: "en-US" });
@@ -325,10 +334,11 @@ async function visit(browser, devices, scenario) {
         new PerformanceObserver((list) => { if (list.getEntriesByName("first-contentful-paint").length) resolve(true); }).observe({ type: "paint", buffered: true });
       });
     }, SHORTEST_MS);
-    // Last of all listeners, and only the browser's own step.
+    // Last of all listeners, and only the browser's own step. A step the site takes itself: stayHere().
     if (stay) await page.addInitScript(() => addEventListener("click", (event) => { if (event.target.closest?.("a[href]")) event.preventDefault(); }));
     const early = steps[0].early === true;
     await page.goto(`http://localhost:${PORT}${asked}`, { waitUntil: early ? "commit" : "load" });
+    if (stay) await stayHere(cdp);
     if (early) await page.evaluate(() => window.__speedPainted);
     else await page.waitForTimeout(2_500);
     shown = new URL(page.url()).pathname;
