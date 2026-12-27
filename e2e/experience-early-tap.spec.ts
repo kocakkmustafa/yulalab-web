@@ -10,8 +10,10 @@ type Seen = { presses: number; inside: boolean; done: boolean };
 
 for (const { name, target, inside } of [
   { name: "on the title is answered without taking over the page", target: "main h1", inside: false },
-  // The other way round, so that the first case cannot pass by chance: a control still gets React at once.
-  { name: "on a link of the opening still makes React answer at once", target: "[data-yula-experience] #experience-hero a", inside: true },
+  { name: "on a link of the opening is answered without taking over the page", target: "[data-yula-experience] #experience-hero a", inside: false },
+  { name: "on the menu of the opening is answered without taking over the page", target: "[data-yula-experience] header summary", inside: false },
+  // The other way round, so that the others cannot pass by chance: a button still gets React at once.
+  { name: "on a button of the opening still makes React answer at once", target: "[data-yula-experience] header button", inside: true },
 ] as const) {
   test(`a press while the opening loads, ${name}`, async ({ page }) => {
     test.setTimeout(90_000);
@@ -43,5 +45,39 @@ for (const { name, target, inside } of [
     const { presses, inside: took } = await seen();
     expect(presses, "there was a press between React's start and the takeover").toBeGreaterThan(0);
     expect(took, "the opening was taken over inside a press").toBe(inside);
+  });
+}
+
+// What a click does must not depend on when it comes: the link is followed, once, with all that hangs on it.
+for (const { name, script } of [{ name: "by finger", script: "tap" }, { name: "by mouse", script: "click" }] as const) {
+  test(`the first link pressed ${name} while the opening loads leads to its page, once, without a new document`, async ({ page }) => {
+    test.setTimeout(90_000);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+    await page.addInitScript(() => {
+      const w = window as unknown as { __clicks: number; __early?: boolean };
+      w.__clicks = 0;
+      document.addEventListener("click", (event) => { if ((event.target as Element).closest?.("a[href]")) w.__clicks += 1; });
+      window.addEventListener("pointerdown", () => {
+        w.__early ??= document.querySelector("[data-yula-experience]")?.getAttribute("data-experience-mounted") === "false";
+      }, { capture: true });
+    });
+    const documents: string[] = [];
+    page.on("request", (request) => { if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documents.push(request.url()); });
+    await page.goto("/", { waitUntil: "commit" });
+    const place = await page.waitForFunction(() => {
+      const link = document.querySelector("#experience-hero a[href$='/consulting']");
+      if (!link || !Object.keys(document).some((key) => key.startsWith("_reactListening"))) return undefined;
+      const { x, y, width, height } = link.getBoundingClientRect();
+      return width > 0 ? { x: x + width / 2, y: y + height / 2 } : undefined;
+    }, undefined, { polling: 10 });
+    const { x, y } = (await place.jsonValue())!;
+    if (script === "tap") await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+    await expect(page).toHaveURL(/\/consulting$/);
+    await expect(page.locator("main h1").first()).toBeVisible();
+    const seen = await page.evaluate(() => { const w = window as unknown as { __clicks: number; __early?: boolean }; return [w.__early, w.__clicks]; });
+    expect(seen, "pressed before React had the opening, and heard once by the page").toEqual([true, 1]);
+    expect(documents, "the page's own way, not a new document").toHaveLength(1);
   });
 }
