@@ -475,9 +475,10 @@ The packages come from Ubuntu with apt's signature check; nothing is cached. The
 
 ## The other two engines (YL-088)
 
-`engines-e2e` runs `.github/ci/engines.e2e.ts` in WebKit (telephone and desktop, a job part each) and in Firefox, with `.github/ci/engines.playwright.config.ts`. The set is small on purpose: every kind of page in four languages, menu, language (also a list touched before the scripts are there, and after the change the section of the page, "Back", "Forward" and what the page still asks for), theme, "Back", both forms, the send button of all three forms after a reload, the confirmation page and the choice about counting. Everything else stays with Chromium. The job makes a build of its own, with the studio form open too; no release build is touched. Which case runs in which project stands by name in `tests/ci-required-gate.test.ts`: a case that is missing there or here is red.
+`engines-e2e` runs `.github/ci/engines.e2e.ts` in WebKit (telephone and desktop, a job part each) and in Firefox, with `.github/ci/engines.playwright.config.ts`. The set is small on purpose: every kind of page in four languages, menu, language (also a list touched before the scripts are there), theme, "Back", both forms, the send button of all three forms after a reload, the confirmation page and the choice about counting. Everything else stays with Chromium. The job makes a build of its own, with the studio form open too; no release build is touched. Which case runs in which project stands by name in `tests/ci-required-gate.test.ts`: a case that is missing there or here is red.
 
 - WebKit follows `upgrade-insecure-requests` on 127.0.0.1 too, Chromium and Firefox do not. Over plain http its pages would come without scripts and styles, so `https-front.mjs` puts the build behind HTTPS with a certificate made for that run.
+- Two cases are about a change of language: the section of the page stays, and the page settles, after "Back" and "Forward" too. The rule behind them stands in `src/i18n/navigation.ts`.
 - WebKit of Playwright is not Safari on an iPhone. The bars of the browser, the keyboard on the screen, VoiceOver and the feel of scrolling need a real device.
 
 On a Mac all projects share one folder of browsers (`~/Library/Caches/ms-playwright`). Two rules:
