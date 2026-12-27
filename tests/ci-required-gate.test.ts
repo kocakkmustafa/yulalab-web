@@ -882,7 +882,9 @@ describe("the unit tests have their own job (YL-081)", () => {
       "deletion form with the keyboard",
       "confirmation page: the link leaves the address, one press confirms",
       "the choice about the count is asked, kept and can be changed",
+      ...["mouse", "a slow mouse", "Enter"].map((way) => `pressed while the page wakes up, a link leads on (${way})`),
     ];
+    const phoneOnly = ["pressed while the page wakes up, a link leads on (finger)"];
     const wideWindow = [
       ...["mouse", "keyboard", "touch"].map((way) => `${way}: no choice is taken before, one choice works afterwards`),
       "it looks the same before and after, nothing moves, and it is spoken as not usable yet",
@@ -902,7 +904,7 @@ describe("the unit tests have their own job (YL-081)", () => {
     };
     visit(JSON.parse(listed.stdout) as Suite);
     const sorted = (titles: string[]) => [...titles].sort();
-    expect(sorted(runs["webkit-phone"])).toEqual(sorted(everywhere));
+    expect(sorted(runs["webkit-phone"])).toEqual(sorted([...everywhere, ...phoneOnly]));
     expect(sorted(runs["webkit-desktop"])).toEqual(sorted([...everywhere, ...wideWindow]));
     expect(sorted(runs["firefox-desktop"])).toEqual(sorted([...everywhere, ...wideWindow]));
     // A case that skips itself while it runs is not seen in the list.
