@@ -9,7 +9,13 @@ export type How = "tap" | "click" | "click, slow" | "enter" | "enter, held" | "n
 export type Kind = "3D" | "opening, no 3D" | "no opening";
 export const opensTab = (how: How) => how.startsWith("new tab") || how.startsWith("middle");
 
-type Seen = { early?: boolean; hit?: boolean; clicks?: number; inFirstView?: boolean };
+/**
+ * `made`: clicks the browser made of the press, counted on the window before anyone can stop them. `clicks`: those that went all the way
+ * to the page. `stopped`: those React stopped at the document, on their way down. It does so with a press on a part it can not take over
+ * yet because a script of the page is still missing; the browser follows the link all the same. Stopped by anyone else, a click is missing.
+ */
+type Seen = { early?: boolean; hit?: boolean; made?: number; clicks?: number; stopped?: number; inFirstView?: boolean };
+type Count = "made" | "clicks" | "stopped";
 const notes = new WeakMap<Page, Seen>();
 /** What the page noted of the press. It tells the test at once: what it only kept itself could be lost when it is left in the same moment. */
 export const seen = (page: Page): Seen => notes.get(page) ?? {};
@@ -32,18 +38,19 @@ export async function otherTabs(page: Page, close = false): Promise<number> {
 /**
  * Presses the first link of `selector` before React has it, and waits until it has led where it leads. A press that came later,
  * or beside the link because the page still moved, says nothing: then a new visit, as in scripts/speed-taps.mjs.
+ * With `scriptMissing` the last script of the page comes only after the press: React listens and does not have the link.
  * Gives back the documents the page asked for.
  */
-export async function pressEarly(page: Page, selector: string, how: How, kind: Kind, at = "/"): Promise<string[]> {
+export async function pressEarly(page: Page, selector: string, how: How, kind: Kind, at = "/", scriptMissing = false): Promise<string[]> {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
-  await page.exposeBinding("__press", (_source, more: "click" | Seen, inFirstView?: boolean) => {
+  await page.exposeBinding("__press", (_source, more: Count | Seen, inFirstView?: boolean) => {
     const now = seen(page);
-    if (more !== "click") notes.set(page, { ...more, ...now });
-    else notes.set(page, { ...now, clicks: (now.clicks ?? 0) + 1, inFirstView });
+    if (typeof more !== "string") notes.set(page, { ...more, ...now });
+    else notes.set(page, { ...now, [more]: (now[more] ?? 0) + 1, ...(more === "clicks" ? { inFirstView } : {}) });
   });
   await page.addInitScript(({ wanted, kind }) => {
-    const tell = (window as unknown as { __press: (more: "click" | Seen, inFirstView?: boolean) => void }).__press;
+    const tell = (window as unknown as { __press: (more: Count | Seen, inFirstView?: boolean) => void }).__press;
     let told = false;
     // The renderer's name decides whether the site shows its 3D; as in experience-first-view.spec.ts.
     const original = WebGL2RenderingContext.prototype.getParameter;
@@ -61,10 +68,19 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
       tell({ early: waits, hit: link !== null });
     };
     for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, first, { capture: true });
+    const linkOf = (event: Event) => (event.target instanceof Element ? event.target.closest("a[href]") : null);
+    const stop = Event.prototype.stopPropagation;
+    Event.prototype.stopPropagation = function () {
+      const link = /^(aux)?click$/.test(this.type) ? linkOf(this) : null;
+      // Only what React does: at the document, on the way down, with a link it does not have.
+      if (link && this.isTrusted && this.currentTarget === document && this.eventPhase === Event.CAPTURING_PHASE && !Object.keys(link).some((key) => key.startsWith("__reactProps$"))) tell("stopped");
+      stop.call(this);
+    };
     for (const type of ["click", "auxclick"]) {
+      window.addEventListener(type, (event) => { if (event.isTrusted && linkOf(event)) tell("made"); }, { capture: true });
       document.addEventListener(type, (event) => {
-        const link = (event.target as Element).closest?.("a[href]");
-        if (link) tell("click", link.closest("[data-experience-stage='hero'],#experience-hero") !== null);
+        const link = linkOf(event);
+        if (link) tell("clicks", link.closest("[data-experience-stage='hero'],#experience-hero") !== null);
       });
     }
   }, { wanted: selector, kind });
@@ -74,11 +90,19 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
   // Without the opening React has the page too soon for some presses. Its scripts come when the press begins.
   let begin = () => {};
   let begun = Promise.resolve();
-  if (kind === "no opening") await page.route(/\/_next\/static\/.*\.js/, async (route) => { await begun; await route.continue().catch(() => {}); });
+  let last: string | undefined;
+  let release = () => {};
+  let pressed = Promise.resolve();
+  if (kind === "no opening") await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    await begun;
+    if (scriptMissing && last && route.request().url().endsWith(last)) await pressed;
+    await route.continue().catch(() => {});
+  });
 
   for (let visit = 0; visit < 6; visit += 1) {
     documents = [];
     begun = new Promise((resolve) => { begin = resolve; });
+    pressed = new Promise((resolve) => { release = resolve; });
     await page.goto(at, { waitUntil: "commit" });
     notes.delete(page);
     const place = await page.waitForFunction(({ wanted, kind }) => {
@@ -101,7 +125,15 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
     if (how.startsWith("new tab")) await page.keyboard.down("ControlOrMeta");
     if (how.startsWith("enter")) await page.evaluate(() => (window as unknown as { __link: HTMLElement }).__link.focus());
     else if (how !== "tap") await page.mouse.move(x, y);
+    if (scriptMissing) {
+      last = await page.evaluate(async () => {
+        if (document.readyState === "loading") await new Promise((resolve) => document.addEventListener("DOMContentLoaded", resolve));
+        // The one that starts React stands at the end of the body; those of the page itself are in the head, after what all pages share.
+        return [...document.head.querySelectorAll<HTMLScriptElement>('script[async][src*="/_next/static/"]')].at(-1)!.src.split("/").pop()!;
+      });
+    }
     begin();
+    if (scriptMissing) await page.waitForFunction(() => Object.keys(document).some((key) => key.startsWith("_reactListening")), undefined, { timeout: 30_000 });
     if (how === "tap") await page.touchscreen.tap(x, y);
     else if (how.startsWith("enter")) {
       await page.keyboard.down("Enter");
@@ -114,6 +146,7 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
       await page.mouse.up({ button });
     }
     if (how.startsWith("new tab")) await page.keyboard.up("ControlOrMeta");
+    release();
     await expect.poll(() => seen(page).hit, { message: "the press arrived", timeout: 30_000 }).toBeDefined();
     if (!seen(page).hit) continue;
     if (opensTab(how)) await expect.poll(() => otherTabs(page), { timeout: 30_000 }).toBe(1);

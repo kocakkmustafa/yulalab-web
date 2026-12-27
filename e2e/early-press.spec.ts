@@ -27,12 +27,28 @@ for (const { name, how } of [
     expect(await otherTabs(page)).toBe(opensTab(how) ? 1 : 0);
     if (opensTab(how)) {
       expect(documents).toEqual(["/"]);
-      await expect.poll(() => seen(page).clicks, { message: "the page heard the click once" }).toBe(1);
+      await expect.poll(() => seen(page).made, { message: "the browser made one click of the press" }).toBe(1);
+      expect((seen(page).clicks ?? 0) + (seen(page).stopped ?? 0), "the page heard the click once, or React stopped it because a script was still missing").toBe(1);
       return;
     }
     // The browser goes at once, and the page may be gone before it could tell of the click. More than one it would have told.
     expect(seen(page).clicks ?? 1, "clicks").toBe(1);
+    expect(seen(page).made ?? 1, "clicks the browser made").toBe(1);
     expect(documents.length, "documents: this page, and the next one at most once").toBeLessThanOrEqual(2);
+  });
+}
+
+// A slow line: React listens, but a script of the page is still on its way, and it stops the click at the document. What the visitor asked
+// for happens all the same, once.
+for (const { name, how } of [{ name: "with the middle button", how: "middle" }, { name: "with the command key", how: "new tab" }] as const) {
+  test(`opening off: the first link pressed ${name} while a script of the page is still missing opens one new tab, and this page stays`, async ({ page }) => {
+    test.setTimeout(150_000);
+    expect(await pressEarly(page, LINK, how, "no opening", "/", true)).toEqual(["/"]);
+    await page.waitForTimeout(1_000);
+    expect(await otherTabs(page)).toBe(1);
+    expect(seen(page)).toMatchObject({ made: 1, stopped: 1 });
+    expect(seen(page).clicks, "heard by the page as well").toBeUndefined();
+    expect(new URL(page.url()).pathname).toBe("/");
   });
 }
 
