@@ -121,8 +121,8 @@ describe("a press while the opening loads", () => {
     });
 
     describe("when React draws the opening anew while the mouse button is down", () => {
-      const pointer = (selector: string, type: string, pointerType = "mouse") => {
-        const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 7 });
+      const pointer = (selector: string, type: string, pointerType = "mouse", init: MouseEventInit = {}) => {
+        const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 7, ...init });
         Object.defineProperty(event, "pointerType", { value: pointerType });
         document.querySelector(selector)!.dispatchEvent(event);
       };
@@ -140,6 +140,23 @@ describe("a press while the opening loads", () => {
         pointer("#in-new", "pointerup");
         await frame();
         expect(clicks().map((event) => [(event.target as Element).id, event.detail, event.clientX])).toEqual([["new", 1, 7]]);
+      });
+
+      it("a middle button or a modifier key stays what it was", async () => {
+        for (const init of [{ button: 1 }, { metaKey: true }]) {
+          opening().innerHTML = '<h1>Title</h1><a id="link" href="#works">Works</a>';
+          opening().dataset.experienceMounted = "false";
+          holdEarlyTaps();
+          pointer("#link", "pointerdown", "mouse", init);
+          drawAnew();
+          heard.mockClear();
+          pointer("#in-new", "pointerup", "mouse", init);
+          await frame();
+          const own = heard.mock.calls.map(([event]) => event as MouseEvent).filter((event) => event.type.endsWith("click"));
+          expect(own).toHaveLength(1);
+          expect([own[0].type, own[0].defaultPrevented]).toEqual([init.button ? "auxclick" : "click", false]);
+          expect(own[0]).toMatchObject(init);
+        }
       });
 
       it("a click the browser makes itself stays the only one", async () => {
@@ -166,21 +183,28 @@ describe("a press while the opening loads", () => {
       });
     });
 
-    it("with a modifier key or another button reaches React as before, from the press on", async () => {
+    it("with a modifier key or the middle button is the browser's at once; React hears of it after the next frame, once, and nothing is opened twice", async () => {
       holdEarlyTaps();
-      for (const type of ["pointerdown", "mousedown", "mouseup", "auxclick"]) {
-        heard.mockClear();
-        document.querySelector("#link")!.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 1 }));
-        expect([type, heard.mock.calls.length]).toEqual([type, 1]);
-      }
-      heard.mockClear();
-      document.querySelector("#link")!.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, metaKey: true }));
-      expect(heard).toHaveBeenCalledTimes(1);
       for (const init of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
-        expect([click("#link", init).defaultPrevented, clicks().length]).toEqual([false, 1]);
+        const type = init.button ? "auxclick" : "click";
+        heard.mockClear();
+        const event = new MouseEvent(type, { bubbles: true, cancelable: true, ...init });
+        document.querySelector("#in-own-link")!.dispatchEvent(event);
+        expect([init, event.defaultPrevented, heard.mock.calls.length]).toEqual([init, false, 0]);
         await frame();
-        expect(clicks()).toHaveLength(1);
+        const [, own] = heard.mock.calls.map(([each]) => each as MouseEvent);
+        expect(heard).toHaveBeenCalledTimes(2);
+        expect([own.type, own.defaultPrevented]).toEqual([type, true]);
+        expect(own).toMatchObject(init);
       }
+    });
+
+    it("with the right button is nobody's", async () => {
+      holdEarlyTaps();
+      heard.mockClear();
+      document.querySelector("#link")!.dispatchEvent(new MouseEvent("auxclick", { bubbles: true, button: 2 }));
+      await frame();
+      expect(heard).not.toHaveBeenCalled();
     });
 
     it("on the menu is not kept from the browser", () => {

@@ -11,8 +11,9 @@ import { afterPaint } from "@/lib/after-paint";
  * What the browser answers by itself is kept from React too: it opens the menu without React. A plain click on a link waits for
  * the next frame; then React takes over the opening and gets the click, once, so that the link does all it does later. When
  * React draws the opening anew while a mouse button is down on a link, the browser makes no click of it: the link that stands
- * in its place gets one. Buttons, fields and lists keep everything they had, and so do keys, a press with a modifier key or
- * another button, a link that opens elsewhere and every press outside the opening (one beside the open menu closes it).
+ * in its place gets one. A click with a modifier key or the middle button is the browser's (a new tab, at once); what counts
+ * the clicks hears of it afterwards. Buttons, fields and lists keep everything they had, and so do keys, a link that always
+ * opens elsewhere and every press outside the opening (one beside the open menu closes it).
  *
  * What waits on the window for the visitor's first gesture while the event rises (the scene on a phone, which React may have
  * before the opening) is told of the press after the next frame, so that its work is not part of the press either. What listens
@@ -39,29 +40,44 @@ function standing(link: HTMLAnchorElement): HTMLAnchorElement | undefined {
     .find((other) => other.getAttribute("href") === link.getAttribute("href"));
 }
 
-function click(link: HTMLAnchorElement, { view, clientX, clientY, screenX, screenY }: MouseEvent, detail: number): void {
-  link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, composed: true, view, detail, clientX, clientY, screenX, screenY }));
+/** The browser opens it elsewhere: a new tab or window, a download. */
+const elsewhere = (event: MouseEvent) => event.button === 1 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+
+function click(link: HTMLAnchorElement, like: MouseEvent, detail: number): void {
+  const { view, button, metaKey, ctrlKey, shiftKey, altKey, clientX, clientY, screenX, screenY } = like;
+  link.dispatchEvent(new MouseEvent(button === 1 ? "auxclick" : "click", {
+    bubbles: true, cancelable: true, composed: true, view, detail, button, metaKey, ctrlKey, shiftKey, altKey, clientX, clientY, screenX, screenY,
+  }));
 }
 
-/** Gives React the opening, then the click that was held. */
+/** Gives React the opening, then the click it has not heard yet. */
 function deliver(link: HTMLAnchorElement, held: MouseEvent): void {
   // An event nobody here listens for; React answers it by taking over what is under it.
   if (link.isConnected) link.dispatchEvent(new Event("pointerup", { bubbles: true }));
   const now = standing(link);
-  if (now) click(now, held, held.detail);
-  else window.location.assign(link.href);
+  if (!elsewhere(held)) {
+    if (now) click(now, held, held.detail);
+    else window.location.assign(link.href);
+    return;
+  }
+  // The browser has opened it already: this one is only to be heard.
+  const once = (event: Event) => event.preventDefault();
+  for (const type of ["click", "auxclick"]) window.addEventListener(type, once, true);
+  try { if (now) click(now, held, held.detail); } finally {
+    for (const type of ["click", "auxclick"]) window.removeEventListener(type, once, true);
+  }
 }
 
 /** The mouse button went down on a link that is gone, and up on the one in its place. */
 function release(link: HTMLAnchorElement, up: MouseEvent): void {
   const now = standing(link);
-  if (!now || !(up.target instanceof Node) || !now.contains(up.target)) return;
+  if (up.button > 1 || !now || !(up.target instanceof Node) || !now.contains(up.target)) return;
   // Should a browser make a click of it after all, that one comes before the next frame.
   let done = false;
   const own = (event: Event) => { if (event.target instanceof Node && now.contains(event.target)) done = true; };
-  window.addEventListener("click", own, true);
+  for (const type of ["click", "auxclick"]) window.addEventListener(type, own, true);
   afterPaint(() => {
-    window.removeEventListener("click", own, true);
+    for (const type of ["click", "auxclick"]) window.removeEventListener(type, own, true);
     if (!done) click(now, up, 1);
   });
 }
@@ -88,11 +104,9 @@ export function holdEarlyTaps(): void {
     if (event.type === "pointerdown") pressed = undefined;
     if (!control || control.matches(BY_BROWSER)) {
       const link = control instanceof HTMLAnchorElement && event instanceof MouseEvent;
-      // The browser opens these elsewhere; what counts them hears them as before.
-      if (link && (event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
       if (link && event.type === "pointerdown" && (event as PointerEvent).pointerType === "mouse") pressed = control;
-      if (link && event.type === "click") {
-        event.preventDefault();
+      if (link && (event.type === "click" || (event.type === "auxclick" && event.button === 1))) {
+        if (!elsewhere(event)) event.preventDefault();
         afterPaint(() => {
           delivering = true;
           try { deliver(control, event); } finally { delivering = false; }
