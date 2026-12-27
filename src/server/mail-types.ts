@@ -139,6 +139,11 @@ export interface DrainResult {
    */
   aborted: boolean;
   /**
+   * YL-110: the run got no connection to the database in time (then `aborted` is true as well, so the answer is 503).
+   * What it did not send still waits in the queue for the next run.
+   */
+  connectFailed: boolean;
+  /**
    * Environment variables that are absent and are holding event types back.
    *
    * Returned rather than merely computed. `missingTemplates()` used to exist
