@@ -203,7 +203,8 @@ describe("the switch", () => {
   it("reaches the page through the layout's inline script only, never through a browser file", () => {
     const layout = readFileSync(path.join(ROOT, "src/app/[locale]/layout.tsx"), "utf8");
     expect(layout.match(/fieldSpeedScript\(/g)).toHaveLength(1);
-    expect(layout).toContain("__html: THEME_BOOTSTRAP + fieldSpeedScript() }}");
+    expect(layout).toContain("const speedScript = fieldSpeedScript();");
+    expect(layout).toContain("{speedScript ? <script dangerouslySetInnerHTML={{ __html: speedScript }} /> : null}");
     const sources = new Map(readdirSync(path.join(ROOT, "src"), { recursive: true, encoding: "utf8" })
       .filter((file) => /\.tsx?$/.test(file)).map((file) => [file, readFileSync(path.join(ROOT, "src", file), "utf8")]));
     const users = [...sources.keys()].filter((file) => sources.get(file)?.includes("@/lib/field-speed"));

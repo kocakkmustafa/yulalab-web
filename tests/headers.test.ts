@@ -189,6 +189,8 @@ describe("YENI-32-B: COOP / CORP and exact remotePatterns", () => {
           getPathMatch(r.source, { removeUnnamedParams: true, strict: false })(p) !== false,
       );
     expect(files.filter((f) => corpFor(f).length > 0 || nextCorp(f))).toEqual([]);
+    // No cache time of its own: the Worker then sends `max-age=0, must-revalidate` (docs/cloudflare-preview.md), so no old copy is used unasked.
+    expect(cloudflareHeaderValues(buildHeadersFile(rules), "/brand/page-files.js")["cache-control"]).toBeUndefined();
     // Feeds are consistent: /rss.xml and the per-locale /rss/<locale> (src/app/rss/[locale]/route.ts).
     for (const p of ["/robots.txt", "/sitemap.xml", "/rss.xml", "/rss/tr", "/rss/en", "/rss/zh-Hans", "/version.json"]) {
       expect(corpFor(p), p).toEqual([]);

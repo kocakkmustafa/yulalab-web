@@ -6,6 +6,7 @@
  * starts it again: the page then stays near its top. While the page loads the way is therefore made in one step. Two
  * frames after the load event gliding is back for the links of the page.
  *
- * Fixed text, runs in <head> before the browser looks for the section. Without scripts nothing changes.
+ * Fixed text, runs in <head> before the browser looks for the section. Every byte is in the HTML of every page. Without
+ * scripts nothing changes.
  */
-export const SECTION_AT_ONCE_SCRIPT = `(function(){if(location.hash.length<2)return;var s=document.documentElement.style;s.scrollBehavior="auto";addEventListener("load",function(){requestAnimationFrame(function(){requestAnimationFrame(function(){s.scrollBehavior=""})})})})();`;
+export const SECTION_AT_ONCE_SCRIPT = `if(location.hash[1]){let s=document.documentElement.style,f=requestAnimationFrame;s.scrollBehavior="auto";addEventListener("load",()=>f(()=>f(()=>{s.scrollBehavior=""})))}`;

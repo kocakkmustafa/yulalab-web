@@ -2,8 +2,8 @@
  * YL-103: anonymous speed measurement, off by default. docs/operations/field-speed.md.
  *
  * What may be measured, and the small script that measures it in the browser. The script is a fixed text like
- * THEME_BOOTSTRAP and is added to that inline script by the locale layout, so with the switch off the page is byte
- * for byte the same, and no JavaScript file changes in either state. Server half: src/server/field-speed.ts.
+ * THEME_BOOTSTRAP and stands right after it in an inline script of its own, written by the locale layout, so with the
+ * switch off nothing of it is in the page, and no JavaScript file changes in either state. Server half: src/server/field-speed.ts.
  */
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { CHOICE_COOKIES } from "@/lib/measurement-choice";

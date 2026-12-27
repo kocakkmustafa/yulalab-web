@@ -251,8 +251,8 @@ test("an address with a section name opens at the section at once", async ({ pag
   expect(await first.jsonValue(), "top of the section, in heights of the window").toBeLessThan(1);
   await settled(page);
   await expect(page.locator("#motion-account-deletion")).toBeInViewport();
-  // The links of the page glide as before.
-  await expect(page.locator("html")).toHaveCSS("scroll-behavior", "smooth");
+  // What the style sheet says about gliding counts again for the links of the page.
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.scrollBehavior)).toBe("");
   expect(faults).toEqual([]);
 });
 
