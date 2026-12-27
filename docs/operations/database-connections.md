@@ -47,13 +47,13 @@ is Hyperdrive, which takes the authority's certificate as an upload and keeps a 
 Connecting has a limit of its own (`src/server/connect-within.ts`), apart from the limit of the statements that follow (1.25 s for the proof
 of work and for each count of the request gate, 1 s for each question of a message).
 
-| Runtime | The form waits for its connection | A connection that arrives later |
+| Runtime | The proof of work, the request gate and a message wait for their connection | A connection that arrives later |
 |---|---|---|
 | Worker | 3 s, once per request | ends with the request, it can serve nobody else |
-| Node | 1.25 s (a message without the steps before it: 1 s) | goes back to the pool unused, the next form takes it |
+| Node | 1.25 s (a message without the steps before it: 1 s) | goes back to the pool unused; a form within the next 10 s takes it, then the pool closes it |
 
-Past the limit the visitor gets the usual 503 and nothing was stored or counted. A connection is destroyed only when a statement of ours was
-under way on it. Tests: `tests/connect-within-db.test.ts`, and for the Worker `tests/database-scope-worker.test.ts`. The mail run
+Past the limit the visitor gets the usual 503 and nothing was stored or counted. In the proof and the gate a connection is destroyed when a statement of
+ours failed or was still under way. The pool itself gives up connecting after 5 s; a data request without the two steps before it waits that long. Tests: `tests/connect-within-db.test.ts`, and for the Worker `tests/database-scope-worker.test.ts`. The mail run
 (`acquireClient` in `mail-budget.ts`) waits 1 s and does not keep a late connection.
 
 ## Who may use one without a proof

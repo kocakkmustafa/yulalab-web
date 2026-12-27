@@ -199,6 +199,7 @@ describe("database connections in the Workers runtime", () => {
     } finally {
       front.opening.afterMs = 0;
     }
+    await vi.waitFor(() => expect(front.open.size).toBe(0), { timeout: 10_000 }); // The last one is let through after 6 s only.
     await noneOpen();
     expect((await pool.query("SELECT 1 FROM request_gate_buckets WHERE scope = 't_worker'")).rowCount).toBe(5); // Four proofs and one count.
   }, 60_000);
