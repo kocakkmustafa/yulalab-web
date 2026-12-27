@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "e2e/helpers/early-press.ts",
   "publishedSha256": null,
-  "candidateSha256": "1f26a1755cba7f6119ef67ec666debb1f10254b95a95da389b72b81cb5024673",
+  "candidateSha256": "e1b2a905b69fa8e2ddc4cac332a09e3c760131c5d558c45a14ebcb94cc26dd45",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-085: a press while the page loads is not lost and not done twice"
+  "reason": "YL-085: a press while the page loads is not lost and not done twice YL-085: the browser's own click is counted, and one that React stops while a script is missing is named"
 }
