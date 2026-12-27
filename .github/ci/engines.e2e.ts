@@ -215,6 +215,73 @@ test("a link to a section, and Back", async ({ page }) => {
   expect(faults).toEqual([]);
 });
 
+test("a change of language keeps the section of the page", async ({ page }) => {
+  const section = page.locator("#motion-account-deletion");
+  const menu = page.locator("[aria-controls=site-mobile-navigation]");
+  const place = page.locator(isPhone(page) ? "#site-mobile-navigation" : "header");
+  await page.goto(`${at("tr", "/privacy/motion")}#motion-account-deletion`);
+  // Far below the first screen, so being in view means that the page went there.
+  expect(await section.evaluate((node) => node.getBoundingClientRect().top + window.scrollY > window.innerHeight)).toBe(true);
+  for (const lang of ["en", "ar", "en"] as const) {
+    const language = place.locator("select:has(option[value=hi])");
+    await expect(language).toBeEnabled();
+    if (isPhone(page)) await menu.tap();
+    await language.selectOption(lang);
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await expect(page).toHaveURL(ends(`${at(lang, "/privacy/motion")}#motion-account-deletion`));
+    await settled(page);
+    await expect(section).toBeInViewport();
+  }
+  expect(faults).toEqual([]);
+});
+
+test("a change of language settles, and Back and Forward too", async ({ page }) => {
+  const menu = page.locator("[aria-controls=site-mobile-navigation]");
+  const place = page.locator(isPhone(page) ? "#site-mobile-navigation" : "header");
+  let asked: number[] = [];
+  page.on("request", (request) => {
+    if (!/[?&]_rsc=/.test(request.url())) return;
+    asked.push(Date.now());
+    // One document, one language: a page under /tr/ or /ar/ asks for nothing outside it.
+    const own = /^\/(?:tr|ar)(?=\/|$)/.exec(new URL(request.headers().referer ?? page.url()).pathname)?.[0];
+    if (own && !new RegExp(`^${own}(/|$)`).test(new URL(request.url()).pathname)) faults.push(`${own} asked for ${request.url()}`);
+  });
+  /** The page in this language, which asks for what it wants in advance and is then quiet. */
+  const quiet = async (lang: Lang, path: string) => {
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await expect(page).toHaveURL(ends(at(lang, path)));
+    await settled(page);
+    const start = Date.now();
+    await expect.poll(() => Date.now() - Math.max(start, ...asked), { timeout: 15_000 }).toBeGreaterThan(1500);
+    expect(asked.length).toBeLessThanOrEqual(60);
+    asked = [];
+  };
+  const change = async (lang: Lang, path: string) => {
+    const language = place.locator("select:has(option[value=hi])");
+    await expect(language).toBeEnabled();
+    if (isPhone(page)) await menu.tap();
+    asked = [];
+    await language.selectOption(lang);
+    await quiet(lang, path);
+  };
+  await page.goto(at("tr", "/contact"));
+  for (const path of ["/", "/privacy/motion", "/projects/lifeos"]) {
+    await page.goto(at("tr", path));
+    await quiet("tr", path);
+    for (const lang of ["en", "ar", "en"] as const) await change(lang, path);
+  }
+  // Three languages later there is still one step from page to page.
+  await page.goBack();
+  await quiet("en", "/privacy/motion");
+  await page.goBack();
+  await quiet("en", "/");
+  await page.goBack();
+  await quiet("tr", "/contact");
+  await page.goForward();
+  await quiet("en", "/");
+  expect(faults).toEqual([]);
+});
+
 test("contact form: an empty field, an answer that fails, then stored", async ({ page }) => {
   const copy = tr.leadForm;
   let answer: { status: number; json: object } = { status: 503, json: { error: "storage_unavailable" } };

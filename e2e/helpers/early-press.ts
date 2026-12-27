@@ -41,6 +41,9 @@ export async function otherTabs(page: Page, close = false): Promise<number> {
 /**
  * Presses the first link of `selector` before React has it, and waits until it has led where it leads. A press that came later,
  * or beside the link because the page still moved, says nothing: then a new visit, as in scripts/speed-taps.mjs.
+ * With the opening neither is left to chance: React listens, and its work waits until the press is down; and the press comes only once
+ * the link rests: in a browser without 3D the page takes the opening card away after the first paint (src/lib/page-without-3d.ts), and
+ * the link gets another place. How steady the page is, is not what is asked here.
  * With `scriptMissing` the last script of the page comes only after the press: React listens and does not have the link.
  * Gives back the documents the page asked for.
  */
@@ -52,9 +55,19 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
     if (typeof more !== "string") notes.set(page, { ...more, ...now });
     else notes.set(page, { ...now, [more]: (now[more] ?? 0) + 1, ...(more === "clicks" ? { inFirstView } : {}) });
   });
-  await page.addInitScript(({ wanted, kind }) => {
+  await page.addInitScript(({ wanted, kind, at }) => {
     const tell = (window as unknown as { __press: (more: Count | Seen, inFirstView?: boolean) => void }).__press;
     let told = false;
+    // React does its work in slices and calls each with a message to itself. From the moment it listens they are kept, in their order,
+    // until the press. Only on the page that is pressed: not on the next one, and not on the way back to this one.
+    const send = MessagePort.prototype.postMessage;
+    let kept: (() => void)[] | undefined = kind !== "no opening" && location.pathname === at ? [] : undefined;
+    MessagePort.prototype.postMessage = function (this: MessagePort, ...message: unknown[]) {
+      const go = () => Reflect.apply(send, this, message);
+      const back = () => (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "back_forward";
+      if (kept && Object.keys(document).some((key) => key.startsWith("_reactListening")) && !back()) kept.push(go);
+      else go();
+    };
     // The renderer's name decides whether the site shows its 3D; as in experience-first-view.spec.ts.
     const original = WebGL2RenderingContext.prototype.getParameter;
     WebGL2RenderingContext.prototype.getParameter = function (key: number) {
@@ -69,6 +82,9 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
         : document.querySelector("[data-yula-experience]")?.getAttribute("data-experience-mounted") === "false";
       told = true;
       tell({ early: waits, hit: link !== null });
+      const now = kept ?? [];
+      kept = undefined;
+      for (const go of now) go();
     };
     for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, first, { capture: true });
     const linkOf = (event: Event) => (event.target instanceof Element ? event.target.closest("a[href]") : null);
@@ -87,7 +103,7 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
         if (link) tell("clicks", link.closest("[data-experience-stage='hero'],#experience-hero") !== null);
       });
     }
-  }, { wanted: selector, kind });
+  }, { wanted: selector, kind, at });
   let documents: string[] = [];
   page.on("request", (request) => { if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documents.push(new URL(request.url()).pathname); });
 
@@ -103,6 +119,7 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
     await route.continue().catch(() => {});
   });
 
+  const missed: string[] = [];
   for (let visit = 0; visit < 6; visit += 1) {
     documents = [];
     begun = new Promise((resolve) => { begin = resolve; });
@@ -118,6 +135,15 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
       if (kind === "no opening") link.scrollIntoView({ block: "center", behavior: "instant" });
       const { x, y, width, height } = link.getBoundingClientRect();
       const middle = { x: x + width / 2, y: y + height / 2 };
+      if (kind !== "no opening") {
+        // The page has answered whether 3D can run here, and the link has stood still since.
+        const page = window as unknown as { __yulaCan3d?: boolean; __rests?: { y: number; since: number } };
+        if (page.__yulaCan3d === undefined || page.__rests?.y !== y) {
+          page.__rests = { y, since: performance.now() };
+          return undefined;
+        }
+        if (performance.now() - page.__rests.since < 100) return undefined;
+      }
       return width > 0 && link.contains(document.elementFromPoint(middle.x, middle.y)) ? { ...middle, to: link.href } : undefined;
     }, { wanted: selector, kind }, { polling: 10 });
     const { x, y, to } = (await place.jsonValue())!;
@@ -153,6 +179,7 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
     release();
     await expect.poll(() => seen(page).hit, { message: "the press arrived", timeout: 30_000 }).toBeDefined();
     if (!seen(page).hit) {
+      missed.push("beside the link");
       // Beside the link there may have been another one, and its tab would be counted for the next visit.
       if (opensTab(how)) await otherTabs(page, true);
       continue;
@@ -160,8 +187,9 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
     if (opensTab(how)) await expect.poll(() => otherTabs(page), { timeout: 30_000 }).toBe(1);
     else await expect(page).toHaveURL(to, { timeout: 30_000 });
     if (seen(page).early) return documents;
+    missed.push("too late");
     await otherTabs(page, true);
     await expect.poll(() => otherTabs(page)).toBe(0);
   }
-  throw new Error("six visits without a press on the link before React had it");
+  throw new Error(`six visits without a press on the link before React had it: ${missed.join(", ")}`);
 }
