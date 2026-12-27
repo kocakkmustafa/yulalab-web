@@ -8,7 +8,7 @@ import { PRESS_TEXT_KEYS, PRESS_TEXTS } from "@/data/press-texts";
 import { company } from "@/data/company";
 import { publicRegistry, storeAddressReads } from "@/data/public-registry";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
-import { formatBytes, pressProducts } from "@/lib/press";
+import { formatBytes, pressProducts, pressScreens } from "@/lib/press";
 import { text } from "@/lib/localized";
 import { PressView } from "@/components/press/PressView";
 import { URL_MATRIX } from "./fixtures/url-matrix";
@@ -16,11 +16,14 @@ import { URL_MATRIX } from "./fixtures/url-matrix";
 vi.mock("next-intl/server", () => ({ setRequestLocale: () => undefined, getTranslations: async () => (key: string) => key }));
 
 const root = join(__dirname, "..");
+/** The site's own alternative texts, given to the view as the page itself gives them. */
+const screenAlts = (locale: string) => (JSON.parse(readFileSync(join(root, "messages", `${locale}.json`), "utf8")) as { productScreens: Record<string, string> }).productScreens;
 const sha = (p: string) => createHash("sha256").update(readFileSync(p)).digest("hex");
 
 // Files whose origin the record of YL-082 settles (docs/product-visual-provenance.md and the vault list of YL-082): our own
 // app icons, byte-identical to the app's own icon file, the Braavolabs logo, byte-identical to the product's own file, and the
-// site mark in this repository (the founder confirmed it as the press mark, 2026-12-22). No screen capture is on the page.
+// site mark in this repository (the founder confirmed it as the press mark, 2026-12-22). App screens are not press files:
+// they come from the records of YL-024 c.
 const RECORDED_ORIGINALS = new Set([
   "/icon.svg",
   "/projects/lifeos/icon.png",
@@ -179,7 +182,7 @@ describe("the switch", () => {
 });
 
 describe("the rendered page", () => {
-  const html = (locale: string) => renderToStaticMarkup(PressView({ locale, email: company.contact.email, rulesApproved: PRESS_USE_RULES_APPROVED }));
+  const html = (locale: string) => renderToStaticMarkup(PressView({ locale, email: company.contact.email, rulesApproved: PRESS_USE_RULES_APPROVED, screenAlts: screenAlts(locale) }));
 
   it("needs no script, offers every file as a plain download link with format and size, in every language", () => {
     for (const locale of SUPPORTED_LOCALES) {
@@ -207,7 +210,7 @@ describe("the rendered page", () => {
 });
 
 describe("Arabic and phone repairs on the rendered page", () => {
-  const html = (locale: string) => renderToStaticMarkup(PressView({ locale, email: company.contact.email, rulesApproved: PRESS_USE_RULES_APPROVED }));
+  const html = (locale: string) => renderToStaticMarkup(PressView({ locale, email: company.contact.email, rulesApproved: PRESS_USE_RULES_APPROVED, screenAlts: screenAlts(locale) }));
   const readDate = storeAddressReads.find((r) => r.product === "lifeos" && r.store === "apple")!.verifiedAt!;
 
   it.each(["tr", "en", "ar"] as const)("%s: the version line keeps its brackets in the page direction, isolates App Store and the date each, and never breaks the date", (locale) => {
@@ -232,16 +235,23 @@ describe("Arabic and phone repairs on the rendered page", () => {
     for (const [, cls] of links) expect(cls).toContain("min-h-[44px]");
   });
 
-  it("no screen capture is among the press files or on the page, and the page works without one", () => {
+  it("no screen capture is among the press files; the page shows exactly the recorded app screens, and works without one", () => {
     expect(PRESS_FILES.filter((f) => /screen|preview|capture/i.test(f.file + f.original))).toEqual([]);
     expect(readdirSync(join(root, "public/brand/press")).filter((f) => /screen|preview|capture/i.test(f))).toEqual([]);
-    for (const locale of SUPPORTED_LOCALES) expect(html(locale), locale).not.toMatch(/screen-|preview-|\d{8}\.png|-480w/);
+    for (const locale of SUPPORTED_LOCALES) {
+      const bare = renderToStaticMarkup(PressView({ locale, email: company.contact.email, rulesApproved: PRESS_USE_RULES_APPROVED, screens: [] }));
+      expect(bare, locale).not.toMatch(/screen-|preview-|\d{8}\.png|-480w|\/iphone-/);
+      expect(bare, locale).toContain("<h1");
+      const out = html(locale);
+      expect(out, locale).not.toMatch(/screen-|preview-|\d{8}\.png/);
+      expect([...out.matchAll(/href="(\/projects\/[^"]+)" download/g)].map((m) => m[1]).sort(), locale).toEqual(pressScreens().map((x) => x.path).sort());
+    }
   });
 });
 
 describe("description and rules in 14 languages", () => {
   const html = (locale: string) =>
-    renderToStaticMarkup(PressView({ locale, email: company.contact.email, rulesApproved: true })).replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+    renderToStaticMarkup(PressView({ locale, email: company.contact.email, rulesApproved: true, screenAlts: screenAlts(locale) })).replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 
   it("the description uses the site's own words (shortDescription and mission), in each language", () => {
     for (const locale of SUPPORTED_LOCALES) {
@@ -271,7 +281,7 @@ describe("description and rules in 14 languages", () => {
 
 describe("YL-108b: second browser look", () => {
   const html = (locale: string) =>
-    renderToStaticMarkup(PressView({ locale, email: company.contact.email, rulesApproved: true })).replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+    renderToStaticMarkup(PressView({ locale, email: company.contact.email, rulesApproved: true, screenAlts: screenAlts(locale) })).replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
   const firstOf = (s: string) => s.match(/^.*?(?:[.।](?=\s|$)|。)/u)?.[0] ?? s;
   const dd = (out: string, label: string) => out.match(new RegExp(`<dt[^>]*>${label}</dt><dd[^>]*>([^<]*)</dd>`))?.[1];
 
@@ -302,13 +312,14 @@ describe("YL-108b: second browser look", () => {
 
   it("the picture box has a fixed height, so nothing jumps when a picture loads", () => {
     const out = html("en");
-    const boxes = [...out.matchAll(/<div class="([^"]*)"><img /g)].map((m) => m[1]);
-    expect(boxes).toHaveLength(PRESS_FILES.length);
-    for (const cls of boxes) expect(cls).toMatch(/(^| )h-44( |$)/);
+    const boxes = [...out.matchAll(/<div class="([^"]*)"><img src="([^"]*)"/g)].map((m) => ({ cls: m[1], screen: m[2].includes("/iphone-") }));
+    expect(boxes).toHaveLength(PRESS_FILES.length + pressScreens().length);
+    expect(boxes.filter((b) => b.screen)).toHaveLength(pressScreens().length);
+    for (const b of boxes) expect(b.cls).toMatch(b.screen ? /(^| )h-72( |$)/ : /(^| )h-44( |$)/);
     expect(out).not.toContain("max-h-44");
   });
 
-  it("the dated screen pictures sentence is gone from the rules in every language, which now end after the address", () => {
+  it("the rules themselves end after the address in every language; the sentence about screen pictures is a text of its own", () => {
     for (const locale of SUPPORTED_LOCALES) {
       const rules = PRESS_TEXTS[locale].rules;
       expect(rules, locale).toMatch(/\{email\}[.。।]$/);

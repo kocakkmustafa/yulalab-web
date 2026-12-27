@@ -69,7 +69,7 @@ describe("originals", () => {
     const heavy = files(path.join(ROOT, "public")).filter((f) => /\.(png|jpe?g)$/i.test(f) && size(f) > 800 * KB);
     for (const f of heavy) {
       const rel = path.relative(path.join(ROOT, "public"), f);
-      if (/^projects\/(lifeos|braavolabs)\/screens\//.test(rel)) continue; // app screens: own limit (SCREEN_MAX_PNG_BYTES) checked by the screens test
+      if (/^projects\/(lifeos|braavolabs)\/iphone-[a-z-]+\.png$/.test(rel)) continue; // app screens: own limit (SCREEN_MAX_PNG_BYTES) checked by the screens test
       expect(known.has(rel), `${path.relative(ROOT, f)} is new and heavy`).toBe(true);
     }
   });
