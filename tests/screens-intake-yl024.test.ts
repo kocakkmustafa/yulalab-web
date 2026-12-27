@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { SLOTS, factsProblems, intake } from "../scripts/screens/intake.mjs";
+import { SLOTS, TWIN_MAX_SHARE, factsProblems, intake, twinOf } from "../scripts/screens/intake.mjs";
 
 /**
  * The one command for the six real screens, tried on six made-up stand-in pictures drawn here, in a throw-away folder
@@ -12,7 +12,7 @@ import { SLOTS, factsProblems, intake } from "../scripts/screens/intake.mjs";
  */
 const ROOT = path.resolve(import.meta.dirname, "..");
 const TMP = path.join(ROOT, "node_modules/.cache/yl108-intake");
-type Img = { png: (o?: object) => { toFile: (f: string) => Promise<unknown> } };
+type Img = { png: (o?: object) => { toFile: (f: string) => Promise<unknown>; toBuffer: () => Promise<Buffer> }; removeAlpha: () => { raw: () => { toBuffer: () => Promise<Buffer> } } };
 const sharp = createRequire(path.join(ROOT, "package.json"))("sharp") as (input: Buffer, options?: object) => Img;
 
 const facts = {
@@ -133,6 +133,28 @@ const newSite = (dir: string) => {
 const states = (site: string) => ({ public: tree(path.join(site, "public")), records: existsSync(path.join(site, "src/data/product-screens-records.json")) ? readFileSync(path.join(site, "src/data/product-screens-records.json"), "utf8") : "" });
 const LIFEOS = ["lifeos-today", "lifeos-focus", "lifeos-health-score"];
 const BRAAVO = ["braavolabs-approval-queue", "braavolabs-activity-audit", "braavolabs-settings-budget"];
+
+describe("a twin is always light beside its PNG", () => {
+  const raw = (data: Buffer) => sharp(data).removeAlpha().raw().toBuffer();
+  // Rows of small print on a plain ground: the kind of screen whose PNG is so small that the usual quality is too heavy.
+  const print = (rows: number) => {
+    const line = (y: number) => Array.from({ length: 40 }, (_, i) => `<rect x="${60 + i * 28}" y="${y}" width="${4 + ((i * 7 + y) % 17)}" height="22" rx="2" fill="#211f1c"/>`).join("");
+    return sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1206" height="2622"><rect width="100%" height="100%" fill="#f4f3ef"/>${Array.from({ length: rows }, (_, i) => line(80 + i * 60)).join("")}</svg>`)).png({ compressionLevel: 9 }).toBuffer();
+  };
+
+  it("where the usual quality is over the share the exact picture is taken, and it has the same pixels", async () => {
+    const png = await print(40);
+    const usual = await (sharp(png) as unknown as { webp: (o: object) => { toBuffer: () => Promise<Buffer> } }).webp({ quality: 84, effort: 6 }).toBuffer();
+    expect(usual.length).toBeGreaterThan(png.length * TWIN_MAX_SHARE);
+    const twin = await twinOf(sharp, png, 1206);
+    expect(twin!.length).toBeLessThanOrEqual(png.length * TWIN_MAX_SHARE);
+    expect((await raw(twin!)).equals(await raw(png))).toBe(true);
+  }, 60_000);
+
+  it("where nothing fits the answer is null, not a heavy twin", async () => {
+    expect(await twinOf(sharp, await (sharp(randomBytes(64 * 64 * 3), { raw: { width: 64, height: 64, channels: 3 } })).png().toBuffer(), 1206)).toBeNull();
+  }, 60_000);
+});
 
 describe("one product at a time (--product)", () => {
   it("taking the second product later gives the same files and the same records file, byte for byte, as both together, in both orders", async () => {

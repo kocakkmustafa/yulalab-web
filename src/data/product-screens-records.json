@@ -1,1 +1,50 @@
-{}
+{
+  "/projects/braavolabs/screens/approval-queue.png": {
+    "path": "/projects/braavolabs/screens/approval-queue.png",
+    "sha256": "b1b2bc0c851e33bfb1d999177eb21243f7d0e75384ea9259c49acc53a1282365",
+    "bytes": 144560,
+    "width": 1206,
+    "height": 2622,
+    "origin": "ios-simulator",
+    "tool": "Xcode Simulator, iPhone 17 Pro, iOS 27.0, simctl io screenshot, unedited, 1206x2622",
+    "build": "braavolabs-mobile@ba7ce55732404de345ff9fabe007ee553ee1fac6",
+    "capturedAt": "2026-12-27",
+    "data": "made-up",
+    "rightHolder": "Yula Lab",
+    "rightBasis": "own app, own capture",
+    "usageConfirmedAt": "2026-12-27",
+    "usageConfirmedBy": "site device desk (Claude Sonnet 5.6 session), which took and looked, under the founder's permission of 2026-12-21 20:44"
+  },
+  "/projects/braavolabs/screens/activity-audit.png": {
+    "path": "/projects/braavolabs/screens/activity-audit.png",
+    "sha256": "5464e3fa94ea357b650cf58eca8093e0707e205472025165f34579d896182cb0",
+    "bytes": 161197,
+    "width": 1206,
+    "height": 2622,
+    "origin": "ios-simulator",
+    "tool": "Xcode Simulator, iPhone 17 Pro, iOS 27.0, simctl io screenshot, unedited, 1206x2622",
+    "build": "braavolabs-mobile@ba7ce55732404de345ff9fabe007ee553ee1fac6",
+    "capturedAt": "2026-12-27",
+    "data": "made-up",
+    "rightHolder": "Yula Lab",
+    "rightBasis": "own app, own capture",
+    "usageConfirmedAt": "2026-12-27",
+    "usageConfirmedBy": "site device desk (Claude Sonnet 5.6 session), which took and looked, under the founder's permission of 2026-12-21 20:44"
+  },
+  "/projects/braavolabs/screens/settings-budget.png": {
+    "path": "/projects/braavolabs/screens/settings-budget.png",
+    "sha256": "ae1501266c882f7602e8dff43f19eba45ea359323e3e6a95b8ee2ee26fb0a529",
+    "bytes": 95022,
+    "width": 1206,
+    "height": 2622,
+    "origin": "ios-simulator",
+    "tool": "Xcode Simulator, iPhone 17 Pro, iOS 27.0, simctl io screenshot, unedited, 1206x2622",
+    "build": "braavolabs-mobile@ba7ce55732404de345ff9fabe007ee553ee1fac6",
+    "capturedAt": "2026-12-27",
+    "data": "made-up",
+    "rightHolder": "Yula Lab",
+    "rightBasis": "own app, own capture",
+    "usageConfirmedAt": "2026-12-27",
+    "usageConfirmedBy": "site device desk (Claude Sonnet 5.6 session), which took and looked, under the founder's permission of 2026-12-21 20:44"
+  }
+}

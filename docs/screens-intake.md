@@ -1,6 +1,8 @@
 # The six app screens: one command (YL-024 c, YL-108)
 
-Six real screens of LifeOS and Braavolabs (iPhone simulator, made-up data) go on the product pages and on the press page. The press page stays off (`NEXT_PUBLIC_PRESS_PAGE_ENABLED`); the product pages draw a screen only for a slot with a complete record, so nothing changes until the files and records exist.
+Six real screens of LifeOS and Braavolabs (iPhone simulator, made-up data) go on the product pages and on the press page. The press page stays off (`NEXT_PUBLIC_PRESS_PAGE_ENABLED`); the product pages draw a screen only for a slot with a complete record, so a product without files and records shows nothing.
+
+State 2026-12-27: the three of Braavolabs are in; the three of LifeOS are not.
 
 ## Folder in
 `private/yl-024-screens/` of the workspace (outside every repository): `lifeos-today.png`, `lifeos-focus.png`, `lifeos-health-score.png`, `braavolabs-approval-queue.png`, `braavolabs-activity-audit.png`, `braavolabs-settings-budget.png` (raw, 1206 x 2622, no editing) and `../../../private/yl-024-screens/facts.json` (seen from the checkout; `lifeos` and `braavolabs`, each with `tool`, `build` as `<product>@<commit>`, `capturedAt`, `usageConfirmedAt`, `usageConfirmedBy`: the session that looked, never "the founder confirmed").
@@ -10,7 +12,7 @@ Six real screens of LifeOS and Braavolabs (iPhone simulator, made-up data) go on
 node scripts/screens/intake.mjs            # from the checkout; --from, --facts, --out, --site, --check-only, --status-bar-looked-at, --product lifeos|braavolabs
 ```
 It checks everything a machine can check, then writes all or nothing:
-- each file: a PNG, exactly 1206 x 2622, opaque, not one flat colour, not the same picture as another, at most 1 800 000 bytes after it is written anew without simulator notes;
+- each file: a PNG, exactly 1206 x 2622, opaque, not one flat colour, not the same picture as another, at most 1 800 000 bytes after it is written anew without simulator notes, and each WebP twin at most 40 % of it (quality 84; where that is too heavy the exact twin, else the best quality that fits, never under 60);
 - the status bar strip (clock, island, icons) equal in every pair of the set (the pictures taken now and those of the other product already in), so no other time, no carrier name, no notification dot (a person who has looked may accept a difference with `--status-bar-looked-at`);
 - the facts: real days, a commit-like build, the looking session named.
 

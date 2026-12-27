@@ -8,7 +8,7 @@ import records from "./product-screens-records.json";
  * only when, `SCREEN_RECORDS` holds a complete record for its file: where it was captured, with what build,
  * that all data is made up, who holds the rights and who confirmed the use. tests/product-screens-yl024.test.tsx
  * refuses a file under `public/projects/<slug>/screens/` without such a record, and a record that does not
- * match its file. Until the founder's captures exist both lists are empty and no page changes.
+ * match its file. A product without records shows no app screens at all.
  *
  * To fill the slots: `node scripts/screens/intake.mjs` (docs/screens-intake.md) checks the six raw captures, writes the PNGs
  * and their three WebP twins (`<id>-480w.webp`, `-828w.webp`, `-1206w.webp`) into `public/projects/<slug>/screens/` and the
@@ -69,5 +69,5 @@ export type ScreenRecord = {
   usageConfirmedBy: string;
 };
 
-/** Empty until the real captures exist (they need a simulator run with made-up data); written by scripts/screens/intake.mjs. */
+/** One record for each picture that is in; written by scripts/screens/intake.mjs. */
 export const SCREEN_RECORDS: Readonly<Record<string, ScreenRecord>> = records as unknown as Readonly<Record<string, ScreenRecord>>;

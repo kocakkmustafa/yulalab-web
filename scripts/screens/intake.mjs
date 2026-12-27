@@ -31,6 +31,8 @@ export const PRODUCTS = ["lifeos", "braavolabs"];
 export const SIZE = { width: 1206, height: 2622 };
 export const MAX_PNG_BYTES = 1_800_000;
 export const TWIN_WIDTHS = [480, 828, 1206];
+/** The site's rule for a served twin (tests/image-weight-yl024.test.ts): at most this share of its PNG. */
+export const TWIN_MAX_SHARE = 0.4;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** The desks write a plain day or a full time stamp ("2026-12-24T23:34:21+03:00"); a record keeps the day. */
 const day = (value) => (typeof value === "string" && /^\d{4}-\d{2}-\d{2}(T|$)/.test(value) ? value.slice(0, 10) : "");
@@ -39,6 +41,24 @@ const STATUS_BAR_ROWS = 180; // the strip of an iPhone 16 Pro / 17 / 17 Pro capt
 function loadSharp(site) {
   const need = createRequire(path.resolve(site, "package.json"));
   try { return need("sharp"); } catch { return need(path.resolve(site, "node_modules/.pnpm/node_modules/sharp")); }
+}
+
+/**
+ * One WebP twin. A plain app screen is already a small PNG, so the usual quality can miss the share above at full width.
+ * Then the exact (lossless) twin is taken where it fits, else the best quality that fits; null when not even quality 60 does.
+ */
+export async function twinOf(sharp, png, width) {
+  const make = (options) => sharp(png).resize({ width }).webp({ effort: 6, ...options }).toBuffer();
+  const fits = (twin) => twin.length <= png.length * TWIN_MAX_SHARE;
+  const usual = await make({ quality: 84 });
+  if (fits(usual)) return usual;
+  const exact = await make({ lossless: true });
+  if (fits(exact)) return exact;
+  for (let quality = 82; quality >= 60; quality -= 2) {
+    const twin = await make({ quality });
+    if (fits(twin)) return twin;
+  }
+  return null;
 }
 
 /** The facts the records need; returns the problems (empty = fine). */
@@ -127,10 +147,16 @@ export async function intake({ site, from, facts, out, product = null, checkOnly
     const png = await sharp(raw).removeAlpha().png({ compressionLevel: 9 }).toBuffer();
     if (png.length > MAX_PNG_BYTES) faults.push(`${name}: ${png.length} bytes after rewriting, limit ${MAX_PNG_BYTES} (take it again, plain, no editing)`);
     const pixels = createHash("sha256").update(await sharp(png).raw().toBuffer()).digest("hex");
+    const twins = [];
+    if (png.length <= MAX_PNG_BYTES) for (const width of TWIN_WIDTHS) {
+      const twin = await twinOf(sharp, png, width);
+      if (twin) twins.push([width, twin]);
+      else faults.push(`${name}: no light twin at ${width} px (over ${TWIN_MAX_SHARE * 100} % of the PNG even at quality 60)`);
+    }
     if (seen.has(pixels)) faults.push(`${name}: the same picture as ${seen.get(pixels)}`);
     seen.set(pixels, name);
     const hadMetadata = Boolean(meta.exif || meta.icc || meta.xmp || meta.iptc || (meta.comments && meta.comments.length));
-    ready.push({ slot, name, png, mask: await statusBarMask(sharp, png), hadMetadata, f: facts?.[slot.slug] ?? {} });
+    ready.push({ slot, name, png, twins, mask: await statusBarMask(sharp, png), hadMetadata, f: facts?.[slot.slug] ?? {} });
   }
 
   // The clock, the island and the icons must be the same in all the pictures that make the set (status_bar override 9:41, full battery,
@@ -149,7 +175,7 @@ export async function intake({ site, from, facts, out, product = null, checkOnly
 
   const records = {};
   const written = [];
-  for (const { slot, name, png, f } of ready) {
+  for (const { slot, name, png, twins, f } of ready) {
     const rel = `/projects/${slot.slug}/screens/${slot.id}.png`;
     records[rel] = {
       path: rel,
@@ -172,8 +198,8 @@ export async function intake({ site, from, facts, out, product = null, checkOnly
     mkdirSync(dir, { recursive: true });
     writeFileSync(path.join(dir, `${slot.id}.png`), png);
     written.push(`public/projects/${slot.slug}/screens/${slot.id}.png`);
-    for (const w of TWIN_WIDTHS) {
-      await sharp(png).resize({ width: w }).webp({ quality: 84, effort: 6 }).toFile(path.join(dir, `${slot.id}-${w}w.webp`));
+    for (const [w, twin] of twins) {
+      writeFileSync(path.join(dir, `${slot.id}-${w}w.webp`), twin);
       written.push(`public/projects/${slot.slug}/screens/${slot.id}-${w}w.webp`);
     }
   }
