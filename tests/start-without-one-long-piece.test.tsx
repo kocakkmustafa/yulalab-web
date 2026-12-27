@@ -114,6 +114,40 @@ describe("the theme while the 3D opening waits for React", () => {
     expect([transition.asked, list().disabled, list().value]).toEqual([0, false, "light"]);
   });
 
+  it("React is asked to take the opening over next, as when the mouse is over it, once, and only where one waits", async () => {
+    const over = vi.fn();
+    document.addEventListener("mouseover", over);
+    show();
+    expect(over).not.toHaveBeenCalled();
+    cleanup();
+    const element = opening();
+    show();
+    await nextFrame();
+    expect(over.mock.calls.map(([event]) => event.target)).toEqual([element]);
+    document.removeEventListener("mouseover", over);
+  });
+
+  it("without a frame (a tab opened in the background) it is told a second after the takeover", async () => {
+    const element = opening();
+    show();
+    element.dataset.experienceMounted = "true";
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 1_100)); });
+    expect([list().disabled, list().value]).toEqual([false, "light"]);
+  });
+
+  it("is told as well when the opening goes away before React has it (another page came first)", async () => {
+    const element = opening();
+    show();
+    document.body.appendChild(document.createElement("p"));
+    await act(async () => {});
+    await nextFrame();
+    expect(list().disabled).toBe(true);
+    element.remove();
+    await act(async () => {});
+    await nextFrame();
+    expect([list().disabled, list().value]).toEqual([false, "light"]);
+  });
+
   it("a choice made meanwhile is not taken back by it", async () => {
     transition.stuck = true;
     const element = opening();

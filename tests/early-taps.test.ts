@@ -151,6 +151,29 @@ describe("a press while the opening loads", () => {
       expect(clicks().map((event) => (event.target as Element).id)).toEqual(["hero"]);
     });
 
+    it("goes to the header's link when it was the header's, although the first view has one with the same address", async () => {
+      opening().innerHTML = '<header><a id="old" href="#works">Works</a></header><section id="experience-hero"><a href="#works">Works</a></section>';
+      holdEarlyTaps();
+      click("#old");
+      document.addEventListener("pointerup", () => {
+        opening().innerHTML = '<section data-experience-stage="hero"><h1>Title</h1><a id="hero" href="#works">Works</a></section><header><a id="header" href="#works">Works</a></header>';
+        opening().dataset.experienceMounted = "true";
+      }, { once: true });
+      await frame();
+      expect(clicks().map((event) => (event.target as Element).id)).toEqual(["header"]);
+    });
+
+    it("comes once when Enter is held down and repeats", () => {
+      holdEarlyTaps();
+      const key = (repeat: boolean) => {
+        const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter", repeat });
+        document.querySelector("#link")!.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      // Prevented, the browser makes no click of it.
+      expect([key(false), key(true), key(true)]).toEqual([false, true, true]);
+    });
+
     describe("when React draws the opening anew while the mouse button is down", () => {
       const pointer = (selector: string, type: string, pointerType = "mouse", init: MouseEventInit = {}) => {
         const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 7, ...init });
@@ -191,6 +214,28 @@ describe("a press while the opening loads", () => {
           expect([own[0].type, own[0].defaultPrevented]).toEqual(["click", false]);
           expect(own[0]).toMatchObject(init.button ? { button: 0, metaKey: true, ctrlKey: true } : init);
         }
+      });
+
+      it("a button that went down elsewhere after an early press gets none", async () => {
+        document.body.insertAdjacentHTML("beforeend", '<p id="beside">beside</p>');
+        holdEarlyTaps();
+        pointer("#in-own-link", "pointerdown");
+        pointer("#in-own-link", "pointerup");
+        pointer("#beside", "pointerdown");
+        drawAnew();
+        pointer("#in-new", "pointerup");
+        await frame();
+        expect(clicks()).toEqual([]);
+      });
+
+      it("the click comes also when the document is still being read", async () => {
+        holdEarlyTaps();
+        pointer("#in-own-link", "pointerdown");
+        drawAnew();
+        const state = vi.spyOn(document, "readyState", "get").mockReturnValue("loading");
+        pointer("#in-new", "pointerup");
+        state.mockRestore();
+        expect(clicks()).toHaveLength(1);
       });
 
       it("a click the browser makes after all is not a second one, and the visitor's next click counts", async () => {

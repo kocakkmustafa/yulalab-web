@@ -21,8 +21,8 @@ import { afterPaint } from "@/lib/after-paint";
  * before the opening) is told of the press after the next frame, so that its work is not part of the press either. What listens
  * there on the way down (after-first-view.ts, which only starts a download) hears the press itself.
  *
- * The browser's own part of a press (focus, selection, scrolling, following a link) does not depend on this. It ends by
- * itself as soon as the opening is taken over (`data-experience-mounted`).
+ * The browser's own part of a press (focus, selection, scrolling, following a link) does not depend on this. As soon as the
+ * opening is taken over (`data-experience-mounted`) nothing is held any more; the next press takes the listeners away.
  *
  * Called from src/instrumentation-client.ts, before React begins: one press before the hold is there takes over everything.
  */
@@ -35,12 +35,15 @@ const PRESSES = ["pointerdown", "pointerup", "pointercancel", "mousedown", "mous
 /** The header's open menu closes with a press beside it, also with one on the opening. */
 const OPEN_MENU = '[data-site-doors-trigger][aria-expanded="true"]';
 
-/** The link itself, or the one that stands in its place since React has drawn the opening anew: the first view's before the header's. */
+const FIRST_VIEW = '[data-experience-stage="hero"],#experience-hero';
+/** Which of the opening's parts a link is in; one that is gone still knows it, it was taken away together with its part. */
+const part = (link: HTMLAnchorElement) => (link.closest(FIRST_VIEW) ? "first view" : link.closest("header") ? "header" : "rest");
+
+/** The link itself, or the one that stands in its place since React has drawn the opening anew. Two can have the same address: the one in the same part, else the first view's. */
 function standing(link: HTMLAnchorElement): HTMLAnchorElement | undefined {
   if (link.isConnected) return link;
-  const all = (place: string) => [...document.querySelectorAll<HTMLAnchorElement>(place)];
-  return [...all('[data-experience-stage="hero"] a[href],#experience-hero a[href]'), ...all("[data-yula-experience] a[href]")]
-    .find((other) => other.getAttribute("href") === link.getAttribute("href"));
+  const same = [...document.querySelectorAll<HTMLAnchorElement>("[data-yula-experience] a[href]")].filter((other) => other.getAttribute("href") === link.getAttribute("href"));
+  return same.find((other) => part(other) === part(link)) ?? same.find((other) => part(other) === "first view") ?? same[0];
 }
 
 /** The browser opens it elsewhere: a new tab or window, a download. */
@@ -63,7 +66,8 @@ function deliver(link: HTMLAnchorElement, held: MouseEvent): void {
   // Within this page the click does everything itself.
   if (now && !elsewhere(held) && !leaves(now)) { click(now, held, held.detail); return; }
   // This one is only to be heard. The browser has opened the new tab already; and to another page it goes itself, below: the
-  // router would wait until the scene, which starts now, leaves it time (seconds on a slow phone).
+  // router would wait until the scene, which starts now, leaves it time (seconds on a slow phone). A link that takes its own
+  // click back could not do so here; the opening has none that leads to another page.
   const once = (event: Event) => event.preventDefault();
   for (const type of ["click", "auxclick"]) window.addEventListener(type, once, true);
   try { if (now) click(now, held, held.detail); } finally {
@@ -106,9 +110,10 @@ export function holdEarlyTaps(): void {
   const hold = (event: Event) => {
     // Our own events: the held click, and what the window is told below.
     if (delivering || !(event.target instanceof Node)) return;
+    if (event.type === "pointerdown") pressed = undefined;
     const opening = waiting();
     if (!opening) {
-      if (coming()) return;
+      if (coming() && !document.querySelector("[data-yula-experience]")) return;
       if (event.type === "pointerup" && pressed && !pressed.isConnected) release(pressed, event as MouseEvent);
       for (const press of PRESSES) window.removeEventListener(press, hold, true);
       return;
@@ -116,7 +121,8 @@ export function holdEarlyTaps(): void {
     if (!(event.target instanceof Element) || !opening.contains(event.target) || document.querySelector(OPEN_MENU)) return;
     const control = event.target.closest(CONTROLS);
     if (event instanceof KeyboardEvent && !(event.key === "Enter" && control?.matches(LINK))) return;
-    if (event.type === "pointerdown") pressed = undefined;
+    // Held down, the key repeats, and each time the browser would follow the link once more.
+    if (event instanceof KeyboardEvent && event.repeat) event.preventDefault();
     if (!control || control.matches(BY_BROWSER)) {
       const link = control instanceof HTMLAnchorElement && event instanceof MouseEvent;
       if (link && event.type === "pointerdown" && (event as PointerEvent).pointerType === "mouse") pressed = control;
@@ -133,5 +139,5 @@ export function holdEarlyTaps(): void {
     }
   };
   // On the window, before the document's listeners.
-  for (const press of PRESSES) window.addEventListener(press, hold, { capture: true, passive: press !== "click" });
+  for (const press of PRESSES) window.addEventListener(press, hold, { capture: true, passive: press !== "click" && press !== "keydown" });
 }

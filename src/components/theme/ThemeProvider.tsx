@@ -45,22 +45,31 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } catch { /* System CSS remains usable when storage is blocked. */ }
     // YL-085: the document has its colours already. While the 3D opening still waits for React, the state is not told, or React takes
     // the whole opening over at once and in one piece, and a tap in that moment waits for it. It is told in the first frame after
-    // the takeover; the scene waits for it. Not as a transition: the opening card, which draws every frame, can hold one up for
-    // seconds, and with it the router's way to the next page.
+    // the takeover, or a second later where no frame comes (a tab in the background); the scene waits for it. Not as a transition:
+    // the opening card, which draws every frame, can hold one up for seconds, and with it the router's way to the next page.
     let finish = () => {};
-    const opening = document.querySelector('[data-yula-experience][data-experience-mounted="false"]');
+    const opening = document.querySelector<HTMLElement>('[data-yula-experience][data-experience-mounted="false"]');
     if (!opening) update(preference, systemIsDark());
     else {
       update(preference, systemIsDark(), undefined, false);
+      const tell = () => {
+        finish();
+        const known = preferenceRef.current;
+        const told = { preference: known, resolved: resolveTheme(known, systemIsDark()), ready: true, sessionOnly: sessionOnlyRef.current };
+        setState((now) => (now.ready ? now : told));
+      };
       const taken = new MutationObserver(() => {
+        // Taken over, or gone: another page came first, or React has drawn it anew.
+        if (opening.isConnected && opening.dataset.experienceMounted === "false") return;
         taken.disconnect();
-        finish = afterPaint(() => {
-          const known = preferenceRef.current;
-          const told = { preference: known, resolved: resolveTheme(known, systemIsDark()), ready: true, sessionOnly: sessionOnlyRef.current };
-          setState((now) => (now.ready ? now : told));
-        });
+        const frame = afterPaint(tell);
+        const late = setTimeout(tell, 1_000);
+        finish = () => { frame(); clearTimeout(late); };
       });
-      taken.observe(opening, { attributeFilter: ["data-experience-mounted"] });
+      // Nobody waits for the opening then, and React would leave it, and all it does first (is there 3D? then the card), for when
+      // nothing else is to do: a page without the card for up to a second. What the mouse is over React takes over next, in small steps.
+      opening.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+      taken.observe(document.body, { childList: true, subtree: true, attributeFilter: ["data-experience-mounted"] });
       finish = () => taken.disconnect();
     }
 
