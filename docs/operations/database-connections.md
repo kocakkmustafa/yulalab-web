@@ -54,7 +54,20 @@ of work and for each count of the request gate, 1 s for each question of a messa
 
 Past the limit the visitor gets the usual 503 and nothing was stored or counted. In the proof and the gate a connection is destroyed when a statement of
 ours failed or was still under way. The pool itself gives up connecting after 5 s; a data request without the two steps before it waits that long. Tests: `tests/connect-within-db.test.ts`, and for the Worker `tests/database-scope-worker.test.ts`. A message
-without the two steps before it (`acquireLeadClient` in `leads.ts`) and the mail run (`acquireClient` in `mail-budget.ts`, 1 s) keep a late connection too.
+without the two steps before it (`acquireLeadClient` in `leads.ts`) and the mail run (`acquireClient` in `mail-budget.ts`) keep a late connection too.
+
+**The mail run waits up to 5 s**, on both runtimes, because nobody waits in front of it. That time is part of the run, which stays as long as it was:
+
+| | At most |
+|---|---|
+| the run, connecting included | 20 s |
+| giving the lease back | 2 s |
+| together | 22 s |
+| the timers that call it give up (`workers/mail-trigger`, `mail-drain.yml`) | 25 s |
+
+A mail is started only while 13 s of the run are left (18 s without its reserve for the end). So with quick statements mails leave as long as connecting takes less than
+about 4.5 s. Between that and 5 s the run connects but starts no mail; past 5 s it ends. Both answer 503 and the mails stay in the queue
+(`mail-recovery.md`, step 2). The provider's report (`/api/mail/events`) still waits 1 s. Test: `tests/mail-drain-connect.test.ts`.
 
 ## Who may use one without a proof
 

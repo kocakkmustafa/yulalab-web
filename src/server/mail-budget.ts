@@ -14,6 +14,12 @@ export const DRAIN_BATCH_LIMIT = 10;
 /** Application guard, not proof of a particular provider's runtime limit. */
 export const DRAIN_TIME_BUDGET_MS = 20_000;
 export const DRAIN_DB_TIMEOUT_MS = 1_000;
+/**
+ * YL-110: how long the run waits for a connection, apart from its statements. Nobody waits in front of a mail run. It is
+ * part of the 20 s above, so the sum stays: at most 20 s with connecting + 2 s to give the lease back = 22 s, and the
+ * timers that call the run give up after 25 s.
+ */
+export const DRAIN_CONNECT_TIMEOUT_MS = 5_000;
 export const DRAIN_TAIL_RESERVE_MS = 2_000;
 /** A send that would get less than this is not started: cut short, it would only leave a held row (YL-061c2). */
 export const MIN_SEND_MS = 5_000;
@@ -59,7 +65,14 @@ export async function withinBudget<T>(
 /** Anything that hands out one connection: a Pool, or a test's stand-in for a pooler. */
 export type ClientSource = { connect(): Promise<PoolClient> };
 
-export async function acquireClient(pool: ClientSource, deadline: number): Promise<PoolClient> {
+const connectFailures = new WeakSet<object>();
+/** True for an error of `acquireClient`: no connection came, so no statement of this step was sent. */
+export const isConnectFailure = (error: unknown): boolean =>
+  typeof error === "object" && error !== null && connectFailures.has(error);
+
+export async function acquireClient(
+  pool: ClientSource, deadline: number, limitMs = DRAIN_CONNECT_TIMEOUT_MS,
+): Promise<PoolClient> {
   let abandoned = false;
   return withinBudget(async () => {
     const client = await pool.connect();
@@ -68,7 +81,10 @@ export async function acquireClient(pool: ClientSource, deadline: number): Promi
       throw new MailDrainTimeoutError("connect");
     }
     return client;
-  }, deadline, DRAIN_DB_TIMEOUT_MS, "connect", () => { abandoned = true; });
+  }, deadline, limitMs, "connect", () => { abandoned = true; }).catch((error: unknown) => {
+    if (typeof error === "object" && error !== null) connectFailures.add(error);
+    throw error;
+  });
 }
 
 export function boundedQueries(db: PoolClient, deadline: number, onTimeout: () => void): Queryable {
