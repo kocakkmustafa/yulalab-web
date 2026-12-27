@@ -283,9 +283,23 @@ holds the details of two of its steps. Rollback rehearsal and DNS return: [`clou
 (308 to `/projects`; the Burun Farki showcase is gone), `/.well-known/security.txt` (contact line),
 `/robots.txt`, `/sitemap.xml` (no `burunfarki`), `/api/health`, `/version.json` (SHA); on pages and
 `/api/health` also HSTS, CSP, nosniff, Referrer-Policy, Permissions-Policy and CORP where `next.config.mjs`
-sends it. Each expectation is copied from an existing test; `tests/verify-switch.test.ts` fails if one drifts.
+sends it. On every page, `/contact` and `/privacy` among them, nothing that a provider adds on the way (page counter, hidden mail
+addresses, script loader; the list is `PROVIDER_MARKS`), and `/robots.txt` equals our own text to the letter. On our own names only:
+`http://` answers 301 or 308 to the same path and query on https, in one step (`/` and one product page); on `www` a step straight to
+the root is right too. These rows depend on settings of the zone ("Always Use HTTPS" on; Email Address Obfuscation, Web Analytics,
+Rocket Loader and a managed `robots.txt` off): when only they are red the script says so, the setting is put right and the script asked
+again; no way back. Headers that the provider adds by itself (`speculation-rules`, `nel`, `report-to`) are said in a `NOTE` line, not red. Our content policy does not replace the check: it stops a script from another host, but not one that a provider
+serves from our own address or writes into the page. **Once the redirect rule for `www` stands:**
+`node scripts/verify-switch.mjs https://www.yulalab.com --leads-to-root` (https and http, first page and a product page with a query,
+each 301 or 308 to the root in one step). Each expectation is copied from an existing test; `tests/verify-switch.test.ts` fails if one drifts.
 **A version from before YL-LANG (2026-12-25)**, after a rollback or a DNS return to the old host: add `--turkish-root`. There `/` is Turkish and English lies under `/en`;
 without the option a healthy old version looks broken. The commit in `/version.json` tells which one answers.
+
+**The short-link site, before and after its move.** Before: `node scripts/verify-links-move.mjs read https://links.yulalab.com <list.json>` writes what
+the old host answers (first page, files, every short link, app link files, removed addresses, headers, http) into a file; it writes nothing
+when another host answered. After: `node scripts/verify-links-move.mjs compare https://links.yulalab.com <list.json> --release <checkout of the version served> --wait-minutes <n>`
+prints the planned changes (`PLANNED`) and every other difference (`DIFFERENT`). It waits for the old host and for a name without an answer, and counts from the third
+minute after them: two runs in a row without a difference, or one address that differs twice. Exit 0 the same, 1 different, 3 the old host still answers from here, 64 a wrong argument or file (nothing was asked). GET and HEAD only.
 
 **Checklist (operator; the manual rows are ticked by hand):**
 1. Before the switch, against the preview: `node scripts/verify-switch.mjs https://yulalab-web-preview.kocakmkaan.workers.dev --expect-sha <commit of the preview build>` (the commit is on the Workers Builds row in the dashboard). Without `--expect-sha` the script only checks that `/version.json` and `/api/health` name the same commit (or null). Known differences are written down before the "go".
@@ -295,7 +309,7 @@ without the option a healthy old version looks broken. The commit in `/version.j
    For about two minutes after a change single addresses may still answer from the old build: `--settle`
    waits for them, counts from the third minute and is green after two clean runs in a row. Never go back for one old
    answer before that. A 5xx of the new host, no answer or another site is red at once. Answers of the old host
-   (known by their headers, a 5xx too) are waited out for the given minutes; with that option "no answer" is red in the second run in a row (once the count has begun, one such run is waited out and the next is red); exit 3 means "not decided from this network", never
+   (known by their headers, a 5xx too) are waited out for the given minutes; with that option a name that does not resolve is waited out for the same minutes and is red only after them (a resolver may keep "no such record" for up to half an hour), while a refused connection, a bad certificate or a host that does not answer in time is red in the second run in a row (once the count has begun, one such run is waited out and the next is red); exit 3 means "not decided from this network", never
    "go back". When it ends red: from the first move until the forms open [`plainer-version.md`](plainer-version.md), without any DNS return; later first a Workers rollback, then if needed the DNS return (`cloudflare-rollback.md` sections 1 and 3).
 3. Mail out (manual): with forms open, one test request produces its receipt mail within about 5 minutes (the
    mail trigger below), and the `Mail drain` backup run (Run workflow) is green.
