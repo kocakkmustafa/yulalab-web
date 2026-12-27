@@ -1,17 +1,18 @@
 import { afterPaint } from "@/lib/after-paint";
 
 /**
- * YL-085: a tap while the home page with the 3D opening loads is answered at once, on plain text, a link, the menu or a list.
+ * YL-085: a tap while the home page with the 3D opening loads is answered at once, on plain text, a link or the menu.
  *
  * React listens on the document before it has taken over the page. A press that comes in that time makes it take over the
  * page and the whole opening in one piece, inside the press, so that a handler under the finger could still answer. Under a
  * finger on a title there is none, and the visitor's next frame waits for nothing. Such a press is kept from React; React takes
  * over the page in its own small steps.
  *
- * What the browser answers by itself is kept from React too: it opens the menu and the lists without React. A plain click on a
- * link waits for the next frame; then React takes over the opening and gets the click, once, so that the link does all it does
- * later. Buttons and fields keep everything they had, and so do keys, a click with a modifier key and every press outside the
- * opening (one beside the open menu closes it).
+ * What the browser answers by itself is kept from React too: it opens the menu without React. A plain click on a link waits for
+ * the next frame; then React takes over the opening and gets the click, once, so that the link does all it does later. When
+ * React draws the opening anew while a mouse button is down on a link, the browser makes no click of it: the link that stands
+ * in its place gets one. Buttons, fields and lists keep everything they had, and so do keys, a press with a modifier key or
+ * another button, a link that opens elsewhere and every press outside the opening (one beside the open menu closes it).
  *
  * What waits on the window for the visitor's first gesture while the event rises (the scene on a phone, which React may have
  * before the opening) is told of the press after the next frame, so that its work is not part of the press either. What listens
@@ -22,7 +23,7 @@ import { afterPaint } from "@/lib/after-paint";
  *
  * Called from src/instrumentation-client.ts, before React begins: one press before the hold is there takes over everything.
  */
-const BY_BROWSER = "a[href],summary,select";
+const BY_BROWSER = 'a[href]:not([target],[download],[href^="mailto:"]),summary';
 const CONTROLS = 'a[href],button,input,select,textarea,summary,label,audio,video,iframe,[role="button"],[contenteditable],[tabindex="0"]';
 /** Every event of a finger or a mouse that React answers by taking over; a swipe ends in pointercancel, a long press in contextmenu. */
 const PRESSES = ["pointerdown", "pointerup", "pointercancel", "mousedown", "mouseup", "touchstart", "touchend", "touchcancel", "click", "auxclick", "dblclick",
@@ -30,16 +31,39 @@ const PRESSES = ["pointerdown", "pointerup", "pointercancel", "mousedown", "mous
 /** The header's open menu closes with a press beside it, also with one on the opening. */
 const OPEN_MENU = '[data-site-doors-trigger][aria-expanded="true"]';
 
-/** Gives React the opening, then the click that was held; the link can have been drawn anew by that. */
-function deliver(link: HTMLAnchorElement, click: MouseEvent): void {
+/** The link itself, or the one that stands in its place since React has drawn the opening anew: the first view's before the header's. */
+function standing(link: HTMLAnchorElement): HTMLAnchorElement | undefined {
+  if (link.isConnected) return link;
+  const all = (place: string) => [...document.querySelectorAll<HTMLAnchorElement>(place)];
+  return [...all('[data-experience-stage="hero"] a[href],#experience-hero a[href]'), ...all("[data-yula-experience] a[href]")]
+    .find((other) => other.getAttribute("href") === link.getAttribute("href"));
+}
+
+function click(link: HTMLAnchorElement, { view, clientX, clientY, screenX, screenY }: MouseEvent, detail: number): void {
+  link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, composed: true, view, detail, clientX, clientY, screenX, screenY }));
+}
+
+/** Gives React the opening, then the click that was held. */
+function deliver(link: HTMLAnchorElement, held: MouseEvent): void {
   // An event nobody here listens for; React answers it by taking over what is under it.
   if (link.isConnected) link.dispatchEvent(new Event("pointerup", { bubbles: true }));
-  const href = link.getAttribute("href");
-  const now = link.isConnected ? link
-    : [...document.querySelectorAll("[data-yula-experience] a[href]")].find((other) => other.getAttribute("href") === href);
-  if (!now) { window.location.assign(link.href); return; }
-  const { view, detail, clientX, clientY, screenX, screenY } = click;
-  now.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, composed: true, view, detail, clientX, clientY, screenX, screenY }));
+  const now = standing(link);
+  if (now) click(now, held, held.detail);
+  else window.location.assign(link.href);
+}
+
+/** The mouse button went down on a link that is gone, and up on the one in its place. */
+function release(link: HTMLAnchorElement, up: MouseEvent): void {
+  const now = standing(link);
+  if (!now || !(up.target instanceof Node) || !now.contains(up.target)) return;
+  // Should a browser make a click of it after all, that one comes before the next frame.
+  let done = false;
+  const own = (event: Event) => { if (event.target instanceof Node && now.contains(event.target)) done = true; };
+  window.addEventListener("click", own, true);
+  afterPaint(() => {
+    window.removeEventListener("click", own, true);
+    if (!done) click(now, up, 1);
+  });
 }
 
 export function holdEarlyTaps(): void {
@@ -48,20 +72,25 @@ export function holdEarlyTaps(): void {
   const coming = () => document.readyState === "loading";
   if (!waiting() && !coming()) return;
   let delivering = false;
+  let pressed: HTMLAnchorElement | undefined;
   const hold = (event: Event) => {
     if (delivering) return;
     const opening = waiting();
     if (!opening) {
       if (coming()) return;
+      if (event.type === "pointerup" && pressed && !pressed.isConnected) release(pressed, event as MouseEvent);
       for (const press of PRESSES) window.removeEventListener(press, hold, true);
       return;
     }
     if (!(event.target instanceof Element) || !opening.contains(event.target) || document.querySelector(OPEN_MENU)) return;
     const control = event.target.closest(CONTROLS);
+    if (event.type === "pointerdown") pressed = undefined;
     if (!control || control.matches(BY_BROWSER)) {
-      if (event.type === "click" && control instanceof HTMLAnchorElement && event instanceof MouseEvent) {
-        // React's own handlers leave such a click to the browser.
-        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = control instanceof HTMLAnchorElement && event instanceof MouseEvent;
+      // The browser opens these elsewhere; what counts them hears them as before.
+      if (link && (event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+      if (link && event.type === "pointerdown" && (event as PointerEvent).pointerType === "mouse") pressed = control;
+      if (link && event.type === "click") {
         event.preventDefault();
         afterPaint(() => {
           delivering = true;

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// YL-085: a press the browser answers alone (text, link, menu, list) does not reach React while the opening loads, the click of a
+// YL-085: a press the browser answers alone (text, link, menu) does not reach React while the opening loads, the click of a
 // link reaches it after the next frame, once; everything else reaches it at once. In a real browser,
 // with React's own listeners: e2e/experience-early-tap.spec.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,7 +18,7 @@ const press = (selector: string, type = "pointerdown") => {
 beforeEach(() => {
   document.body.innerHTML = `<header><a href="/lab"><span id="in-link">Lab</span></a></header>
     <div data-yula-experience="true" data-experience-mounted="false" tabindex="-1">
-      <h1>Title</h1><p>Text</p><a id="link" href="#works"><b id="in-own-link">Works</b></a><button><i id="in-button"></i></button><details><summary>Menu</summary></details>
+      <h1>Title</h1><p>Text</p><a id="link" href="#works"><b id="in-own-link">Works</b></a><a id="elsewhere" href="/x" target="_blank">Store</a><a id="mail" href="mailto:x@example.com">Mail</a><button><i id="in-button"></i></button><details><summary>Menu</summary></details>
       <label>Name</label><input><select></select><textarea></textarea><div role="button" id="role"></div><div tabindex="0" id="stop"></div>
     </div>`;
   // Where React listens.
@@ -40,14 +40,14 @@ describe("a press while the opening loads", () => {
 
   it("on a control, or on something inside one, reaches it as before", () => {
     holdEarlyTaps();
-    for (const control of ["#in-link", "#in-button", "label", "input", "textarea", "#role", "#stop"]) {
+    for (const control of ["#in-link", "#in-button", "label", "input", "select", "textarea", "#role", "#stop", "#elsewhere", "#mail"]) {
       expect([control, press(control)]).toEqual([control, 1]);
     }
   });
 
-  it("on a link, the menu or a list of the opening does not reach it: the browser answers alone", () => {
+  it("on a link or the menu of the opening does not reach it: the browser answers alone", () => {
     holdEarlyTaps();
-    for (const type of PRESSES) expect([type, press("#in-own-link", type), press("summary", type), press("select", type)]).toEqual([type, 0, 0, 0]);
+    for (const type of PRESSES) expect([type, press("#in-own-link", type), press("summary", type)]).toEqual([type, 0, 0]);
   });
 
   describe("the click of a link", () => {
@@ -92,8 +92,68 @@ describe("a press while the opening loads", () => {
       expect(clicks().map((event) => (event.target as Element).id)).toEqual(["new"]);
     });
 
-    it("with a modifier key or another button stays with the browser and reaches React as before", async () => {
+    it("goes to the first view's link, not to the one of the header with the same address", async () => {
       holdEarlyTaps();
+      click("#link");
+      document.addEventListener("pointerup", () => {
+        opening().innerHTML = '<header><a id="header" href="#works">Works</a></header><section data-experience-stage="hero"><h1>Title</h1><a id="hero" href="#works">Works</a></section>';
+        opening().dataset.experienceMounted = "true";
+      }, { once: true });
+      await frame();
+      expect(clicks().map((event) => (event.target as Element).id)).toEqual(["hero"]);
+    });
+
+    describe("when React draws the opening anew while the mouse button is down", () => {
+      const pointer = (selector: string, type: string, pointerType = "mouse") => {
+        const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 7 });
+        Object.defineProperty(event, "pointerType", { value: pointerType });
+        document.querySelector(selector)!.dispatchEvent(event);
+      };
+      const drawAnew = () => {
+        opening().innerHTML = '<h1>Title</h1><a id="new" href="#works"><b id="in-new">Works</b></a>';
+        opening().dataset.experienceMounted = "true";
+      };
+
+      it("the link in its place gets the click, once", async () => {
+        holdEarlyTaps();
+        pointer("#in-own-link", "pointerdown");
+        drawAnew();
+        pointer("#in-new", "pointerup");
+        await frame();
+        expect(clicks().map((event) => [(event.target as Element).id, event.detail, event.clientX])).toEqual([["new", 1, 7]]);
+      });
+
+      it("a click the browser makes itself stays the only one", async () => {
+        holdEarlyTaps();
+        pointer("#in-own-link", "pointerdown");
+        drawAnew();
+        pointer("#in-new", "pointerup");
+        click("#in-new");
+        await frame();
+        expect(clicks()).toHaveLength(1);
+      });
+
+      it("a finger, whose click the browser sends to what is there, and a button let go elsewhere get none", async () => {
+        for (const [pointerType, up] of [["touch", "#in-new"], ["mouse", "h1"]]) {
+          opening().innerHTML = '<h1>Title</h1><a id="link" href="#works">Works</a>';
+          opening().dataset.experienceMounted = "false";
+          holdEarlyTaps();
+          pointer("#link", "pointerdown", pointerType);
+          drawAnew();
+          pointer(up, "pointerup", pointerType);
+          await frame();
+          expect([pointerType, clicks()]).toEqual([pointerType, []]);
+        }
+      });
+    });
+
+    it("with a modifier key or another button reaches React as before, from the press on", async () => {
+      holdEarlyTaps();
+      for (const type of ["pointerdown", "mousedown", "mouseup", "auxclick"]) {
+        heard.mockClear();
+        document.querySelector("#link")!.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 1 }));
+        expect([type, heard.mock.calls.length]).toEqual([type, 1]);
+      }
       for (const init of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
         expect([click("#link", init).defaultPrevented, clicks().length]).toEqual([false, 1]);
         await frame();
@@ -101,9 +161,9 @@ describe("a press while the opening loads", () => {
       }
     });
 
-    it("on the menu or a list is not kept from the browser", () => {
+    it("on the menu is not kept from the browser", () => {
       holdEarlyTaps();
-      expect([click("summary").defaultPrevented, click("select").defaultPrevented]).toEqual([false, false]);
+      expect(click("summary").defaultPrevented).toBe(false);
     });
   });
 

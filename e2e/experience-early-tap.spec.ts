@@ -49,7 +49,9 @@ for (const { name, target, inside } of [
 }
 
 // What a click does must not depend on when it comes: the link is followed, once, with all that hangs on it.
-for (const { name, script } of [{ name: "by finger", script: "tap" }, { name: "by mouse", script: "click" }] as const) {
+for (const { name, script } of [{ name: "by finger", script: "tap" }, { name: "by mouse", script: "click" },
+  // The opening is drawn anew between the two halves of the click.
+  { name: "by a slow mouse button", script: "slow" }] as const) {
   test(`the first link pressed ${name} while the opening loads leads to its page, once, without a new document`, async ({ page }) => {
     test.setTimeout(90_000);
     const cdp = await page.context().newCDPSession(page);
@@ -73,7 +75,14 @@ for (const { name, script } of [{ name: "by finger", script: "tap" }, { name: "b
     }, undefined, { polling: 10 });
     const { x, y } = (await place.jsonValue())!;
     if (script === "tap") await page.touchscreen.tap(x, y);
-    else await page.mouse.click(x, y);
+    else if (script === "click") await page.mouse.click(x, y);
+    else {
+      const pressed = await page.evaluateHandle(() => document.querySelector("#experience-hero a[href$='/consulting']"));
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.waitForFunction((link) => !link?.isConnected, pressed);
+      await page.mouse.up();
+    }
     await expect(page).toHaveURL(/\/consulting$/);
     await expect(page.locator("main h1").first()).toBeVisible();
     const seen = await page.evaluate(() => { const w = window as unknown as { __clicks: number; __early?: boolean }; return [w.__early, w.__clicks]; });
