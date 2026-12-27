@@ -169,6 +169,84 @@ describe("GridRoom works ground picture", () => {
     await m.unmount();
   });
 
+  // YL-085 (question 58): dark until the picture is in, then the same 2 s blend; the list is filled in place.
+  const dark = () => new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+
+  it("stands dark while the picture hangs, and fades it in when it comes", async () => {
+    const ground = dark();
+    const list: Texture[] = [ground, ground];
+    const m = await mountR3f(<GridRoom frame={worksFrame(0)} tier="medium" worksTextures={list} />);
+    await m.frames(1);
+    const u = () => uniforms(m.scene());
+    expect(u().uWorksTexA.value).toBe(ground);
+    expect(u().uWorksMix.value).toBe(1);
+    const picture = tex();
+    list[0] = picture;
+    await m.frames(1, 16);
+    expect(u().uWorksTexA.value).toBe(picture);
+    expect(u().uWorksTexB.value, "it comes out of the dark").toBe(ground);
+    expect(u().uWorksAnim.value).toBeLessThan(0.05);
+    await m.frames(1, 2100);
+    expect(u().uWorksAnim.value).toBeCloseTo(1, 5);
+    expect(u().uWorksTexB.value).toBe(picture);
+    await m.unmount();
+  });
+
+  it("lets a running blend end before a picture that came during it is put in", async () => {
+    const ground = dark();
+    const list: Texture[] = [tex(), ground, ground];
+    const m = await mountR3f(<GridRoom frame={worksFrame(0)} tier="medium" worksTextures={list} />);
+    await m.frames(1);
+    const u = () => uniforms(m.scene());
+    await m.rerender(<GridRoom frame={worksFrame(1)} tier="medium" worksTextures={list} />);
+    await m.frames(1, 16);
+    const picture = tex();
+    list[1] = picture;
+    await m.frames(1, 300);
+    expect(u().uWorksTexA.value, "not in one step in the middle of the blend").toBe(ground);
+    expect(u().uWorksTexB.value).toBe(list[0]);
+    await m.frames(1, 2000);
+    expect(u().uWorksTexA.value).toBe(picture);
+    expect(u().uWorksTexB.value).toBe(ground);
+    expect(u().uWorksAnim.value).toBeLessThan(0.05);
+    // The visitor goes on while that fade runs: the side that goes keeps what it showed.
+    await m.rerender(<GridRoom frame={worksFrame(2)} tier="medium" worksTextures={list} />);
+    await m.frames(1, 16);
+    expect(u().uWorksTexA.value).toBe(ground);
+    expect(u().uWorksTexB.value).toBe(picture);
+    await m.unmount();
+  });
+
+  it("leaves the side that goes as it is when its own picture comes during the blend", async () => {
+    const ground = dark();
+    const list: Texture[] = [ground, tex()];
+    const m = await mountR3f(<GridRoom frame={worksFrame(0)} tier="medium" worksTextures={list} />);
+    await m.frames(1);
+    await m.rerender(<GridRoom frame={worksFrame(1)} tier="medium" worksTextures={list} />);
+    await m.frames(1, 16);
+    list[0] = tex();
+    await m.frames(1, 100);
+    expect(uniforms(m.scene()).uWorksTexA.value).toBe(list[1]);
+    expect(uniforms(m.scene()).uWorksTexB.value).toBe(ground);
+    await m.unmount();
+  });
+
+  it("puts a picture in at once while the wall is not seen: nothing blends later", async () => {
+    const list: Texture[] = [dark()];
+    const away = withWorld(base, { worksBackdropMix: 0 }, { productFloat: 0 });
+    const m = await mountR3f(<GridRoom frame={away} tier="medium" worksTextures={list} />);
+    await m.frames(1);
+    const picture = tex();
+    list[0] = picture;
+    await m.frames(1, 16);
+    expect(uniforms(m.scene()).uWorksTexA.value).toBe(picture);
+    await m.rerender(<GridRoom frame={worksFrame(0)} tier="medium" worksTextures={list} />);
+    await m.frames(1, 16);
+    expect(uniforms(m.scene()).uWorksTexB.value).toBe(picture);
+    expect(uniforms(m.scene()).uWorksAnim.value).toBeCloseTo(1, 5);
+    await m.unmount();
+  });
+
   it("shows no works picture while a card's picture has not arrived, and none without cards", async () => {
     const m = await mountR3f(<GridRoom frame={worksFrame(0)} tier="medium" worksTextures={[null, null]} />);
     await m.frames(1);

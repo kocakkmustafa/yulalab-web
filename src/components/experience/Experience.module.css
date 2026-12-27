@@ -1046,6 +1046,8 @@
     font-size: 11px;
     letter-spacing: 0.1em;
   }
+  /* YL-085: from right to left the emblem's coloured edge passes behind the small number, so it stands on the same plate. */
+  [dir="rtl"] .productPanel .productMeta span:first-child,
   .productPanel .productMeta span:last-child {
     padding: 2px 7px 1px;
     color: rgb(var(--yula-exp-rgb));
