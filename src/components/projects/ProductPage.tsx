@@ -350,7 +350,8 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
           </Activity>
 
           <Activity>
-          {/* One part with the demo below: its pictures must be asked for before the demo can be used (ScreensBeforeDemo). */}
+          {/* One part down to the last fold: the pictures must be asked for before the demo can be used (ScreensBeforeDemo), and on a
+              phone all sections must fold at once, before the page goes to the one its address names (ResponsiveDetails). */}
           {/* W3-6: the design previews are always visible (also on mobile); only the product shots and the demo fold. */}
           <div className="pb-12 lg:pb-24"><DesignPreviewSection slug={project.slug} locale={locale} /><ProductScreens slug={project.slug} beforeDemo={project.slug === "braavolabs"} /></div>
 
@@ -408,9 +409,6 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
             </div>
           </ResponsiveDetails>)}
 
-          </Activity>
-
-          <Activity>
           {/* (5) privacy and trust: the product's own policy, then the FAQ */}
           <ResponsiveDetails id="gizlilik" title={t("trustHeading")} className="pb-12 lg:pb-24">
             <div data-item="5">

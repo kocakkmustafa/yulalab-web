@@ -97,9 +97,9 @@ export function LocaleSwitcher({ onNavigate, compact = false }: Props) {
           if (stepping.current) setLooking(nextLocale);
           else open(nextLocale);
         }}
-        // YL-085: a fixed least width, what the longest name takes in Chrome (170 px). Without it the browser measures all fourteen names,
-        // each in its own script, to find that width, and the phone menu, which shows this list, opens that much later (more than half
-        // of its first layout). A browser without field-sizing sizes the list by its names, as before.
+        // YL-085: field-sizing takes the width from the chosen name. Without it the browser measures all fourteen names, each in its own
+        // script, and the phone menu, which shows this list, opens that much later (more than half of its first layout). The least
+        // width is what the longest name takes in Chrome (170 px), so that the list keeps its size there.
         className={compact ? "absolute inset-0 h-full w-full cursor-pointer opacity-0" : "focusable min-h-[44px] min-w-[170px] max-w-full rounded-full border border-white/15 bg-ink-900 px-3 py-2 text-[12px] text-ink-50 [field-sizing:content]"}
       >
         {SUPPORTED_LOCALES.map((language) => (

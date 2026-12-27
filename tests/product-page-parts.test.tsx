@@ -25,7 +25,7 @@ it.each(projects.map((p) => p.slug))("%s: the page is taken over in parts, and a
   );
   // React marks where a part of its own begins and ends.
   const marks = [...html.matchAll(/<!--(\/?)&-->/g)];
-  expect(marks.filter((m) => !m[1])).toHaveLength(6);
+  expect(marks.filter((m) => !m[1])).toHaveLength(5);
   const partsAround = (text: string) => {
     const at = html.indexOf(text);
     expect(at, text).toBeGreaterThan(0);
@@ -38,16 +38,18 @@ it.each(projects.map((p) => p.slug))("%s: the page is taken over in parts, and a
 });
 
 // `ScreensBeforeDemo` asks for the pictures before the demo gets its buttons: true only while React takes over both at once.
-it("the app screens and the plan demo of Braavolabs are in the same part", () => {
+it("the app screens, the plan demo and the folding sections of Braavolabs are in the same part", () => {
   const html = renderToString(
     <NextIntlClientProvider locale="en" messages={en} timeZone="Europe/Istanbul">
       <ProductPage project={projects.find((p) => p.slug === "braavolabs")!} />
     </NextIntlClientProvider>,
   );
-  const [from, to] = [html.indexOf("data-product-screens"), html.indexOf('id="dene"')];
-  expect(from).toBeGreaterThan(0);
-  expect(to).toBeGreaterThan(from);
-  expect(html.slice(from, to)).not.toMatch(/<!--\/?&-->/);
+  // On a phone the sections fold when React takes them over; one that did so later would push the section a visitor has jumped to.
+  const places = ["data-product-screens", 'id="ekran"', 'id="dene"', 'id="gizlilik"'].map((text) => html.indexOf(text));
+  expect(places[0]).toBeGreaterThan(0);
+  expect(places).toEqual([...places].sort((a, b) => a - b));
+  // Neither an Activity nor a Suspense begins or ends between them.
+  expect(html.slice(places[0], places[3])).not.toMatch(/<!--\/?[&$]/);
 });
 
 it("the icons of the strip give way to the page's scripts, every one of them", () => {
