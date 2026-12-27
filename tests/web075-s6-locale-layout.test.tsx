@@ -37,6 +37,7 @@ import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { routing } from "@/i18n/routing";
 import { THEME_BOOTSTRAP } from "@/lib/theme";
 import { MONO_LATER_SCRIPT } from "@/lib/mono-later";
+import { SECTION_AT_ONCE_SCRIPT } from "@/lib/section-at-once";
 
 const render = async (locale: string, studio = false) => {
   flags.studio = studio;
@@ -107,10 +108,10 @@ describe("locale layout", () => {
     for (const locale of ["tr", "ar"]) expect(await links(locale)).toEqual([["/terms", "en"]]);
   });
 
-  it("holds the mono typeface back in a script of its own in the head, before anything of the page (YL-041)", async () => {
+  it("goes to a #name at once and holds the mono typeface back, in a script of its own in the head, before anything of the page (YL-041)", async () => {
     const html = await render("ar");
     expect(html.split(MONO_LATER_SCRIPT)).toHaveLength(2);
-    expect(html.slice(0, html.indexOf("</head>"))).toContain(`<script>${MONO_LATER_SCRIPT}</script>`);
+    expect(html.slice(0, html.indexOf("</head>"))).toContain(`<script>${SECTION_AT_ONCE_SCRIPT}${MONO_LATER_SCRIPT}</script>`);
   });
 
   it("leaves the page as it was while both switches are off, and brings the choice with either of them (YL-079)", async () => {

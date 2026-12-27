@@ -2,9 +2,11 @@
 
 import { MONO_LATER_SCRIPT } from "@/lib/mono-later";
 import { PAGE_WITHOUT_3D_SCRIPT } from "@/lib/page-without-3d";
+import { SECTION_AT_ONCE_SCRIPT } from "@/lib/section-at-once";
 
 const TEXTS = {
-  monoLater: MONO_LATER_SCRIPT,
+  // The one of ours that stands in the head of every page, so the way to a #name is in it too.
+  monoLater: SECTION_AT_ONCE_SCRIPT + MONO_LATER_SCRIPT,
   without3d: PAGE_WITHOUT_3D_SCRIPT,
 };
 

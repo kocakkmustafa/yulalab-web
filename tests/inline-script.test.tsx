@@ -8,9 +8,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { InlineScript } from "@/components/common/InlineScript";
 import { MONO_LATER_SCRIPT } from "@/lib/mono-later";
 import { PAGE_WITHOUT_3D_SCRIPT } from "@/lib/page-without-3d";
+import { SECTION_AT_ONCE_SCRIPT } from "@/lib/section-at-once";
 
 const SCRIPTS = [
-  ["monoLater", MONO_LATER_SCRIPT],
+  ["monoLater", SECTION_AT_ONCE_SCRIPT + MONO_LATER_SCRIPT],
   ["without3d", PAGE_WITHOUT_3D_SCRIPT],
 ] as const;
 
