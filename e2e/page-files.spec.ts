@@ -7,13 +7,18 @@ const FILES = /\/_next\/static\//;
 const line = (page: Page) => page.locator("#page-files");
 const alive = (page: Page) => page.waitForFunction(() => "next" in window);
 
-/** Refuses the files of one kind for the first `visits` times the page is opened. Counts how often it was opened. */
+/** Refuses the files of one kind, whoever asks for them, for the first `visits` times the page is opened. Counts how often it was opened. */
 async function gone(page: Page, kind: "script" | "stylesheet", visits: number) {
   const opened = { times: 0 };
   page.on("request", (request) => { if (request.isNavigationRequest()) opened.times += 1; });
-  await page.route(FILES, (route) => (opened.times <= visits && route.request().resourceType() === kind
-    ? route.fulfill({ status: 404, contentType: "text/plain", body: "Not Found" })
-    : route.fallback()));
+  const refused = new Set<string>();
+  await page.route(FILES, (route) => {
+    const request = route.request();
+    if (request.resourceType() === kind) refused.add(request.url());
+    return opened.times <= visits && refused.has(request.url())
+      ? route.fulfill({ status: 404, contentType: "text/plain", body: "Not Found" })
+      : route.fallback();
+  });
   return opened;
 }
 /** Long enough for one more opening, had there been one. */

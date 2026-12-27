@@ -71,7 +71,8 @@ test("after a change of language the page keeps the stored theme in every frame"
   expect(themes(frames)).toEqual(["light"]);
 });
 
-test("a missing page has the stored theme in every frame", async ({ page }) => {
+// Next sends a missing page as an empty frame and draws it in the browser: no script of the HTML runs there, React sets the theme when it starts.
+test("a missing page takes the stored theme when it starts, and never shows another one", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await store(page, "light");
   await record(page);
@@ -80,7 +81,8 @@ test("a missing page has the stored theme in every frame", async ({ page }) => {
   await page.waitForTimeout(500);
   const frames = await recorded(page);
   expect(frames.length).toBeGreaterThan(5);
-  expect(themes(frames)).toEqual(["light"]);
+  expect(themes(frames).filter((theme) => theme !== "none")).toEqual(["light"]);
+  expect(frames.at(-1)!.theme).toBe("light");
 });
 
 for (const route of ["/", "/consulting"]) {
