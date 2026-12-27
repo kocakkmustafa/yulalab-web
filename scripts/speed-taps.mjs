@@ -94,6 +94,8 @@ const pressEarly = (name, selectors) => ({
       }
       if (!Object.keys(document).some((key) => key.startsWith("_reactListening"))) return undefined;
       for (const el of document.querySelectorAll(wanted.find((selector) => document.querySelector(selector)) ?? "none")) {
+        // Without the opening the first link of the text stands below the window; a visitor scrolls to it.
+        if (!opening && el.getBoundingClientRect().top >= innerHeight) el.scrollIntoView({ block: "center", behavior: "instant" });
         const box = el.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2;
         if (!(box.width > 0 && el.contains(document.elementFromPoint(x, y)))) continue;
         // With 3D the opening card lies over the menu until React has long had the opening: no visitor can press it while the page loads.

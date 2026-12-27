@@ -69,7 +69,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       // Nobody waits for the opening then, and React would leave it, and all it does first (is there 3D? then the card), for when
       // nothing else is to do: a page without the card for up to a second. What the mouse is over React takes over next, in small steps.
       opening.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
-      taken.observe(document.body, { childList: true, subtree: true, attributeFilter: ["data-experience-mounted"] });
+      taken.observe(document, { childList: true, subtree: true, attributeFilter: ["data-experience-mounted"] });
       finish = () => taken.disconnect();
     }
 

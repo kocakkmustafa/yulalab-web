@@ -71,8 +71,14 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
   let documents: string[] = [];
   page.on("request", (request) => { if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documents.push(new URL(request.url()).pathname); });
 
+  // Without the opening React has the page too soon for some presses. Its scripts come when the press begins.
+  let begin = () => {};
+  let begun = Promise.resolve();
+  if (kind === "no opening") await page.route(/\/_next\/static\/.*\.js/, async (route) => { await begun; await route.continue().catch(() => {}); });
+
   for (let visit = 0; visit < 6; visit += 1) {
     documents = [];
+    begun = new Promise((resolve) => { begin = resolve; });
     await page.goto(at, { waitUntil: "commit" });
     notes.delete(page);
     const place = await page.waitForFunction(({ wanted, kind }) => {
@@ -80,6 +86,8 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
       // With the opening React answers a press as soon as it listens; without one it need not be there at all.
       if (!link || (kind !== "no opening" && !Object.keys(document).some((key) => key.startsWith("_reactListening")))) return undefined;
       (window as unknown as { __link: Element }).__link = link;
+      // Without the opening the first link of the text stands further down; a visitor scrolls to it.
+      if (kind === "no opening") link.scrollIntoView({ block: "center", behavior: "instant" });
       const { x, y, width, height } = link.getBoundingClientRect();
       const middle = { x: x + width / 2, y: y + height / 2 };
       return width > 0 && link.contains(document.elementFromPoint(middle.x, middle.y)) ? { ...middle, to: link.href } : undefined;
@@ -91,14 +99,16 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
     }, kind, { timeout: 30_000 });
     const button = how.startsWith("middle") ? "middle" : "left";
     if (how.startsWith("new tab")) await page.keyboard.down("ControlOrMeta");
+    if (how.startsWith("enter")) await page.evaluate(() => (window as unknown as { __link: HTMLElement }).__link.focus());
+    else if (how !== "tap") await page.mouse.move(x, y);
+    begin();
     if (how === "tap") await page.touchscreen.tap(x, y);
     else if (how.startsWith("enter")) {
-      await page.evaluate(() => (window as unknown as { __link: HTMLElement }).__link.focus());
       await page.keyboard.down("Enter");
+      // No repeats come from here; what they do: tests/early-taps.test.ts.
       if (how === "enter, held") await page.waitForTimeout(400);
       await page.keyboard.up("Enter");
     } else {
-      await page.mouse.move(x, y);
       await page.mouse.down({ button });
       if (how.endsWith("slow")) await takenOver();
       await page.mouse.up({ button });
