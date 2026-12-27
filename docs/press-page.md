@@ -17,7 +17,7 @@ Address: `/press` (and `/<language>/press`). **Switch: `NEXT_PUBLIC_PRESS_PAGE_E
 
 The page (still switched off) shows the app screens of YL-024 c that are in (`docs/screens-intake.md`): since 2026-12-27 the three of Braavolabs, none of LifeOS. Each shows under its product as the site's own file with a complete record, and the approved sentence about screen pictures (`screenNote`) stands after the sentence of use. The text below about adding a picture applies to other files.
 
-The "One sentence" line shows only the first sentence of the site's short description (it is two sentences in some languages); Short and Long carry the full text. The Long text introduces the mission with a short lead (`missionLead`). Every picture box has a fixed height (`h-44`), so the page does not jump when a picture loads.
+The "One sentence" line shows only the first sentence of the site's short description (it is two sentences in some languages); Short and Long carry the full text. The Long text introduces the mission with a short lead (`missionLead`). Every picture box has a fixed height (`h-44`, an app screen `h-72`), so the page does not jump when a picture loads.
 
 ## Adding a picture
 A file may be added only when its origin and right are recorded: an app icon or logo that is byte-identical to the product's own file, or a capture with a recorded build and date (`docs/product-visual-provenance.md`). Copy it to `public/brand/press/`, add a row to `PRESS_FILES` and, for an icon or logo, to the recorded-origin list in `tests/press-page.test.ts`. The test compares bytes, size and pixel size with the original. A picture with alt text needs the text in all 14 languages.

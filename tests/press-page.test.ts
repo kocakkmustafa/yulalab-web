@@ -319,7 +319,7 @@ describe("YL-108b: second browser look", () => {
     expect(out).not.toContain("max-h-44");
   });
 
-  it("the dated screen pictures sentence is gone from the rules in every language, which now end after the address", () => {
+  it("the rules themselves end after the address in every language; the sentence about screen pictures is a text of its own", () => {
     for (const locale of SUPPORTED_LOCALES) {
       const rules = PRESS_TEXTS[locale].rules;
       expect(rules, locale).toMatch(/\{email\}[.。।]$/);
