@@ -4,11 +4,16 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { ENGLISH_PREFIX_STATUS, SUPPORTED_LOCALES } from "../src/i18n/locales";
 import { URL_MATRIX } from "./fixtures/url-matrix";
+import { resolveRobots } from "next/dist/build/webpack/loaders/metadata/resolve-route-data";
+import robots from "../src/app/robots";
 import { EXIT,
   FORMER_ENGLISH,
+  HTTP_PATHS,
   LOCALES,
   PRODUCT_SLUGS,
+  PROVIDER_MARKS,
   REDIRECTS,
+  ROBOTS_TXT,
   SECURITY_HEADERS,
   SECURITY_TXT_CONTACT,
   buildChecks,
@@ -16,6 +21,7 @@ import { EXIT,
   countsAtOnce,
   corpExpected,
   formatTable,
+  onlyZoneSettings,
   parseArgs,
   settle,
   verify,
@@ -57,8 +63,8 @@ describe("expectations come from the existing pins", () => {
       expect(entry.firstStatus, check.path).toBe(check.status);
       if ("location" in check) expect(entry.location, check.path).toBe(check.location);
     }
-    // 14 locale homes, 3 redirects, 2 former English addresses, robots, sitemap, /api/health, /version.json
-    expect(compared).toBe(14 + REDIRECTS.length + FORMER_ENGLISH.length + 4);
+    // 14 locale homes, 3 redirects, 2 former English addresses, robots, sitemap, /api/health, /version.json, /privacy
+    expect(compared).toBe(14 + REDIRECTS.length + FORMER_ENGLISH.length + 5);
   });
 
   it("after a way back to a version from before YL-LANG the old addresses are asked for", () => {
@@ -75,6 +81,16 @@ describe("expectations come from the existing pins", () => {
     const file = readFileSync(path.join(ROOT, "public/.well-known/security.txt"), "utf8").split("\n");
     expect(file).toContain(SECURITY_TXT_CONTACT);
     expect(SECURITY_TXT_CONTACT).toBe("Contact: mailto:support@yulalab.com");
+  });
+
+  it("robots.txt is, to the letter, what src/app/robots.ts gives through Next's own writer", () => {
+    const before = process.env.NEXT_PUBLIC_SITE_URL;
+    delete process.env.NEXT_PUBLIC_SITE_URL;
+    try {
+      expect(ROBOTS_TXT).toBe(resolveRobots(robots()));
+    } finally {
+      if (before !== undefined) process.env.NEXT_PUBLIC_SITE_URL = before;
+    }
   });
 
   it("security header expectations equal next.config.mjs values", () => {
@@ -114,18 +130,18 @@ const PAGE_HEADERS = {
 
 type Answer = { status: number; headers: Record<string, string>; body: string };
 
-function goodAnswer(p: string): Answer {
+function goodAnswer(p: string, origin = BASE): Answer {
   const check = buildChecks().find((c) => c.path === p)!;
   const corp: Record<string, string> = corpExpected(p) ? { "cross-origin-resource-policy": "same-origin" } : {};
   switch (check.kind) {
     case "page":
       return { status: 200, headers: { ...PAGE_HEADERS, ...corp }, body: `<!DOCTYPE html><html lang="${check.lang}">` };
     case "redirect":
-      return { status: check.status, headers: { location: check.location!.startsWith("http") ? check.location! : `${BASE}${check.location}` }, body: "" };
+      return { status: check.status, headers: { location: check.location!.startsWith("http") ? check.location! : `${origin}${check.location}` }, body: "" };
     case "security-txt":
       return { status: 200, headers: { "content-type": "text/plain" }, body: `# x\n${SECURITY_TXT_CONTACT}\nExpires: 2027-11-01T00:00:00.000Z\n` };
-    case "file":
-      return { status: 200, headers: { "content-type": "text/plain" }, body: "User-agent: *\n" };
+    case "robots":
+      return { status: 200, headers: { "content-type": "text/plain" }, body: ROBOTS_TXT };
     case "sitemap":
       return { status: 200, headers: { "content-type": "application/xml" }, body: "<urlset><url><loc>https://yulalab.com/</loc></url></urlset>" };
     case "health":
@@ -140,7 +156,7 @@ function fakeHost(override: (p: string, a: Answer) => Answer = (_p, a) => a) {
   const fetchImpl = (async (url: URL, init: RequestInit) => {
     const p = url.pathname;
     calls.push({ path: p, method: init.method ?? "GET", redirect: String(init.redirect) });
-    const a = override(p, goodAnswer(p));
+    const a = override(p, goodAnswer(p, url.origin));
     return new Response(a.status === 204 ? null : a.body, { status: a.status, headers: a.headers });
   }) as unknown as typeof fetch;
   return { fetchImpl, calls };
@@ -269,6 +285,117 @@ describe("comparison against a fake host", () => {
   });
 });
 
+const LIVE = "https://yulalab.com";
+const WWW = "https://www.yulalab.com";
+/** One of our own names: https as above, http as the zone answers it (`send` gives the Location for a http address). */
+function ownHost(send: (url: URL) => string | null = (url) => url.href.replace("http:", "https:"), status = 301, override?: (p: string, a: Answer) => Answer) {
+  const { fetchImpl } = fakeHost(override);
+  const asked: string[] = [];
+  const impl = (async (url: URL, init: RequestInit) => {
+    asked.push(url.href);
+    if (url.protocol === "https:") return fetchImpl(url, init);
+    const to = send(url);
+    return new Response("", { status, headers: to ? { location: to } : {} });
+  }) as unknown as typeof fetch;
+  return { fetchImpl: impl, asked };
+}
+
+describe("http:// on our own names", () => {
+  const deep = HTTP_PATHS[1];
+
+  it("the first page and a deep one with a query go to https in one step, 301 or 308; asked once each", async () => {
+    for (const status of [301, 308]) {
+      const { fetchImpl, asked } = ownHost(undefined, status);
+      const rows = await verify(LIVE, { fetchImpl, expectSha: SHA });
+      expect(failing(rows)).toEqual({});
+      expect(asked.filter((a) => a.startsWith("http:"))).toEqual(["http://yulalab.com/", `http://yulalab.com${deep}`]);
+    }
+  });
+
+  it.each<[string, (url: URL) => string | null, number, string]>([
+    ["no redirect at all", () => null, 200, "status 200 != 301 or 308; no Location"],
+    ["a redirect that is not for good", (u) => u.href.replace("http:", "https:"), 302, "status 302 != 301 or 308"],
+    ["the query is lost", (u) => `https://yulalab.com${u.pathname}`, 301, `Location ${LIVE}/projects/lifeos != ${LIVE}${deep}`],
+    ["everything goes to the first page", () => `${LIVE}/`, 301, `Location ${LIVE}/ != ${LIVE}${deep}`],
+    ["http again", (u) => u.href, 301, `Location http://yulalab.com${deep} != ${LIVE}${deep}`],
+    ["the wrong name", (u) => `${WWW}${u.pathname}${u.search}`, 301, `Location ${WWW}${deep} != ${LIVE}${deep}`],
+  ])("red: %s", async (_name, send, status, said) => {
+    const rows = await verify(LIVE, { fetchImpl: ownHost(send, status).fetchImpl });
+    const bad = failing(rows);
+    expect(Object.keys(bad).every((p) => p.startsWith("http://yulalab.com/"))).toBe(true);
+    expect(bad[`http://yulalab.com${deep}`].join("; ")).toBe(said);
+    expect(onlyZoneSettings(rows)).toBe(true);
+  });
+
+  it("on www both ways are right: first to https on its own name, or with the redirect rule straight to the root", async () => {
+    const own = ownHost().fetchImpl;
+    const ruled = ownHost((u) => `${LIVE}${u.pathname}${u.search}`).fetchImpl;
+    const elsewhere = ownHost((u) => `https://other.example${u.pathname}`).fetchImpl;
+    expect(failing(await verify(WWW, { fetchImpl: own }))).toEqual({});
+    expect(failing(await verify(WWW, { fetchImpl: ruled }))).toEqual({});
+    expect(Object.keys(failing(await verify(WWW, { fetchImpl: elsewhere })))).toHaveLength(2);
+  });
+
+  it("a preview address and this computer have no such switch, so they are not asked", () => {
+    for (const base of [BASE, "http://localhost:3000", "https://yulalab.com.example.test", "https://notyulalab.com"]) expect(buildChecks({ base }).some((c) => c.kind === "step"), base).toBe(false);
+    expect(buildChecks({ base: `${LIVE}/` }).filter((c) => c.kind === "step").map((c) => c.path)).toEqual(HTTP_PATHS.map((p) => `http://yulalab.com${p}`));
+  });
+
+  it("--leads-to-root asks only for the way to the root, https and http", async () => {
+    const all = (to: (path: string) => string, status = 301) => (async (url: URL) => new Response("", { status, headers: { location: to(url.pathname + url.search) } })) as unknown as typeof fetch;
+    const rows = await verify(WWW, { fetchImpl: all((p) => LIVE + p), leadsToRoot: true });
+    expect(rows.map((r) => r.check.path)).toEqual([...HTTP_PATHS.map((p) => WWW + p), ...HTTP_PATHS.map((p) => `http://www.yulalab.com${p}`)]);
+    expect(failing(rows)).toEqual({});
+    // Without the rule: https stays on www (here: sends to itself), http is still in order.
+    expect(Object.keys(failing(await verify(WWW, { fetchImpl: all((p) => WWW + p), leadsToRoot: true })))).toEqual(HTTP_PATHS.map((p) => WWW + p));
+    expect(Object.keys(failing(await verify(WWW, { fetchImpl: all(() => `${LIVE}/`), leadsToRoot: true })))).toHaveLength(2);
+    expect(Object.keys(failing(await verify(WWW, { fetchImpl: all((p) => LIVE + p, 302), leadsToRoot: true })))).toHaveLength(4);
+  });
+});
+
+describe("nothing that a provider adds on the way", () => {
+  // Made-up answers, written after what the provider's own documents show.
+  const ADDITIONS: [string, string, string][] = [
+    ["the page counter", `<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v1" data-cf-beacon='{"token":"0"}'></script>`, "cloudflareinsights.com"],
+    ["a counter from our own address", `<script defer src="/x.js" data-cf-beacon='{"token":"0"}'></script>`, "data-cf-beacon"],
+    ["a hidden mail address", `<a href="/cdn-cgi/l/email-protection#00">x</a>`, "/cdn-cgi/"],
+    ["the mark of a hidden mail address", `<span class="__cf_email__" data-cfemail="00">x</span>`, "data-cfemail"],
+    ["the script that shows it again", `<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script>`, "/cdn-cgi/"],
+    ["the script loader", `<script src="/x/Rocket-Loader.min.js" data-cf-settings="0-|49" defer></script>`, "rocket-loader"],
+    ["the check of the browser", `<script>a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js'</script>`, "/cdn-cgi/"],
+  ];
+  it.each(ADDITIONS)("%s is red on the first page, /contact and /privacy", async (_name, html, mark) => {
+    const pages = ["/", "/contact", "/privacy"];
+    const { fetchImpl } = fakeHost((p, a) => (pages.includes(p) ? { ...a, body: `${a.body}${html}` } : a));
+    const rows = await verify(BASE, { fetchImpl });
+    const bad = failing(rows);
+    expect(Object.keys(bad)).toEqual(expect.arrayContaining(pages));
+    expect(Object.keys(bad)).toHaveLength(3);
+    for (const p of pages) expect(bad[p]).toContain(`added on the way: ${mark}`);
+    expect(onlyZoneSettings(rows)).toBe(true);
+  });
+
+  it("every mark has a made-up answer that shows it", () => {
+    for (const mark of PROVIDER_MARKS) expect(ADDITIONS.some(([, html]) => html.toLowerCase().includes(mark)), mark).toBe(true);
+  });
+
+  it("robots.txt: lines before our text, another text and one letter less are red", async () => {
+    const said = async (body: string) => {
+      const rows = await verify(BASE, { fetchImpl: fakeHost((p, a) => (p === "/robots.txt" ? { ...a, body } : a)).fetchImpl });
+      return [failing(rows)["/robots.txt"], onlyZoneSettings(rows)];
+    };
+    expect(await said(`# managed\nUser-agent: GPTBot\nDisallow: /\n\n${ROBOTS_TXT}`)).toEqual([["added on the way: lines in robots.txt"], true]);
+    expect(await said("User-agent: *\nDisallow: /\n")).toEqual([["robots.txt is not our text"], false]);
+    expect(await said(ROBOTS_TXT.slice(0, -2))).toEqual([["robots.txt is not our text"], false]);
+  });
+
+  it("a fault of the build beside it is not called a setting of the zone", async () => {
+    const { fetchImpl } = fakeHost((p, a) => (p === "/" ? { ...a, body: `${a.body}/cdn-cgi/` } : p === "/pl" ? { ...a, status: 404 } : a));
+    expect(onlyZoneSettings(await verify(BASE, { fetchImpl }))).toBe(false);
+    expect(onlyZoneSettings(await verify(BASE, { fetchImpl: fakeHost().fetchImpl }))).toBe(false);
+  });
+});
+
 describe("right after a change (--settle)", () => {
   /** A host whose answers depend on the seconds since the change; the clock moves only while the script sleeps. */
   async function after(change: (at: number, p: string, a: Answer) => Answer, oldHostSeconds?: number) {
@@ -351,6 +478,56 @@ describe("right after a change (--settle)", () => {
     expect(await silentUntil(10)).toEqual(["red", 0]);
   });
 
+  /** Every address of the name fails with this code of the resolver, or of the connection, while `broken(at)`. */
+  async function unnamed(broken: (at: number) => string | undefined, oldHostSeconds?: number, change?: (at: number, p: string, a: Answer) => Answer) {
+    let at = 0;
+    let asked = 0;
+    const said: string[] = [];
+    const { fetchImpl } = fakeHost((p, a) => change?.(at, p, a) ?? a);
+    const { result } = await settle(BASE, {
+      fetchImpl: (async (url: URL, init: RequestInit) => {
+        const code = broken(at);
+        if (code) { asked++; throw new TypeError("fetch failed", { cause: Object.assign(new Error(code), { code }) }); }
+        return fetchImpl(url, init);
+      }) as unknown as typeof fetch,
+      expectSha: SHA, oldHostSeconds, now: () => at, sleep: async (s) => void (at += s), say: (line) => said.push(line),
+    });
+    return { result, at, said, asked };
+  }
+
+  it.each(["ENOTFOUND", "EAI_AGAIN"])("during a move a name without an answer (%s) is waited out for the given minutes, said in words, and red only after them", async (code) => {
+    const back = await unnamed((s) => (s < 1_800 ? code : undefined), 35 * 60);
+    expect(back).toMatchObject({ result: "green", at: 1_820 });
+    expect(back.said[0]).toBe("0 s: wait, the name has no answer yet; that is red only after 35 minutes");
+    // One name for all rows: a run asks it twice, not twice for each row, or a slow resolver would eat the time.
+    expect(back.asked).toBe((1_800 / 20) * 2);
+    expect(await unnamed(() => code, 35 * 60)).toMatchObject({ result: "red", at: 35 * 60 });
+    expect(await unnamed(() => code)).toMatchObject({ result: "red", at: 0 });
+  });
+
+  it("the wait for a name covers nothing else: a refused connection, a bad certificate, a 5xx or another site", async () => {
+    for (const code of ["ECONNREFUSED", "ERR_TLS_CERT_ALTNAME_INVALID", "ETIMEDOUT"]) expect(await unnamed(() => code, 35 * 60), code).toMatchObject({ result: "red", at: 20 });
+    // A name that comes and goes, then a new host that fails: red in that run.
+    expect(await unnamed((s) => (s < 60 ? "ENOTFOUND" : undefined), 35 * 60, (_s, p, a) => (p === "/en" ? { ...a, status: 503 } : a))).toMatchObject({ result: "red", at: 60 });
+    // The missing name does not use up the one run that a broken connection has.
+    expect(await unnamed((s) => (s < 60 ? "ENOTFOUND" : s === 60 ? "ECONNRESET" : undefined), 35 * 60)).toMatchObject({ result: "green", at: 140 });
+    expect(await unnamed((s) => (s === 120 || s === 160 ? "ENOTFOUND" : s === 200 ? "ECONNRESET" : undefined), 35 * 60)).toMatchObject({ result: "green", at: 240 });
+  });
+
+  it("a name that is lost and an old host in turns: waited out, then the two minutes, then two clean runs", async () => {
+    const back = await unnamed((s) => (s >= 600 && s < 1_200 ? "ENOTFOUND" : undefined), 35 * 60, (s, p, a) => (s < 600 ? oldHost(p, a) : a));
+    expect(back).toMatchObject({ result: "green", at: 1_220 });
+  });
+
+  it("a page of the provider or a missing step to https is waited out for two minutes, then red", async () => {
+    let at = 0;
+    const said: string[] = [];
+    const { fetchImpl } = ownHost(() => null, 200);
+    const { result, rows } = await settle(LIVE, { fetchImpl, expectSha: SHA, oldHostSeconds: 2_100, now: () => at, sleep: async (s) => void (at += s), say: (line) => said.push(line) });
+    expect([result, at, onlyZoneSettings(rows)]).toEqual(["red", 120, true]);
+    expect(said[0]).toContain("http://yulalab.com/");
+  });
+
   it("silence after the count has begun: with a move one run is waited out and two clean runs follow, the next silence is red", async () => {
     const silentAt = async (times: number[], oldHostSeconds?: number, change?: (at: number, p: string, a: Answer) => Answer) => {
       let at = 0;
@@ -417,9 +594,11 @@ describe("right after a change (--settle)", () => {
 describe("arguments", () => {
   it("only red ends with 1; not decided has its own number", () => expect(EXIT).toEqual({ green: 0, red: 1, "old host": 3 }));
   it("takes an origin and an optional 40-hex SHA, nothing else", () => {
-    expect(parseArgs([BASE])).toEqual({ base: BASE, expectSha: undefined, settling: false, oldHostSeconds: undefined, turkishRoot: false });
-    expect(parseArgs([`${BASE}/`, "--expect-sha", SHA])).toEqual({ base: `${BASE}/`, expectSha: SHA, settling: false, oldHostSeconds: undefined, turkishRoot: false });
-    expect(parseArgs([BASE, "--settle", "--expect-sha", SHA])).toEqual({ base: BASE, expectSha: SHA, settling: true, oldHostSeconds: undefined, turkishRoot: false });
+    expect(parseArgs([BASE])).toEqual({ base: BASE, expectSha: undefined, settling: false, oldHostSeconds: undefined, turkishRoot: false, leadsToRoot: false });
+    expect(parseArgs([WWW, "--leads-to-root"])).toMatchObject({ base: WWW, leadsToRoot: true });
+    for (const wrong of [[BASE, "--leads-to-root"], [LIVE, "--leads-to-root"], [WWW, "--leads-to-root", "--turkish-root"]]) expect(parseArgs(wrong).error).toBeTruthy();
+    expect(parseArgs([`${BASE}/`, "--expect-sha", SHA])).toEqual({ base: `${BASE}/`, expectSha: SHA, settling: false, oldHostSeconds: undefined, turkishRoot: false, leadsToRoot: false });
+    expect(parseArgs([BASE, "--settle", "--expect-sha", SHA])).toEqual({ base: BASE, expectSha: SHA, settling: true, oldHostSeconds: undefined, turkishRoot: false, leadsToRoot: false });
     expect(parseArgs([BASE, "--expect-sha", SHA, "--settle", "--old-host-minutes", "75"])).toMatchObject({ settling: true, oldHostSeconds: 75 * 60 });
     for (const wrong of [["--settle"], ["--expect-sha", SHA, "--old-host-minutes", "75"], ["--expect-sha", SHA, "--settle", "--old-host-minutes", "0"], ["--expect-sha", SHA, "--settle", "--old-host-minutes"]]) expect(parseArgs([BASE, ...wrong]).error).toBeTruthy();
     expect(parseArgs([]).error).toBeTruthy();
