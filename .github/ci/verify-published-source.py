@@ -1002,7 +1002,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "tests/stat-cards.test.tsx": "21bb058cb60440a6f27fd452a522242c37ad3ad8d26acc15842f7f5ccbc3f228",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): burunfarki.ts silindi; test slug'i sabit dizeden alir, config.stats beklentisi projects aramasina cevrildi (792c437e… → dbc78a5a…, `shasum -a 256`).
     "tests/stat-number-locales.test.tsx": "dbc78a5a96ed26e02ad850c59f132e0b05457be2757c0cbe7a29a3d702de855a",
-    "tests/theme-boot.test.ts": "bf9704733cc16e485742f5ea62975954beea3b8be4ad31160564000dc1a8e606",
+    # YL-DAY6 (2026-12-27, repair, question 64): follows the layout: the theme script is written there by <InlineScript name="theme" />, and the test asks for that line between <head> and <body>; nothing else changed
+    # (bf970473… → 396df421…, `shasum -a 256`); not a founder or legal approval.
+    "tests/theme-boot.test.ts": "396df42158836e3af7e4efc8faff49995333512a2bf57b482766daa28308bc30",
     "tests/theme.test.tsx": "743bda43a4e8df30645dd235d0c4d9040bf6ac50214e00b4f2aedc0f34a13090"
 }
 # END REVIEWED THEME14 SOURCE HASHES
