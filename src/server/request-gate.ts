@@ -33,11 +33,13 @@
  * Cost per request: one transaction (BEGIN + SET LOCAL statement_timeout,
  * one upsert for ALL rules, COMMIT) plus, on a cold instance, one salt read.
  * statement_timeout makes the SERVER cancel a stuck statement, and a client
- * that overruns the JS budget is destroyed rather than returned to the pool,
- * so a hung query cannot hold the instance's only connection.
+ * whose statement overruns the JS budget is destroyed rather than returned to
+ * the pool, so a hung query cannot hold the instance's only connection. One
+ * that only arrives late has carried nothing and is kept (connect-within.ts).
  */
 import { createHmac } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
+import { connectLimitMs, connectWithin } from "@/server/connect-within";
 import { checkSwitch } from "@/server/intake-switches";
 import { ipCounterSubject, ipNetworkSubjects, trustedClientIp } from "@/server/rate-limit";
 
@@ -262,14 +264,6 @@ function sweepSql(now: Date, bucketLimit: number, timeoutMs: number): string {
   );
 }
 
-type Held = { client?: PoolClient; released: boolean; timedOut: boolean };
-
-function release(held: Held, destroy: boolean): void {
-  if (!held.client || held.released) return;
-  held.released = true;
-  held.client.release(destroy);
-}
-
 /**
  * Counts one request against every rule and says whether it may proceed.
  *
@@ -313,16 +307,21 @@ export async function consumeRequestGate(
     throw new RequestGateUnavailableError();
   }
 
-  const held: Held = { released: false, timedOut: false };
+  const budgetMs = timeoutMs + 250;
+  let client: PoolClient;
+  try {
+    client = await connectWithin(db, connectLimitMs(budgetMs));
+  } catch {
+    throw new RequestGateUnavailableError();
+  }
+  let released = false;
+  const release = (destroy: boolean) => {
+    if (released) return;
+    released = true;
+    client.release(destroy);
+  };
   let timer: NodeJS.Timeout | undefined;
   const work = (async (): Promise<GateDecision> => {
-    const client = await db.connect();
-    held.client = client;
-    // Connected after the budget ran out: nobody is waiting, drop it.
-    if (held.timedOut) {
-      release(held, true);
-      throw new RequestGateUnavailableError();
-    }
     await client.query(`BEGIN; SET LOCAL statement_timeout = ${timeoutMs}`);
     const salt = await saltFor(client, now);
     const result = await client.query<{ scope: string; hits: number; expires_at: Date }>(UPSERT, [
@@ -378,24 +377,23 @@ export async function consumeRequestGate(
       work,
       new Promise<never>((_, reject) => {
         // The server cancels at timeoutMs (statement_timeout); this is the
-        // backstop for a stuck connect or network, a little later.
+        // backstop for a stuck network, a little later.
         timer = setTimeout(() => {
-          held.timedOut = true;
-          release(held, true);
+          release(true);
           reject(new RequestGateUnavailableError());
-        }, timeoutMs + 250);
+        }, budgetMs);
       }),
     ]);
   } catch (error) {
     // Any failure: destroy the connection rather than return a possibly
     // mid-transaction or hung one to a pool that holds exactly one.
-    release(held, true);
+    release(true);
     // Shape only: the subject is an IP and must not reach a log line.
     if (error instanceof RequestGateUnavailableError) throw error;
     throw new RequestGateUnavailableError();
   } finally {
     if (timer) clearTimeout(timer);
     work.catch(() => undefined);
-    release(held, false);
+    release(false);
   }
 }
