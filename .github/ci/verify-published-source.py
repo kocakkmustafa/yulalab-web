@@ -912,8 +912,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): a low window gets the plain page, the keyboard comes back from below, the stage is said, the focus after the emblem reset, cue side in Arabic (41956d14… → 4d6523c7…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the Arabic copy ends before the scroll cue on a phone (4d6523c7… → d731ceb4…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): keyboard order and places, one card after turning the phone, the emblem turns both ways by click (d731ceb4… → 6273304e…, `shasum -a 256`).
-    # Row 8 (question 61, the founder's yes of 2026-12-27 about 23:46): on a phone the emblem's small label rises above the hero copy, or is not shown where there is no free place; its name for a screen reader and turning the emblem are unchanged (6273304e… → 4515e189…, `shasum -a 256`).
-    "src/components/experience/YulaExperience.tsx": "4515e189ec043716dab6bcdd4a0b0e8052977ed2e937ae6997dfee5008eff260",
+    # Row 8 (question 61, the founder's yes of 2026-12-27 about 23:46): on a phone the emblem's small label rises above the hero copy, or is not shown where there is no free place; its name for a screen reader and turning the emblem are unchanged (6273304e… → 757baacb…; a browser without ResizeObserver places it once and on resize, `shasum -a 256`).
+    "src/components/experience/YulaExperience.tsx": "757baacb79266dab208c9173bc8fea4ab2389129f1ae6df0dc593982fa4c6e10",
     # YL-043 (2026-12-23, Yulalab item brief): resolveOverlaySurface: light or dark ground by stage and moment; founder approval it is NOT (b705f898… → 13b90d58…, `shasum -a 256`).
     "src/components/experience/theme.ts": "13b90d5835833067feb09e9a66c9457d484788364118b6a9b0504d3b2dacdb6a",
     # YL-043 (2026-12-22, Yulalab item brief): the doors panel stands on its button's side in Arabic, the navigation has a name, the scrolled header is 60 % instead of 50 % opaque (its text over a light picture); founder approval it is NOT (9ff6f02f… → 888afafa…, `shasum -a 256`).
