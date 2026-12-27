@@ -12,6 +12,7 @@ import {
   LEAD_MAIL_LIMIT,
   MAIL_RUN_LIMIT,
 } from "@/server/mail-admission";
+import { DRAIN_CONNECT_TIMEOUT_MS } from "@/server/mail-budget";
 import { BEGIN_BOUNDED } from "@/server/mail-lease";
 import { GET } from "@/app/api/mail/route";
 import { deriveDataRequestToken, hashDataRequestToken } from "@/server/data-request-token";
@@ -280,14 +281,14 @@ describe("bounded mail worker with actual modules and scripted I/O", () => {
     await vi.advanceTimersByTimeAsync(0); s.consumed();
   });
 
-  it("destroys a late acquired client exactly once without starting any SQL", async () => {
+  it("gives back a late acquired client exactly once, unused, without starting any SQL", async () => {
     const acquired = deferred<ReturnType<typeof client>>(); const late = client([]);
     const pool = { connect: vi.fn(() => acquired.promise) } as unknown as Parameters<typeof drainOutbox>[0];
     const t = transport(async () => {}); const run = drainOutbox(pool, t);
-    await vi.advanceTimersByTimeAsync(DRAIN_DB_TIMEOUT_MS);
-    expect(await run).toMatchObject({ aborted: true, remaining: null });
+    await vi.advanceTimersByTimeAsync(DRAIN_CONNECT_TIMEOUT_MS);
+    expect(await run).toMatchObject({ aborted: true, connectFailed: true, remaining: null });
     acquired.resolve(late); await vi.advanceTimersByTimeAsync(0);
-    expect(late.release).toHaveBeenCalledExactlyOnceWith(true); expect(late.query).not.toHaveBeenCalled(); expect(t.send).not.toHaveBeenCalled();
+    expect(late.release).toHaveBeenCalledExactlyOnceWith(); expect(late.query).not.toHaveBeenCalled(); expect(t.send).not.toHaveBeenCalled();
   });
 
   it("does not resume a timed-out claim query after its late resolution", async () => {

@@ -94,12 +94,17 @@ const pressEarly = (name, selectors) => ({
       }
       if (!Object.keys(document).some((key) => key.startsWith("_reactListening"))) return undefined;
       for (const el of document.querySelectorAll(wanted.find((selector) => document.querySelector(selector)) ?? "none")) {
+        // Without the opening the first link of the text stands below the window; a visitor scrolls to it.
+        if (!opening && el.getBoundingClientRect().top >= innerHeight) el.scrollIntoView({ block: "center", behavior: "instant" });
         const box = el.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2;
         if (!(box.width > 0 && el.contains(document.elementFromPoint(x, y)))) continue;
         // With 3D the opening card lies over the menu until React has long had the opening: no visitor can press it while the page loads.
         const covered = has();
         // What the press met, noted by the press itself: between this look and the touch the page goes on.
         window.addEventListener("pointerdown", (event) => {
+          // Not judged either: when the page was through with the click, seen from the finger. A click that is held until after
+          // the frame leaves the number of the row and is found here.
+          window.addEventListener("click", () => { window.__speedPress.clicked = Math.round(performance.now() - event.timeStamp); }, { once: true });
           window.__speedPress = {
             on: `${el.tagName} ${el.getAttribute("href") ?? el.getAttribute("aria-label") ?? el.textContent.trim()}`, hit: el.contains(event.target),
             // Not a judgement, for reading: React may have the control a frame before the opening says so.
@@ -289,6 +294,15 @@ function longFrames() {
   }));
 }
 
+/**
+ * Keeps the open page also where the site itself sends the browser on (`location.assign`), which no listener can stop: the next
+ * document is answered with "no content", and the browser stays. Only documents are held, everything else loads as always.
+ */
+export async function stayHere(cdp) {
+  cdp.on("Fetch.requestPaused", ({ requestId }) => { cdp.send("Fetch.fulfillRequest", { requestId, responseCode: 204 }).catch(() => {}); });
+  await cdp.send("Fetch.enable", { patterns: [{ resourceType: "Document", requestStage: "Request" }] });
+}
+
 async function visit(browser, devices, scenario) {
   const { asked, steps, stay } = scenario;
   const context = await browser.newContext({ ...devices["Pixel 7"], locale: "en-US" });
@@ -320,10 +334,11 @@ async function visit(browser, devices, scenario) {
         new PerformanceObserver((list) => { if (list.getEntriesByName("first-contentful-paint").length) resolve(true); }).observe({ type: "paint", buffered: true });
       });
     }, SHORTEST_MS);
-    // Last of all listeners, and only the browser's own step.
+    // Last of all listeners, and only the browser's own step. A step the site takes itself: stayHere().
     if (stay) await page.addInitScript(() => addEventListener("click", (event) => { if (event.target.closest?.("a[href]")) event.preventDefault(); }));
     const early = steps[0].early === true;
     await page.goto(`http://localhost:${PORT}${asked}`, { waitUntil: early ? "commit" : "load" });
+    if (stay) await stayHere(cdp);
     if (early) await page.evaluate(() => window.__speedPainted);
     else await page.waitForTimeout(2_500);
     shown = new URL(page.url()).pathname;
@@ -338,6 +353,7 @@ async function visit(browser, devices, scenario) {
       await page.waitForTimeout(step.early ? 2_500 : 1_000);
       // All of this page: the frame a touch waits for can have begun before it. partsOf() picks by time. Without them the number still counts.
       const frames = await page.evaluate(longFrames).catch(() => null);
+      if (press) press.clicked = await page.evaluate(() => window.__speedPress?.clicked).catch(() => undefined);
       await readCount();
       // Then the number is the answer up to the moment the old document was left, not the loading of the new one. The last
       // count of the old one is often lost on the way, its reports are not: they were handed out before.
