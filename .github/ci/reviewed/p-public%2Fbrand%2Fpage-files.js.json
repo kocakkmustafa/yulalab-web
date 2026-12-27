@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/brand/page-files.js",
+  "publishedSha256": null,
+  "candidateSha256": "6194bdd795888f1fffcdfdb4513e8e88e3eda7a918bb4fa078f5831015516039",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-DAY6 (2026-12-27): a page whose own files are gone loads itself again once; the scripts of the head stand in the page once"
+}
