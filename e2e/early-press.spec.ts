@@ -24,7 +24,7 @@ for (const { name, how } of [
     await expect(page.locator("main h1").first()).toBeVisible();
     if (opensTab(how)) await page.waitForTimeout(1_000);
     expect(page.context().pages()).toHaveLength(opensTab(how) ? 2 : 1);
-    expect((await seen(page)).clicks, "the page heard the click once").toBe(1);
+    await expect.poll(() => seen(page).clicks, { message: "the page heard the click once" }).toBe(1);
   });
 }
 

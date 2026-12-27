@@ -82,10 +82,12 @@ function release(link: HTMLAnchorElement, up: MouseEvent): void {
   for (const type of ["click", "auxclick"]) window.addEventListener(type, own, true);
   afterPaint(() => {
     for (const type of ["click", "auxclick"]) window.removeEventListener(type, own, true);
-    if (done) return;
+    // It can have been drawn anew once more.
+    const still = standing(now);
+    if (done || !still) return;
     // No browser opens a tab for a made click of the middle button; for one with the key for a new tab (Mac: Command, else Control) it does.
-    if (up.button === 1) click(now, new MouseEvent("click", { view: up.view, metaKey: true, ctrlKey: true, clientX: up.clientX, clientY: up.clientY, screenX: up.screenX, screenY: up.screenY }), 1);
-    else click(now, up, 1);
+    if (up.button === 1) click(still, new MouseEvent("click", { view: up.view, metaKey: true, ctrlKey: true, clientX: up.clientX, clientY: up.clientY, screenX: up.screenX, screenY: up.screenY }), 1);
+    else click(still, up, 1);
   });
 }
 

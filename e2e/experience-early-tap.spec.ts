@@ -71,7 +71,7 @@ for (const { name, how, kind } of [
     test.setTimeout(150_000);
     const documents = await pressEarly(page, CONSULTING, how, kind);
     await expect(page.locator("main h1").first()).toBeVisible();
-    expect((await seen(page)).clicks, "the page heard the click once").toBe(1);
+    await expect.poll(() => seen(page).clicks, { message: "the page heard the click once" }).toBe(1);
     const router = kind === "3D" && how === "click, slow";
     expect(documents, router ? "the router's way, no new document" : "one new document").toEqual(router ? ["/"] : ["/", "/consulting"]);
   });
@@ -92,7 +92,7 @@ for (const { name, how, kind } of [
     await expect.poll(() => page.locator("[data-yula-experience]").getAttribute("data-experience-mounted"), { timeout: 30_000 }).toBe("true");
     await page.waitForTimeout(1_000);
     expect(page.context().pages()).toHaveLength(2);
-    expect((await seen(page)).clicks, "the page heard the click once").toBe(1);
+    await expect.poll(() => seen(page).clicks, { message: "the page heard the click once" }).toBe(1);
     expect([documents, new URL(page.url()).pathname]).toEqual([["/"], "/"]);
   });
 }
@@ -101,7 +101,7 @@ for (const { name, how, kind } of [
 test("the main link pressed while the opening loads is heard by the first view's own link, once", async ({ page }) => {
   test.setTimeout(150_000);
   expect(await pressEarly(page, WORKS, "tap", "3D")).toEqual(["/"]);
-  expect(await seen(page)).toMatchObject({ clicks: 1, inFirstView: true });
+  expect(seen(page)).toMatchObject({ clicks: 1, inFirstView: true });
 });
 
 for (const kind of ["3D", "opening, no 3D"] as const) {

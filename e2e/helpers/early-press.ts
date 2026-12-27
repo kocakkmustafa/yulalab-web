@@ -10,8 +10,9 @@ export type Kind = "3D" | "opening, no 3D" | "no opening";
 export const opensTab = (how: How) => how.startsWith("new tab") || how.startsWith("middle");
 
 type Seen = { early?: boolean; hit?: boolean; clicks?: number; inFirstView?: boolean };
-/** What the page noted of the press; kept over a new document. */
-export const seen = (page: Page): Promise<Seen> => page.evaluate(() => JSON.parse(sessionStorage.getItem("press") ?? "{}") as Seen);
+const notes = new WeakMap<Page, Seen>();
+/** What the page noted of the press. It tells the test at once: what it only kept itself could be lost when it is left in the same moment. */
+export const seen = (page: Page): Seen => notes.get(page) ?? {};
 
 /**
  * Presses the first link of `selector` before React has it, and waits until it has led where it leads. A press that came later,
@@ -21,28 +22,34 @@ export const seen = (page: Page): Promise<Seen> => page.evaluate(() => JSON.pars
 export async function pressEarly(page: Page, selector: string, how: How, kind: Kind, at = "/"): Promise<string[]> {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+  await page.exposeBinding("__press", (_source, more: "click" | Seen, inFirstView?: boolean) => {
+    const now = seen(page);
+    if (more !== "click") notes.set(page, { ...more, ...now });
+    else notes.set(page, { ...now, clicks: (now.clicks ?? 0) + 1, inFirstView });
+  });
   await page.addInitScript(({ wanted, kind }) => {
+    const tell = (window as unknown as { __press: (more: "click" | Seen, inFirstView?: boolean) => void }).__press;
+    let told = false;
     // The renderer's name decides whether the site shows its 3D; as in experience-first-view.spec.ts.
     const original = WebGL2RenderingContext.prototype.getParameter;
     WebGL2RenderingContext.prototype.getParameter = function (key: number) {
       const value = original.call(this, key);
       return typeof value === "string" && /swiftshader|llvmpipe|software|metal|angle|gpu/i.test(value) ? (kind === "3D" ? "Test GPU" : "SwiftShader") : value;
     };
-    const read = () => JSON.parse(sessionStorage.getItem("press") ?? "{}") as Seen;
-    const write = (more: Seen) => sessionStorage.setItem("press", JSON.stringify({ ...read(), ...more }));
     const first = (event: Event) => {
       // Of Command and Enter only the second is the press.
-      if (!event.isTrusted || read().early !== undefined || (event instanceof KeyboardEvent && event.key !== "Enter")) return;
+      if (!event.isTrusted || told || (event instanceof KeyboardEvent && event.key !== "Enter")) return;
       const link = event.target instanceof Element ? event.target.closest(wanted) : null;
       const waits = kind === "no opening" ? Boolean(link && !Object.keys(link).some((key) => key.startsWith("__reactProps$")))
         : document.querySelector("[data-yula-experience]")?.getAttribute("data-experience-mounted") === "false";
-      write({ early: waits, hit: link !== null });
+      told = true;
+      tell({ early: waits, hit: link !== null });
     };
     for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, first, { capture: true });
     for (const type of ["click", "auxclick"]) {
       document.addEventListener(type, (event) => {
         const link = (event.target as Element).closest?.("a[href]");
-        if (link) write({ clicks: (read().clicks ?? 0) + 1, inFirstView: link.closest("[data-experience-stage='hero'],#experience-hero") !== null });
+        if (link) tell("click", link.closest("[data-experience-stage='hero'],#experience-hero") !== null);
       });
     }
   }, { wanted: selector, kind });
@@ -53,7 +60,7 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
     documents = [];
     const tabs = page.context().pages().length;
     await page.goto(at, { waitUntil: "commit" });
-    await page.evaluate(() => sessionStorage.clear());
+    notes.delete(page);
     const place = await page.waitForFunction(({ wanted, kind }) => {
       const link = document.querySelector<HTMLAnchorElement>(wanted);
       // With the opening React answers a press as soon as it listens; without one it need not be there at all.
@@ -83,12 +90,11 @@ export async function pressEarly(page: Page, selector: string, how: How, kind: K
       await page.mouse.up({ button });
     }
     if (how.startsWith("new tab")) await page.keyboard.up("ControlOrMeta");
-    // No answer: the page is already on its way, so the link was met.
-    const met = await seen(page).catch(() => ({ hit: true }) as Seen);
-    if (met.hit === false) continue;
+    await expect.poll(() => seen(page).hit, { message: "the press arrived", timeout: 30_000 }).toBeDefined();
+    if (!seen(page).hit) continue;
     if (opensTab(how)) await expect.poll(() => page.context().pages().length, { timeout: 30_000 }).toBe(tabs + 1);
     else await expect(page).toHaveURL(to, { timeout: 30_000 });
-    if ((await seen(page)).early) return documents;
+    if (seen(page).early) return documents;
     for (const tab of page.context().pages()) if (tab !== page) await tab.close();
   }
   throw new Error("six visits without a press on the link before React had it");
