@@ -14,11 +14,13 @@
  * the form or the visitor.
  *
  * Same failure discipline as request-gate.ts: statement_timeout lets the
- * server cancel, and a connection that overruns the JS budget is destroyed,
- * never returned to a pool that holds exactly one.
+ * server cancel, and a connection whose statement overruns the JS budget is
+ * destroyed, never returned to a pool that holds exactly one. A connection that
+ * only arrives late has carried nothing and is kept (connect-within.ts).
  */
 import { createHash } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
+import { connectLimitMs, connectWithin } from "@/server/connect-within";
 
 const SCOPE = /^[a-z][a-z0-9_]{0,31}$/;
 const MAX_TTL_SECONDS = 24 * 3600;
@@ -68,24 +70,22 @@ export async function claimOnce(
     throw new OnceClaimUnavailableError();
   }
 
-  const held: { client?: PoolClient; released: boolean; timedOut: boolean } = {
-    released: false,
-    timedOut: false,
-  };
+  const budgetMs = timeoutMs + 250;
+  let client: PoolClient;
+  try {
+    client = await connectWithin(db, connectLimitMs(budgetMs));
+  } catch {
+    throw new OnceClaimUnavailableError();
+  }
+  let released = false;
   const release = (destroy: boolean) => {
-    if (!held.client || held.released) return;
-    held.released = true;
-    held.client.release(destroy);
+    if (released) return;
+    released = true;
+    client.release(destroy);
   };
   let timer: NodeJS.Timeout | undefined;
 
   const work = (async (): Promise<boolean> => {
-    const client = await db.connect();
-    held.client = client;
-    if (held.timedOut) {
-      release(true);
-      throw new OnceClaimUnavailableError();
-    }
     await client.query(`BEGIN; SET LOCAL statement_timeout = ${timeoutMs}`);
     const result = await client.query(CLAIM, [onceKey(scope, token), scope, now, ttlSeconds]);
     await client.query("COMMIT");
@@ -97,10 +97,9 @@ export async function claimOnce(
       work,
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
-          held.timedOut = true;
           release(true);
           reject(new OnceClaimUnavailableError());
-        }, timeoutMs + 250);
+        }, budgetMs);
       }),
     ]);
   } catch {

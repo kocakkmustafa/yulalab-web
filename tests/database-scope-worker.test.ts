@@ -63,14 +63,22 @@ async function startWorker(settings: Record<string, unknown>) {
 }
 type Worker = Awaited<ReturnType<typeof startWorker>>;
 
-/** In front of the wire: notes each piece as it comes, and whether it ends with "that is all" (Sync: S, its length 4). `open`: connections. */
+/** In front of the wire: notes each piece as it comes, and whether it ends with "that is all" (Sync: S, its length 4). `open`: connections; `opening`: how long each takes, and how many there were. */
 async function noting(port: number) {
   const pieces: { text: string; whole: boolean }[] = [];
   const open = new Set<object>();
-  const server = createServer((site) => {
-    const on = connect(port, "127.0.0.1");
+  const opening = { afterMs: 0, all: 0 };
+  const server = createServer(async (site) => {
+    opening.all += 1;
     open.add(site);
-    site.on("close", () => open.delete(site));
+    site.on("error", () => {}).on("close", () => open.delete(site));
+    if (opening.afterMs) {
+      site.pause();
+      await new Promise((resolve) => setTimeout(resolve, opening.afterMs));
+      if (site.destroyed) return;
+      site.resume();
+    }
+    const on = connect(port, "127.0.0.1");
     site.on("data", (chunk: Buffer) => {
       pieces.push({ text: chunk.toString("latin1"), whole: chunk.subarray(-5).equals(Buffer.from([0x53, 0, 0, 0, 4])) });
       on.write(chunk);
@@ -79,7 +87,7 @@ async function noting(port: number) {
     for (const [one, other] of [[site, on], [on, site]]) one.on("error", () => {}).on("close", () => other.destroy());
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  return { pieces, open, port: (server.address() as { port: number }).port, end: () => server.close() };
+  return { pieces, open, opening, port: (server.address() as { port: number }).port, end: () => server.close() };
 }
 
 describe("database connections in the Workers runtime", () => {
@@ -92,6 +100,8 @@ describe("database connections in the Workers runtime", () => {
   beforeAll(async () => {
     pool = await createIsolatedSchema(SCHEMA);
     await pool.query("CREATE TABLE notes (note text NOT NULL)");
+    await pool.query(`CREATE TABLE request_gate_buckets (key text PRIMARY KEY, scope text NOT NULL, window_start timestamptz NOT NULL,
+      hits integer NOT NULL, expires_at timestamptz NOT NULL); CREATE TABLE request_gate_salts (day date PRIMARY KEY, salt bytea NOT NULL)`);
     const url = new URL(testDatabaseUrl(SCHEMA));
     const behind = await startWire(Number(url.port || 5432));
     front = await noting(behind.port);
@@ -173,6 +183,25 @@ describe("database connections in the Workers runtime", () => {
     await vi.waitFor(() => expect(front.open.size).toBe(0), { timeout: 8_000, interval: 20 });
     expect(ended).toBe(false);
     expect(await asked).toEqual({ status: 200, body: { answer: "given up" } });
+  }, 60_000);
+
+  it("a form waits longer for its connection than for an answer: here nobody else could use a late one (YL-110)", async () => {
+    await vi.waitFor(() => expect(front.open.size).toBe(0), { timeout: 5_000 });
+    Object.assign(front.opening, { afterMs: 1_500, all: 0 });
+    try {
+      for (let i = 0; i < 4; i += 1) expect(await ask(`/form-steps?token=slow-${i}`)).toEqual({ status: 200, body: { first: true, allowed: true } });
+      expect(await ask("/form-steps?token=slow-0")).toEqual({ status: 200, body: { first: false, allowed: true } });
+      expect(front.opening.all).toBe(5); // One connection for each request, none in vain.
+      front.opening.afterMs = 6_000;
+      const started = performance.now();
+      expect(await ask("/form-steps?token=too-slow")).toEqual({ status: 503, body: { error: "once-claim unavailable" } });
+      expect(performance.now() - started).toBeLessThan(5_000); // 3 s, and 1 s at most for the goodbye.
+    } finally {
+      front.opening.afterMs = 0;
+    }
+    await vi.waitFor(() => expect(front.open.size).toBe(0), { timeout: 10_000 }); // The last one is let through after 6 s only.
+    await noneOpen();
+    expect((await pool.query("SELECT 1 FROM request_gate_buckets WHERE scope = 't_worker'")).rowCount).toBe(5); // Four proofs and one count.
   }, 60_000);
 
   it("refuses a caller outside a request scope", async () => {

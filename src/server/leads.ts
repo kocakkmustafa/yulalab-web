@@ -12,6 +12,7 @@ import {
   StorageCapExceededError,
 } from "@/server/mail-admission";
 import { errorName, refusedByDatabase, sqlState } from "@/server/error-report";
+import { connectLimitMs } from "@/server/connect-within";
 import { type Asking, beginWithin, together } from "@/server/together";
 
 /**
@@ -242,7 +243,7 @@ export async function createLead(
   // BEGIN and ROLLBACK SURVIVED the rollback. Sequential queries on an idle
   // pool reuse the same connection, which is why a test can pass while
   // production, under concurrent submissions, splits a lead from its consent.
-  const client = await acquireLeadClient(pool, Math.min(workDeadline, performance.now() + LEAD_DB_TIMEOUT_MS));
+  const client = await acquireLeadClient(pool, Math.min(workDeadline, performance.now() + connectLimitMs(LEAD_DB_TIMEOUT_MS)));
   let poisoned = false;
   let commitStarted = false;
   const query = <R extends QueryResultRow = QueryResultRow>(text: string, values?: unknown[]) =>
