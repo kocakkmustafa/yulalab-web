@@ -315,7 +315,7 @@ for (const way of ["finger", "mouse", "a slow mouse", "Enter"] as const) {
     const link = page.locator('main a[href^="/"]').first();
     const awake = () => link.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactProps$")));
     // In the upper part of the screen: with React the question about counting comes up from the lower edge, and on a phone it
-    // would lie over the link between down and up. Then the release belongs to the question, and rightly nothing opens.
+    // would lie over the link between down and up, in all three engines. Then the release belongs to the question, not to the link.
     await link.evaluate((node) => window.scrollBy({ top: node.getBoundingClientRect().top - 150, behavior: "instant" }));
     const to = (await link.getAttribute("href"))!;
     expect(to).not.toBe(at("tr", "/")); // a link to the page itself would prove nothing
