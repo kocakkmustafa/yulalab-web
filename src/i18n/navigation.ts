@@ -15,9 +15,9 @@ function saveLanguage(locale: string): void {
 }
 
 /**
- * THE RULE: one document, one language. Next's router learns from `/tr/…` that an address starts with the language, and in
- * the same document it would take the first word of an English address, which has none in front, for a language too. So
- * another language is opened by the browser, not by the router. The same holds for links: tests/one-language-per-page.test.ts.
+ * THE RULE: one document, one language. What Next's router has learned about the addresses of a page it keeps for the next
+ * ones, and English alone has no language in front of its addresses. So another language is opened by the browser, as a page
+ * of its own, and not by the router. The same holds for links: tests/one-language-per-page.test.ts.
  */
 export function useRouter(): Router {
   const router = navigation.useRouter();
