@@ -1,7 +1,7 @@
 # Database connections of the site (YL-092)
 
 Code: `src/server/database-scope.ts`, `src/server/db.ts`. Tests: `tests/database-scope.test.ts`,
-`tests/database-scope-worker.test.ts` (in the Workers runtime), `tests/db-pool-unit.test.ts`.
+`tests/database-scope-worker.test.ts` (in the Workers runtime), `tests/db-pool-unit.test.ts`, `tests/connect-within-db.test.ts`.
 
 ## The rule
 
@@ -41,6 +41,20 @@ Read at the providers on 2026-12-24, not tried on an account:
 A direct connection from a Worker needs a server certificate of a public authority, and we never switch that check off.
 Supabase signs with an authority of its own, and its direct address answers on IPv6 only. For that provider the way
 is Hyperdrive, which takes the authority's certificate as an upload and keeps a shared pool in front of the database.
+
+## When connecting takes long
+
+Connecting has a limit of its own (`src/server/connect-within.ts`), apart from the limit of the statements that follow (1.25 s for the proof
+of work and for each count of the request gate, 1 s for each question of a message).
+
+| Runtime | The form waits for its connection | A connection that arrives later |
+|---|---|---|
+| Worker | 3 s, once per request | ends with the request, it can serve nobody else |
+| Node | 1.25 s (a message without the steps before it: 1 s) | goes back to the pool unused, the next form takes it |
+
+Past the limit the visitor gets the usual 503 and nothing was stored or counted. A connection is destroyed only when a statement of ours was
+under way on it. Tests: `tests/connect-within-db.test.ts`, and for the Worker `tests/database-scope-worker.test.ts`. The mail run
+(`acquireClient` in `mail-budget.ts`) waits 1 s and does not keep a late connection.
 
 ## Who may use one without a proof
 

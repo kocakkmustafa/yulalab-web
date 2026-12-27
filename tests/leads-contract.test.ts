@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
+import { REQUEST_CONNECT_LIMIT_MS } from "@/server/connect-within";
 import {
   createLead, dedupeKey, receiptIdFor, LEAD_DB_TIMEOUT_MS,
   LEAD_TRANSACTION_BUDGET_MS, type LeadInput,
@@ -178,7 +179,7 @@ describe("bounded lead transaction product correctness simulation, actual module
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("destroys a late acquired connection exactly once without issuing BEGIN", async () => {
+  it("gives back a late acquired connection exactly once, unused, without issuing BEGIN", async () => {
     const late = deferred<void>();
     const s = fixture([], () => late.promise);
     const failure = expect(createLead(s.pool, input, { now: NOW })).rejects.toMatchObject({ name: "LeadTransactionTimeoutError" });
@@ -187,9 +188,24 @@ describe("bounded lead transaction product correctness simulation, actual module
     expect(s.release).not.toHaveBeenCalled();
     late.resolve();
     await settleMicrotasks();
-    s.consumed(true);
+    expect(s.release).toHaveBeenCalledExactlyOnceWith();
     expect(s.query).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("waits longer where a connection ends with its request, still within a limit of its own (YL-110)", async () => {
+    vi.stubGlobal("navigator", { userAgent: "Cloudflare-Workers" });
+    try {
+      const s = fixture([], () => new Promise(() => {}));
+      const started = performance.now();
+      const failure = expect(createLead(s.pool, input, { now: NOW })).rejects.toMatchObject({ message: "lead connect deadline exceeded" });
+      await vi.advanceTimersByTimeAsync(REQUEST_CONNECT_LIMIT_MS);
+      await failure;
+      expect(performance.now() - started).toBe(REQUEST_CONNECT_LIMIT_MS);
+      expect(s.query).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("consumes a late rejected connect after the caller already timed out", async () => {

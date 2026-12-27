@@ -500,7 +500,7 @@ describe("consumeRequestGate", () => {
       expect(release).toHaveBeenCalledWith(true);
     });
 
-    it("destroys a connection that arrives after the budget ran out", async () => {
+    it("gives back unused a connection that arrives after the budget ran out", async () => {
       const release = vi.fn();
       const client = { query: vi.fn(), release } as unknown as PoolClient;
       const late = { connect: () => new Promise<PoolClient>((resolve) => setTimeout(() => resolve(client), 400)) };
@@ -509,7 +509,7 @@ describe("consumeRequestGate", () => {
       );
       await new Promise((resolve) => setTimeout(resolve, 500));
       expect(client.query).not.toHaveBeenCalled();
-      expect(release).toHaveBeenCalledWith(true);
+      expect(release).toHaveBeenCalledExactlyOnceWith();
     });
 
     it("rejects a rule the table would refuse before touching the database", async () => {
