@@ -347,12 +347,13 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
             />
           </div>
 
-          {/* W3-6: the design previews are always visible (also on mobile); only the product shots and the demo fold. */}
-          <div className="pb-12 lg:pb-24"><DesignPreviewSection slug={project.slug} locale={locale} /><ProductScreens slug={project.slug} beforeDemo={project.slug === "braavolabs"} /></div>
-
           </Activity>
 
           <Activity>
+          {/* One part with the demo below: its pictures must be asked for before the demo can be used (ScreensBeforeDemo). */}
+          {/* W3-6: the design previews are always visible (also on mobile); only the product shots and the demo fold. */}
+          <div className="pb-12 lg:pb-24"><DesignPreviewSection slug={project.slug} locale={locale} /><ProductScreens slug={project.slug} beforeDemo={project.slug === "braavolabs"} /></div>
+
           {/* (4) real screen / demo — the demo is only ever an example
               simulation; with neither, the empty state says so */}
           {research ? null : (<ResponsiveDetails id="ekran" title={t("screenHeading")} className="pb-12 lg:pb-24">

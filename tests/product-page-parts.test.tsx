@@ -37,6 +37,19 @@ it.each(projects.map((p) => p.slug))("%s: the page is taken over in parts, and a
   }
 });
 
+// `ScreensBeforeDemo` asks for the pictures before the demo gets its buttons: true only while React takes over both at once.
+it("the app screens and the plan demo of Braavolabs are in the same part", () => {
+  const html = renderToString(
+    <NextIntlClientProvider locale="en" messages={en} timeZone="Europe/Istanbul">
+      <ProductPage project={projects.find((p) => p.slug === "braavolabs")!} />
+    </NextIntlClientProvider>,
+  );
+  const [from, to] = [html.indexOf("data-product-screens"), html.indexOf('id="dene"')];
+  expect(from).toBeGreaterThan(0);
+  expect(to).toBeGreaterThan(from);
+  expect(html.slice(from, to)).not.toMatch(/<!--\/?&-->/);
+});
+
 // Left to itself the browser measures all fourteen names, each in its own script, when the phone menu is first shown.
 it("the language list with names says its width instead of having every name measured", () => {
   render(<NextIntlClientProvider locale="en" messages={en} timeZone="Europe/Istanbul"><LocaleSwitcher /></NextIntlClientProvider>);

@@ -97,7 +97,7 @@ export function LocaleSwitcher({ onNavigate, compact = false }: Props) {
           if (stepping.current) setLooking(nextLocale);
           else open(nextLocale);
         }}
-        // YL-085: as wide as the longest name, said here. Else the browser measures all fourteen names, each in its own script, to
+        // YL-085: a fixed least width with room for the longest name on record (170 px on Chrome and Safari). Else the browser measures all fourteen names, each in its own script, to
         // find that width, and the phone menu, which shows this list, opens that much later (more than half of its first layout).
         className={compact ? "absolute inset-0 h-full w-full cursor-pointer opacity-0" : "focusable min-h-[44px] min-w-[170px] max-w-full rounded-full border border-white/15 bg-ink-900 px-3 py-2 text-[12px] text-ink-50 [field-sizing:content]"}
       >
