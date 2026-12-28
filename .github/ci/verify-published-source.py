@@ -884,7 +884,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-085 (question 53, the founder's yes: "Hepsi önerdiğin gibi", 2026-12-26): a soft veil behind the small line over the hero's title, from 768 px on (dd411112… → f9bfc831…, `shasum -a 256`).
     # YL-085 (question 54, the founder's yes: "Hepsi önerdiğin gibi", 2026-12-26): the blur behind the boxes, nine places, which only Safari drew, is gone; nothing else changed (f9bfc831… → 0346d24d…, `shasum -a 256`).
     # YL-085 (question 59, the founder's yes of 2026-12-26, 23:37): from 768 px on, from right to left, the small number of the product wall stands on the same plate as the category beside it; one selector and its comment, nothing else (0346d24d… → 342914cf…, `shasum -a 256`).
-    "src/components/experience/Experience.module.css": "342914cfefffe316d302c623e6aa766bc5102819ca514132d35231ff10262866",
+    # Row 8 (2026-12-27, the founder's yes of about 23:46 to the repairs of this file and the emblem label): no letter spacing for Arabic and Hindi in the opening, the rule of globals.css; on a phone the label column of a proof card is as wide as its longest word (342914cf… → dec1d1c8…, `shasum -a 256`).
+    "src/components/experience/Experience.module.css": "dec1d1c83ed6b69bcd76518eedefad163232a92b4f3fb96073ef945583b77227",
     # WEB-133 (2026-12-13, Yulalab.com Design W8 alan sahibi izni 15:43): WEB-132 guarded r3f pointer events düzeltmesi main'e tasindi (8c0374da… → 5d38244d…, `shasum -a 256`).
     # YL-085 (2026-12-25, Yulalab item brief; the founder said yes to question 48 on 2026-12-25; taken back if a quiet Mac shows no gain): behind the opening card the scene is put up in four steps, one drawn frame each, instead of in one long piece; an opened scene stands whole at once; no new look; the look itself was not put to the founder (5d38244d… → 6bce3bd3…, `shasum -a 256`).
     "src/components/experience/ExperienceCanvas.tsx": "6bce3bd36d41a3ec9931e985a403c96e9ef6339b56f7284f8f8736212c938565",
@@ -911,7 +912,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): a low window gets the plain page, the keyboard comes back from below, the stage is said, the focus after the emblem reset, cue side in Arabic (41956d14… → 4d6523c7…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the Arabic copy ends before the scroll cue on a phone (4d6523c7… → d731ceb4…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): keyboard order and places, one card after turning the phone, the emblem turns both ways by click (d731ceb4… → 6273304e…, `shasum -a 256`).
-    "src/components/experience/YulaExperience.tsx": "6273304ed62ba79a5bed7a4f716e36c92fcad353f5c9fba6f5d2ca2e83028ea4",
+    # Row 8 (question 61, the founder's yes of 2026-12-27 about 23:46): on a phone the emblem's small label rises above the hero copy, or is not shown where there is no free place; its name for a screen reader and turning the emblem are unchanged (6273304e… → 757baacb…; a browser without ResizeObserver places it once and on resize, `shasum -a 256`).
+    "src/components/experience/YulaExperience.tsx": "757baacb79266dab208c9173bc8fea4ab2389129f1ae6df0dc593982fa4c6e10",
     # YL-043 (2026-12-23, Yulalab item brief): resolveOverlaySurface: light or dark ground by stage and moment; founder approval it is NOT (b705f898… → 13b90d58…, `shasum -a 256`).
     "src/components/experience/theme.ts": "13b90d5835833067feb09e9a66c9457d484788364118b6a9b0504d3b2dacdb6a",
     # YL-043 (2026-12-22, Yulalab item brief): the doors panel stands on its button's side in Arabic, the navigation has a name, the scrolled header is 60 % instead of 50 % opaque (its text over a light picture); founder approval it is NOT (9ff6f02f… → 888afafa…, `shasum -a 256`).
