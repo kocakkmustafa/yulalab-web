@@ -219,6 +219,38 @@ function GlyphControl({ label, help, rotation, onChange }: {
   const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
   const stop = () => { drag.current = null; setDragging(false); };
 
+  // On a phone the label must not lie on a text: it rises above the hero's copy, and is not shown where that would
+  // take it up into the word behind the emblem or the reset button. The button keeps its name (aria-label).
+  const hint = useRef<HTMLSpanElement>(null);
+  const turned = rotation.some((value) => Math.abs(value) > 0.001);
+  useLayoutEffect(() => {
+    const label = hint.current;
+    const button = label?.parentElement;
+    const root = button?.closest("[data-yula-experience]");
+    const copy = root?.querySelector(`.${styles.heroCopy}`);
+    if (!label || !button || !root || !copy) return;
+    const place = () => {
+      label.style.bottom = label.style.visibility = "";
+      if (!window.matchMedia("(max-width: 767px)").matches) return;
+      const frame = button.getBoundingClientRect();
+      const own = label.getBoundingClientRect();
+      const bottom = Math.min(own.bottom, copy.getBoundingClientRect().top - 8);
+      const reset = root.querySelector("[data-yula-glyph-reset]")?.getBoundingClientRect();
+      // The word behind the emblem is drawn in the scene, not in the page: it ends about half way down the window,
+      // above the lowest three tenths of this button.
+      const floor = Math.max(frame.top + frame.height * 0.7, reset ? reset.bottom + 4 : 0);
+      if (bottom - own.height < floor) label.style.visibility = "hidden";
+      else if (bottom < own.bottom) label.style.bottom = `${frame.bottom - bottom}px`;
+    };
+    // Where the browser has no ResizeObserver the label is placed once and on every resize of the window.
+    const sizes = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(place);
+    sizes?.observe(button);
+    sizes?.observe(copy);
+    window.addEventListener("resize", place);
+    place();
+    return () => { sizes?.disconnect(); window.removeEventListener("resize", place); };
+  }, [label, turned]);
+
   return (
     <button
       type="button"
@@ -279,7 +311,7 @@ function GlyphControl({ label, help, rotation, onChange }: {
         }
       }}
     >
-      <span className={styles.glyphHint}>{label}</span>
+      <span ref={hint} className={styles.glyphHint}>{label}</span>
       <span id="yula-glyph-help" className={styles.srOnly}>{help}</span>
     </button>
   );
