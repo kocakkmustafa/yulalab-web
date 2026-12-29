@@ -36,7 +36,8 @@
   // Not secrets. Secret NAMES are listed in the document above; values are entered by the founder.
   "vars": {
     // YL-104: the new look of the products list and the text pages, opened by the founder on 2026-12-25. Back: "0" and a new build.
-    "NEXT_PUBLIC_JOURNEY_PAGES": "1",
+    "NEXT_PUBLIC_W8_EXPERIENCE": "0",
+    "NEXT_PUBLIC_JOURNEY_PAGES": "0",
     "LIFEOS_DEMO_ENABLED": "1",
     "OSTINATO_DEMO_ENABLED": "1",
     "BRAAVOLABS_DEMO_ENABLED": "1"
