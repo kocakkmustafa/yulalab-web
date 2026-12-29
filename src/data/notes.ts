@@ -92,7 +92,7 @@ export const notes: Note[] = [
     },
     paragraphs: [
       {
-        tr: "LifeOS'un cihaz-üstü veritabanı AES-256 ile şifrelenir: anahtar 256 bittir ve güvenli rastgele üretimle oluşturulur. Bulut senkronu bu sürümde kapalıdır. Bu, 2026-12-29'te kaynak incelemesiyle doğrulandı (lifeos/app@2832a7f77e72).",
+        tr: "LifeOS'un cihaz-üstü veritabanı AES-256 ile şifrelenir: anahtar 256 bittir ve güvenli rastgele üretimle oluşturulur. Bulut senkronu bu sürümde kapalıdır. Bu, 2026-12-29'da kaynak incelemesiyle doğrulandı (lifeos/app@2832a7f77e72).",
         en: "The LifeOS on-device database is encrypted with AES-256: the key is 256 bits and is generated with cryptographically secure randomness. Cloud sync is turned off in this release. This was verified by source review on 2026-12-29 (lifeos/app@2832a7f77e72).",
       },
       {
@@ -104,7 +104,7 @@ export const notes: Note[] = [
         en: "For the App Store listing, the basis in the record is the public Apple lookup of 2026-12-22: on that day the listing was found in Türkiye, the United States and Germany, showing LifeOS 1.6.1. This concerns listing availability alone; it is not a claim about any date after that, and the validity window of that check ends on 2027-02-20.",
       },
       {
-        tr: "Şifreleme iddiasının kayıttaki geçerlilik sonu 2027-02-19'dir; bu tarihten sonra yeniden doğrulanana kadar güncel sayılmamalıdır.",
+        tr: "Şifreleme iddiasının kayıttaki geçerlilik sonu 2027-02-19'dur; bu tarihten sonra yeniden doğrulanana kadar güncel sayılmamalıdır.",
         en: "The encryption claim's expiry date in the record is 2027-02-19; after that date it should not be treated as current until it is verified again.",
       },
     ],
@@ -127,7 +127,7 @@ export const notes: Note[] = [
     },
     paragraphs: [
       {
-        tr: "Braavolabs kaynak kodunda dokuz primitif tanımlıdır: ACQUISITION, SALES, DELIVERY, CONTENT, OPERATIONS, FINANCE, ANALYTICS, MEMORY ve GOVERNANCE. Bu, 2026-12-29'te kaynak incelemesiyle doğrulandı (braavolabs/platform@d23b607042c3). Sayı, primitif tiplerinin ad olarak sayısıdır; kombinasyon uzayının büyüklüğü değildir.",
+        tr: "Braavolabs kaynak kodunda dokuz primitif tanımlıdır: ACQUISITION, SALES, DELIVERY, CONTENT, OPERATIONS, FINANCE, ANALYTICS, MEMORY ve GOVERNANCE. Bu, 2026-12-29'da kaynak incelemesiyle doğrulandı (braavolabs/platform@d23b607042c3). Sayı, primitif tiplerinin ad olarak sayısıdır; kombinasyon uzayının büyüklüğü değildir.",
         en: "The Braavolabs source code defines nine primitives: ACQUISITION, SALES, DELIVERY, CONTENT, OPERATIONS, FINANCE, ANALYTICS, MEMORY and GOVERNANCE. This was verified by source review on 2026-12-29 (braavolabs/platform@d23b607042c3). The number counts primitive types by name; it is not the size of the combination space.",
       },
       {
@@ -139,7 +139,7 @@ export const notes: Note[] = [
         en: "The combination space is open-ended and template-free, but the system has a fixed step cap: MAX_STEPS_PER_RUN=50. The space is therefore not mathematically unlimited. This is a technical capacity ceiling; it is not a claim about the practical variety a user experiences.",
       },
       {
-        tr: "Üç kaydın da kayıttaki geçerlilik sonu 2027-02-19'dir; bu tarihten sonra yeniden doğrulanana kadar güncel sayılmamalıdır.",
+        tr: "Üç kaydın da kayıttaki geçerlilik sonu 2027-02-19'dur; bu tarihten sonra yeniden doğrulanana kadar güncel sayılmamalıdır.",
         en: "All three records expire on 2027-02-19 in the registry; after that date they should not be treated as current until verified again.",
       },
     ],

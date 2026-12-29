@@ -63,7 +63,7 @@ describe("isClaimPresentable", () => {
 
   it("boundary: valid through its own date, withheld from the first instant of the next day (site zone)", () => {
     expect(isClaimPresentable(claim("2027-01-13"), new Date("2027-01-13T23:59:59+03:00"))).toBe(true);
-    expect(isClaimPresentable(claim("2027-01-13"), new Date("2027-02-20T00:00:00+03:00"))).toBe(false);
+    expect(isClaimPresentable(claim("2027-01-13"), new Date("2027-01-14T00:00:00+03:00"))).toBe(false);
   });
 
   it("presents a claim that has not expired", () => {
