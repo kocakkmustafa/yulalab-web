@@ -932,7 +932,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/components/theme/theme-copy.ts": "d614e9655f272a2b0e0fe86f3cf0bd7b001762f3db9c3b1f6e4c8ae581fa7d7c",
     # YENİ-32 dar (Yulalab Orchestration kararı, 2026-12-15): yalnız NEXT_LOCALE oturum çerezi cümlesi 14 dilde eklendi; kurucu ya da hukuk onayı DEĞİLDİR; 14 dilin anadil gözden geçirmesi yapılmadı (94c5753e… → 38cb9e0b…, `shasum -a 256`).
     # WEB-216 (Yulalab Orchestration, 2026-12-18): Arapça cümlede "ملف جلسة" → "ملف تعريف ارتباط للجلسة" (oturum çerezi); anlam aynı, tek terim (38cb9e0b… → 93e6518b…, `shasum -a 256`).
-    "src/data/privacy-copy.ts": "93e6518b57dd3126236dbedad5338a71fe89bca0dbcae2ad73738f5b6f06f945",
+    # 2026-12-29: the last part of the NEXT_LOCALE sentence, in 14 languages, now states the lifetime set in the code (at most 12 months), word for word as privacy-notice-text.json; not a founder approval; no native reader (93e6518b… → 3f2860c8…, `shasum -a 256`).
+    "src/data/privacy-copy.ts": "3f2860c8bcc521609d42a12741626c8653ee45feb9e6bde4e133e295464c39b1",
     # YL-029 (2026-12-23, Yulalab item brief): the words of the page that checks an address follow the mail (docs/operations/process-mails.md) (c99d8956… → 13e9097f…, `shasum -a 256`).
     "src/data/verification-copy.ts": "13e9097f3424e19765b3da76c193ee76f0bb994616069a0b114289ca1d385a6c",
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): DEFAULT_LOCALE is English, localePath and localeAlternates follow it; the filter for Chinese browser languages went with its only caller (ac11fe3f… → df9ff99c…, `shasum -a 256`).
@@ -1000,7 +1001,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-033 (2026-12-22, item brief "cookies: attributes are right"): the source check follows the Secure attribute of the
     # NEXT_LOCALE cookie; "no maxAge or expires" stays (b6a0208e… -> 82bfe4ff…, `shasum -a 256`); not a founder approval.
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (82bfe4ff… → f79d7a0d…, `shasum -a 256`).
-    "tests/privacy-rights-copy.test.tsx": "f79d7a0de04bef365e249d6ba2108358a2b934ff3fd70114d418c89fa7afd743",
+    # 2026-12-29: follows the NEXT_LOCALE sentence: the published text must state the year and end as the next notice does (f79d7a0d… → 7d15547e…, `shasum -a 256`).
+    "tests/privacy-rights-copy.test.tsx": "7d15547efcc3ed473651e67e1be7214c0785266efee03c6107b9b5154a1b7ac2",
     "tests/stat-cards.test.tsx": "21bb058cb60440a6f27fd452a522242c37ad3ad8d26acc15842f7f5ccbc3f228",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): burunfarki.ts silindi; test slug'i sabit dizeden alir, config.stats beklentisi projects aramasina cevrildi (792c437e… → dbc78a5a…, `shasum -a 256`).
     "tests/stat-number-locales.test.tsx": "dbc78a5a96ed26e02ad850c59f132e0b05457be2757c0cbe7a29a3d702de855a",
