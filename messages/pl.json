@@ -1061,7 +1061,7 @@
           "title": "Kontrola i zatwierdzanie",
           "lead": "Co zapisy mówią o tym, kto decyduje.",
           "lines": {
-            "braavolabs": "Kroki wiążące się z wydatkami czekają na wyraźne zatwierdzenie przez człowieka, a każdy krok jest widoczny w ścieżce audytu. Role, uprawnienia i twarde limity budżetu.",
+            "braavolabs": "Kroki wiążące się z wydatkami czekają na wyraźne zatwierdzenie przez człowieka, a każdy krok jest widoczny w ścieżce audytu. Role i uprawnienia.",
             "lifeos": "Dane o zdrowiu są odczytywane tylko za Twoją zgodą. AI online jest opcjonalna: gdy aplikacja ją oferuje i zdecydujesz się z niej skorzystać, zatwierdzony przez Ciebie tekst widoczny na ekranie jest wysyłany do przetworzenia, jak opisuje polityka prywatności."
           }
         },
