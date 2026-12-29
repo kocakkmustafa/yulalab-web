@@ -45,10 +45,11 @@ def store_name(app, region):
 
 
 def frozen():
-    """The real files with the days, names and versions of 2026-12-22, so that a renewal or a new version of an app turns
+    """The real files with the days, names, versions and root language of 2026-12-22, so that a renewal or a new version of an app turns
     no test red. Products, countries and addresses stay the real ones: when they change, the counts below are looked at."""
     manifest, registry = copy.deepcopy(REAL_MANIFEST), copy.deepcopy(REAL_REGISTRY)
     manifest["knownDifferences"] = []  # its own tests bring one: class KnownDifference
+    manifest["sites"]["yulalab.com"]["rootLang"] = "tr"  # the site of that day, as `World` answers; both values have their own test
     read = {"source": "read 2026-12-22", "verifiedAt": "2026-12-22", "expiresAt": "2027-02-20"}
     for record in manifest["entries"] + manifest["notPublic"] + registry["storeAddresses"]:
         record.update(read)
