@@ -47,7 +47,8 @@ const backupGap = (c) => gap("db-backup.yml", "maxSuccessAgeMinutes")(c) / 60;
 const mailHold = over(num("scripts/ops/job-alarm.mjs", "MAIL_HOLD_MINUTES"), 60);
 const repeatRed = over(num("scripts/ops/job-alarm.mjs", "REPEAT_RED_MINUTES"), 60);
 const waiting = field("scripts/ops/job-alarm.mjs", "waiting");
-const claims = earliest("public/portfolio-registry.json");
+// Claims only: a surface has its own, softer end date (registry-expiry.md) and is not a claim.
+const claims = ({ read }) => JSON.parse(read("public/portfolio-registry.json")).products.flatMap((p) => p.claims.map((c) => c.expiresAt)).filter(Boolean).sort()[0];
 const stores = earliest("scripts/release/store-manifest.json");
 const security = found("public/.well-known/security.txt", /^Expires: (\d{4}-\d\d-\d\d)/m);
 const altchaKey = num("src/server/altcha.ts", "MIN_KEY_BYTES");
