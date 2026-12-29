@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/notes.ts",
   "publishedSha256": "8a129cf296ba76aeb3d4aa323909057cfd90b131504e04826703108b486332f7",
-  "candidateSha256": "9e88fa6881afffa442d84413a808037a67efd7f56762daaea8f3aec86d218c0b",
+  "candidateSha256": "6c966a9b9167ef5a9c07c263de32ec38c52111dfd8cc44a241cf237a00390805",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-P0-09 lab notes claims-renew-1114: 4 claim yenileme, bulut senkronu ifadesi duzeltmesi WEB-REG-STORE: magaza yuzey kayitlari 2026-11-18 yenileme YL-022a repair: note lifeos-on-device-encryption names the 2026-12-22 Apple read in 13 languages; links-block test dates follow the record YL-029 (2026-12-23): visitor texts of the 14 languages read by an AI session and corrected; tests, record and mails follow"
+  "reason": "WEB-P0-09 lab notes claims-renew-1114: 4 claim yenileme, bulut senkronu ifadesi duzeltmesi WEB-REG-STORE: magaza yuzey kayitlari 2026-11-18 yenileme YL-022a repair: note lifeos-on-device-encryption names the 2026-12-22 Apple read in 13 languages; links-block test dates follow the record YL-029 (2026-12-23): visitor texts of the 14 languages read by an AI session and corrected; tests, record and mails follow Claim dates renewed on 2026-12-29 after reading the four claims again in the public sources; only dates and source commit ids change in statements and texts; owner approved on 2026-12-30."
 }
