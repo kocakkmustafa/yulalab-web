@@ -81,31 +81,33 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-test("the small label under the product name is readable while the emblem passes behind it · ar · light", async ({ page }) => {
-  test.setTimeout(300_000);
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.setViewportSize(DESKTOP);
-  await prepare(page, "light");
-  await prepareStops(page);
-  await page.goto(`${at(AR, "/")}?capture=1&progress=${WALL.progress}&tier=low`, { waitUntil: "domcontentloaded" });
-  await settle(page);
-  await expect(page.locator("canvas"), "the 3D scene is drawn, not its fallback").toHaveCount(1);
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(page.locator("[data-yula-experience]")).toHaveAttribute("data-active-product", "gravita");
-  const label = page.locator(LABEL);
-  await expect(label).toHaveCount(1);
-  const words = (await label.innerText()).trim();
+for (const theme of ["light", "dark"] as const) {
+  test(`the small label under the product name is readable while the emblem passes behind it · ar · ${theme}`, async ({ page }) => {
+    test.setTimeout(300_000);
+    await page.emulateMedia({ colorScheme: theme });
+    await page.setViewportSize(DESKTOP);
+    await prepare(page, theme);
+    await prepareStops(page);
+    await page.goto(`${at(AR, "/")}?capture=1&progress=${WALL.progress}&tier=low`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    await expect(page.locator("canvas"), "the 3D scene is drawn, not its fallback").toHaveCount(1);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    await expect(page.locator("[data-yula-experience]")).toHaveAttribute("data-active-product", "gravita");
+    const label = page.locator(LABEL);
+    await expect(label).toHaveCount(1);
+    const words = (await label.innerText()).trim();
 
-  const weakLabel: string[] = [];
-  const withoutGround: string[] = [];
-  for (const turn of LABEL_TURNS) {
-    await holdAt(page, turn);
-    const own = async () => showWeak((await weakTexts(page, LABEL)).weak.filter(({ text }) => text === words));
-    weakLabel.push(...(await own()).map((line) => `turn ${turn}: ${line}`));
-    await label.evaluate((el) => { el.style.cssText = "background: none"; });
-    withoutGround.push(...(await own()).map((line) => `turn ${turn}: ${line}`));
-    await label.evaluate((el) => { el.style.cssText = ""; });
-  }
-  expect(withoutGround, "the emblem's edge did pass behind the label").not.toEqual([]);
-  expect(weakLabel).toEqual([]);
-});
+    const weakLabel: string[] = [];
+    const withoutGround: string[] = [];
+    for (const turn of LABEL_TURNS) {
+      await holdAt(page, turn);
+      const own = async () => showWeak((await weakTexts(page, LABEL)).weak.filter(({ text }) => text === words));
+      weakLabel.push(...(await own()).map((line) => `turn ${turn}: ${line}`));
+      await label.evaluate((el) => { el.style.cssText = "background: none"; });
+      withoutGround.push(...(await own()).map((line) => `turn ${turn}: ${line}`));
+      await label.evaluate((el) => { el.style.cssText = ""; });
+    }
+    expect(withoutGround, "the emblem's edge did pass behind the label").not.toEqual([]);
+    expect(weakLabel).toEqual([]);
+  });
+}
