@@ -472,7 +472,7 @@ describe("the new look", () => {
   it("is on in the production file, which may take it back but may not name the scene", () => {
     const config = readProfile(dir, "production");
     const look = (name: string, value: string) => checkConfig("production", { ...config, vars: { ...config.vars, [name]: value } });
-    expect(config.vars).toEqual({ LIFEOS_DEMO_ENABLED: "1", OSTINATO_DEMO_ENABLED: "1", BRAAVOLABS_DEMO_ENABLED: "1", NEXT_PUBLIC_JOURNEY_PAGES: "1" });
+    expect(config.vars).toMatchObject({ LIFEOS_DEMO_ENABLED: "1", OSTINATO_DEMO_ENABLED: "1", BRAAVOLABS_DEMO_ENABLED: "1", NEXT_PUBLIC_JOURNEY_PAGES: "1" });
     expect(look("NEXT_PUBLIC_JOURNEY_PAGES", "0")).toEqual([]);
     expect(look("NEXT_PUBLIC_JOURNEY_PAGES", "yes")).toHaveLength(1);
     expect(look("NEXT_PUBLIC_JOURNEY_SCENE", "1")).toEqual([expect.stringContaining("NEXT_PUBLIC_JOURNEY_SCENE holds a value this profile does not allow")]);

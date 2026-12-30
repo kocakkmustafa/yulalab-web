@@ -56,6 +56,8 @@ export function makeCandidate(sender = "sendgrid", kind = "full") {
   // In the first move the file names only what is on: what it does not name is off.
   const lines = SETTINGS.filter((r) => r.place === "file" && (!first || r.name === "NEXT_PUBLIC_JOURNEY_PAGES")).map((r) => `    "${r.name}": "${r.day}",\n`).join("");
   edit(FILE, (s) => s.replace(/("vars": \{\n)[\s\S]*?(\s*"LIFEOS_DEMO_ENABLED")/, (_, open, rest) => `${open}${lines}${rest}`));
+  // A first move has no database yet.
+  if (first) edit(FILE, (s) => s.replace(/ *"hyperdrive": \[[^\]]*\],\n/, ""));
   write(SWITCH, first ? "export const PRIVACY_NOTICE_LIVE: boolean = false;\nexport const NEXT_NOTICE_VERSION: string | null = null;\n"
     : 'export const PRIVACY_NOTICE_LIVE: boolean = true;\nexport const NEXT_NOTICE_VERSION: string | null = "2000-01-01";\n');
   const set = (f, pattern, to) => edit(f, (s) => {
