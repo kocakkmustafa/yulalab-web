@@ -20,8 +20,8 @@ Bu dosya Codex ve diğer kod ajanları içindir. Kısa tutulur; ayrıntı `CLAUD
 - Chrome DevTools MCP yalnız performans işinde kullanılır; tam Lighthouse ölçümü `npx lighthouse` ile yapılır.
 
 ## Dokunulmaz
-- **Netlify:** `netlify.toml` ve `.github/netlify/`; `main`'e giren commit Netlify build'i başlatır ve kredi harcar; main'e her birleşim `[skip netlify]` ya da `release:` taşır, üretim yayını yalnız açık bir yayın kararıyla, `release:` önekli commit ya da etiketiyle yapılır.
-- **`[skip netlify]` kuralı:** commit/merge mesajındaki `[skip netlify]` Netlify build'ini atlatır (kredi korunur); ekleme ya da kaldırma kararı kuraldır, kendi başına değiştirme.
+- **Eski barındırıcı (Netlify):** `netlify.toml` ve `.github/netlify/` ona aittir. 2026-12-29'dan beri siteyi sunmaz ve derleme yapmaz; `main`'e birleşim hiçbir şey yayınlamaz. Üretim Cloudflare'dedir ve yalnız sahibinin kararıyla elle dağıtılır.
+- **`[skip netlify]` kuralı:** başlık kapısı (`.github/ci/deploy-title-gate.py`) istediği sürece PR başlığı ve commit mesajı `[skip netlify]` taşır; hiçbir commit satırı `release:` ile başlamaz. Bu kuralı kendi başına değiştirme.
 - Sır dosyaları (`.env*`, anahtarlar) yalnız açık talimatla; çapraz-iddia yüzeyi (ürün metrikleri, mağaza rozetleri) kaynak ürün değişmeden elle güncellenmez.
 - **Hepsi:** Burun Farkı ve Iron Bank depolarına ve belgelerine dokunma.
 
