@@ -8,8 +8,8 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const isDev = process.env.NODE_ENV === "development";
 // Exact public UI locales only. Capability pages own a nonce policy, while
 // unrelated and unsupported paths continue to receive the general policy.
-// The former English address goes straight to its target. Temporary, like ENGLISH_PREFIX_STATUS (src/i18n/locales.ts).
-const fromEnglish = (source, destination) => ({ source: `/en${source}`, destination, permanent: false });
+// The former English address goes straight to its target. Permanent, like ENGLISH_PREFIX_STATUS (src/i18n/locales.ts).
+const fromEnglish = (source, destination) => ({ source: `/en${source}`, destination, permanent: true });
 const verificationLocales = ["tr", "en", "es-419", "pt-BR", "de", "fr", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"];
 // Kept in step with src/i18n (tests/static-contract.test.ts): English is the language of an address without one.
 const prefixedLocales = verificationLocales.filter((locale) => locale !== "en");

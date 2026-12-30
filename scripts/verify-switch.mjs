@@ -38,8 +38,8 @@ export const REDIRECTS = [
 
 /** src/i18n/locales.ts ENGLISH_PREFIX_STATUS; tests/fixtures/url-matrix.ts. */
 export const FORMER_ENGLISH = [
-  { path: "/en", status: 307, location: "/" },
-  { path: "/en/support", status: 307, location: "/support" },
+  { path: "/en", status: 308, location: "/" },
+  { path: "/en/support", status: 308, location: "/support" },
 ];
 
 /** tests/security-txt.test.ts */

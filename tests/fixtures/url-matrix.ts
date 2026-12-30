@@ -176,16 +176,16 @@ export function buildMatrix(): MatrixEntry[] {
       id: `alias ${a.from}`,
       kind: "canonical-alias",
       path: a.from,
-      firstStatus: 307,
+      firstStatus: /^\/en(\/|$)/i.test(a.from) ? 308 : 307,
       location: a.to,
       finalStatus: 200,
       finalPath: a.to,
       worker: "worker" in a ? a.worker : "middleware",
     });
   }
-  // The former English address goes straight to its target, for now (ENGLISH_PREFIX_STATUS).
+  // The former English address goes straight to its target, for good (ENGLISH_PREFIX_STATUS).
   for (const r of REDIRECT_CASES.filter((r) => isOwnSite(r.to))) {
-    out.push({ id: `redirect /en${r.from}`, kind: "redirect", path: `/en${r.from}`, firstStatus: 307, location: r.to, finalStatus: 200, finalPath: r.to, worker: "none" });
+    out.push({ id: `redirect /en${r.from}`, kind: "redirect", path: `/en${r.from}`, firstStatus: 308, location: r.to, finalStatus: 200, finalPath: r.to, worker: "none" });
   }
   out.push({ id: `404 ${NOT_FOUND_BARE_PATH}`, kind: "not-found-bare", path: NOT_FOUND_BARE_PATH, firstStatus: 404, worker: "middleware" });
   return out;
