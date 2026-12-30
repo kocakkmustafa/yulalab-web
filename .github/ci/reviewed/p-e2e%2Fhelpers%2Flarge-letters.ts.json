@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "e2e/helpers/large-letters.ts",
+  "publishedSha256": null,
+  "candidateSha256": "70aa231707d159eb2e7aa77992bf83cf4130251dd9663c02308ed1649da32088",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "Large letters on phones: a repair without any visitor text change"
+}
