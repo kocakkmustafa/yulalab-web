@@ -325,7 +325,12 @@ describe("a version newer than the move", () => {
       expect([...now.matchAll(/dateTime="([^"]+)"/g)].map(([, day]) => day), locale).toEqual([NEWER]);
       expect(listed(now, NEWER_CHANGE.all[locale]), locale).toBe(1);
       expect([...list.matchAll(/dateTime="([^"]+)"/g)].map(([, day]) => day), locale).toEqual([DAY, ...days(BEFORE[doc])]);
-      for (const text of ENTRIES_OF[doc]) expect(listed(list, text[locale === "tr" ? "tr" : "en"]), locale).toBe(1);
+      // In the language of the page, as the check of the candidate looks for them (`MOVED_PAGES`), and not marked "English".
+      for (const text of ENTRIES_OF[doc]) expect(listed(list, text[locale]), locale).toBe(1);
+      const [ofMove, older] = list.split(/(?=<time )/).slice(1);
+      expect(ofMove, locale).toContain(DAY);
+      expect(ofMove, locale).not.toContain('lang="en"');
+      expect(older.includes('lang="en"'), locale).toBe(locale !== "tr" && locale !== "en");
       expect(on[locale].replace(BOX, "").replaceAll(NEWER, DAY), locale).toBe(before[locale].replace(BOX, ""));
     }
   }, 60_000);

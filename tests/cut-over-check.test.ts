@@ -122,7 +122,10 @@ describe("the first move", () => {
     for (const doc of Object.keys(LEGAL_VERSIONS) as LegalDocKey[]) {
       const page = doc.replace(/^privacy-/, "privacy/").replace(/^delete-/, "delete-account/");
       const added = withHostMove(doc, LEGAL_VERSIONS[doc], MOVE_DAY);
-      const entries = added === LEGAL_VERSIONS[doc] ? [] : added.current.changes.map(({ all }) => all);
+      // The version of the move is the current one, or an earlier one when the page changed again after it.
+      const { current, archive } = added;
+      const ofMove = current.date === MOVE_DAY ? current.changes.map(({ all }) => all) : archive.find(({ date }) => date === MOVE_DAY)?.all;
+      const entries = added === LEGAL_VERSIONS[doc] ? [] : ofMove;
       expect((MOVED_PAGES[page as keyof typeof MOVED_PAGES] ?? []).map((name) => hostTexts[name as keyof typeof hostTexts]), doc).toEqual(entries);
     }
   });

@@ -51,7 +51,8 @@ export function withHostMove(doc: LegalDocKey, published: LegalDoc, move = HOST_
   if (day === null || !entries) return published;
   const { current, archive } = published;
   const added = { date: day, changes: entries.map((all) => ({ tr: all.tr, en: all.en, all })) };
-  if (current.date > day) return { current, archive: [archived(added), ...archive].sort((a, b) => b.date.localeCompare(a.date)) };
+  // Its texts exist in every language, so they stay in the language of the page.
+  if (current.date > day) return { current, archive: [{ ...archived(added), all: entries }, ...archive].sort((a, b) => b.date.localeCompare(a.date)) };
   return { current: added, archive: [archived(current), ...archive] };
 }
 
