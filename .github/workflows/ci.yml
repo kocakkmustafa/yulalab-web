@@ -6,6 +6,12 @@ name: CI
     branches: [main]
 permissions:
   contents: read
+# A newer push to a pull request ends the older run of that pull request. A push to main gets a group of its own (the run id),
+# so a run on main is never cancelled or held back. A cancelled run is not green: the gate jobs run with `always()` and ask
+# for `success` of every job they need.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   production-mode:
     name: 'Production mode work: lint, typecheck, Next build, raw audit (unit tests run in the job `unit`, e2e in production-e2e shards)'

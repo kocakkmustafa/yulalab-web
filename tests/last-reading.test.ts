@@ -115,7 +115,9 @@ describe("gates", () => {
     expect(names).toEqual(expect.arrayContaining(["lint, typecheck, unit, Next build, localhost e2e, raw audit", "Production-mode localhost e2e shard 4/4", "Clean output first", "Clean output second", "The two outputs are the same"]));
     expect(names.join("\n")).not.toContain("${{");
     // Every job of ci.yml runs on both events but the one that reads the title of a pull request. One step reads GITHUB_EVENT_NAME, only to compare the commit on a push.
-    for (const f of GATES) expect(readFileSync(path.join(root, ".github/workflows", f), "utf8").match(/github\.event_name|github\.ref\b/g) ?? []).toHaveLength(f === "ci.yml" ? 1 : 0);
+    // The `concurrency` block of the workflow asks for the event too, but starts and skips no job; tests/ci-required-gate.test.ts holds it.
+    const jobsOnly = (f: string) => readFileSync(path.join(root, ".github/workflows", f), "utf8").replace(/^concurrency:\n(?: {2}.*\n)+/m, "");
+    for (const f of GATES) expect(jobsOnly(f).match(/github\.event_name|github\.ref\b/g) ?? []).toHaveLength(f === "ci.yml" ? 1 : 0);
     const only = (text: string) => jobNames(`name: W\njobs:\n  a:\n    if: ${text}\n`).filter((j) => !j.onPullRequest).length;
     expect(only("github.event_name == 'pull_request' || github.event_name == 'push'")).toBe(1);
     expect(only("${{ github.event_name == 'pull_request' }}")).toBe(0);
