@@ -41,6 +41,23 @@ const RETIRED: Record<Locale, readonly [completed: string, product: string, scen
   hi: ["इसके बिना भी पाठ्यक्रम पूरा कर सकते हैं।", "गिटार का पहला स्तर (39 पाठ) मुफ़्त है और इसके लिए खाते की ज़रूरत नहीं, और माइक्रोफ़ोन के साथ अभ्यास करना वैकल्पिक है।", "पहले रिलीज़ में गिटार कोर्स में माइक्रोफ़ोन वैकल्पिक है।"],
   "zh-Hans": ["不用此功能也能完成课程。", "吉他的第一级（39 节课）免费，无需账户；使用麦克风练习是可选的。", "首个版本中，吉他课程里的麦克风是可选的。"],
 };
+/** The two sentences on the single-note observation, on the privacy page and in its next text, which put the first one differently in two languages. */
+const RETIRED_OBSERVATION: Record<Locale, readonly string[]> = {
+  tr: ["Ostinato'nun gitar kursunda isteğe bağlı tek nota gözlemini siz başlatır ve mikrofon iznini siz verirsiniz.", "Yaklaşık nota gözlemi doğruluk veya ustalık puanı üretmez ve dersi tamamlamaz."],
+  en: ["In Ostinato's guitar course, you choose to start optional single-note observation and grant microphone permission.", "The approximate note observation does not produce a correctness or mastery score or complete a lesson."],
+  "es-419": ["En el curso de guitarra de Ostinato, tú eliges iniciar la observación opcional de una sola nota y conceder permiso de micrófono.", "Esta observación aproximada no produce una puntuación de corrección o dominio ni completa una lección."],
+  "pt-BR": ["No curso de guitarra do Ostinato, você escolhe iniciar a observação opcional de uma única nota e concede permissão de microfone.", "No curso de violão do Ostinato, você escolhe iniciar a observação opcional de uma única nota e concede permissão de microfone.", "Essa observação aproximada não produz pontuação de acerto ou domínio nem conclui uma aula."],
+  de: ["Im Gitarrenkurs von Ostinato können Sie die optionale Einzeltonbeobachtung selbst starten und die Mikrofonberechtigung erteilen.", "Die ungefähre Tonbeobachtung bewertet weder Richtigkeit noch Beherrschung und schließt keine Lektion ab."],
+  fr: ["Dans le cours de guitare d'Ostinato, vous choisissez de lancer l'observation facultative d'une note isolée et d'accorder l'autorisation du microphone.", "Cette observation approximative ne produit aucun score de justesse ou de maîtrise et ne valide pas de leçon."],
+  ja: ["Ostinatoのギターコースでは、任意で単音の観測を開始し、マイクの使用を許可できます。", "おおよその音名の観測は正確さや習熟を採点せず、レッスンを完了扱いにもしません。"],
+  ar: ["في دورة الغيتار لدى Ostinato، تختار تشغيل الملاحظة الاختيارية لنغمة واحدة ومنح إذن الميكروفون.", "في دورة الجيتار لدى Ostinato، تختار تشغيل الملاحظة الاختيارية لنغمة واحدة ومنح إذن الميكروفون.", "لا تنتج ملاحظة النغمة التقريبية درجة لتقييم صحة العزف أو إتقانه، ولا تُكمل درسًا."],
+  it: ["Nel corso di chitarra di Ostinato scegli tu se avviare l'osservazione facoltativa di una singola nota e autorizzare il microfono.", "La nota approssimativa non produce punteggi di correttezza o padronanza e non completa lezioni."],
+  ko: ["Ostinato 기타 과정에서는 단음 관찰을 직접 시작하고 마이크를 허용할 수 있습니다.", "대략적인 음 관찰은 정확도·숙련 점수나 수업 완료를 생성하지 않습니다."],
+  id: ["Pada kursus gitar Ostinato, Anda memilih memulai pengamatan nada tunggal opsional dan memberikan izin mikrofon.", "Pengamatan perkiraan nada tidak menghasilkan skor ketepatan atau penguasaan dan tidak menyelesaikan pelajaran."],
+  pl: ["W gitarowym kursie Ostinato samodzielnie uruchamiasz opcjonalną obserwację nuty i zezwalasz na mikrofon.", "Przybliżona obserwacja nie ocenia poprawności ani opanowania i nie zalicza lekcji."],
+  hi: ["Ostinato के गिटार पाठ्यक्रम में आप वैकल्पिक एकल-स्वर अवलोकन शुरू करके माइक्रोफ़ोन की अनुमति देते हैं।", "अनुमानित स्वर का अवलोकन शुद्धता या दक्षता का स्कोर नहीं बनाता और पाठ पूरा नहीं करता।"],
+  "zh-Hans": ["在 Ostinato 吉他课程中，您可以选择启动单音观察并授予麦克风权限。", "大致音名观察不会生成演奏正确性或熟练度评分，也不会完成课时。"],
+};
 const OPENING: Record<Locale, string> = {
   tr: "Ostinato'nun gitar ve kulak eğitimi kurslarında ölçülü dersleri siz başlatır ve mikrofon iznini siz verirsiniz.",
   en: "In Ostinato's guitar and ear-training courses, you choose to start the measured lessons and grant microphone permission.",
@@ -103,19 +120,20 @@ const NEXT = source.paragraphs["motion.recording"][0].text as Record<Locale, str
 
 describe.each(SUPPORTED_LOCALES)("%s", (locale) => {
   const [completed, product, scene] = RETIRED[locale];
+  const oldPage = [completed, ...RETIRED_OBSERVATION[locale]];
 
   it("the privacy page names the measured lessons and what stays locked", async () => {
     if (locale !== "en") expect(heading(locale)).not.toBe(heading("en"));
     const shown = plain(section(await page(locale), locale));
     expect(shown).toContain(escaped(OPENING[locale]));
     expect(shown).toContain(escaped(LOCKED[locale]));
-    expect(shown).not.toContain(escaped(completed));
+    for (const words of oldPage) expect(shown).not.toContain(escaped(words));
   });
 
   it("the next text of the page says the same", () => {
     expect(NEXT[locale]).toContain(OPENING[locale]);
     expect(NEXT[locale]).toContain(LOCKED[locale]);
-    expect(NEXT[locale]).not.toContain(completed);
+    for (const words of oldPage) expect(NEXT[locale]).not.toContain(words);
   });
 
   it("the page lists the change under its current version", async () => {
@@ -144,6 +162,6 @@ describe.each(SUPPORTED_LOCALES)("%s", (locale) => {
     const files = locale === "tr" || locale === "en"
       ? [`messages/${locale}.json`, "src/app/[locale]/privacy/motion/page.tsx", "src/data/product-showcase.ts", "src/data/legal-text.json"]
       : [`messages/${locale}.json`, `messages/content-${locale}.json`, "src/data/legal-text.json"];
-    for (const file of files) for (const words of [completed, product, scene]) expect(read(file), `${file}: ${words}`).not.toContain(words);
+    for (const file of files) for (const words of [...oldPage, product, scene]) expect(read(file), `${file}: ${words}`).not.toContain(words);
   });
 });
