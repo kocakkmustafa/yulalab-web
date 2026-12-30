@@ -5,8 +5,8 @@
  * version began, the other ends, in both directions.
  */
 import { wait } from "../load/driver";
-import { counted, finished, mailTimer, noteAbout, type Notes, quiet, someoneAccepted, STAND_IN, theRequest, traffic } from "./acts";
-import { byHand, leadNote, minutesPass, receiptOf, rowOf, run, says } from "./mail-acts";
+import { byHand, counted, finished, mailTimer, minutesPass, noteAbout, type Notes, quiet, run, says, someoneAccepted, STAND_IN, theRequest, traffic } from "./acts";
+import { leadNote, receiptOf, rowOf } from "./mail-acts";
 import { check } from "./record";
 import { type Day, linkIn, tokenIn } from "./stage";
 

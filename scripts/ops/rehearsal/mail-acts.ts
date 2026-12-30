@@ -4,8 +4,7 @@
  * the queue, and hands back. What has to happen is docs/operations/mail-google.md and mail-recovery.md.
  */
 import { wait } from "../load/driver";
-import { byRecoveryPage } from "../load/stand";
-import { counted, finished, mailTimer, noteAbout, type Notes, quiet, someoneAccepted, STAND_IN, theRequest, traffic } from "./acts";
+import { byHand, counted, finished, mailTimer, minutesPass, noteAbout, type Notes, quiet, run, says, someoneAccepted, STAND_IN, theRequest, traffic } from "./acts";
 import type { Fault, Mail, Sender } from "./mailbox";
 import { check } from "./record";
 import { type Day, linkIn, STAFF, tokenIn } from "./stage";
@@ -46,18 +45,7 @@ export async function rowOf(day: Day, key: string): Promise<Queued> {
   if (rows.length !== 1) throw new Error(`${rows.length} mails in the queue for one form`);
   return rows[0];
 }
-/** Minutes pass by moving the mark of the started mails, not the clock. */
-export const minutesPass = (day: Day, minutes: number) =>
-  day.database.admin.query("UPDATE event_outbox SET send_started_at = send_started_at - interval '1 minute' * $1 WHERE delivered_at IS NULL", [minutes]);
 
-export const byHand = (day: Day, what: Parameters<typeof byRecoveryPage>[2], id: string) => byRecoveryPage(day.database.mail, day.on.YULA_DATABASE_SCHEMA, what, [id]);
-
-type Run = { status: number; body: Record<string, unknown> };
-export async function run(day: Day): Promise<Run> {
-  const { status, body } = await day.mailRun();
-  return { status, body: body ? JSON.parse(body) as Record<string, unknown> : {} };
-}
-export const says = ({ status, body }: Run) => `${status}: ${["delivered", "transient", "failed", "uncertain", "held", "retrying", "remaining"].map((name) => `${name} ${String(body[name])}`).join(", ")}`;
 export const leadNote = (receipt: string) => (mail: Mail) => mail.to === STAFF.leads && mail.data.receiptId === receipt;
 export const receiptOf = (day: Day, key: string) => day.told.find((one) => one.key === key)?.receipt ?? "none";
 
