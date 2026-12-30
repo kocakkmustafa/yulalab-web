@@ -73,6 +73,23 @@ const LOCKED: Record<Locale, string> = {
   hi: "आप माइक्रोफ़ोन के बिना भी अभ्यास कर सकते हैं, लेकिन तब मापे गए पाठ उत्तीर्ण नहीं गिने जाते और पाठ्यक्रम के आगे के हिस्से लॉक रह सकते हैं।",
   "zh-Hans": "您也可以不使用麦克风练习，但可衡量的课时不会计为通过，课程的后续部分可能保持锁定。",
 };
+/** The scene shows no "measured": it names no result of the products (`e2e/home-scene-6.spec.ts`). */
+const SCENE: Record<Locale, string> = {
+  tr: "Mikrofonu sen başlatırsın; mikrofonsuz bazı dersler geçilmiş sayılmaz.",
+  en: "You start the microphone yourself; without it, some lessons do not count as passed.",
+  "es-419": "Tú activas el micrófono; sin él, algunas lecciones no se dan por superadas.",
+  "pt-BR": "Você mesmo ativa o microfone; sem ele, algumas aulas não contam como aprovadas.",
+  de: "Sie starten das Mikrofon selbst; ohne Mikrofon zählen einige Lektionen nicht als bestanden.",
+  fr: "C'est vous qui activez le microphone ; sans lui, certaines leçons ne sont pas validées.",
+  ja: "マイクはご自身で起動します。マイクなしでは、一部のレッスンは合格になりません。",
+  ar: "أنت من يشغّل الميكروفون؛ ومن دونه لا تُحتسب بعض الدروس مُجتازة.",
+  it: "Il microfono lo avvii tu; senza, alcune lezioni non valgono come superate.",
+  ko: "마이크는 직접 켜요. 마이크가 없으면 일부 레슨은 통과로 처리되지 않아요.",
+  id: "Anda sendiri yang menyalakan mikrofon; tanpa mikrofon, sebagian pelajaran tidak dihitung lulus.",
+  pl: "Mikrofon uruchamiasz samodzielnie; bez niego niektóre lekcje nie są zaliczane.",
+  hi: "माइक्रोफ़ोन आप खुद चालू करते हैं; उसके बिना कुछ पाठ उत्तीर्ण नहीं गिने जाते।",
+  "zh-Hans": "麦克风由您自己开启；不使用麦克风时，部分课时不会计为通过。",
+};
 const page = async (locale: Locale) =>
   renderToStaticMarkup(
     <NextIntlClientProvider locale={locale} messages={{}}>{await MotionPrivacyPage({ params: Promise.resolve({ locale }) })}</NextIntlClientProvider>,
@@ -115,6 +132,12 @@ describe.each(SUPPORTED_LOCALES)("%s", (locale) => {
     const html = renderToStaticMarkup(<ProductFeatures slug="ostinato" locale={locale} />);
     expect(html).toContain(escaped(words));
     expect(html).not.toContain(escaped(product));
+  });
+
+  it("the trust scene says that some lessons are not passed without it", () => {
+    const line = JSON.parse(read(`messages/${locale}.json`)).home.scene6.rows.protection.lines.ostinato as string;
+    expect(line.startsWith(SCENE[locale])).toBe(true);
+    expect(line.slice(SCENE[locale].length).trim().length).toBeGreaterThan(40);
   });
 
   it("no catalogue keeps the retired words", () => {
