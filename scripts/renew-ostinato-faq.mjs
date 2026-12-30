@@ -24,12 +24,14 @@ const sha = git("rev-parse", "--verify", `${commit}^{commit}`).trim();
 
 const source = new Map();
 for (const part of git("show", `${sha}:docs/support/FAQ.md`).split(/^## /m).slice(1)) {
-  const number = /^(\d+)\. /.exec(part)?.[1];
-  if (!number) continue;
+  // The line above the questions on how to open Settings is kept as section 0.
+  const number = /^(\d+)\. /.exec(part)?.[1] ?? (part.startsWith("How to open Settings") ? "0" : null);
+  if (number === null) continue;
+  // An answer may have several paragraphs and lists: it runs to the next answer or to the maintainers' `Source:` line.
   const answer = (tag) => {
-    const line = part.split("\n").find((l) => l.startsWith(`**${tag}.** `));
-    if (!line) throw new Error(`section ${number} has no ${tag} answer`);
-    return line.slice(`**${tag}.** `.length).trim();
+    const found = new RegExp(`^\\*\\*${tag}\\.\\*\\* ([\\s\\S]*?)(?=^\\*\\*[A-Z]{2}\\.\\*\\* |^Source:|(?![\\s\\S]))`, "m").exec(part);
+    if (!found) throw new Error(`section ${number} has no ${tag} answer`);
+    return found[1].trim();
   };
   const [EN, TR] = [answer("EN"), answer("TR")];
   source.set(number, { EN, TR, hash: createHash("sha256").update(`${EN}\n${TR}`).digest("hex") });

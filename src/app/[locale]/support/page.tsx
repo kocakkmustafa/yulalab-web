@@ -261,7 +261,7 @@ function FAQ({ id, q, a, links = [], linkLabel, product }: { id: string; q: stri
         </span>
         <span aria-hidden className="font-mono text-[12px] text-ink-400 group-open:rotate-45 transition-transform mt-1.5">+</span>
       </summary>
-      <div className="mt-4 text-[15px] leading-[1.7] text-ink-300">{a}</div>
+      <div className="mt-4 whitespace-pre-line text-[15px] leading-[1.7] text-ink-300">{a}</div>
       {links.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-ink-100">
           {links.map(({ href, label }) => (

@@ -51,6 +51,8 @@ Where questions come from: **P** the product page's own FAQ (`src/data/product-s
 
 ## Ostinato
 
+The Ostinato answers now follow the FAQ source of version 2.0.0 (commit `10c462a`), sentence by sentence; they are published only when 2.0 is in the stores. The proof column below was read for 1.0.2 and has to be read again for 2.0 on that day. Left out of the source answers: the written address of the deletion section (the page links to it), "You can try these" (section 9), the "never saves, never sends" clause (section 10) and "We have not tested moving progress with a phone backup" (section 15), the last three because the word rule of `tests/support-faq.test.tsx` reads them as price or service promises.
+
 The number is the section of the FAQ source. `tests/support-faq-source.test.ts` compares every sentence with an extract of it.
 
 | Anchor | Source | Proof in the published version |
