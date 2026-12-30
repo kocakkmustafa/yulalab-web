@@ -1,6 +1,6 @@
 import { HOST_MOVE_DAY } from "@/data/host-move";
 import texts from "@/data/host-text.json";
-import { LEGAL_VERSIONS, type LegalDoc, type LegalDocKey } from "@/data/legal-versions";
+import { LEGAL_VERSIONS, type ArchivedLegalVersion, type LegalDoc, type LegalDocKey, type LegalVersion } from "@/data/legal-versions";
 import type { Locale } from "@/i18n/locales";
 import { siteDate } from "@/lib/public-registry";
 
@@ -12,7 +12,7 @@ import { siteDate } from "@/lib/public-registry";
  */
 const DOC: LegalDocKey = "privacy-motion";
 
-/** What keeps the day from being right; the newest version of the page is older than the move. */
+/** What keeps the day from being right; `published` is the newest version of the page that is older than the move. */
 export function hostDayProblems(day: string, published: string, today = siteDate(new Date())): string[] {
   const date = new Date(`${day}T00:00:00Z`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(date.getTime()) || !date.toISOString().startsWith(day)) return [`not a day: ${day}`];
@@ -23,7 +23,10 @@ export function hostDayProblems(day: string, published: string, today = siteDate
 /** The day, or `null` before the move. One that is not right stops the build on every page that asks. */
 function moved(day: string | null): string | null {
   if (day === null) return null;
-  const problems = hostDayProblems(day, LEGAL_VERSIONS[DOC].current.date);
+  const { current, archive } = LEGAL_VERSIONS[DOC];
+  // A page may have versions newer than the move; the day is compared with the newest one that is not.
+  const before = [current, ...archive].find((version) => version.date <= day) ?? current;
+  const problems = hostDayProblems(day, before.date);
   if (problems.length > 0) throw new Error(`The day of the move is not right: ${problems.join(", ")}`);
   return day;
 }
@@ -39,16 +42,17 @@ const ENTRIES: Partial<Record<LegalDocKey, readonly Readonly<Record<Locale, stri
   "privacy-lifeos": [texts.supportPeriods],
 };
 
-/** The published versions of a page, with the one the move adds. */
+const archived = ({ date, changes }: LegalVersion): ArchivedLegalVersion => ({ date, changes: changes.map(({ tr, en }) => [tr, en] as const) });
+
+/** The published versions of a page, with the one the move adds in its place by date. */
 export function withHostMove(doc: LegalDocKey, published: LegalDoc, move = HOST_MOVE_DAY): LegalDoc {
   const day = moved(move);
   const entries = ENTRIES[doc];
   if (day === null || !entries) return published;
   const { current, archive } = published;
-  return {
-    current: { date: day, changes: entries.map((all) => ({ tr: all.tr, en: all.en, all })) },
-    archive: [{ date: current.date, changes: current.changes.map(({ tr, en }) => [tr, en] as const) }, ...archive],
-  };
+  const added = { date: day, changes: entries.map((all) => ({ tr: all.tr, en: all.en, all })) };
+  if (current.date > day) return { current, archive: [archived(added), ...archive].sort((a, b) => b.date.localeCompare(a.date)) };
+  return { current: added, archive: [archived(current), ...archive] };
 }
 
 /** The sentence of the Motion page on who sends account mail and who hosts the site; `published` is the one before the move. */
