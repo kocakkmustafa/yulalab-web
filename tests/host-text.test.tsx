@@ -294,6 +294,7 @@ describe("the next texts on after the day", () => {
   it("the next texts cannot begin on the day of the move or before it", async () => {
     vi.resetModules();
     vi.doMock("@/data/host-move", () => ({ HOST_MOVE_DAY: DAY }));
+    useVersions(BEFORE);
     const { legalDayProblems } = await import("@/lib/legal-text");
     expect(legalDayProblems(DAY, undefined, {}, FIRST, [], DAY)).toContain(`first day: not after ${DAY}, the version of privacy-motion`);
   });
