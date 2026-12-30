@@ -31,7 +31,7 @@ export const firstMoveFacts = ({ day, lines }) => ({
 /** File -> the places that are filled in, `[pattern, text or function]`. `day` is today, `from` the first day of the new terms. */
 export const facts = ({ day, from, locales, lines }) => ({
   "wrangler.production.jsonc": [[VARS, withVars(lines)]],
-  "src/data/host-move.ts": [[HOST_DAY, () => "HOST_MOVE_DAY: string | null = null;"]], // The next notice names the host by itself.
+  "src/data/host-move.ts": [], // The committed day of the move stays, as on the real day.
   "src/data/privacy-notice-switch.ts": [
     [NOTICE[0], () => "PRIVACY_NOTICE_LIVE: boolean = true;"],
     [NOTICE[1], () => `NEXT_NOTICE_VERSION: string | null = "${day}";`],
