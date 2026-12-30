@@ -75,10 +75,9 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         title: { tr: "Anlat, kaydolsun.", en: "Say it, and it's logged." },
         body: {
-          tr: "Gününü konuşarak ya da yazarak anlatırsın; LifeOS anlattığını ilgili alanlara kayıt olarak önerir, sen onaylarsın.",
-          en: "Describe your day by voice or text; LifeOS suggests entries for each area and you confirm them.",
+          tr: "Harcamanı, suyunu, uykunu ya da ruh hâlini yaz ya da söyle; sen onaylarsın.",
+          en: "Type or say what you spent, drank, slept or felt; you confirm it.",
         },
-        roadmap: true,
       },
       {
         title: { tr: "Alanlar arası bağlantılar.", en: "Connections across areas." },
