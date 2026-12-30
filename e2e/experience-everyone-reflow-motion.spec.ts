@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { localePath, SUPPORTED_LOCALES } from "../src/i18n/locales";
+import { doubleEveryLetter, titlesOutside } from "./helpers/large-letters";
 import { at, LOCALES, PAGES, PHONE, prepare, settle } from "./helpers/everyone";
 
 // YL-043: the build with the 3D opening at 320 px, at 200 % zoom, and with reduced motion.
@@ -83,6 +85,24 @@ for (const { name, viewport, deviceScaleFactor } of SIZES) {
     }
   });
 }
+
+test("linear home page on a phone with every letter twice as large: titles inside the window, nothing cut off, in every language", async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await prepare(page);
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const locale of SUPPORTED_LOCALES) {
+      await page.goto(localePath(locale, "/"));
+      await settle(page);
+      await expect(page.locator("[data-experience-static]")).toBeVisible();
+      await doubleEveryLetter(page);
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${locale} at ${width} px`).toBe(0);
+      expect.soft(await titlesOutside(page), `${locale} at ${width} px`).toEqual([]);
+      expect.soft(await cutOff(page), `${locale} at ${width} px`).toEqual([]);
+    }
+  }
+});
 
 test("a low, wide window (a phone held sideways) gets the plain page, also where the scene could be drawn", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
