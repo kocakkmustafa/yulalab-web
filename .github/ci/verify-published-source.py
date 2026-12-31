@@ -885,7 +885,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-085 (question 54, the founder's yes: "Hepsi önerdiğin gibi", 2026-12-26): the blur behind the boxes, nine places, which only Safari drew, is gone; nothing else changed (f9bfc831… → 0346d24d…, `shasum -a 256`).
     # YL-085 (question 59, the founder's yes of 2026-12-26, 23:37): from 768 px on, from right to left, the small number of the product wall stands on the same plate as the category beside it; one selector and its comment, nothing else (0346d24d… → 342914cf…, `shasum -a 256`).
     # Row 8 (2026-12-27, the founder's yes of about 23:46 to the repairs of this file and the emblem label): no letter spacing for Arabic and Hindi in the opening, the rule of globals.css; on a phone the label column of a proof card is as wide as its longest word (342914cf… → dec1d1c8…, `shasum -a 256`).
-    "src/components/experience/Experience.module.css": "dec1d1c83ed6b69bcd76518eedefad163232a92b4f3fb96073ef945583b77227",
+    # Contrast of the small wall label (2026-12-30): a repair that changes no visitor text (dec1d1c8… → 65b6a63f…, `shasum -a 256`); founder approval it is NOT.
+    # Contrast of the small wall label, dark theme (2026-12-30): a repair that changes no visitor text (65b6a63f… → 5cbb0a4c…, `shasum -a 256`); founder approval it is NOT.
+    "src/components/experience/Experience.module.css": "5cbb0a4c452c045f2509809522e352960fd69054f759d0f2a5ee4ab29b447ffa",
     # WEB-133 (2026-12-13, Yulalab.com Design W8 alan sahibi izni 15:43): WEB-132 guarded r3f pointer events düzeltmesi main'e tasindi (8c0374da… → 5d38244d…, `shasum -a 256`).
     # YL-085 (2026-12-25, Yulalab item brief; the founder said yes to question 48 on 2026-12-25; taken back if a quiet Mac shows no gain): behind the opening card the scene is put up in four steps, one drawn frame each, instead of in one long piece; an opened scene stands whole at once; no new look; the look itself was not put to the founder (5d38244d… → 6bce3bd3…, `shasum -a 256`).
     "src/components/experience/ExperienceCanvas.tsx": "6bce3bd36d41a3ec9931e985a403c96e9ef6339b56f7284f8f8736212c938565",
