@@ -12,8 +12,8 @@ export const gravita: ProjectConfig = {
     en: "Calisthenics & Strength Practice",
   },
   tagline: {
-    tr: "Araştırmada. Yayın tarihi yok.",
-    en: "In research. No release date.",
+    tr: "Vücut ağırlığıyla kuvvet pratiği uygulaması.",
+    en: "A bodyweight strength practice app.",
   },
   description: {
     tr: "Gravita araştırma aşamasında. Fikir: kendi vücut ağırlığınla adım adım kuvvet ve beceri pratiği. Henüz kullanılamıyor ve yayın tarihi yok.",

@@ -12,8 +12,8 @@ export const lissom: ProjectConfig = {
     en: "Yoga & Mobility",
   },
   tagline: {
-    tr: "Araştırmada. Yayın tarihi yok.",
-    en: "In research. No release date.",
+    tr: "Kendi temponda yoga pratiği uygulaması.",
+    en: "A yoga practice app at your own pace.",
   },
   description: {
     tr: "Lissom araştırma aşamasında. Fikir: kendi temponda yoga ve mobilite pratiği. Henüz kullanılamıyor ve yayın tarihi yok.",
