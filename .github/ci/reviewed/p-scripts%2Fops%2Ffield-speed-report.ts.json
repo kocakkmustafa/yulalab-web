@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/field-speed-report.ts",
   "publishedSha256": null,
-  "candidateSha256": "9b53f725c8bf43ed7e82a2d88a9f102aebc8618c0d2b60d8348f8a8063a1854d",
+  "candidateSha256": "1d474ce229934bc16bb5e9c2b4931b71f37c13d3f1793b951e01927f68919f86",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-103a: anonymous speed measurement (LCP, INP, CLS) with its own route, switched off YL-103: counter table of the switched-off speed measurement (migration 0022), its clean-up step, report with the read-only role; two reviews Reports of the counts: one shared rule for the database address, no visitor text"
+  "reason": "YL-103a: anonymous speed measurement (LCP, INP, CLS) with its own route, switched off YL-103: counter table of the switched-off speed measurement (migration 0022), its clean-up step, report with the read-only role; two reviews Reports of the counts: one shared rule for the database address, no visitor text The reports set their schema by a statement"
 }
