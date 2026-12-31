@@ -650,7 +650,7 @@
   "When can I download it?": "इसे कब डाउनलोड किया जा सकेगा?",
   "Ostinato is on the App Store.": "Ostinato App Store पर है।",
   "Company": "कंपनी",
-  "An AI company of ready-made agents running locally on your computer. Every agent shares your company's context; the org chart and each agent's model, effort and status sit in one panel.": "आपके कंप्यूटर पर स्थानीय रूप से चलने वाले तैयार एजेंटों से बनी एक AI कंपनी। हर एजेंट आपकी कंपनी का संदर्भ साझा करता है; संगठन चार्ट और हर एजेंट का मॉडल, प्रयास स्तर और स्थिति एक ही पैनल में दिखते हैं।",
+  "An AI company of ready-made agents running on your computer. The org chart and each agent's model, effort and status sit in one panel. It is set up on a Mac with the command-line tool; you need your own API key or a local model.": "आपके कंप्यूटर पर चलने वाली, तैयार एजेंटों से बनी एक AI कंपनी। संगठन चार्ट और हर एजेंट का मॉडल, एफ़र्ट और स्थिति एक ही पैनल में रहते हैं। इसे Mac पर कमांड-लाइन टूल से सेट अप किया जाता है; आपको अपनी API कुंजी या कोई लोकल मॉडल चाहिए।",
   "General Manager": "जनरल मैनेजर",
   "Market Analyst": "मार्केट एनालिस्ट",
   "Content and Social Media Lead": "कंटेंट और सोशल मीडिया लीड",

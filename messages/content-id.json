@@ -650,7 +650,7 @@
   "When can I download it?": "Kapan saya bisa mengunduhnya?",
   "Ostinato is on the App Store.": "Ostinato tersedia di App Store.",
   "Company": "Perusahaan",
-  "An AI company of ready-made agents running locally on your computer. Every agent shares your company's context; the org chart and each agent's model, effort and status sit in one panel.": "Perusahaan AI berisi agen siap pakai yang berjalan secara lokal di komputer Anda. Setiap agen berbagi konteks perusahaan Anda; bagan organisasi serta model, tingkat upaya, dan status setiap agen tersaji dalam satu panel.",
+  "An AI company of ready-made agents running on your computer. The org chart and each agent's model, effort and status sit in one panel. It is set up on a Mac with the command-line tool; you need your own API key or a local model.": "Perusahaan AI berisi agen siap pakai yang berjalan di komputer Anda. Bagan organisasi serta model, effort, dan status setiap agen ada dalam satu panel. Disiapkan di Mac dengan alat baris perintah; Anda memerlukan kunci API sendiri atau model lokal.",
   "General Manager": "Manajer Umum",
   "Market Analyst": "Analis Pasar",
   "Content and Social Media Lead": "Penanggung Jawab Konten dan Media Sosial",

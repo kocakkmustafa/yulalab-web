@@ -231,10 +231,9 @@ export const productShowcase: Record<string, ProductShowcase> = {
     company: {
       title: { tr: "Şirket", en: "Company" },
       body: {
-        tr: "Bilgisayarında yerel çalışan, hazır ajanlardan oluşan bir AI şirketi. Her ajan şirketinin bağlamını paylaşır; org şeması ve her ajanın modeli, eforu ve durumu tek panelde görünür.",
-        en: "An AI company of ready-made agents running locally on your computer. Every agent shares your company's context; the org chart and each agent's model, effort and status sit in one panel.",
+        tr: "Bilgisayarında çalışan, hazır ajanlardan oluşan bir AI şirketi. Org şeması ve her ajanın modeli, eforu ve durumu tek panelde görünür. Mac'te komut satırı aracıyla kurulur; kendi API anahtarın ya da yerel bir model gerekir.",
+        en: "An AI company of ready-made agents running on your computer. The org chart and each agent's model, effort and status sit in one panel. It is set up on a Mac with the command-line tool; you need your own API key or a local model.",
       },
-      roadmap: true,
       head: {
         name: { tr: "Genel Müdür", en: "General Manager" },
         reports: [

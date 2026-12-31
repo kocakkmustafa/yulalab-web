@@ -650,7 +650,7 @@
   "When can I download it?": "언제 다운로드할 수 있나요?",
   "Ostinato is on the App Store.": "Ostinato는 App Store에 있습니다.",
   "Company": "회사",
-  "An AI company of ready-made agents running locally on your computer. Every agent shares your company's context; the org chart and each agent's model, effort and status sit in one panel.": "내 컴퓨터에서 로컬로 실행되는 준비된 에이전트들로 이루어진 AI 회사. 모든 에이전트가 회사의 맥락을 공유하며, 조직도와 각 에이전트의 모델, 노력 수준, 상태를 하나의 패널에서 볼 수 있습니다.",
+  "An AI company of ready-made agents running on your computer. The org chart and each agent's model, effort and status sit in one panel. It is set up on a Mac with the command-line tool; you need your own API key or a local model.": "내 컴퓨터에서 실행되는, 준비된 에이전트들로 이루어진 AI 회사. 조직도와 각 에이전트의 모델, 에포트, 상태를 하나의 패널에서 볼 수 있어요. Mac에서 명령줄 도구로 설정하며, 본인의 API 키나 로컬 모델이 필요해요.",
   "General Manager": "총괄 매니저",
   "Market Analyst": "시장 분석가",
   "Content and Social Media Lead": "콘텐츠·소셜 미디어 리드",

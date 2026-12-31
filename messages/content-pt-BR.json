@@ -650,7 +650,7 @@
   "When can I download it?": "Quando posso baixar?",
   "Ostinato is on the App Store.": "O Ostinato está na App Store.",
   "Company": "Empresa",
-  "An AI company of ready-made agents running locally on your computer. Every agent shares your company's context; the org chart and each agent's model, effort and status sit in one panel.": "Uma empresa de IA formada por agentes prontos que rodam localmente no seu computador. Cada agente compartilha o contexto da sua empresa; o organograma e o modelo, o esforço e o status de cada agente ficam em um único painel.",
+  "An AI company of ready-made agents running on your computer. The org chart and each agent's model, effort and status sit in one panel. It is set up on a Mac with the command-line tool; you need your own API key or a local model.": "Uma empresa de IA formada por agentes prontos que roda no seu computador. O organograma e o modelo, o esforço e o status de cada agente ficam em um único painel. É configurada em um Mac com a ferramenta de linha de comando; você precisa da sua própria chave de API ou de um modelo local.",
   "General Manager": "Gerente-geral",
   "Market Analyst": "Analista de mercado",
   "Content and Social Media Lead": "Responsável por conteúdo e redes sociais",

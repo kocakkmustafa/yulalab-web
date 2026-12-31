@@ -650,7 +650,7 @@
   "When can I download it?": "什么时候可以下载？",
   "Ostinato is on the App Store.": "Ostinato 已在 App Store 上架。",
   "Company": "公司",
-  "An AI company of ready-made agents running locally on your computer. Every agent shares your company's context; the org chart and each agent's model, effort and status sit in one panel.": "由现成智能体组成、在您的电脑上本地运行的 AI 公司。每个智能体都共享您公司的背景信息；组织架构图以及每个智能体的模型、努力程度和状态集中在一个面板中。",
+  "An AI company of ready-made agents running on your computer. The org chart and each agent's model, effort and status sit in one panel. It is set up on a Mac with the command-line tool; you need your own API key or a local model.": "由现成智能体组成、在您的电脑上运行的 AI 公司。组织架构图以及每个智能体的模型、投入程度和状态集中在一个面板中。在 Mac 上用命令行工具进行设置；您需要自己的 API 密钥或本地模型。",
   "General Manager": "总经理",
   "Market Analyst": "市场分析师",
   "Content and Social Media Lead": "内容与社交媒体负责人",
