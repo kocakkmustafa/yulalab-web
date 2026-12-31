@@ -51,6 +51,23 @@ export function startSiteSmoothScroll(win: Window = window): () => void {
     }
   };
 
+  // A glide under way keeps writing its own positions: it pulls the page back from a jump to a section, and from the
+  // place that Back brings back. So it ends first, and the browser does the rest.
+  const rest = () => {
+    if (lenis?.isScrolling !== "smooth") return;
+    lenis.stop();
+    lenis.start();
+  };
+  const onClick = (event: MouseEvent) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
+    if (link?.hash && link.pathname === win.location.pathname && link.search === win.location.search) rest();
+  };
+  // Before anything on the page hears the click (SectionLink keeps its own from the browser).
+  win.addEventListener("click", onClick, true);
+  // Back, Forward, and a #name typed into the address.
+  win.addEventListener("popstate", rest);
+
   const cancelWait = afterFirstView(() => {
     firstViewDone = true;
     sync();
@@ -70,6 +87,8 @@ export function startSiteSmoothScroll(win: Window = window): () => void {
   return () => {
     stopped = true;
     cancelWait();
+    win.removeEventListener("click", onClick, true);
+    win.removeEventListener("popstate", rest);
     mo.disconnect();
     if (frame) win.cancelAnimationFrame(frame);
     for (const q of queries) q?.removeEventListener?.("change", sync);
