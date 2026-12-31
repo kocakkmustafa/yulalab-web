@@ -6,7 +6,9 @@
  *   env $(pnpm exec tsx scripts/ops/rehearsal/run.ts build) pnpm build
  *   pnpm exec tsx scripts/opening-local.ts [--off NAME=VALUE ...]
  *
- * --off starts the site with a switch turned off, to see the checks go red, for example --off STUDIO_ENABLED=false.
+ * --off starts the site with another value for one of its settings, to see the checks go red: --off LEADS_ENABLED=0 or
+ * --off ALTCHA_ENABLED=0 turns the reading red. Pages are already built, so a switch that only a page reads changes
+ * nothing here (STUDIO_ENABLED=false stays green). A name that the site is not given is refused.
  */
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -33,6 +35,8 @@ async function main(argv: string[]) {
     const sender = senderIn(readFileSync(path.join(ROOT, "src/data/mail-provider-switch.ts"), "utf8"));
     const day = await openDay({ name: "reading", postgres: postgres.url, sender, traces: path.join(ROOT, "test-results") });
     try {
+      const unknown = Object.keys(off).filter((name) => !(name in day.on));
+      if (unknown.length) throw new Error(`--off: the site is not given ${unknown.join(", ")}`);
       day.storeCompletionKey();
       const site = await day.start(off);
       const reading = await run(["node", "scripts/opening-reading.mjs", site.address], { YULA_HEALTH_SECRET: HEALTH_SECRET });
