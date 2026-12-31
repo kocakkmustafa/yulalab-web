@@ -19,7 +19,7 @@ overrides:
   ip-address@10.2.0: 10.3.1
   js-yaml@3.14.2: 3.15.2
   js-yaml@4.1.1: 4.3.3
-  glob@14.0.9: 15.0.5
+  glob@14.0.9: 15.0.14
   minimatch@10.2.5: 11.0.25
   minimatch@11.0.13: 11.0.25
   parse5@8.0.1: 8.1.1
@@ -3013,8 +3013,8 @@ packages:
     resolution: {integrity: sha512-XxwI8EOhVQgWp6iDL+3b0r86f4d6AX6zSU55HfB4ydCEuXLXc5FcYeOu+nnGftS4TEju/11rt4KJPTMgbfmv4A==}
     engines: {node: '>=10.13.0'}
 
-  glob@15.0.5:
-    resolution: {integrity: sha512-mjC33OaVpvGP6fgQfG4IC/NdDnC50EgW0mTvOqMdW43l8UW7tU5iSUEhR8YgZ3z8lEiCCJKVocWcTmQgpnLIzw==}
+  glob@15.0.14:
+    resolution: {integrity: sha512-JkjkvDiWnQ5FkEJrS8ttopgKak3MZMshiBVQBEEiisSdiw1bcE8rGmAz/WkfLXNU9XljJwpWyqvZQIlyg5YTgw==}
     engines: {node: 20 || >=22}
 
   globals@14.0.0:
@@ -3613,6 +3613,10 @@ packages:
 
   minimatch@11.0.25:
     resolution: {integrity: sha512-Oru0C4Ixg+f5WOkcNlaA3a3ZSsLFuCcAlQ0WLA38XtPK55REJF5HwH2nU/c2uCwdDf4vpzrXsYQ/Bx4oigVlVA==}
+    engines: {node: 20 || >=22}
+
+  minimatch@11.0.31:
+    resolution: {integrity: sha512-0VVQGntbs5RFfnaw6ANgBB/l2Vxwxah4TK+yhXnTkpSpnQiBksd+msHqiZj3qhn3iTwZpFWTXZPfnOQCMTtcfA==}
     engines: {node: 20 || >=22}
 
   minimatch@3.1.5:
@@ -5992,7 +5996,7 @@ snapshots:
       comment-json: 4.6.2
       enquirer: 2.4.1
       esbuild: 0.28.2
-      glob: 15.0.5
+      glob: 15.0.14
       next: 16.5.2(@babel/core@7.29.20)(@playwright/test@1.62.1)(@types/node@22.19.18)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       resolve.exports: 2.0.4
       ts-tqdm: 0.8.6
@@ -7820,9 +7824,9 @@ snapshots:
     dependencies:
       is-glob: 4.0.3
 
-  glob@15.0.5:
+  glob@15.0.14:
     dependencies:
-      minimatch: 11.0.25
+      minimatch: 11.0.31
       path-scurry: 4.1.8
 
   globals@14.0.0: {}
@@ -8358,6 +8362,11 @@ snapshots:
       - utf-8-validate
 
   minimatch@11.0.25:
+    dependencies:
+      '@isaacs/nonrecursive-glob-match': 1.1.14
+      brace-expansion: 5.1.6
+
+  minimatch@11.0.31:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.14
       brace-expansion: 5.1.6

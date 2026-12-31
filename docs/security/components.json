@@ -401,8 +401,8 @@
     {
       "id": "EX-OVR-glob-at-14.0.9",
       "kind": "override",
-      "subject": "pnpm override glob@14.0.9 -> 15.0.5",
-      "reason": "GHSA-ph72-6qx5-m2gq, development tools only",
+      "subject": "pnpm override glob@14.0.9 -> 15.0.14",
+      "reason": "GHSA-ph72-6qx5-m2gq, GHSA-w4g8-mp59-hhc3, development tools only",
       "owner": "Orchestration (yulalab web)",
       "date": "2026-12-31",
       "reviewBy": "2027-01-31",
