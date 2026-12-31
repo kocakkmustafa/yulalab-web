@@ -989,7 +989,7 @@
           "planned": "Apply the same principle in the other products as they ship. We do not claim it as a capability of theirs yet."
         },
         "p2": {
-          "name": "Permission and proof for spending steps",
+          "name": "Human approval",
           "planned": "Aim for a similar permission-and-proof language across products. There is no shared component or system for it today."
         },
         "p3": {
