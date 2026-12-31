@@ -80,8 +80,8 @@ export const braavolabs: ProjectConfig = {
     {
       title: { tr: "Politika motoru", en: "Policy engine" },
       description: {
-        tr: "Roller, izinler ve kesin bütçe durdurmaları.",
-        en: "Roles, permissions and hard budget stops.",
+        tr: "Roller ve izinler.",
+        en: "Roles and permissions.",
       },
       icon: "Network",
     },
