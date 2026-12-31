@@ -141,6 +141,19 @@ test("sending by keyboard never leaves it on the page body", async ({ page }) =>
   await expect(page.locator("#status")).toBeFocused();
 });
 
+for (const [name, step, target] of [
+  ["a pending request", { status: 200, body: { ...PENDING, locale: "en" } }, "#heading"],
+  ["an unknown link", { status: 404, body: { error: "x" } }, "#status"],
+  ["an expired link", { status: 410, body: { status: "expired" } }, "#status"],
+] as const) {
+  test(`a retry by keyboard that ends in ${name} puts the keyboard on what appeared`, async ({ page }) => {
+    await fakeFunction(page, [{ status: 503, body: { error: "x" } }, step]);
+    await page.goto(`/motion/consent#token=${TOKEN}`);
+    await page.getByRole("button", { name: MOTION_CONSENT_COPY.en.retry }).press("Enter");
+    await expect(page.locator(target)).toBeFocused();
+  });
+}
+
 test("the request language chosen in the app wins over the link language", async ({ page }) => {
   await fakeFunction(page, [{ status: 200, body: { ...PENDING, locale: "de" } }]);
   await page.goto(`/tr/motion/consent#token=${TOKEN}`);

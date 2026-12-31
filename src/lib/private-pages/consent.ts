@@ -188,6 +188,8 @@ function script(locale: string, endpoint: string | null): string {
   }
   // A pressed button that was disabled or hidden drops the keyboard to the page.
   function dropped() { return !document.activeElement || document.activeElement === document.body; }
+  // Move the keyboard to what appeared instead of the button, unless the reader is elsewhere.
+  function land(node) { if (dropped()) { node.tabIndex = -1; node.focus(); } }
   async function view() {
     const pressed = document.activeElement === retry;
     retry.hidden = true;
@@ -205,12 +207,16 @@ function script(locale: string, endpoint: string | null): string {
       request.hidden = false;
       actions.hidden = false;
       show("", false);
+      if (pressed) land(el("heading"));
       return;
     }
     decided = result.code === 200 ? readDecided(result.data) : null;
     if (decided) { setLocale(result.data.locale); return showDecided(); }
-    if (result.code === 404) return settle(copy.invalid, true);
-    if (result.code === 410) return settle(expiredText(), true);
+    if (result.code === 404 || result.code === 410) {
+      settle(result.code === 404 ? copy.invalid : expiredText(), true);
+      if (pressed) land(status);
+      return;
+    }
     failed(pressed);
   }
   function failed(pressed) {
@@ -224,7 +230,7 @@ function script(locale: string, endpoint: string | null): string {
     // The pressed button is gone: keep the keyboard and the reader at the result.
     function done(message, alert) {
       settle(message, alert);
-      if (pressed && dropped()) { status.tabIndex = -1; status.focus(); }
+      if (pressed) land(status);
     }
     busy(true);
     show(copy.working, false);
