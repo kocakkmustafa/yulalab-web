@@ -109,9 +109,8 @@ describe("product cards and pages: status, buttons and text in all 14 languages"
         expect(p.ctaPrimary).not.toBe(researchLabel);
       }
     }
-    // YL-024b: the coding agent and the Company are roadmap items in the showcase,
-    // so the hero line must not present them as available
-    if (locale === "en") expect(m.product.braavolabs.lede).toMatch(/on the roadmap/);
+    // the hero line is the approved introduction; it names no feature
+    if (locale === "en") expect(m.product.braavolabs.lede).toBe(NEW_CARD_EN.tagline);
     expect(m.product.braavolabs.lede).not.toMatch(/^Chat, a coding agent|^Sohbet, kodlama ajanı/);
     // the in-store products promise a store button; their wording names it
     expect(m.product.lifeos.ctaPrimary).toContain("App Store");
@@ -119,19 +118,20 @@ describe("product cards and pages: status, buttons and text in all 14 languages"
   });
 });
 
-// YL-024b part 2: the Braavolabs card text and home scene 1 must not say again, in
-// the present tense, that the coding agent or the company of ready-made agents runs
-// today (both are roadmap items; the hero line already says so).
-const OLD_CARD_EN = {
-  tagline: "Chat, code, scheduled tasks and an AI company.",
-  short:
-    "A chat and coding agent, scheduled tasks and an AI company of ready-made agents running on your computer, with the cost of every run in view.",
+// The Braavolabs card text, hero line and home scene 1 must not say, in the present
+// tense, that the coding agent or the company of ready-made agents runs today. The
+// introduction is one approved sentence that names neither.
+const OLD_CARD_EN = [
+  "Chat, code, scheduled tasks and an AI company.",
+  "A chat and coding agent, scheduled tasks and an AI company of ready-made agents running on your computer, with the cost of every run in view.",
+  "Chat, scheduled tasks and the cost of every run.",
+  "A chat agent, scheduled tasks and the cost of every run in view. A coding agent and an AI company of ready-made agents are on the roadmap.",
+];
+const INTRO = {
+  tr: "Yapay zekâ ajanların için kontrol merkezi: onlar çalışır, sen izler ve karar verirsin.",
+  en: "A control centre for your AI agents: they work, you watch and decide.",
 };
-const NEW_CARD_EN = {
-  tagline: "Chat, scheduled tasks and the cost of every run.",
-  short:
-    "A chat agent, scheduled tasks and the cost of every run in view. A coding agent and an AI company of ready-made agents are on the roadmap.",
-};
+const NEW_CARD_EN = { tagline: INTRO.en, short: INTRO.en };
 // the 14 old translations of the home scene 1 result line, for the "never again" check
 const OLD_SCENE1_RESULT = [
   "A chat and coding agent takes it on; you see the cost of every run.",
@@ -151,58 +151,28 @@ const OLD_SCENE1_RESULT = [
 ];
 
 // "coding" in each language (a coding agent must not appear as present in the card
-// tagline or the scene 1 line) and the roadmap word each language's hero line uses
+// tagline or the scene 1 line)
 const CODING_WORDS =
   /coding|Coding|kodlama|programación|programmation|programmazione|programação|programowania|pemrograman|कोडिंग|コーディング|코딩|编程|البرمجة/;
-const ROADMAP_WORD: Record<string, string> = {
-  ar: "خارطة الطريق",
-  de: "Roadmap",
-  "es-419": "hoja de ruta",
-  fr: "feuille de route",
-  hi: "रोडमैप",
-  id: "rencana pengembangan",
-  it: "roadmap",
-  ja: "ロードマップ",
-  ko: "로드맵",
-  pl: "w planach",
-  "pt-BR": "roadmap",
-  "zh-Hans": "路线图",
-};
 
 describe("Braavolabs card and home scene 1 do not claim the coding agent or the Company run today", () => {
   const braavolabs = projects.find((p) => p.slug === "braavolabs")!;
 
-  it("registry card text (tr, en): chat, tasks and run cost; the rest on the roadmap", () => {
-    expect(braavolabs.tagline.en).toBe(NEW_CARD_EN.tagline);
-    expect(braavolabs.short.en).toBe(NEW_CARD_EN.short);
-    expect(braavolabs.tagline.tr).not.toMatch(/kod|AI şirketi/i);
-    expect(braavolabs.short.tr).toMatch(/yol haritasında/);
-    expect(braavolabs.short.tr).not.toMatch(/Sohbet ve kodlama/);
-    expect(braavolabs.short.en).not.toMatch(/chat and coding agent|running on your computer/i);
+  it("registry card text (tr, en) is the approved introduction", () => {
+    expect(braavolabs.tagline).toEqual(INTRO);
+    expect(braavolabs.short).toEqual(INTRO);
   });
 
   it.each(SUPPORTED_LOCALES.filter((l) => l !== "en" && l !== "tr").map((l) => [l]))(
-    "%s: content twin carries the corrected card text, not the old claim",
+    "%s: content twin and hero line carry the same introduction, not an old one",
     async (locale) => {
       const c = (await import(`../messages/content-${locale}.json`)).default as Record<string, string>;
-      expect(c[OLD_CARD_EN.tagline], `${locale} old tagline key`).toBeUndefined();
-      expect(c[OLD_CARD_EN.short], `${locale} old short key`).toBeUndefined();
-      for (const key of [NEW_CARD_EN.tagline, NEW_CARD_EN.short]) {
-        const v = c[key];
-        expect(v?.trim(), `${locale} ${key}`).toBeTruthy();
-        expect(v, `${locale} still English`).not.toBe(key);
-      }
-      // the short text keeps both parts: present part, then the roadmap part, worded
-      // like this language's own hero line (product.braavolabs.lede)
-      expect(c[NEW_CARD_EN.short].length, `${locale} short has both parts`).toBeGreaterThan(
-        c[NEW_CARD_EN.tagline].length,
-      );
-      expect(c[NEW_CARD_EN.short], `${locale} short names the roadmap`).toContain(ROADMAP_WORD[locale]);
-      expect((await load(locale)).product.braavolabs.lede, `${locale} lede names the roadmap`).toContain(
-        ROADMAP_WORD[locale],
-      );
-      // the coding agent is not offered as present: the tagline never names coding
-      expect(c[NEW_CARD_EN.tagline], `${locale} tagline`).not.toMatch(CODING_WORDS);
+      for (const old of OLD_CARD_EN) expect(c[old], `${locale} old card key`).toBeUndefined();
+      const v = c[INTRO.en];
+      expect(v?.trim(), locale).toBeTruthy();
+      expect(v, `${locale} still English`).not.toBe(INTRO.en);
+      expect((await load(locale)).product.braavolabs.lede, `${locale} hero line`).toBe(v);
+      expect(v, `${locale} introduction`).not.toMatch(CODING_WORDS);
     },
   );
 
@@ -217,8 +187,8 @@ describe("Braavolabs card and home scene 1 do not claim the coding agent or the 
   });
 });
 
-// YL-024b3: the "Next up" body speaks of the Company as planned, the hero line names
-// the iOS app (the only phone app today), and the 2D home cards use the page language.
+// YL-024b3: the "Next up" body speaks of the Company as planned, the hero line says
+// nothing about a phone app, and the 2D home cards use the page language.
 const PLAN_WORD: Record<string, RegExp> = {
   tr: /planlan/, en: /planned/, ar: /المخطط/, de: /Geplant/, "es-419": /previsto/, fr: /prévue/,
   hi: /योजना/, id: /Direncanakan/, it: /previsto/, ja: /予定/, ko: /계획/, pl: /Ma działać/,
@@ -235,11 +205,10 @@ const OLD_PHONE = [
 ];
 
 describe("YL-024b3: Braavolabs wording, all 14 languages", () => {
-  it.each(SUPPORTED_LOCALES.map((l) => [l]))("%s: Company body is planned; hero line names the iOS app", async (locale) => {
+  it.each(SUPPORTED_LOCALES.map((l) => [l]))("%s: Company body is planned; hero line has no old phone wording", async (locale) => {
     const b = (await load(locale)).product.braavolabs;
     expect(b.pitch3Body, `${locale} pitch3Body plan wording`).toMatch(PLAN_WORD[locale]);
     for (const re of OLD_PRESENT) expect(b.pitch3Body, `${locale} old present tense`).not.toMatch(re);
-    expect(b.lede, `${locale} lede names iOS`).toContain("iOS");
     for (const w of OLD_PHONE) expect(b.lede, `${locale} old phone wording`).not.toContain(w);
   });
 

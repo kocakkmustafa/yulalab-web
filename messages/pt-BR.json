@@ -377,7 +377,7 @@
     },
     "braavolabs": {
       "eyebrow": "Produto {n} · Sua própria empresa de IA",
-      "lede": "Chat, tarefas agendadas e o custo de cada execução à vista, com gerenciamento pela web e pelo aplicativo para iOS. Um agente de programação e uma empresa de IA formada por agentes prontos que rodam no seu computador estão no roadmap.",
+      "lede": "Uma central de controle para seus agentes de IA: eles trabalham, você acompanha e decide.",
       "pitchTitle": "Transforme a IA de um único modelo em uma equipe.",
       "pitch1Title": "Pergunte aos modelos lado a lado.",
       "pitch1Body": "Faça a mesma pergunta a modelos da Anthropic, OpenAI, Google, Mistral e outros provedores e compare as respostas. Você usa suas próprias chaves, em uma interface disponível em 14 idiomas.",
