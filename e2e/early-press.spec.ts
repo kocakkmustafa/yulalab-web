@@ -84,6 +84,31 @@ for (const { name, how } of [{ name: "by finger", how: "tap" }, { name: "by mous
   });
 }
 
+// A slow line: React listens, but a script of the page is still on its way, and the menu button is pressed. One press must open the menu.
+for (const { name, how } of [{ name: "by finger", how: "tap" }, { name: "by mouse", how: "click" }, { name: "with Enter", how: "enter" }] as const) {
+  test(`opening off: the menu pressed ${name} while a script of the page is still missing opens, and stays open`, async ({ page }) => {
+    test.setTimeout(90_000);
+    const button = page.locator("header button[aria-controls='site-mobile-navigation']");
+    await page.goto("/");
+    const last = await page.evaluate(() => [...document.head.querySelectorAll<HTMLScriptElement>('script[async][src*="/_next/static/"]')].at(-1)!.src.split("/").pop()!);
+    let release = () => {};
+    const pressed = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+      if (route.request().url().endsWith(last)) await pressed;
+      await route.continue().catch(() => {});
+    });
+    await page.goto("/", { waitUntil: "commit" });
+    await page.waitForFunction(() => Boolean(document.querySelector("header button[aria-controls='site-mobile-navigation']")) && Object.keys(document).some((key) => key.startsWith("_reactListening")), undefined, { polling: 10 });
+    if (how === "tap") await button.tap({ noWaitAfter: true });
+    else if (how === "click") await button.click({ noWaitAfter: true });
+    else await button.press("Enter", { noWaitAfter: true });
+    release();
+    await expect(page.locator("#site-mobile-navigation")).toBeVisible();
+    await page.waitForTimeout(1_000);
+    await expect(page.locator("#site-mobile-navigation")).toBeVisible();
+  });
+}
+
 // The drawer is opened by src/lib/early-menu.ts until the header says it is ready; whatever is done with it next, React
 // carries on from there, and nothing is done twice.
 const BUTTON = "header button[data-menu-button]";
