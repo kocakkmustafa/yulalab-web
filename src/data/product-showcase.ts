@@ -216,8 +216,8 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         question: { tr: "Hangi platformlarda var?", en: "Which platforms is it on?" },
         answer: {
-          tr: "Bugün web'de ve iOS'ta. Masaüstü, komut satırı ve Android yakında.",
-          en: "Today on the web and iOS. Desktop, command line and Android are coming soon.",
+          tr: "Bugün web'de, iOS'ta ve komut satırında (Mac). Masaüstü ve Android yakında.",
+          en: "Today on the web, iOS and the command line (Mac). Desktop and Android are coming soon.",
         },
       },
       {

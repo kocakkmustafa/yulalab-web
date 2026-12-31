@@ -635,7 +635,7 @@
   "Which AI models does it use?": "使用哪些 AI 模型？",
   "The providers you connect with your own keys; the provider can be chosen for each step.": "使用您以自己的密钥连接的提供商；每一步都可以单独选择提供商。",
   "Which platforms is it on?": "支持哪些平台？",
-  "Today on the web and iOS. Desktop, command line and Android are coming soon.": "目前支持网页端和 iOS。桌面端、命令行和 Android 即将推出。",
+  "Today on the web, iOS and the command line (Mac). Desktop and Android are coming soon.": "目前支持网页端、iOS 和命令行（Mac）。桌面端和 Android 即将推出。",
   "What happens when a step fails?": "某个步骤失败会怎样？",
   "Where is my data kept?": "我的数据保存在哪里？",
   "The Braavolabs privacy policy sets out what data is processed where.": "哪些数据在哪里处理，Braavolabs 隐私政策中有说明。",

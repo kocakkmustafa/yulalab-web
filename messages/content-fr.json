@@ -635,7 +635,7 @@
   "Which AI models does it use?": "Quels modèles d’IA utilise-t-il ?",
   "The providers you connect with your own keys; the provider can be chosen for each step.": "Les fournisseurs que vous connectez avec vos propres clés ; le fournisseur peut être choisi pour chaque étape.",
   "Which platforms is it on?": "Sur quelles plateformes est-il disponible ?",
-  "Today on the web and iOS. Desktop, command line and Android are coming soon.": "Aujourd’hui sur le web et iOS. Ordinateur, ligne de commande et Android arrivent prochainement.",
+  "Today on the web, iOS and the command line (Mac). Desktop and Android are coming soon.": "Aujourd’hui sur le web, iOS et en ligne de commande (Mac). Les versions ordinateur et Android arrivent bientôt.",
   "What happens when a step fails?": "Que se passe-t-il si une étape échoue ?",
   "Where is my data kept?": "Où mes données sont-elles conservées ?",
   "The Braavolabs privacy policy sets out what data is processed where.": "La politique de confidentialité de Braavolabs précise quelles données sont traitées et où.",

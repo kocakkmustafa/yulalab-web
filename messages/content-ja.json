@@ -635,7 +635,7 @@
   "Which AI models does it use?": "どのAIモデルを使いますか？",
   "The providers you connect with your own keys; the provider can be chosen for each step.": "ご自身のキーで接続したプロバイダーを使います。プロバイダーはステップごとに選べます。",
   "Which platforms is it on?": "どのプラットフォームで使えますか？",
-  "Today on the web and iOS. Desktop, command line and Android are coming soon.": "現在はWebとiOSで利用できます。デスクトップ、コマンドライン、Androidは近日公開予定です。",
+  "Today on the web, iOS and the command line (Mac). Desktop and Android are coming soon.": "現在はWeb、iOS、コマンドライン（Mac）で利用できます。デスクトップとAndroidは近日公開予定です。",
   "What happens when a step fails?": "ステップが失敗したらどうなりますか？",
   "Where is my data kept?": "データはどこに保存されますか？",
   "The Braavolabs privacy policy sets out what data is processed where.": "どのデータがどこで処理されるかは、Braavolabsプライバシーポリシーに記載しています。",

@@ -635,7 +635,7 @@
   "Which AI models does it use?": "यह कौन-से AI मॉडल इस्तेमाल करता है?",
   "The providers you connect with your own keys; the provider can be chosen for each step.": "वे प्रदाता जिन्हें आप अपनी कुंजियों से जोड़ते हैं; हर चरण के लिए प्रदाता अलग से चुना जा सकता है।",
   "Which platforms is it on?": "यह किन प्लेटफ़ॉर्म पर उपलब्ध है?",
-  "Today on the web and iOS. Desktop, command line and Android are coming soon.": "फ़िलहाल वेब और iOS पर। डेस्कटॉप, कमांड लाइन और Android जल्द आ रहे हैं।",
+  "Today on the web, iOS and the command line (Mac). Desktop and Android are coming soon.": "आज वेब, iOS और कमांड लाइन (Mac) पर। डेस्कटॉप और Android जल्द आ रहे हैं।",
   "What happens when a step fails?": "कोई चरण विफल हो जाए तो क्या होता है?",
   "Where is my data kept?": "मेरा डेटा कहाँ रखा जाता है?",
   "The Braavolabs privacy policy sets out what data is processed where.": "कौन-सा डेटा कहाँ संसाधित होता है, यह Braavolabs की गोपनीयता नीति में बताया गया है।",
