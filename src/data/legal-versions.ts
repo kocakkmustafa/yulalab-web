@@ -48,6 +48,8 @@ export interface ArchivedLegalVersion {
   date: string;
   /** Each entry is `[tr, en]`; not translated into the other twelve locales (see the file comment). */
   changes: readonly (readonly [string, string])[];
+  /** The same entries in all languages, where they exist (the version `src/lib/host-text.ts` adds); shown in the language of the page. */
+  all?: readonly Readonly<Record<Locale, string>>[];
 }
 
 export interface LegalDoc {
@@ -139,6 +141,18 @@ const PRIVACY_MOTION_2026_12_11: LegalVersion = {
   ],
 };
 
+// 2026-12-17 (Ostinato request of 2026-12-17, founder decision of 2026-12-16): the camera-video sentence is not
+// backed by an on-device network capture of the camera path, and the camera part is closed in this release.
+const PRIVACY_MOTION_2026_12_17: LegalVersion = {
+  date: "2026-12-17",
+  changes: [
+    {
+      tr: "Kamera videosunun kaydedilmediğini ve Motion sunucusuna yüklenmediğini söyleyen cümle kaldırıldı; sayfa, bu sürümde kamera koçluğunun kapalı olduğunu ve kursların kamera izni gerektirmediğini söylemeyi sürdürüyor.",
+      en: "The sentence saying camera video is not recorded or uploaded to Motion servers was removed; the page still says that camera coaching is disabled in this release and that the courses do not require camera permission.",
+    },
+  ],
+};
+
 const DELETE_MOTION_2026_12_02: LegalVersion = {
   date: "2026-12-02",
   changes: [
@@ -179,18 +193,18 @@ export const LEGAL_VERSIONS: Record<LegalDocKey, LegalDoc> = {
     archive: [NOTICES_2026_10_30],
   },
   "privacy-motion": {
-    // 2026-12-17 (Ostinato request of 2026-12-17, founder decision of 2026-12-16): the camera-video sentence is not
-    // backed by an on-device network capture of the camera path, and the camera part is closed in this release.
+    // The microphone wording names the measured lessons. The day is the first one on which visitors read it.
     current: {
-      date: "2026-12-17",
+      date: "2026-12-30",
       changes: [
         {
-          tr: "Kamera videosunun kaydedilmediğini ve Motion sunucusuna yüklenmediğini söyleyen cümle kaldırıldı; sayfa, bu sürümde kamera koçluğunun kapalı olduğunu ve kursların kamera izni gerektirmediğini söylemeyi sürdürüyor.",
-          en: "The sentence saying camera video is not recorded or uploaded to Motion servers was removed; the page still says that camera coaching is disabled in this release and that the courses do not require camera permission.",
+          tr: "Mikrofon ifadesi artık Ostinato'nun gitar ve kulak eğitimi kurslarındaki ölçülü dersleri, sonucun nasıl gösterildiğini ve mikrofonsuz sonraki bölümlerin kilitli kalabileceğini anlatıyor; kursun mikrofonsuz tamamlanabileceğini söyleyen cümle kaldırıldı.",
+          en: "The microphone wording now describes the measured lessons in Ostinato's guitar and ear-training courses, how the result is shown, and that later parts can stay locked without the microphone; the sentence saying that the course can be completed without it was removed.",
         },
       ],
     },
     archive: [
+      archivedVersion(PRIVACY_MOTION_2026_12_17),
       archivedVersion(PRIVACY_MOTION_2026_12_11),
       archivedVersion(PRIVACY_MOTION_2026_12_02),
       {

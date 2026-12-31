@@ -1,6 +1,6 @@
 import { LinkedHeading } from "@/components/journey/LinkedHeading";
 import { useLocale } from "next-intl";
-import type { LegalDocKey } from "@/data/legal-versions";
+import type { ArchivedLegalVersion, LegalDocKey } from "@/data/legal-versions";
 import type { Locale } from "@/i18n/locales";
 import { legalDoc } from "@/lib/legal-text";
 import { text } from "@/lib/localized";
@@ -8,14 +8,15 @@ import { text } from "@/lib/localized";
 /**
  * WEB-073: "what changed in this version" box and the list of earlier versions for a legal page.
  * The current version's items go through the normal TR/EN + catalogue path (all fourteen languages).
- * Archived items are Turkish and English only: other locales read the English text, marked "English".
+ * Archived items are Turkish and English only: other locales read the English text, marked "English". A version that has
+ * its items in all languages (`all`) shows them in the language of the page.
  * The legal text itself is untouched: this is a dated summary, not a replacement for the text.
  */
 export function WhatChanged({ doc }: { doc: LegalDocKey }) {
   const locale = useLocale();
   const { current, archive } = legalDoc(doc);
   if (current.withoutList) return null;
-  const archiveInEnglishOnly = locale !== "tr" && locale !== "en";
+  const inEnglishOnly = (version: ArchivedLegalVersion) => locale !== "tr" && locale !== "en" && !version.all;
 
   return (
     <aside
@@ -46,11 +47,11 @@ export function WhatChanged({ doc }: { doc: LegalDocKey }) {
               <div key={version.date}>
                 <p className="font-mono text-[11px] tracking-widest uppercase text-ink-400">
                   <time dateTime={version.date}>{version.date}</time>
-                  {archiveInEnglishOnly && <> · {text(locale, "İngilizce", "English")}</>}
+                  {inEnglishOnly(version) && <> · {text(locale, "İngilizce", "English")}</>}
                 </p>
-                <ul className="mt-2 list-disc ps-5 space-y-2" lang={archiveInEnglishOnly ? "en" : undefined} dir={archiveInEnglishOnly ? "ltr" : undefined}>
-                  {version.changes.map(([tr, en]) => (
-                    <li key={en}>{locale === "tr" ? tr : en}</li>
+                <ul className="mt-2 list-disc ps-5 space-y-2" lang={inEnglishOnly(version) ? "en" : undefined} dir={inEnglishOnly(version) ? "ltr" : undefined}>
+                  {version.changes.map(([tr, en], index) => (
+                    <li key={en}>{version.all?.[index][locale as Locale] ?? (locale === "tr" ? tr : en)}</li>
                   ))}
                 </ul>
               </div>
