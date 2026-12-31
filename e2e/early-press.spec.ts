@@ -83,3 +83,52 @@ for (const { name, how } of [{ name: "by finger", how: "tap" }, { name: "by mous
     await expect(page.locator("#site-mobile-navigation")).toBeVisible();
   });
 }
+
+// The drawer is opened by src/lib/early-menu.ts until the header says it is ready; whatever is done with it next, React
+// carries on from there, and nothing is done twice.
+const BUTTON = "header button[data-menu-button]";
+const DRAWER = "#site-mobile-navigation";
+
+for (const { name, after } of [
+  { name: "closed with its button", after: "close" },
+  { name: "closed with Escape", after: "escape" },
+  { name: "closed by a press beside it", after: "beside" },
+  { name: "left by one of its links", after: "link" },
+] as const) {
+  test(`opening off: the menu opened before the header is ready can be ${name}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    // Heard before the site's own listeners: was the header ready when the finger went down?
+    await page.addInitScript((selector) => {
+      addEventListener("pointerdown", () => {
+        (window as unknown as { __early?: boolean }).__early ??= !document.querySelector(`${selector}[data-menu-ready]`);
+      }, true);
+    }, BUTTON);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+    await page.goto("/", { waitUntil: "commit" });
+    const place = await page.waitForFunction((selector) => {
+      const button = document.querySelector<HTMLElement>(selector);
+      if (!button || !Object.keys(document).some((key) => key.startsWith("_reactListening"))) return undefined;
+      const { x, y, width, height } = button.getBoundingClientRect();
+      return width > 0 ? { x: x + width / 2, y: y + height / 2 } : undefined;
+    }, BUTTON, { polling: 10 });
+    const { x, y } = (await place.jsonValue())!;
+    await page.touchscreen.tap(x, y);
+    const drawer = page.locator(`${DRAWER}[open]`);
+    await expect(drawer).toBeVisible({ timeout: 30_000 });
+    expect(await page.evaluate(() => (window as unknown as { __early?: boolean }).__early), "the press came before the header was ready").toBe(true);
+    if (after === "close") await drawer.locator(".mm-close").tap();
+    else if (after === "escape") await page.keyboard.press("Escape");
+    else if (after === "beside") await page.touchscreen.tap(10, y + 200);
+    else await drawer.locator('nav a[href="/projects"]').first().tap();
+    if (after === "link") await page.waitForURL("**/projects", { timeout: 30_000 });
+    await expect(page.locator(DRAWER)).toBeHidden({ timeout: 30_000 });
+    await expect(page.locator(BUTTON)).toHaveAttribute("data-menu-ready", "");
+    await expect(page.locator(BUTTON)).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
+    // And it opens again, the usual way.
+    await page.locator(BUTTON).tap();
+    await expect(drawer).toBeVisible();
+    await expect(page.locator(BUTTON)).toHaveAttribute("aria-expanded", "true");
+  });
+}

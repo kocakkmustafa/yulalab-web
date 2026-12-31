@@ -1,0 +1,68 @@
+/**
+ * The menu button of the header, pressed while the page loads (home page without the 3D opening, and every page of that build).
+ *
+ * A press that comes before React has taken over the page makes it do so in one piece, inside the press, and the menu opens only
+ * after that. The browser can open the drawer by itself: until the header says it is ready, the press is kept from React, the
+ * dialog is opened here, as the header would draw it, and React takes over the page in its own small steps. The header then finds
+ * the drawer open and carries on from there (src/components/layout/Header.tsx).
+ *
+ * Called from src/instrumentation-client.ts, before React begins.
+ */
+export const MENU_CLASSES = {
+  dialog: { open: "pointer-events-auto opacity-100", closed: "pointer-events-none opacity-0" },
+  panel: { open: "translate-x-0", closed: "translate-x-full" },
+};
+/** On the menu button once React answers it. */
+export const MENU_READY = "data-menu-ready";
+
+const BUTTON = "button[data-menu-button]";
+/** Each of these, heard by React before it has the page, makes it take over at once; a focus is one too. */
+const EVENTS = ["pointerdown", "pointerup", "pointercancel", "mousedown", "mouseup", "touchstart", "touchend", "touchcancel", "click", "dblclick",
+  "contextmenu", "keydown", "keypress", "keyup", "focusin", "focusout"] as const;
+
+function draw(button: Element, dialog: HTMLDialogElement, open: boolean): void {
+  const panel = dialog.querySelector("[data-site-mobile-panel]");
+  const swap = (element: Element, classes: { open: string; closed: string }) => {
+    element.classList.remove(...(open ? classes.closed : classes.open).split(" "));
+    element.classList.add(...(open ? classes.open : classes.closed).split(" "));
+  };
+  swap(dialog, MENU_CLASSES.dialog);
+  if (panel) swap(panel, MENU_CLASSES.panel);
+  panel?.setAttribute("data-open", String(open));
+  dialog.toggleAttribute("inert", !open);
+  dialog.setAttribute("aria-hidden", String(!open));
+  button.setAttribute("aria-expanded", String(open));
+}
+
+export function holdEarlyMenu(): void {
+  let opening = false;
+  const hold = (event: Event) => {
+    // What opening the drawer itself sets off, the focus moving.
+    if (opening) { event.stopPropagation(); return; }
+    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>(BUTTON) : null;
+    if (document.querySelector(`${BUTTON}[${MENU_READY}]`)) {
+      for (const type of EVENTS) window.removeEventListener(type, hold, true);
+      return;
+    }
+    if (!button) return;
+    const dialog = document.getElementById(button.getAttribute("aria-controls") ?? "");
+    if (!(dialog instanceof HTMLDialogElement) || typeof dialog.showModal !== "function") return;
+    event.stopPropagation();
+    if (event.type !== "click" || dialog.open) return;
+    opening = true;
+    try {
+      // Safari does not focus a button that is tapped; the closing menu gives the focus back to what had it.
+      button.focus();
+      draw(button, dialog, true);
+      dialog.showModal();
+      dialog.querySelector<HTMLElement>(".mm-close")?.focus();
+    } finally {
+      opening = false;
+    }
+    // Closed by the browser alone (Escape) before React is there: draw it closed again.
+    dialog.addEventListener("close", () => {
+      if (!button.hasAttribute(MENU_READY)) draw(button, dialog, false);
+    }, { once: true });
+  };
+  for (const type of EVENTS) window.addEventListener(type, hold, true);
+}
