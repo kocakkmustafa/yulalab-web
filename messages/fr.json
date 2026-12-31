@@ -511,7 +511,7 @@
         "s1": "Lire le brief et lister les idées de publications.",
         "s2": "Rédiger chaque publication dans votre ton.",
         "s3": "Rassembler les brouillons pour votre relecture.",
-        "a1": "Une étape qui dépense de l’argent attend votre validation.",
+        "a1": "Quand un agent demande une approbation, cette action n’est pas exécutée sans votre oui.",
         "a2": "Exemple : vous lisez les brouillons et vous décidez.",
         "riskNote": "Le résultat est un brouillon que vous relisez.",
         "output": "Un ensemble de brouillons de publications, prêts pour votre relecture."
@@ -522,7 +522,7 @@
         "s1": "Rassembler les documents que vous indiquez.",
         "s2": "Regrouper les constats par thème.",
         "s3": "Rédiger un court résumé.",
-        "a1": "Une étape qui dépense de l’argent attend votre validation.",
+        "a1": "Quand un agent demande une approbation, cette action n’est pas exécutée sans votre oui.",
         "a2": "Exemple : vous choisissez les documents utilisés.",
         "riskNote": "Il lit vos propres documents ; c’est donc vous qui décidez ce qu’il peut lire.",
         "output": "Un court brouillon de rapport avec les points qui demandent une décision."
@@ -533,7 +533,7 @@
         "s1": "Lire le code et trouver la cause probable.",
         "s2": "Proposer une modification et un test associé.",
         "s3": "Présenter la modification proposée.",
-        "a1": "Une étape qui dépense de l’argent attend votre validation.",
+        "a1": "Quand un agent demande une approbation, cette action n’est pas exécutée sans votre oui.",
         "a2": "Exemple : vous relisez chaque modification proposée.",
         "riskNote": "Il touche au code derrière votre produit ; chaque modification attend donc votre feu vert.",
         "output": "Une modification de code proposée avec son test, à relire."
@@ -989,7 +989,7 @@
           "planned": "Appliquer le même principe dans les autres produits à mesure de leur sortie. Nous ne le présentons pas encore comme une capacité de leur part."
         },
         "p2": {
-          "name": "Autorisation et preuve pour les étapes qui dépensent",
+          "name": "Approbation humaine",
           "planned": "Viser un langage d’autorisation et de preuve similaire d’un produit à l’autre. Il n’existe aujourd’hui ni composant ni système partagé pour cela."
         },
         "p3": {

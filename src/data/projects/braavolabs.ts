@@ -70,10 +70,10 @@ export const braavolabs: ProjectConfig = {
       icon: "FileSearch",
     },
     {
-      title: { tr: "Harcama onayı", en: "Spend approval" },
+      title: { tr: "İnsan onayı", en: "Human approval" },
       description: {
-        tr: "Para harcayan adımlar açık bir insan onayını bekler; her adım denetim izinde görünür.",
-        en: "Steps that spend money wait for an explicit human approval; every step shows in the audit trail.",
+        tr: "Ajan onay istediğinde, bir insan evet demeden o işlem yapılmaz.",
+        en: "When an agent asks for approval, that action does not run without a person's yes.",
       },
       icon: "ShieldCheck",
     },

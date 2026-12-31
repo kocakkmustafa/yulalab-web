@@ -511,7 +511,7 @@
         "s1": "Przeczytać brief i wypisać pomysły na posty.",
         "s2": "Napisać każdy post w Twoim tonie.",
         "s3": "Zebrać szkice do Twojej oceny.",
-        "a1": "Krok, który wiąże się z wydatkiem, czeka na Twoje zatwierdzenie.",
+        "a1": "Gdy agent prosi o zatwierdzenie, to działanie nie zostanie wykonane bez Twojej zgody.",
         "a2": "Przykład: czytasz szkice i decydujesz.",
         "riskNote": "Wynikiem jest szkic, który oceniasz.",
         "output": "Zestaw szkiców postów, gotowy do Twojej oceny."
@@ -522,7 +522,7 @@
         "s1": "Zebrać materiały, które wskażesz.",
         "s2": "Pogrupować ustalenia według tematów.",
         "s3": "Napisać krótkie podsumowanie.",
-        "a1": "Krok, który wiąże się z wydatkiem, czeka na Twoje zatwierdzenie.",
+        "a1": "Gdy agent prosi o zatwierdzenie, to działanie nie zostanie wykonane bez Twojej zgody.",
         "a2": "Przykład: wybierasz, których materiałów użyć.",
         "riskNote": "Czyta Twoje własne materiały, więc to Ty decydujesz, co wolno mu czytać.",
         "output": "Krótki szkic raportu z punktami wymagającymi decyzji."
@@ -533,7 +533,7 @@
         "s1": "Przeczytać kod i znaleźć prawdopodobną przyczynę.",
         "s2": "Zaproponować zmianę i test do niej.",
         "s3": "Przedstawić proponowaną zmianę.",
-        "a1": "Krok, który wiąże się z wydatkiem, czeka na Twoje zatwierdzenie.",
+        "a1": "Gdy agent prosi o zatwierdzenie, to działanie nie zostanie wykonane bez Twojej zgody.",
         "a2": "Przykład: oceniasz każdą proponowaną zmianę.",
         "riskNote": "Dotyka kodu stojącego za Twoim produktem, więc każda zmiana czeka na Ciebie.",
         "output": "Proponowana zmiana w kodzie wraz z testem, do Twojej oceny."
@@ -989,7 +989,7 @@
           "planned": "Zastosować tę samą zasadę w pozostałych produktach, w miarę jak będą wydawane. Nie twierdzimy jeszcze, że to ich możliwość."
         },
         "p2": {
-          "name": "Zgoda i dowód dla kroków wiążących się z wydatkami",
+          "name": "Zatwierdzenie przez człowieka",
           "planned": "Dążyć do podobnego języka zgody i dowodu we wszystkich produktach. Dziś nie ma do tego wspólnego komponentu ani systemu."
         },
         "p3": {

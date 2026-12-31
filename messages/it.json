@@ -511,7 +511,7 @@
         "s1": "Leggere il brief ed elencare le idee per i post.",
         "s2": "Scrivere ogni post con il tuo tono.",
         "s3": "Raccogliere le bozze per la tua revisione.",
-        "a1": "Un passaggio che comporta una spesa attende la tua approvazione.",
+        "a1": "Quando un agente chiede l’approvazione, quell’azione non viene eseguita senza il tuo sì.",
         "a2": "Esempio: leggi le bozze e decidi tu.",
         "riskNote": "Il risultato è una bozza che puoi rivedere.",
         "output": "Una serie di bozze di post, pronte per la tua revisione."
@@ -522,7 +522,7 @@
         "s1": "Raccogliere il materiale che indichi.",
         "s2": "Raggruppare i risultati per tema.",
         "s3": "Scrivere un breve riepilogo.",
-        "a1": "Un passaggio che comporta una spesa attende la tua approvazione.",
+        "a1": "Quando un agente chiede l’approvazione, quell’azione non viene eseguita senza il tuo sì.",
         "a2": "Esempio: scegli tu quale materiale viene usato.",
         "riskNote": "Legge il tuo materiale, quindi decidi tu cosa può leggere.",
         "output": "La bozza di un breve report con i punti che richiedono una decisione."
@@ -533,7 +533,7 @@
         "s1": "Leggere il codice e trovare la causa probabile.",
         "s2": "Proporre una modifica e un test per verificarla.",
         "s3": "Presentare la modifica proposta.",
-        "a1": "Un passaggio che comporta una spesa attende la tua approvazione.",
+        "a1": "Quando un agente chiede l’approvazione, quell’azione non viene eseguita senza il tuo sì.",
         "a2": "Esempio: rivedi ogni modifica proposta.",
         "riskNote": "Interviene sul codice dietro il tuo prodotto, quindi ogni modifica attende te.",
         "output": "Una modifica al codice proposta, con il suo test, da rivedere."
@@ -989,7 +989,7 @@
           "planned": "Applicare lo stesso principio agli altri prodotti man mano che escono. Per ora non lo dichiariamo come loro capacità."
         },
         "p2": {
-          "name": "Permesso e prova per i passaggi che comportano spese",
+          "name": "Approvazione umana",
           "planned": "Puntare a un linguaggio simile di permesso e prova in tutti i prodotti. Oggi non esiste un componente o un sistema condiviso per questo."
         },
         "p3": {

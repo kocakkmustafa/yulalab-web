@@ -511,7 +511,7 @@
         "s1": "Das Briefing lesen und die Beitragsideen auflisten.",
         "s2": "Jeden Beitrag in Ihrem Ton entwerfen.",
         "s3": "Die Entwürfe zu Ihrer Durchsicht sammeln.",
-        "a1": "Ein Schritt, der Geld kostet, wartet auf Ihre Freigabe.",
+        "a1": "Wenn ein Agent um Freigabe bittet, wird diese Aktion nicht ohne Ihr Ja ausgeführt.",
         "a2": "Beispiel: Sie lesen die Entwürfe und entscheiden.",
         "riskNote": "Das Ergebnis ist ein Entwurf, den Sie prüfen.",
         "output": "Eine Reihe von Beitragsentwürfen, bereit zu Ihrer Prüfung."
@@ -522,7 +522,7 @@
         "s1": "Das Material sammeln, auf das Sie verweisen.",
         "s2": "Die Ergebnisse nach Themen gruppieren.",
         "s3": "Eine kurze Zusammenfassung schreiben.",
-        "a1": "Ein Schritt, der Geld kostet, wartet auf Ihre Freigabe.",
+        "a1": "Wenn ein Agent um Freigabe bittet, wird diese Aktion nicht ohne Ihr Ja ausgeführt.",
         "a2": "Beispiel: Sie wählen, welches Material verwendet wird.",
         "riskNote": "Es liest Ihr eigenes Material, daher entscheiden Sie, was es lesen darf.",
         "output": "Ein kurzer Berichtsentwurf mit den Punkten, die eine Entscheidung brauchen."
@@ -533,7 +533,7 @@
         "s1": "Den Code lesen und die wahrscheinliche Ursache finden.",
         "s2": "Eine Änderung und einen passenden Test vorschlagen.",
         "s3": "Die vorgeschlagene Änderung vorlegen.",
-        "a1": "Ein Schritt, der Geld kostet, wartet auf Ihre Freigabe.",
+        "a1": "Wenn ein Agent um Freigabe bittet, wird diese Aktion nicht ohne Ihr Ja ausgeführt.",
         "a2": "Beispiel: Sie prüfen jede vorgeschlagene Änderung.",
         "riskNote": "Es berührt den Code hinter Ihrem Produkt, daher wartet jede Änderung auf Sie.",
         "output": "Ein Änderungsvorschlag am Code samt Test, den Sie prüfen können."
@@ -989,7 +989,7 @@
           "planned": "Dasselbe Prinzip auf die anderen Produkte anwenden, sobald sie erscheinen. Als deren Fähigkeit behaupten wir es noch nicht."
         },
         "p2": {
-          "name": "Berechtigung und Nachweis für Schritte, die Geld kosten",
+          "name": "Freigabe durch einen Menschen",
           "planned": "Ziel ist eine ähnliche Sprache für Berechtigung und Nachweis über alle Produkte hinweg. Eine gemeinsame Komponente oder ein gemeinsames System dafür gibt es heute nicht."
         },
         "p3": {

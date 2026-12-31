@@ -511,7 +511,7 @@
         "s1": "Ler o briefing e listar as ideias de posts.",
         "s2": "Redigir cada post no seu tom.",
         "s3": "Reunir os rascunhos para a sua revisão.",
-        "a1": "Uma etapa que gasta dinheiro aguarda a sua aprovação.",
+        "a1": "Quando um agente pede aprovação, essa ação não é executada sem o seu sim.",
         "a2": "Exemplo: você lê os rascunhos e decide.",
         "riskNote": "O resultado é um rascunho que você revisa.",
         "output": "Um conjunto de rascunhos de posts, pronto para a sua revisão."
@@ -522,7 +522,7 @@
         "s1": "Reunir o material que você indicar.",
         "s2": "Agrupar os achados por tema.",
         "s3": "Escrever um resumo curto.",
-        "a1": "Uma etapa que gasta dinheiro aguarda a sua aprovação.",
+        "a1": "Quando um agente pede aprovação, essa ação não é executada sem o seu sim.",
         "a2": "Exemplo: você escolhe qual material é usado.",
         "riskNote": "Ele lê o seu próprio material, então você decide o que ele pode ler.",
         "output": "Um rascunho de relatório curto com os pontos que precisam de decisão."
@@ -533,7 +533,7 @@
         "s1": "Ler o código e encontrar a causa provável.",
         "s2": "Propor uma alteração e um teste para ela.",
         "s3": "Apresentar a alteração proposta.",
-        "a1": "Uma etapa que gasta dinheiro aguarda a sua aprovação.",
+        "a1": "Quando um agente pede aprovação, essa ação não é executada sem o seu sim.",
         "a2": "Exemplo: você revisa cada alteração proposta.",
         "riskNote": "Ele mexe no código por trás do seu produto, então cada alteração aguarda você.",
         "output": "Uma alteração de código proposta, com o seu teste, para você revisar."
@@ -989,7 +989,7 @@
           "planned": "Aplicar o mesmo princípio nos outros produtos à medida que forem lançados. Ainda não o afirmamos como capacidade deles."
         },
         "p2": {
-          "name": "Permissão e prova para etapas que gastam",
+          "name": "Aprovação humana",
           "planned": "Buscar uma linguagem parecida de permissão e prova entre os produtos. Hoje não há componente nem sistema compartilhado para isso."
         },
         "p3": {

@@ -511,7 +511,7 @@
         "s1": "Özeti oku ve paylaşım fikirlerini listele.",
         "s2": "Her paylaşımı senin üslubunla taslak olarak yaz.",
         "s3": "Taslakları incelemen için bir araya getir.",
-        "a1": "Para harcayan bir adım onayını bekler.",
+        "a1": "Ajan onay istediğinde, sen evet demeden o işlem yapılmaz.",
         "a2": "Örnek: taslakları sen okur ve karar verirsin.",
         "riskNote": "Çıktı, senin inceleyeceğin bir taslaktır.",
         "output": "İncelemene hazır bir taslak paylaşım seti."
@@ -522,7 +522,7 @@
         "s1": "Gösterdiğin malzemeyi topla.",
         "s2": "Bulguları konuya göre grupla.",
         "s3": "Kısa bir özet yaz.",
-        "a1": "Para harcayan bir adım onayını bekler.",
+        "a1": "Ajan onay istediğinde, sen evet demeden o işlem yapılmaz.",
         "a2": "Örnek: hangi malzemenin kullanılacağını sen seçersin.",
         "riskNote": "Kendi malzemeni okur; neyi okuyabileceğine sen karar verirsin.",
         "output": "Karar bekleyen noktaları içeren kısa bir rapor taslağı."
@@ -533,7 +533,7 @@
         "s1": "Kodu oku ve olası nedeni bul.",
         "s2": "Bir değişiklik ve onun için bir test öner.",
         "s3": "Önerilen değişikliği sun.",
-        "a1": "Para harcayan bir adım onayını bekler.",
+        "a1": "Ajan onay istediğinde, sen evet demeden o işlem yapılmaz.",
         "a2": "Örnek: önerilen her değişikliği sen incelersin.",
         "riskNote": "Ürününün arkasındaki koda dokunur; bu yüzden her değişiklik senin onayını bekler.",
         "output": "İncelemen için, testiyle birlikte önerilmiş bir kod değişikliği."
@@ -989,7 +989,7 @@
           "planned": "Aynı ilkeyi diğer ürünlerde de uygulamak, ürünler çıktıkça. Bunu şimdilik onların yeteneği olarak iddia etmiyoruz."
         },
         "p2": {
-          "name": "Harcama adımlarında izin ve kanıt",
+          "name": "İnsan onayı",
           "planned": "Ürünlerde benzer bir izin ve kanıt dili hedefliyoruz. Bunun için bugün ortak bir bileşen ya da sistem yok."
         },
         "p3": {

@@ -511,7 +511,7 @@
         "s1": "Leer el brief y enumerar las ideas de publicaciones.",
         "s2": "Redactar cada publicación con tu tono.",
         "s3": "Reunir los borradores para tu revisión.",
-        "a1": "Un paso que gasta dinero espera tu aprobación.",
+        "a1": "Cuando un agente pide aprobación, esa acción no se ejecuta sin tu sí.",
         "a2": "Ejemplo: tú lees los borradores y decides.",
         "riskNote": "El resultado es un borrador que tú revisas.",
         "output": "Un conjunto de borradores de publicaciones, listos para tu revisión."
@@ -522,7 +522,7 @@
         "s1": "Reunir el material que indiques.",
         "s2": "Agrupar los hallazgos por tema.",
         "s3": "Escribir un resumen breve.",
-        "a1": "Un paso que gasta dinero espera tu aprobación.",
+        "a1": "Cuando un agente pide aprobación, esa acción no se ejecuta sin tu sí.",
         "a2": "Ejemplo: tú eliges qué material se usa.",
         "riskNote": "Lee tu propio material, así que tú decides qué puede leer.",
         "output": "Un borrador de informe breve con los puntos que requieren una decisión."
@@ -533,7 +533,7 @@
         "s1": "Leer el código y encontrar la causa probable.",
         "s2": "Proponer un cambio y una prueba para él.",
         "s3": "Presentar el cambio propuesto.",
-        "a1": "Un paso que gasta dinero espera tu aprobación.",
+        "a1": "Cuando un agente pide aprobación, esa acción no se ejecuta sin tu sí.",
         "a2": "Ejemplo: tú revisas cada cambio propuesto.",
         "riskNote": "Toca el código detrás de tu producto, así que cada cambio espera por ti.",
         "output": "Un cambio de código propuesto con su prueba, para que lo revises."
@@ -989,7 +989,7 @@
           "planned": "Aplicar el mismo principio en los demás productos a medida que se lancen. Aún no lo presentamos como una capacidad de ellos."
         },
         "p2": {
-          "name": "Permiso y comprobante para los pasos que gastan",
+          "name": "Aprobación humana",
           "planned": "Buscar un lenguaje similar de permiso y comprobante entre productos. Hoy no existe un componente ni un sistema compartido para ello."
         },
         "p3": {

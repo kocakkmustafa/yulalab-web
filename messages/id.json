@@ -511,7 +511,7 @@
         "s1": "Baca brief dan daftar ide postingan.",
         "s2": "Tulis setiap postingan dengan gaya Anda.",
         "s3": "Kumpulkan draf untuk Anda tinjau.",
-        "a1": "Langkah yang mengeluarkan uang menunggu persetujuan Anda.",
+        "a1": "Saat agen meminta persetujuan, tindakan itu tidak dijalankan tanpa kata ya dari Anda.",
         "a2": "Contoh: Anda membaca draf lalu memutuskan.",
         "riskNote": "Hasilnya berupa draf yang Anda tinjau.",
         "output": "Sekumpulan draf postingan, siap Anda tinjau."
@@ -522,7 +522,7 @@
         "s1": "Kumpulkan bahan yang Anda tunjuk.",
         "s2": "Kelompokkan temuan menurut tema.",
         "s3": "Tulis ringkasan singkat.",
-        "a1": "Langkah yang mengeluarkan uang menunggu persetujuan Anda.",
+        "a1": "Saat agen meminta persetujuan, tindakan itu tidak dijalankan tanpa kata ya dari Anda.",
         "a2": "Contoh: Anda memilih bahan yang dipakai.",
         "riskNote": "Ia membaca bahan milik Anda sendiri, jadi Anda yang menentukan apa yang boleh dibacanya.",
         "output": "Draf laporan singkat berisi poin-poin yang perlu diputuskan."
@@ -533,7 +533,7 @@
         "s1": "Baca kode dan temukan kemungkinan penyebabnya.",
         "s2": "Usulkan perubahan beserta tesnya.",
         "s3": "Sajikan perubahan yang diusulkan.",
-        "a1": "Langkah yang mengeluarkan uang menunggu persetujuan Anda.",
+        "a1": "Saat agen meminta persetujuan, tindakan itu tidak dijalankan tanpa kata ya dari Anda.",
         "a2": "Contoh: Anda meninjau setiap perubahan yang diusulkan.",
         "riskNote": "Ia menyentuh kode di balik produk Anda, jadi setiap perubahan menunggu Anda.",
         "output": "Usulan perubahan kode beserta tesnya, untuk Anda tinjau."
@@ -989,7 +989,7 @@
           "planned": "Menerapkan prinsip yang sama pada produk lain saat produk itu dirilis. Kami belum mengklaimnya sebagai kemampuan mereka."
         },
         "p2": {
-          "name": "Izin dan bukti untuk langkah yang mengeluarkan uang",
+          "name": "Persetujuan manusia",
           "planned": "Mengupayakan bahasa izin dan bukti yang serupa di seluruh produk. Saat ini tidak ada komponen atau sistem bersama untuk itu."
         },
         "p3": {
