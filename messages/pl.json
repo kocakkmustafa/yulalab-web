@@ -217,7 +217,7 @@
         "claim": "Każde uruchomienie procesu jawnie pokazuje, który agent wywołał jakie narzędzie, ile zużył tokenów i jaki był koszt decyzji. Rejestr kosztów pomaga śledzić użycie; rzeczywiste opłaty zależą od dostawcy.",
         "proof": "→ Elementy składowe · dostawcy · datowane dowody na stronie produktu",
         "detailLabel": "Ścieżka audytu",
-        "detailBody": "Każde wywołanie narzędzia i każda decyzja to osobny wiersz; działania finansowe wymagają wyraźnej zgody człowieka. Wyeksportuj cały przebieg jako CSV / JSON i uzgodnij go z własną księgowością."
+        "detailBody": "Każde wywołanie narzędzia i każda decyzja są zapisywane; działania, które wydają pieniądze, wymagają wyraźnej zgody człowieka."
       },
       "lifeos": {
         "label": "Prywatność na urządzeniu",

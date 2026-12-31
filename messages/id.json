@@ -217,7 +217,7 @@
         "claim": "Setiap eksekusi alur menampilkan agen yang memanggil alat, jumlah token yang dipakai, dan biaya keputusannya secara terbuka. Catatan biaya membantu memantau pemakaian; tagihan sebenarnya bergantung pada penyedia Anda.",
         "proof": "→ Primitif · penyedia · bukti bertanggal pada halaman produk",
         "detailLabel": "Jejak audit",
-        "detailBody": "Setiap pemanggilan alat dan keputusan dicatat dalam baris terpisah; tindakan yang melibatkan uang memerlukan persetujuan manusia secara tegas. Ekspor seluruh eksekusi sebagai CSV / JSON dan cocokkan dengan pembukuan Anda."
+        "detailBody": "Setiap pemanggilan alat dan setiap keputusan dicatat; tindakan yang membelanjakan uang memerlukan persetujuan manusia secara tegas."
       },
       "lifeos": {
         "label": "Privasi di perangkat",

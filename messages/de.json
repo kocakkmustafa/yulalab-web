@@ -217,7 +217,7 @@
         "claim": "Jeder Pipeline-Durchlauf zeigt offen, welcher Agent welches Werkzeug aufgerufen, wie viele Tokens er verbraucht und was die jeweilige Entscheidung gekostet hat. Die Kostenaufzeichnung hilft Ihnen, den Verbrauch nachzuverfolgen. Die tatsächlichen Gebühren hängen von Ihrem Anbieter ab.",
         "proof": "→ Primitive · Anbieter · datierte Belege auf der Produktseite",
         "detailLabel": "Prüfprotokoll",
-        "detailBody": "Jeder Werkzeugaufruf und jede Entscheidung erhalten eine eigene Zeile. Aktionen mit finanziellen Auswirkungen benötigen die ausdrückliche Freigabe eines Menschen. Der vollständige Durchlauf lässt sich als CSV / JSON exportieren und mit der eigenen Buchhaltung abgleichen."
+        "detailBody": "Jeder Werkzeugaufruf und jede Entscheidung werden protokolliert; Aktionen, die Geld ausgeben, benötigen die ausdrückliche Freigabe eines Menschen."
       },
       "lifeos": {
         "label": "Datenschutz auf dem Gerät",

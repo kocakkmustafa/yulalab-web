@@ -217,7 +217,7 @@
         "claim": "Chaque exécution de pipeline montre quel agent a appelé quel outil, combien de tokens il a utilisés et à quelle décision correspondait le coût, en toute visibilité. Le registre des coûts vous aide à suivre l’utilisation ; les frais réels dépendent de votre fournisseur.",
         "proof": "→ Primitives · fournisseurs · preuves datées sur la page du produit",
         "detailLabel": "Journal d’audit",
-        "detailBody": "Chaque appel d’outil et chaque décision constitue une ligne distincte ; les actions engageant de l’argent exigent une approbation humaine explicite. Exportez l’exécution complète en CSV / JSON et rapprochez-la de votre propre comptabilité."
+        "detailBody": "Chaque appel d’outil et chaque décision sont enregistrés ; les actions qui dépensent de l’argent exigent une approbation humaine explicite."
       },
       "lifeos": {
         "label": "Confidentialité sur l’appareil",
