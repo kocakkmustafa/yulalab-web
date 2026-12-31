@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/build-wordmark-sdf.py",
   "publishedSha256": null,
-  "candidateSha256": "73d3dafce988f2fb9c8190cf83134f607c087b64ce2fee83aba63fb6d9dd7b73",
+  "candidateSha256": "705f3cb9f7cce4d6ccadb22a5be0e50af7466c4e992aff4883d18fa2f2f8772b",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-098c (2026-12-23): names that carry the content for the wordmark and the values band, light works pictures, smooth scrolling fetched with the journey; provider contract follows netlify.toml"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-098c (2026-12-23): names that carry the content for the wordmark and the values band, light works pictures, smooth scrolling fetched with the journey; provider contract follows netlify.toml Former host clean-up: files and documents that only served it removed, no visitor text changes"
 }

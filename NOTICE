@@ -11,9 +11,7 @@ license-report.md, together with a copy of this file).
 
 Scope and limit: the generated list comes from `pnpm licenses list --prod`,
 which sees the packages installed on the machine it runs on. In CI that is the
-Linux runner, so the Linux variants of optional binaries are covered; the
-Netlify build installs the same platform family but this was not compared
-(doğrulamadım).
+Linux runner, so the Linux variants of optional binaries are covered.
 
 
 1. sharp-libvips (LGPL-3.0-or-later)

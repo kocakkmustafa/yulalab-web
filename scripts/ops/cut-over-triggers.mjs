@@ -18,21 +18,6 @@ const ALARM = { off: "disable it in that repository", seen: "no new run there", 
 
 /** `soon`: comes with a change that is not in every checkout yet; its file may still be missing. */
 export const TRIGGERS = Object.freeze([
-  t("netlify/functions/mail-drain.ts · timer 0 * * * *", "off", "old mail timer, hourly; calls `/api/mail` at the main address of the old site, which is the new site after the move", {
-    off: "step 3: the new site gets a NEW `MAIL_CRON_SECRET`, so a call from the old host is refused; the forms of the old site stay off, so it does not call at all. No build of the old site",
-    seen: "its log says `skipped (LEADS_ENABLED is not 1`; the new site shows no refused call to `/api/mail`",
-    back: "only with the domain back on the old host AND its forms open; until then nothing to do",
-  }),
-  t("netlify/functions/purge-daily.ts · timer 0 1 * * *", "off", "old deletion timer, daily; calls `/api/purge` the same way", {
-    off: "step 3: read that its switch is not on at the old host; the new site holds neither `CRON_SECRET` nor the switch, so it would refuse",
-    seen: "its log says `skipped: purge disabled`; `/api/purge` of the new site answers 401",
-    back: "never at the old host; `workers/purge` takes its place",
-  }),
-  t("netlify.toml · build of the old site", "off", "a push to main starts a build at the old host; the rule in `.github/netlify/ignore-build.sh` lets only a `release:` line or tag through", {
-    off: "step 3: stop the builds at the old host (build settings, stop builds). The published version stays reachable",
-    seen: "the next push to main makes no new entry in its list of deploys",
-    back: "start the builds again in the same place",
-  }),
   t("workers/mail-trigger/wrangler.jsonc · timer */5 * * * *", "opens", "new mail timer, every 5 minutes; closed until its variables are set", {
     off: "set its `LEADS_ENABLED` to `0`", seen: "its log says `skipped: leads_closed`", back: "step 8: address first, then `LEADS_ENABLED`=`1`",
   }),

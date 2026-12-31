@@ -31,10 +31,6 @@ const WORDMARK = WORDMARK_SDF_URL;
 const { headers } = await loadConfig();
 const cloudflare = buildHeadersFile(headers);
 const sentAs = (file: string) => cloudflareHeaders(cloudflare, file);
-/** `[[headers]]` of netlify.toml: address -> header lines. */
-const netlify = new Map(
-  readFileSync(path.join(ROOT, "netlify.toml"), "utf8").split("[[headers]]").slice(1).map((block) => [/for = "([^"]+)"/.exec(block)![1], block]),
-);
 // Quality 4: a fast setting such as a provider uses while it answers, not the best that is possible.
 const packed = (bytes: Buffer) => brotliCompressSync(bytes, { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } }).length;
 const files = readdirSync(path.join(PUBLIC, "experience"), { recursive: true, withFileTypes: true })
@@ -53,9 +49,8 @@ describe("files of the scene", () => {
     expect(isPacked ? packed(bytes) : bytes.length).toBeLessThanOrEqual(sent);
   });
 
-  it("the wordmark goes out as a kind that is packed on the way, on both providers, and no other file changes its kind", () => {
+  it("the wordmark goes out as a kind that is packed on the way, and no other file changes its kind", () => {
     expect(sentAs(WORDMARK)["content-type"]).toBe("text/plain");
-    expect(netlify.get(WORDMARK)).toContain('Content-Type = "text/plain"');
     const renamed = headers.filter((rule: { headers: { key: string }[] }) => rule.headers.some((h) => h.key.toLowerCase() === "content-type"));
     expect(renamed.map((rule: { source: string }) => rule.source)).toEqual([WORDMARK]);
   });
@@ -81,19 +76,20 @@ describe("how long a browser may keep them", () => {
       const long = /immutable/.test(own) || seconds(own) > 86_400;
       expect(long && !namesItsContent(name, readFileSync(path.join(PUBLIC, "experience", name))), address).toBe(false);
     }
-    for (const [address, block] of netlify) {
-      if (!/^\/(?:\*|experience)/.test(address) || !/immutable|max-age=\d{6,}/.test(block)) continue;
-      expect(namesItsContent(address, readFileSync(path.join(PUBLIC, address))), address).toBe(true);
+    // Also a rule that names a file which is not there under public/experience, or a whole folder.
+    for (const rule of headers) {
+      const long = rule.headers.some((h: { key: string; value: string }) => h.key.toLowerCase() === "cache-control" && /immutable|max-age=\d{6,}/.test(h.value));
+      if (!long || !/^\/(:|experience)/.test(rule.source)) continue;
+      expect(namesItsContent(rule.source, readFileSync(path.join(PUBLIC, rule.source))), rule.source).toBe(true);
     }
   });
 });
 
-it("a file whose name carries its content is kept for a year, on both providers", () => {
+it("a file whose name carries its content is kept for a year", () => {
   const named = files.filter((name) => /-[0-9a-f]{12}\./.test(name));
   expect(named).toHaveLength(2);
   for (const name of named) {
     expect(sentAs(`/experience/${name}`)["cache-control"], name).toBe("public, max-age=31536000, immutable");
-    expect(netlify.get(`/experience/${name}`), name).toContain('Cache-Control = "public, max-age=31536000, immutable"');
     expect(name).toContain(createHash("sha256").update(readFileSync(path.join(PUBLIC, "experience", name))).digest("hex").slice(0, 12));
   }
 });

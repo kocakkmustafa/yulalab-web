@@ -18,7 +18,7 @@ A baseline file may be deleted only through an explicit reviewed deletion part (
 `python3 -I -B .github/ci/test-reviewed-deletions.py` covers the negative cases. This candidate aligns the Burun Farki
 project contact with `support@yulalab.com`, recorded the former local deploy commands
 and deployment documentation; the current candidate removes that CLI and uses
-the already connected Netlify Git build. The 2026-09-22 candidate also updates the Node build
+a connected Git build. The 2026-09-22 candidate also updates the Node build
 target, pins the supported function runtime, patches Next/sharp/YAML/TOML
 advisories, and fixes clock-dependent and Node 26 browser-storage test setup.
 That toolchain-only change left translations, assets and database code unchanged. Passing this check is
@@ -30,7 +30,7 @@ released fourteen-language hub). Its own immutable publication manifest
 and reviewed candidate deltas are verified separately by the web workflow.
 
 The workflow runs all existing unit tests with disposable PostgreSQL 17,
-lint, typecheck, content and URL-shape checks, Next build, provider artifact-contract fixtures, and every Playwright test except the `@hardware-webgl` set (see below). That job is the **production mode**: it builds with `NEXT_PUBLIC_W8_EXPERIENCE` unset (flag off, the build that ships) and runs the Playwright project `production` (every spec except the 3D experience set, including the `@flag-off` zero-3D-file network contract and axe). A separate job, **3D experience regression mode** (`w8-regression`), builds with `NEXT_PUBLIC_W8_EXPERIENCE=1` and runs the Playwright project `w8-regression` plus the four unit-test files that assert the flag-on homepage (`home-page-claim-gate`, `content-locale-wiring`, `experience-locale-content`, `page-revalidate`; 27 of their tests fail on a flag-off build, so the production-mode job excludes them); since WEB-242 the two jobs run in parallel (the production-mode work job has no `needs`) and a thin gate job with the required name (`build-and-test`, no checkout, no install) `needs` them (and, since WEB-246 step 2, the two security scans) and is red unless all ended `success`; it always runs, so a failed, cancelled or skipped job never turns the required check into a pass. The split lives in `playwright.config.ts` (two constants, `EXPERIENCE_SPEC_FILES` and `FLAG_ON_ONLY_TESTS`, are the single source: production's exclusions and w8-regression's file list are both derived from them, so a test cannot fall in neither; to exclude another test from production, add it to `FLAG_ON_ONLY_TESTS` only) and in `ci.yml`; no spec file is edited for the split (`e2e/experience.spec.ts` only changed its describe mode from serial to parallel, for sharding). `@hardware-webgl` stays outside both CI modes. Lighthouse and the open-mode e2e job (`LEADS_ENABLED=1`) build in production mode (flag off). The open-mode job runs the third Playwright project `leads-open` (production's filter minus the `consulting` entry, so the two `consulting flow at 1440px` tests run there too; w8-regression keeps its own copies). Local commands, production mode: `pnpm test --exclude tests/home-page-claim-gate.test.tsx --exclude tests/content-locale-wiring.test.tsx --exclude tests/experience-locale-content.test.tsx --exclude tests/page-revalidate.test.tsx`, `pnpm build` (flag unset), `pnpm exec playwright test --project=production --grep-invert @hardware-webgl`. Local commands, 3D mode: `NEXT_PUBLIC_W8_EXPERIENCE=1 pnpm build`, `NEXT_PUBLIC_W8_EXPERIENCE=1 pnpm exec vitest run tests/home-page-claim-gate.test.tsx tests/content-locale-wiring.test.tsx tests/experience-locale-content.test.tsx tests/page-revalidate.test.tsx`, `pnpm exec playwright test --project=w8-regression --grep-invert @hardware-webgl`. Plain `pnpm test` on a flag-off tree fails those 27 tests, and `pnpm test:e2e` without `--project` runs both projects against one build. Speed split (every job under 10 minutes, nothing removed or loosened): the production Playwright run no
+lint, typecheck, content and URL-shape checks, Next build, gate regression fixtures, and every Playwright test except the `@hardware-webgl` set (see below). That job is the **production mode**: it builds with `NEXT_PUBLIC_W8_EXPERIENCE` unset (flag off, the build that ships) and runs the Playwright project `production` (every spec except the 3D experience set, including the `@flag-off` zero-3D-file network contract and axe). A separate job, **3D experience regression mode** (`w8-regression`), builds with `NEXT_PUBLIC_W8_EXPERIENCE=1` and runs the Playwright project `w8-regression` plus the four unit-test files that assert the flag-on homepage (`home-page-claim-gate`, `content-locale-wiring`, `experience-locale-content`, `page-revalidate`; 27 of their tests fail on a flag-off build, so the production-mode job excludes them); since WEB-242 the two jobs run in parallel (the production-mode work job has no `needs`) and a thin gate job with the required name (`build-and-test`, no checkout, no install) `needs` them (and, since WEB-246 step 2, the two security scans) and is red unless all ended `success`; it always runs, so a failed, cancelled or skipped job never turns the required check into a pass. The split lives in `playwright.config.ts` (two constants, `EXPERIENCE_SPEC_FILES` and `FLAG_ON_ONLY_TESTS`, are the single source: production's exclusions and w8-regression's file list are both derived from them, so a test cannot fall in neither; to exclude another test from production, add it to `FLAG_ON_ONLY_TESTS` only) and in `ci.yml`; no spec file is edited for the split (`e2e/experience.spec.ts` only changed its describe mode from serial to parallel, for sharding). `@hardware-webgl` stays outside both CI modes. Lighthouse and the open-mode e2e job (`LEADS_ENABLED=1`) build in production mode (flag off). The open-mode job runs the third Playwright project `leads-open` (production's filter minus the `consulting` entry, so the two `consulting flow at 1440px` tests run there too; w8-regression keeps its own copies). Local commands, production mode: `pnpm test --exclude tests/home-page-claim-gate.test.tsx --exclude tests/content-locale-wiring.test.tsx --exclude tests/experience-locale-content.test.tsx --exclude tests/page-revalidate.test.tsx`, `pnpm build` (flag unset), `pnpm exec playwright test --project=production --grep-invert @hardware-webgl`. Local commands, 3D mode: `NEXT_PUBLIC_W8_EXPERIENCE=1 pnpm build`, `NEXT_PUBLIC_W8_EXPERIENCE=1 pnpm exec vitest run tests/home-page-claim-gate.test.tsx tests/content-locale-wiring.test.tsx tests/experience-locale-content.test.tsx tests/page-revalidate.test.tsx`, `pnpm exec playwright test --project=w8-regression --grep-invert @hardware-webgl`. Plain `pnpm test` on a flag-off tree fails those 27 tests, and `pnpm test:e2e` without `--project` runs both projects against one build. Speed split (every job under 10 minutes, nothing removed or loosened): the production Playwright run no
 longer lives in `production-mode`. Job `production-e2e` runs the identical command in a matrix of four parallel
 shards (`--shard=N/4`, own build, flag off, no Links sibling and no PostgreSQL needed) and uploads one JSON report per
 shard; job `production-e2e-gate` downloads the four, and is red unless the shard jobs were `success`, exactly four
@@ -49,60 +49,22 @@ The proof-ledger wheel test waits for the existing experience-ready signal
 before input; its five-second scroll assertion and zero internal-scroll check
 remain unchanged. Renderer startup is not part of that interaction assertion.
 
-The separate Netlify CLI package and lockfile are removed from the candidate.
 The installed-graph absence check rejects `netlify-cli`, `@netlify/images`,
-`ipx`, `listhen` and `node-forge` anywhere in the owned pnpm installation. This
-replaces validation of the removed CLI and its blobs/IPX consumers; it does
-not claim that provider-managed build dependencies are absent. Production and
+`ipx`, `listhen` and `node-forge` anywhere in the owned pnpm installation. Production and
 full-root audits keep their normal failure behavior.
 
 Local CI builds Next, checks actual ISR output, runs all existing localhost
 E2E tests and exercises Next's installed Sharp consumer with an in-memory
-24x16 PNG to 12x8 WebP fixture. It does not claim a local Netlify packaging
-result. A small native plugin at `.github/netlify/artifact-proof` runs the
-existing artifact and render-mode contracts during the connected Netlify
-build's `onPostBuild`, after core Functions/edge bundling. The managed adapter
-may run before local plugins, so the proof requires exactly one complete
-before/after publish-swap layout. No local CLI or deployment command is used.
-Provider execution, runtime behavior and publication are separate gates.
+24x16 PNG to 12x8 WebP fixture. Provider execution, runtime behavior and publication are separate gates.
 
-The provider plugin passes Netlify's absolute Functions and edge output roots.
-The validator rejects relative/traversing roots and symlinks, and preserves
-exact ZIP path equality, package/runtime/generator identities, archive
-integrity, safe member names, build-ID and registry byte parity and edge
-checksums. It uses Python 3.11+ `tomllib`; the provider build must prove that
-version. Build Node remains 26.9.0 and Functions runtime must be explicitly
-`nodejs24.x`. Verify `AWS_LAMBDA_JS_RUNTIME=nodejs24.x` in the provider UI/API:
-it cannot be established through `netlify.toml`. A missing runtime fails the
-same contract rather than being inferred from the host Node version.
-
-The artifact contract accepts the pinned adapter's single `eszip2` bundle or
-one `eszip2` plus one `tar` bundle, in either order. Both forms must retain the
-same single middleware route and generator. Unknown or duplicate formats,
-missing files, unsafe asset paths, filesystem symlinks, and asset SHA-256
-mismatches fail explicitly even with Python optimization enabled. Standard
-ZIP/gzip/tar integrity checks and a small ESZIP_V2 section-boundary check catch
-truncated files; the ESZIP check is not a semantic parser or execution proof.
-The server ZIP may contain the adapter's normal pnpm dependency links; the
-checker does not extract or execute the archive.
-
-The manifest must list exactly three functions: the adapter's
-`___netlify-server-handler` and the two repo-owned scheduled functions
-`mail-drain` (`0 * * * *`) and `purge-daily` (`0 1 * * *`). Scheduled
-functions must carry no generator, `runtime: js`, explicit `nodejs24.x`, their
-`netlify/functions/<name>.ts` source, and a valid ZIP at the manifest path. Any
-other, missing or duplicate function fails.
-
-Run `python3 -I -B -O .github/ci/test-netlify-contract.py` for the small temporary
-regression fixtures; CI runs them automatically before the offline build.
 Every Python call in CI runs isolated (`python3 -I`): without it the stdin form puts the
 current directory and the script form the script's directory first on `sys.path`,
 so a stray `hashlib.py` or `json.py` in the checkout could replace the standard library
 inside the source verifier. `python3 -I -B .github/ci/test-python-isolation.py` (WEB-094)
 lints every call (any interpreter spelling including PyPy and the `py` launcher, absolute paths, `shell:`
 entries, argv-style spawns, `os.system`/`shell=True` strings and Python shebangs in `.py` and
-extensionless files, in workflows, `.github/ci|netlify|actions/**`, `netlify/**`, `scripts/**`,
-`netlify.toml` and `package.json`; `-XI`/`-WI` option clusters do not count as `-I`; comment
+extensionless files, in workflows, `.github/ci|actions/**`, `scripts/**`
+and `package.json`; `-XI`/`-WI` option clusters do not count as `-I`; comment
 lines and docstrings are ignored), shows with the real verifier that a shadow `hashlib.py`
 hides a tampered file without `-I` and cannot with it, and pins the single deliberate
 `sys.path.append('.github/ci')` in the results step on the syntax tree (WEB-095): the checkout is
@@ -315,8 +277,8 @@ with the real verifier; evidence in the WEB-106 report). The verifier now starts
 
 - every tracked file must be a publication-baseline file, a receipt part (changed, added or deleted) or match one
   line of `NOT_SHIPPED`; otherwise `unreceipted tracked files: [...]` is RED;
-- every tracked entry must be a plain 100644 blob (no symlink, no gitlink/submodule, no executable bit; the only
-  executable is `.github/netlify/ignore-build.sh`, named in `EXECUTABLE_TRACKED`);
+- every tracked entry must be a plain 100644 blob (no symlink, no gitlink/submodule, no executable bit;
+  `EXECUTABLE_TRACKED` is empty);
 - an addition part is valid for any path (the part IS the review), never with a `publishedSha256`; its file must exist
   on disk with exactly the part's hash (as before).
 
@@ -327,26 +289,17 @@ Playwright specs (`e2e/<name>.spec.ts`, `e2e/motion-consent-endpoint.ts`, `playw
 `.gitattributes`, and the gate files `.github/workflows/*.yml` and `.github/ci/<name>.<py|json|txt|md|ts|mjs|cjs>`
 (12 lines in all, each with a written reason). Each line is a whole-path (fullmatch) pattern with
 one fixed extension, no `**`, no directory prefix; look-alikes (`tests/x.ts`, `docs/x.md.ts`, `e2e/a/b.spec.ts`,
-`tests/deep/x.test.ts`) are RED. `scripts/**`, `src/**`, `public/**`, `messages/**`, `netlify/**`, `db/**`,
+`tests/deep/x.test.ts`) are RED. `scripts/**`, `src/**`, `public/**`, `messages/**`, `db/**`,
 `patches/**`, `styles/**` and every root file are NOT in the list (the build runs `scripts/verify-*` and
 `scripts/lib`; `patches/` change what `pnpm install` produces), so they need a part.
 
-**`.github/netlify` is NOT in the list (WEB-106 K1).** `netlify.toml` runs `ignore-build.sh` (`[build] ignore`) and the
-local `artifact-proof` plugin (`[[plugins]]`) inside the production build, where they can change what is published, so
-those three files carry receipt parts like any shipped file: changing one without refreshing its part is RED
-(`added source hash mismatch`), a new file next to them is RED (`unreceipted tracked files`), and the reviewed way is
-`refresh-pins.py --receipts --note "<reason>"`, which shows the part change in the PR diff.
-`test_what_netlify_toml_runs_is_never_in_not_shipped` reads `netlify.toml` and fails if the ignore script or a local
-plugin folder it names ever matches a `NOT_SHIPPED` line, so a future build hook cannot point into a trusted path.
-
-**Gate files are outside the receipt.** `.github/ci` and `.github/workflows` run in CI, never in the Netlify build, and
+**Gate files are outside the receipt.** `.github/ci` and `.github/workflows` run in CI, never in the site build, and
 are bound by the tree pin only (a change shows as a pin change, not as a reviewed hash). The compensation is
 organisational: every change to them gets a separate reviewer. **Every PR that touches the verifier or the
 `NOT_SHIPPED` list needs its own separate SECURITY review.** Any change to a `NOT_SHIPPED` line (new line, removed line,
 wider pattern, reworded reason) breaks `test_not_shipped_is_a_pinned_snapshot_without_globs` until the snapshot
 `EXPECTED_NOT_SHIPPED` (pattern and reason, line by line) is edited in the same PR, where it shows in the diff;
-`ClosedByDefault` also rejects any wildcard and has negative tests for the exploit paths, the look-alike names and the
-Netlify build files.
+`ClosedByDefault` also rejects any wildcard and has negative tests for the exploit paths, and the look-alike names.
 
 `refresh-pins.py --receipts --note "<reason>"` reads `NOT_SHIPPED` from the verifier as a literal (it never executes
 it) and writes a part for every other tracked non-baseline file. The 145 parts added by WEB-106 itself describe the

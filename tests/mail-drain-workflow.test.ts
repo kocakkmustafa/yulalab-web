@@ -81,9 +81,9 @@ describe("mail-drain.yml (YENI-25)", () => {
     expect(stepScript("Drain the outbox")).toMatch(/MAIL_CRON_SECRET: \$\{\{ secrets\.MAIL_CRON_SECRET \}\}/);
   });
 
-  it("ends green without a request while the forms are closed (YULA_LEADS_ENABLED not exactly 1), like mailDrainEnabled", () => {
-    const fn = readFileSync(path.join(ROOT, "netlify/lib/call-cron-route.ts"), "utf8");
-    expect(fn).toMatch(/return env\.LEADS_ENABLED === "1";/);
+  it("ends green without a request while the forms are closed (YULA_LEADS_ENABLED not exactly 1), like the mail timer Worker", () => {
+    const worker = readFileSync(path.join(ROOT, "workers/mail-trigger/src/index.ts"), "utf8");
+    expect(worker).toMatch(/if \(env\.LEADS_ENABLED !== "1"\) return \{ called: false, reason: "leads_closed" \};/);
     const gate = stepScript("Check the secret and the target exist");
     expect(gate).toMatch(/LEADS: \$\{\{ vars\.YULA_LEADS_ENABLED \}\}/);
     expect(gate).toMatch(/set -euo pipefail\n(\s+#[^\n]*\n)*\s+if \[ "\$\{LEADS:-\}" != "1" \]; then\n\s+echo "mail-drain skipped[^\n]*\n\s+echo "run=false" >> "\$GITHUB_OUTPUT"\n\s+exit 0\n\s+fi/);
@@ -99,7 +99,7 @@ describe("mail-drain.yml (YENI-25)", () => {
     expect(drain).toMatch(/if \[ "\$status" != "200" \]; then\n[^\n]*\n\s+exit 1/);
   });
 
-  it("does not remove the Netlify scheduler yet (it is the live one until the switch PR)", () => {
-    expect(readFileSync(path.join(ROOT, "netlify/functions/mail-drain.ts"), "utf8")).toMatch(/callCronRoute\("\/api\/mail"\)/);
+  it("has the timer Worker beside it, which calls the same route", () => {
+    expect(readFileSync(path.join(ROOT, "workers/mail-trigger/src/index.ts"), "utf8")).toContain("`${site.origin}/api/mail`");
   });
 });

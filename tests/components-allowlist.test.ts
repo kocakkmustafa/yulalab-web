@@ -305,10 +305,4 @@ describe("no bot or schedule can deploy or publish", () => {
     expect(scheduled.sort()).toEqual(["job-heartbeat.yml", "mail-drain.yml", "renewal-watch.yml", "store-readback.yml"]);
     for (const f of scheduled) expect(strip(read(`.github/workflows/${f}`))).not.toMatch(/netlify|wrangler|release:/i);
   });
-  it("Netlify builds production only on an explicit release line or tag, so a bot commit cannot publish", () => {
-    expect(read("netlify.toml")).toMatch(/ignore\s*=\s*"sh \.github\/netlify\/ignore-build\.sh"/);
-    const sh = read(".github/netlify/ignore-build.sh");
-    expect(sh).toContain("grep -q '^release:'");
-    expect(sh).toMatch(/exit 0\s*$/);
-  });
 });

@@ -8,6 +8,8 @@ import { describe, expect, it } from "vitest";
 import { FontPreload } from "@/components/layout/FontPreload";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { preloadedFonts } from "@/lib/font-preload";
+import { buildHeadersFile, loadConfig } from "../scripts/cloudflare-static-config.mjs";
+import { cloudflareHeaders } from "./helpers/cloudflare-headers-model";
 
 // WEB-008: IBM Plex Mono is not preloaded (six files delayed the mobile LCP); its late swap
 // must not shift layout, so the stack carries a metric-matched local fallback face, and code
@@ -254,12 +256,11 @@ describe("Hanken Grotesk: each language asks early only for the files it is set 
     }
   });
 
-  it("both hosts let a browser keep the files for good", async () => {
+  it("a browser may keep the files for good, by Next and by the file of the host", async () => {
     const rule = "public, max-age=31536000, immutable";
-    // Netlify serves public/ without Next's own headers, so the rule stands in both places.
-    const netlify = readFileSync(path.join(root, "netlify.toml"), "utf8").split("[[headers]]").filter((b) => b.includes('for = "/brand/fonts/*"'));
-    expect(netlify).toHaveLength(1);
-    expect(netlify[0]).toContain(`Cache-Control = "${rule}"`);
+    // Cloudflare serves public/ without Next's own headers: the built _headers file has to carry the rule too.
+    const { headers } = await loadConfig();
+    for (const file of files) expect(cloudflareHeaders(buildHeadersFile(headers), `/brand/fonts/${file}`)["cache-control"], file).toBe(rule);
     const { default: config } = (await import("../next.config.mjs")) as unknown as { default: { headers: () => Promise<Array<{ source: string; headers: Array<{ key: string; value: string }> }>> } };
     const entry = (await config.headers()).filter((e) => e.source === "/brand/fonts/:path*");
     expect(entry.map((e) => e.headers)).toEqual([[{ key: "Cache-Control", value: rule }]]);

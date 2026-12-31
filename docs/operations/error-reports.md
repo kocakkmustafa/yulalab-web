@@ -43,10 +43,7 @@ Limits: a plain text passed to the console is printed as it is.
 
 - Our own code: throws no strings, and the source test allows a log call only fixed text, the checked helpers and a
   short list of values read by hand.
-- Netlify's adapter turns an error into text itself (message, cause, stack) if one escapes Next.js's own request
-  handler, and Next.js prints an address with its query as text if a prebuilt page file cannot be read. No request
-  that causes either was found; both are outside our code and stay open.
-- The middleware runs in the host's edge runtime. That the guard is active there on Netlify was not verified. Our
+- The middleware runs in the host's edge runtime. That the guard is active there was not verified on the live host. Our
   middleware reads only the path, the query and the language settings of the browser.
 
 ## Inventory
@@ -63,7 +60,6 @@ Limits: a plain text passed to the console is printed as it is.
 | `src/server/db.ts`, connection that breaks while idle | before: no listener, so an uncaught exception printed whole with the connection object; now fixed text, error name, the report | before: connection details; now no |
 | Next.js: uncaught error in a route or page, uncaught exception, rejected promise | before: the whole error; now the withheld form | **before: yes**; now no, except the limits above |
 | `src/app/api/health`, `health/deep`, `health/jobs`, `rss*`, `version.json`, verify and consent pages, middleware | nothing of their own | no |
-| `netlify/lib/call-cron-route.ts`, `netlify/functions` | fixed text, route, status, error name | no |
 | `workers/mail-trigger` | fixed reason or status; throws a fixed text with the status, or the network error of its own call | no, there is no visitor in that Worker |
 | Error pages (`not-found`, `global-not-found`, the built-in 500 page) | nothing; there is no `error.tsx` | no |
 | `ExperienceErrorBoundary` (browser) | nothing; React prints to the visitor's own console | stays in the browser |
@@ -71,7 +67,7 @@ Limits: a plain text passed to the console is printed as it is.
 
 API answers carry fixed words only (`{"error":"storage_unavailable"}`), never an error text.
 
-Outside the code, not checked here: the host's own request log. Netlify and Cloudflare may record address, query and
+Outside the code, not checked here: the host's own request log. The host may record address, query and
 IP of a request themselves; that belongs to the hosting settings and the privacy text. The tokens of the mailed links
 are in the address fragment, which a browser does not send.
 

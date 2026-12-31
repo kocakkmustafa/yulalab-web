@@ -222,7 +222,6 @@ describe("every log call holds fixed text or a checked value", () => {
   const SAFE_CALLS = new Set(["errorName", "sqlState", "classifyError", "redactWriteFailure", "routePattern"]);
   /** Read by hand: numbers of deleted rows, fixed names and words of the timer watch, fixed route paths, fixed reasons, names of settings, HTTP status numbers, the build commit and the clock. */
   const REVIEWED: Record<string, string[]> = {
-    "netlify/lib/call-cron-route.ts": ["path", "missing", "res.status"],
     "src/app/api/purge/route.ts": ["gate.deleted", "gate.salts", "gate.overdue", "gate.remaining"],
     "src/server/altcha.ts": ["reason"],
     "src/server/intake-switches.ts": ["name"],
@@ -268,9 +267,9 @@ describe("every log call holds fixed text or a checked value", () => {
     expect(unsafe("x.ts", call)).not.toEqual([]);
   });
 
-  it("src, netlify and workers are clean", () => {
+  it("src and workers are clean", () => {
     expect(unsafe("x.ts", 'console.error("lead failed", errorName(error), sqlState(error) ?? "no-code")')).toEqual([]);
-    const found = ["src", "netlify", "workers"].flatMap((dir) => files(dir, /\.tsx?$/))
+    const found = ["src", "workers"].flatMap((dir) => files(dir, /\.tsx?$/))
       .flatMap((file) => unsafe(file, readFileSync(path.join(ROOT, file), "utf8")));
     // The guard itself takes the console as its default argument.
     expect(found).toEqual(["src/server/error-report.ts: target: Console = console"]);

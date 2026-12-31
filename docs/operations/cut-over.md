@@ -178,7 +178,7 @@ Before the go, `check` is red while a public text or a built page still names it
 | on the day of the first move | the one line of `src/data/host-move.ts`: it changes the published sentence on `/privacy/motion` and the recipients |
 | in the full candidate, before step 1 | nothing by hand: the switch of the privacy notice changes the recipients (`src/data/privacy-facts.ts`) and the sentence of `src/app/[locale]/privacy/motion/page.tsx`; any other public text is found by the check |
 | after the 72-hour reading, in one change | `README.md`, `CLAUDE.md`, `AGENTS.md` (deploy sections), `docs/operations/runbook.md` (sections on the old host's deploy, credits and scheduled functions), `production-profile.md`, `docs/legal-completeness.md`, `docs/purge-kill-switch.md`, `docs/security/components-and-exceptions.md`, `error-reports.md`, `content-security.md`, `registry-expiry.md`, `acceptance-2.0.md`, `.env.example`, comments in `src/app/api/purge/route.ts`, `src/server/purge-switch.ts`, `src/data/motion-consent-config.ts`, `next.config.mjs` |
-| only when the old target is given up | `netlify.toml`, `netlify/`, `.github/netlify/`, the plugin in `package.json` and its CI contract, the host branches in `src/server/platform.ts`, `src/server/rate-limit.ts`, `src/lib/preview-robots.ts`, `src/middleware.ts` |
+| still to do after the files of the old host were removed | the host branches in `src/server/platform.ts`, `src/server/rate-limit.ts`, `src/lib/preview-robots.ts`, `src/middleware.ts` (they read a visitor's address and belong in a change of their own) |
 | never | `NOTICE` and other notes about what was true at the time |
 
 ## Not proven here

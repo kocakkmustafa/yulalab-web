@@ -277,7 +277,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-084b (2026-12-23): README.md says Next.js 16 in the badge, forms in 14 languages, what the build without the 3D scene is,
     # and that CI also runs on main (2f6f33b2... -> 752af913..., `shasum -a 256`). Only document text.
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the line about languages and addresses (752af913… → a690c81f…, `shasum -a 256`).
-    "README.md": "a690c81ffe8dfcf9e774c778efa2009893e193086ec02c64b041713fcc124beb",
+    # Files that only served the former host removed (2026-12-31): no text a visitor reads changes. Renewed as for a repair (a690c81f… → 1f9b301b…, `shasum -a 256`); founder approval of these bytes it is NOT.
+    "README.md": "1f9b301b3082ee9f03b9530f94fdfeaee74358b5f61c311f309aad7097add7cd",
     # WEB-070 birlesim (main a118b577 sonrasi alindi, 2026-12-03): messages/content-*.json (12) ozetleri bu dalin (WEB-070 katalog
     # eklemeleri + ar/hi/ko nuans duzeltmesi) baytlaridir; main bu dosyalara dokunmamisti. messages/<dil>.json (14) = main
     # (WEB-127 `altcha` ad alani + WEB-102 de.json Sie hitabi) + WEB-070 footer.navAccessibility (+1 satir/dil); ozetler
@@ -1050,10 +1051,8 @@ PART_NAME = re.compile(r"p-[A-Za-z0-9._~%-]+\.json")
 # prefix, one fixed extension. Any change to a line (pattern OR reason) is a reviewed change of THIS file AND of the
 # snapshot in test-pins.py (the two must agree line by line, test_not_shipped_is_a_pinned_snapshot_without_globs), and
 # every PR that touches this file or NOT_SHIPPED needs its own security review (.github/ci/README.md). Gate files
-# (`.github/ci`, `.github/workflows`) run in CI, never in the Netlify build, and are NOT receipted: the compensation
-# is a separate reviewer on every change to them. `.github/netlify` is NOT listed: netlify.toml runs
-# `ignore-build.sh` and the `artifact-proof` plugin inside the production build, where they can change what is
-# published, so those three files carry receipt parts like any shipped file (WEB-106 K1).
+# (`.github/ci`, `.github/workflows`) run in CI, never in the site build, and are NOT receipted: the compensation
+# is a separate reviewer on every change to them.
 # Literal tuple only: refresh-pins.py reads it with ast.literal_eval.
 NOT_SHIPPED = (
     (r"tests/[A-Za-z0-9][A-Za-z0-9._-]*\.test\.tsx?", "vitest test file; Next never loads tests/"),
@@ -1070,7 +1069,7 @@ NOT_SHIPPED = (
     (r"\.github/ci/[A-Za-z0-9][A-Za-z0-9._-]*\.(py|json|txt|md|ts|mjs|cjs)", "CI gate file; separate reviewer"),
 )
 # Tracked files that may carry the executable bit (everything else must be a plain 100644 blob).
-EXECUTABLE_TRACKED = (".github/netlify/ignore-build.sh",)
+EXECUTABLE_TRACKED = ()
 NOT_SHIPPED_COMPILED = tuple((re.compile(pattern), reason) for pattern, reason in NOT_SHIPPED)
 
 

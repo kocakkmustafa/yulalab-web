@@ -282,7 +282,6 @@ export const NOT_COMPARED = [
   "code words and figures counted below as open: `--open` names each one with its line",
   "inside a compared code word: the value given to a setting (`NAME=value`), and the options of programs that are not ours (pnpm, wrangler, psql, git)",
   "the words under \"What it does\" in docs/operations/settings.md, and a version, time or number without a unit that has no row in doc-check-list.mjs",
-  "the state of the older published version in the table of docs/operations/runbook.md, section 6",
   "anything outside this checkout: panels of the hosts, secrets, quotas, DNS, the mail provider, the stores, the published site",
   "docs/arsiv, docs/superpowers and docs/yula-execution: records of their time",
 ];

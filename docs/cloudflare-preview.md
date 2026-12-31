@@ -1,6 +1,6 @@
 # Cloudflare yerel önizleme (WEB-184)
 
-Hesapsız hazırlık: OpenNext (`@opennextjs/cloudflare` 1.21.1, MIT) ile Worker paketi üretilir, `wrangler dev` (4.173.1, MIT OR Apache-2.0) yerel kipte çalıştırır. Netlify yolu değişmez (`netlify.toml`, `next.config.mjs`, `pnpm build` aynı). Hesap, `wrangler login`, `deploy`, `account_id`, Hyperdrive kimliği YOK.
+Hesapsız hazırlık: OpenNext (`@opennextjs/cloudflare` 1.21.1, MIT) ile Worker paketi üretilir, `wrangler dev` (4.173.1, MIT OR Apache-2.0) yerel kipte çalıştırır. `next.config.mjs` ve `pnpm build` aynıdır. Hesap, `wrangler login`, `deploy`, `account_id`, Hyperdrive kimliği YOK.
 
 ## Dosyalar
 - `wrangler.jsonc`: Worker girişi `scripts/cloudflare-worker.mjs` (üretilen `.open-next/worker.js` etrafında, bkz. "Root pages"), varlıklar `.open-next/assets`. YENİ-17 statik diller (2026-12-16): `run_worker_first` YOK, `html_handling` `"auto-trailing-slash"`, `not_found_handling` `"none"`: her yol önce varlık klasörüne bakar, eşleşme yoksa Worker çalışır (OpenNext, `run_worker_first` açıkken `html_handling` `"none"` ister; bkz. aşağıda "Static locale pages"). Üç Lab demo bayrağı `vars`ta `"1"` (sır değil). `compatibility_date` sabit.
@@ -40,7 +40,7 @@ One command for the build side: `pnpm cf:build` = `YULA_PREVIEW_NOINDEX=1 NEXT_P
 | Build command | `pnpm cf:build` |
 | Deploy command | `npx wrangler deploy` (the default; do not change, and add no `--config`, `--autoconfig=false` or `--dry-run`: any of them turns the hand-off off, see below) |
 | Builds for non-production branches | off (untick "Enable Preview Builds") |
-| Node / pnpm | Leave Node at the default (24.22.1; repo `engines` is `>=20.18.1`). The build image can pick Node from a `.nvmrc` file, a `.node-version` file or the `NODE_VERSION` build variable (build-image page, read 2026-12-16); this repo has none of the files, so the default applies. The page lists 22.23.4 and 24.22.1 as preinstalled and says "All versions are available for override"; whether 26.9.0 really installs on the builder is NOT verified. Netlify uses Node 26.9.0 and the local proof ran on 26.9.0; Node 24 and the Cloudflare builder were NOT verified. If the first build fails on Node, set `NODE_VERSION`. pnpm is taken from `packageManager` (`pnpm@10.33.0`, exact version; docs say it wins over `PNPM_VERSION`). |
+| Node / pnpm | Leave Node at the default (24.22.1; repo `engines` is `>=20.18.1`). The build image can pick Node from a `.nvmrc` file, a `.node-version` file or the Node version build variable (build-image page, read 2026-12-16); this repo has none of the files, so the default applies. The page lists 22.23.4 and 24.22.1 as preinstalled and says "All versions are available for override"; whether 26.9.0 really installs on the builder is NOT verified. CI uses Node 26.9.0 and the local proof ran on 26.9.0; Node 24 and the Cloudflare builder were NOT verified. If the first build fails on Node, set the build variable for the Node version. pnpm is taken from `packageManager` (`pnpm@10.33.0`, exact version; docs say it wins over the build variable for pnpm). |
 
 Build variables and secrets (build time; they are not visible to the Worker at runtime):
 - `LIFEOS_DEMO_ENABLED=1`, `OSTINATO_DEMO_ENABLED=1`, `BRAAVOLABS_DEMO_ENABLED=1` (not secret; `next.config.mjs` embeds them at build).
@@ -117,7 +117,7 @@ Documentation read on 2026-12-16:
 - https://developers.cloudflare.com/workers/ci-cd/builds/ (name match, disconnect)
 - https://developers.cloudflare.com/workers/ci-cd/builds/configuration/ (default deploy command, root directory, build vs runtime variables; no commit-message skip described)
 - https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/ (production branch, "Enable Preview Builds")
-- https://developers.cloudflare.com/workers/ci-cd/builds/build-image/ (Node 24.22.1 and pnpm 9.10.0 defaults, `NODE_VERSION`, `PNPM_VERSION`, `packageManager`)
+- https://developers.cloudflare.com/workers/ci-cd/builds/build-image/ (Node 24.22.1 and pnpm 9.10.0 defaults, the version build variables, `packageManager`)
 - https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/ (build minutes, concurrency, timeout)
 - https://developers.cloudflare.com/workers/platform/limits/ (Worker size)
 - https://developers.cloudflare.com/workers/configuration/previews/ (Version URLs, `preview_urls`, `workers_dev`, Access)

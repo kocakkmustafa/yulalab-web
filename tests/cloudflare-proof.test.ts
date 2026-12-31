@@ -198,7 +198,7 @@ describe("publishers", () => {
   });
 
   it("finds none in the workflows, package scripts, Netlify file and scripts", () => {
-    const files = execFileSync("git", ["ls-files", ".github/workflows", "package.json", "netlify.toml", "scripts"], { cwd: root, encoding: "utf8" }).trim().split("\n");
+    const files = execFileSync("git", ["ls-files", ".github/workflows", "package.json", "scripts"], { cwd: root, encoding: "utf8" }).trim().split("\n");
     expect(publishers(Object.fromEntries(files.map((f) => [f, readFileSync(path.join(root, f), "utf8")])))).toEqual([]);
   });
 });
