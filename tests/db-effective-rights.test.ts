@@ -58,8 +58,8 @@ const later = () => ({ ...siteVars, admin_role: ADMIN, known: allVars.known }); 
 
 type Line = { result: string; section: string; object: string; role: string; expected: string; actual: string };
 /** Runs the rights table, as the plan role. */
-function rights(vars: Record<string, string> = allVars, user: string = NARROW.plan) {
-  const run = psql(user, "read-effective-rights.sql", vars, ["--no-align", "--field-separator=\u001f", "--record-separator=\u001e", "--pset=footer=off"]);
+function rights(vars: Record<string, string> = allVars, user: string = NARROW.plan, first: string[] = []) {
+  const run = psql(user, "read-effective-rights.sql", vars, ["--no-align", "--field-separator=\u001f", "--record-separator=\u001e", "--pset=footer=off", ...first]);
   const lines = run.stdout.split("\u001e").map((row) => row.trimStart().split("\u001f")).filter((row) => row.length === 6).slice(1)
     .map(([result, section, object, role, expected, actual]): Line => ({ result, section, object, role, expected, actual }));
   return { status: run.status, stderr: run.stderr, lines, red: lines.filter((l) => l.result === "RED").map((l) => `${l.section} | ${l.object} | ${l.role}`) };
@@ -305,7 +305,7 @@ describe("the rights table", () => {
     }
   });
 
-  // Runs on every major version. Where the bodies are recorded (18), a changed one is red word for word against the record.
+  // Runs on every major version. Where the bodies are recorded (17, 18), a changed one is red word for word against the record.
   // On every version it is also red against the bodies that the migrations made on this very server.
   it("red: a view that counts wrong, read by the same columns", async () => {
     const line = `view body | ${major} purge_pending_counts | `;
@@ -331,6 +331,14 @@ describe("the rights table", () => {
     expect(shown()).toEqual(both(isRecorded ? "ok" : "info"));
     expect(shown({ ...allVars, view_bodies: JSON.stringify(freshBodies) })).toEqual(both("ok"));
     expect(shown({ ...allVars, view_bodies: '{"1 none": "x"}' })).toEqual(both("info")); // what a version without a record sees
+  });
+
+  // A stored moment inside a view is printed in the time of the session: the record would only fit servers of one place.
+  it("gives the same bodies whatever time the server or the computer goes by", () => {
+    for (const zone of ["Europe/Istanbul", "America/New_York", "UTC"]) {
+      const { lines, red } = rights(allVars, NARROW.plan, ["-c", `SET TimeZone = '${zone}'`]);
+      expect([zone, Object.fromEntries(lines.filter((l) => l.section === "view body").map((l) => [l.object, l.actual])), red]).toEqual([zone, freshBodies, []]);
+    }
   });
 
   it("red: an access that is not named, a role or a schema that does not exist", () => {
