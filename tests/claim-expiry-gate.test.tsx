@@ -39,7 +39,7 @@ vi.mock("@/components/common/StaggerWords", () => ({ StaggerWords: ({ text }: { 
 vi.mock("@/components/common/Reveal", () => ({ Reveal: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 
 const NOW = new Date("2026-11-14T12:00:00+03:00");
-const AFTER_ALL = new Date("2027-02-20T12:00:00+03:00");
+const AFTER_ALL = new Date("2027-03-01T12:00:00+03:00");
 const LABELS = { verified: "verified", needsReverification: "needs re-verification" };
 
 afterEach(() => {
@@ -80,16 +80,16 @@ describe("today's registry through the gate", () => {
     expect(allClaims.filter((c) => !isClaimPresentable(c, NOW))).toEqual([]);
   });
 
-  it("NOW=2027-02-20: the four renewed claims close the gate by themselves; nothing remains presentable", () => {
+  it("NOW=2027-03-01: the four renewed claims close the gate by themselves; nothing remains presentable", () => {
     expect(publicRegistry.flatMap((r) => listPresentableClaims(r, AFTER_ALL))).toHaveLength(0);
     expect(allClaims.filter((c) => !isClaimPresentable(c, AFTER_ALL))).toHaveLength(4);
   });
 
-  it("warns about the 4 claims that expire within 30 days of 2027-01-25", () => {
+  it("warns about the 4 claims that expire within 30 days of 2027-02-03", () => {
     expect(listClaimsExpiringWithin(publicRegistry, NOW, 30)).toHaveLength(0);
-    const soon = listClaimsExpiringWithin(publicRegistry, new Date("2027-01-25T12:00:00+03:00"), 30);
+    const soon = listClaimsExpiringWithin(publicRegistry, new Date("2027-02-03T12:00:00+03:00"), 30);
     expect(soon).toHaveLength(4);
-    expect(new Set(soon.map((s) => s.expiresAt))).toEqual(new Set(["2027-02-19"]));
+    expect(new Set(soon.map((s) => s.expiresAt))).toEqual(new Set(["2027-02-28"]));
   });
 
   it("presenter never calls an expired claim verified", () => {
@@ -123,7 +123,7 @@ describe("/transparency", () => {
     expect(text).not.toContain("burunfarki-explainability");
   });
 
-  it("NOW=2027-02-20: still no claim statement, and no re-verification marker either", async () => {
+  it("NOW=2027-03-01: still no claim statement, and no re-verification marker either", async () => {
     const text = await body(AFTER_ALL);
     for (const c of allClaims) expect(text).not.toContain(c.statementTr);
     expect(text).not.toMatch(/süre \d{4}-\d{2}-\d{2} tarihinde doldu/);
@@ -160,7 +160,7 @@ describe("StatCards", () => {
     expect(text.match(/needs re-verification/g)).toHaveLength(3);
   });
 
-  it("shows a figure whose claim is still open (LifeOS at 2026-11-14) and withholds it after 2027-02-19", () => {
+  it("shows a figure whose claim is still open (LifeOS at 2026-11-14) and withholds it after 2027-02-28", () => {
     const config = projects.find((p) => p.slug === "lifeos")!;
     const linked = config.stats.find((s) => s.claimId)!;
     const before = render_("lifeos", NOW);
@@ -183,7 +183,7 @@ describe("home experience data and overlay", () => {
     expect(intact.every((i) => i.statement !== "")).toBe(true);
   });
 
-  it("NOW=2027-02-20: all 4 claims travel redacted", () => {
+  it("NOW=2027-03-01: all 4 claims travel redacted", () => {
     const items = publicRegistry.flatMap((r) => toExperienceClaims(r, "en", AFTER_ALL));
     expect(items).toHaveLength(4);
     for (const i of items) {
@@ -202,7 +202,7 @@ describe("home experience data and overlay", () => {
     const live = render(<ProofLedger copy={copy} product={product} today="2026-11-14" />);
     expect(live.container.textContent).toContain(claims[0].statement);
     cleanup();
-    const lapsed = render(<ProofLedger copy={copy} product={product} today="2027-02-20" />);
+    const lapsed = render(<ProofLedger copy={copy} product={product} today="2027-03-01" />);
     expect(lapsed.container.textContent).not.toContain(claims[0].statement);
     expect(screen.getAllByText("STALE").length).toBe(claims.length);
     expect(lapsed.container.textContent).toContain(claims[0].expiresAt);
