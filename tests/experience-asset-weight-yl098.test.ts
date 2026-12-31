@@ -76,19 +76,20 @@ describe("how long a browser may keep them", () => {
       const long = /immutable/.test(own) || seconds(own) > 86_400;
       expect(long && !namesItsContent(name, readFileSync(path.join(PUBLIC, "experience", name))), address).toBe(false);
     }
-    for (const [address, block] of netlify) {
-      if (!/^\/(?:\*|experience)/.test(address) || !/immutable|max-age=\d{6,}/.test(block)) continue;
-      expect(namesItsContent(address, readFileSync(path.join(PUBLIC, address))), address).toBe(true);
+    // Also a rule that names a file which is not there under public/experience, or a whole folder.
+    for (const rule of headers) {
+      const long = rule.headers.some((h: { key: string; value: string }) => h.key.toLowerCase() === "cache-control" && /immutable|max-age=\d{6,}/.test(h.value));
+      if (!long || !/^\/(:|experience)/.test(rule.source)) continue;
+      expect(namesItsContent(rule.source, readFileSync(path.join(PUBLIC, rule.source))), rule.source).toBe(true);
     }
   });
 });
 
-it("a file whose name carries its content is kept for a year, on both providers", () => {
+it("a file whose name carries its content is kept for a year", () => {
   const named = files.filter((name) => /-[0-9a-f]{12}\./.test(name));
   expect(named).toHaveLength(2);
   for (const name of named) {
     expect(sentAs(`/experience/${name}`)["cache-control"], name).toBe("public, max-age=31536000, immutable");
-    expect(netlify.get(`/experience/${name}`), name).toContain('Cache-Control = "public, max-age=31536000, immutable"');
     expect(name).toContain(createHash("sha256").update(readFileSync(path.join(PUBLIC, "experience", name))).digest("hex").slice(0, 12));
   }
 });
