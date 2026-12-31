@@ -623,7 +623,7 @@
   "Which devices does it run on?": "यह किन डिवाइस पर चलता है?",
   "Today on iPhone, from the App Store. The Android version is coming soon to Google Play.": "फ़िलहाल iPhone पर, App Store से। Android संस्करण जल्द ही Google Play पर आ रहा है।",
   "From the app's settings, or at yulalab.com/delete-account/lifeos.": "ऐप की सेटिंग से, या yulalab.com/delete-account/lifeos पर।",
-  "An agent that reads and writes code and runs commands in your project folder, with every step approved and traceable.": "एक एजेंट जो आपके प्रोजेक्ट फ़ोल्डर में कोड पढ़ता-लिखता है और कमांड चलाता है; हर चरण स्वीकृत और ट्रेस करने योग्य होता है।",
+  "An agent that reads and writes code and runs commands in your project folder, on a Mac through the command-line tool.": "आपके प्रोजेक्ट फ़ोल्डर में कोड पढ़ने, लिखने और कमांड चलाने वाला एजेंट, Mac पर कमांड-लाइन टूल के ज़रिए।",
   "Scheduled tasks.": "शेड्यूल किए गए कार्य।",
   "Hand recurring work such as \"check competitor prices every morning\" to an agent and choose how often it runs.": "\"हर सुबह प्रतिस्पर्धियों की कीमतें जाँचो\" जैसे बार-बार होने वाले काम एजेंट को सौंपें और चुनें कि वह कितनी बार चले।",
   "Desktop and terminal.": "डेस्कटॉप और टर्मिनल।",

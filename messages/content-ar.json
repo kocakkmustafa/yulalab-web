@@ -623,7 +623,7 @@
   "Which devices does it run on?": "على أي أجهزة يعمل؟",
   "Today on iPhone, from the App Store. The Android version is coming soon to Google Play.": "متاح اليوم على iPhone عبر App Store. ونسخة Android قادمة قريبًا إلى Google Play.",
   "From the app's settings, or at yulalab.com/delete-account/lifeos.": "من إعدادات التطبيق، أو عبر yulalab.com/delete-account/lifeos.",
-  "An agent that reads and writes code and runs commands in your project folder, with every step approved and traceable.": "وكيل يقرأ الشيفرة ويكتبها وينفّذ الأوامر في مجلد مشروعك، مع موافقة على كل خطوة وإمكانية تتبّعها.",
+  "An agent that reads and writes code and runs commands in your project folder, on a Mac through the command-line tool.": "وكيل يقرأ الشيفرة ويكتبها وينفّذ الأوامر في مجلد مشروعك، على Mac عبر أداة سطر الأوامر.",
   "Scheduled tasks.": "مهام مجدولة.",
   "Hand recurring work such as \"check competitor prices every morning\" to an agent and choose how often it runs.": "أسند إلى وكيل الأعمال المتكررة مثل \"تحقّق من أسعار المنافسين كل صباح\"، واختر عدد مرات تشغيلها.",
   "Desktop and terminal.": "سطح المكتب والطرفية.",

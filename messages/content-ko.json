@@ -623,7 +623,7 @@
   "Which devices does it run on?": "어떤 기기에서 사용할 수 있나요?",
   "Today on iPhone, from the App Store. The Android version is coming soon to Google Play.": "현재는 App Store를 통해 iPhone에서 사용할 수 있습니다. Android 버전은 곧 Google Play에 출시될 예정입니다.",
   "From the app's settings, or at yulalab.com/delete-account/lifeos.": "앱 설정에서, 또는 yulalab.com/delete-account/lifeos에서 삭제할 수 있습니다.",
-  "An agent that reads and writes code and runs commands in your project folder, with every step approved and traceable.": "프로젝트 폴더에서 코드를 읽고 쓰며 명령을 실행하는 에이전트. 모든 단계는 승인을 거치며 추적할 수 있습니다.",
+  "An agent that reads and writes code and runs commands in your project folder, on a Mac through the command-line tool.": "프로젝트 폴더에서 코드를 읽고 쓰고 명령을 실행하는 에이전트. Mac에서 명령줄 도구로 사용해요.",
   "Scheduled tasks.": "예약 작업.",
   "Hand recurring work such as \"check competitor prices every morning\" to an agent and choose how often it runs.": "\"매일 아침 경쟁사 가격 확인\" 같은 반복 업무를 에이전트에게 맡기고 실행 빈도를 선택하세요.",
   "Desktop and terminal.": "데스크톱과 터미널.",

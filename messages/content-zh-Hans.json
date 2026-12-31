@@ -623,7 +623,7 @@
   "Which devices does it run on?": "可以在哪些设备上使用？",
   "Today on iPhone, from the App Store. The Android version is coming soon to Google Play.": "目前可在 iPhone 上通过 App Store 获取。Android 版本即将在 Google Play 推出。",
   "From the app's settings, or at yulalab.com/delete-account/lifeos.": "可在应用设置中删除，或访问 yulalab.com/delete-account/lifeos。",
-  "An agent that reads and writes code and runs commands in your project folder, with every step approved and traceable.": "在您的项目文件夹中读写代码、运行命令的智能体，每一步都经过批准且可追溯。",
+  "An agent that reads and writes code and runs commands in your project folder, on a Mac through the command-line tool.": "在您的项目文件夹中读写代码并运行命令的智能体，在 Mac 上通过命令行工具使用。",
   "Scheduled tasks.": "定时任务。",
   "Hand recurring work such as \"check competitor prices every morning\" to an agent and choose how often it runs.": "把“每天早上检查竞争对手价格”这类重复性工作交给智能体，并选择运行频率。",
   "Desktop and terminal.": "桌面端与终端。",

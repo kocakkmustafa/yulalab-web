@@ -623,7 +623,7 @@
   "Which devices does it run on?": "どの端末で使えますか？",
   "Today on iPhone, from the App Store. The Android version is coming soon to Google Play.": "現在はiPhone向けにApp Storeで提供しています。Android版はGoogle Playで近日公開予定です。",
   "From the app's settings, or at yulalab.com/delete-account/lifeos.": "アプリの設定から、またはyulalab.com/delete-account/lifeosで削除できます。",
-  "An agent that reads and writes code and runs commands in your project folder, with every step approved and traceable.": "プロジェクトフォルダ内でコードを読み書きし、コマンドを実行するエージェント。すべてのステップは承認を経て行われ、追跡できます。",
+  "An agent that reads and writes code and runs commands in your project folder, on a Mac through the command-line tool.": "プロジェクトフォルダ内でコードを読み書きし、コマンドを実行するエージェント。Macでコマンドラインツールから使います。",
   "Scheduled tasks.": "スケジュールタスク。",
   "Hand recurring work such as \"check competitor prices every morning\" to an agent and choose how often it runs.": "「毎朝、競合の価格を確認する」といった繰り返しの仕事をエージェントに任せ、実行頻度を選べます。",
   "Desktop and terminal.": "デスクトップとターミナル。",

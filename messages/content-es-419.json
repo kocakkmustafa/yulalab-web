@@ -623,7 +623,7 @@
   "Which devices does it run on?": "¿En qué dispositivos funciona?",
   "Today on iPhone, from the App Store. The Android version is coming soon to Google Play.": "Hoy en iPhone, desde App Store. La versión para Android llegará próximamente a Google Play.",
   "From the app's settings, or at yulalab.com/delete-account/lifeos.": "Desde la configuración de la aplicación o en yulalab.com/delete-account/lifeos.",
-  "An agent that reads and writes code and runs commands in your project folder, with every step approved and traceable.": "Un agente que lee y escribe código y ejecuta comandos en la carpeta de tu proyecto, con cada paso aprobado y rastreable.",
+  "An agent that reads and writes code and runs commands in your project folder, on a Mac through the command-line tool.": "Un agente que lee y escribe código y ejecuta comandos en la carpeta de tu proyecto, en una Mac mediante la herramienta de línea de comandos.",
   "Scheduled tasks.": "Tareas programadas.",
   "Hand recurring work such as \"check competitor prices every morning\" to an agent and choose how often it runs.": "Delega a un agente trabajo recurrente como «revisar los precios de la competencia cada mañana» y elige con qué frecuencia se ejecuta.",
   "Desktop and terminal.": "Escritorio y terminal.",

@@ -177,10 +177,9 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         title: { tr: "Kodlama ajanı.", en: "A coding agent." },
         body: {
-          tr: "Proje klasöründe kod okuyan, yazan ve komut çalıştıran bir ajan; her adım onaylı ve izlenebilir.",
-          en: "An agent that reads and writes code and runs commands in your project folder, with every step approved and traceable.",
+          tr: "Proje klasöründe kod okuyan, yazan ve komut çalıştıran bir ajan; komut satırı aracıyla Mac'te çalışır.",
+          en: "An agent that reads and writes code and runs commands in your project folder, on a Mac through the command-line tool.",
         },
-        roadmap: true,
       },
       {
         title: { tr: "Yapı taşlarından otomasyon.", en: "Automations from building blocks." },
