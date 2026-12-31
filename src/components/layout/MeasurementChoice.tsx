@@ -14,5 +14,6 @@ export function MeasurementChoice(props: ComponentProps<typeof MeasurementChoice
   useEffect(() => {
     void import("./MeasurementChoicePanel").then((file) => setPanel(() => file.MeasurementChoicePanel), () => {});
   }, []);
-  return Panel ? <Panel {...props} /> : null;
+  // Until then only the place for the spoken answer, as the panel itself draws it while it is closed.
+  return Panel ? <Panel {...props} /> : <p role="status" className="sr-only" />;
 }
