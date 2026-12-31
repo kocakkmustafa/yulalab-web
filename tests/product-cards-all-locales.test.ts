@@ -217,7 +217,7 @@ describe("Braavolabs card and home scene 1 do not claim the coding agent or the 
   });
 });
 
-// YL-024b3: the "Next up" body speaks of the Company as planned, the hero line names
+// YL-024b3: the Company body names the Mac it runs on and no longer speaks of a plan, the hero line names
 // the iOS app (the only phone app today), and the 2D home cards use the page language.
 const PLAN_WORD: Record<string, RegExp> = {
   tr: /planlan/, en: /planned/, ar: /المخطط/, de: /Geplant/, "es-419": /previsto/, fr: /prévue/,
@@ -235,9 +235,10 @@ const OLD_PHONE = [
 ];
 
 describe("YL-024b3: Braavolabs wording, all 14 languages", () => {
-  it.each(SUPPORTED_LOCALES.map((l) => [l]))("%s: Company body is planned; hero line names the iOS app", async (locale) => {
+  it.each(SUPPORTED_LOCALES.map((l) => [l]))("%s: Company body names the Mac; hero line names the iOS app", async (locale) => {
     const b = (await load(locale)).product.braavolabs;
-    expect(b.pitch3Body, `${locale} pitch3Body plan wording`).toMatch(PLAN_WORD[locale]);
+    expect(b.pitch3Body, `${locale} pitch3Body names the Mac`).toContain("Mac");
+    expect(b.pitch3Body, `${locale} pitch3Body plan wording`).not.toMatch(PLAN_WORD[locale]);
     for (const re of OLD_PRESENT) expect(b.pitch3Body, `${locale} old present tense`).not.toMatch(re);
     expect(b.lede, `${locale} lede names iOS`).toContain("iOS");
     for (const w of OLD_PHONE) expect(b.lede, `${locale} old phone wording`).not.toContain(w);

@@ -23,7 +23,7 @@ const catalogue = (locale: string) =>
   };
 
 // Stale-claim fixes of 2026-11-02, checked against each product's main
-// branch: Braavolabs desktop and CLI are built but not published.
+// branch: Braavolabs CLI 1.1.0 is published; a desktop download is not shown to be open.
 // Ostinato (founder-approved ear-training copy, 2026-11-03): guitar (240
 // lessons) and ear training (50 lessons) are open, voice and piano are not
 // bundled yet; guitar level 1 (39 lessons) and ear training level 1 (24
@@ -55,10 +55,14 @@ describe("product claims follow the main branches", () => {
     expect(JSON.stringify(catalogue(locale).product.ostinato)).not.toMatch(/Motion\+/);
   });
 
-  it("labels Braavolabs desktop and terminal as coming soon, not as shipped or roadmap", () => {
-    const feature = productShowcase.braavolabs.features.find((candidate) => candidate.title.en === "Desktop and terminal.");
-    expect(feature?.soon).toBe(true);
-    expect(feature?.roadmap).toBeUndefined();
+  it("labels the Braavolabs desktop app as coming soon and the terminal as shipped", () => {
+    const [desktop, terminal] = ["Desktop.", "Terminal."].map((title) => productShowcase.braavolabs.features.find((candidate) => candidate.title.en === title));
+    expect(desktop?.soon).toBe(true);
+    expect(desktop?.roadmap).toBeUndefined();
+    expect(terminal).toBeDefined();
+    expect(terminal?.soon).toBeUndefined();
+    expect(terminal?.roadmap).toBeUndefined();
+    expect(terminal?.body.en).toContain("on a Mac");
   });
 
   it.each(["tr", "en", "de", "ja"] as const)("renders the coming-soon chip in %s", (locale) => {
