@@ -116,7 +116,7 @@ State of this table: written 2026-12-29 against `main` `28ddd0b0`. It is read fo
 | Operations handbook | incident, rollback, secrets | met (`runbook.md`, with rollback §5 and secrets §8; `cards/README.md` with nine incident cards, and `cut-over.md`) |
 | Backup, health, migration docs | present | met (`backup-restore.md`, `health-and-version.md`, `migration-runner.md`) |
 | README and CLAUDE.md match the site | no stale claims | after switch: YL-089 (read against the code on 2026-12-23, stale lines repaired, the lines on deployment change after the 72 hours, `cut-over.md`) |
-| Unverified items collected | list in runbook §9 | met (runbook §9, 18 points) |
+| Unverified items collected | list in runbook §9 | met (runbook §9, 6 points; the points about the former host were removed) |
 
 ## 12. Market
 | Row | Threshold | Status |
