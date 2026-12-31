@@ -760,7 +760,7 @@ class ClosedByDefault(SandboxCase):
     def test_build_input_and_dotfiles_are_red(self):
         for rel in (".npmrc", ".nvmrc", ".babelrc", ".swcrc", "tsconfig.app.json", "tsconfig.build.json",
                     "jsconfig.json", ".env.local", "package-lock.json",
-                    "pnpm-workspace.yaml", ".vercelignore", "netlify/functions/zz.ts", "patches/zz.patch",
+                    "pnpm-workspace.yaml", ".vercelignore", "functions/zz.ts", "patches/zz.patch",
                     "public/zz.html", "db/migrations/9999_zz.sql", "styles/zz.css", "messages/zz.json"):
             self.sb.reset()
             self.add_file(rel)
