@@ -12,8 +12,8 @@ export const braavolabs: ProjectConfig = {
     en: "Your Own AI Company",
   },
   tagline: {
-    tr: "Yapay zekâ ajanların için kontrol merkezi: onlar çalışır, sen izler ve karar verirsin.",
-    en: "A control centre for your AI agents: they work, you watch and decide.",
+    tr: "Sohbet, zamanlanmış görevler ve her çalıştırmanın maliyeti.",
+    en: "Chat, scheduled tasks and the cost of every run.",
   },
   description: {
     tr: "Braavolabs, küçük ekiplerin AI ajanlarını ve otomasyonlarını tek panelden kurup yönetmesini sağlayan bir işletim sistemi.",
