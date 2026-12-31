@@ -184,8 +184,7 @@ REVIEWED_A3_SOURCE_HASHES = {
     # YL-104 (2026-12-25): the first sentence and the description name the form only while the page shows it, 14 languages; nothing taken out (10589778… → 0e8098af…, `shasum -a 256`).
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (0e8098af… → 87c9687d…, `shasum -a 256`).
     "tests/locale-pages.test.tsx": "87c9687df991d859afe158989d30d29a02aba811d4556248a3aea9da9ae5f605",
-    # 2026-12-31: one Indonesian phrase and one Hindi phrase of the microphone wording corrected; no Turkish or English word changes; no native speaker has read them (da74729a… → 2944baae…, `shasum -a 256`).
-    "tests/locale-routing.test.ts": "2944baaec5692b366c9b023b30df21a0aa2cf573218cd17ab5c718d387eed3f3",
+    "tests/locale-routing.test.ts": "da74729a065a1b47f79e426236458b471b25054585a8cd493a07e642f67af1cb",
     # YL-043 (2026-12-23): two new cases, the focus after a language change in the menu drawer; no old case changes (7f02382b… → 6397e2bd…, `shasum -a 256`).
     # YL-LANG2 (2026-12-25): one new case in two forms, the list takes no choice until the scripts are there; no old case changes (6397e2bd… → cf5d2d2b…, `shasum -a 256`); not a founder approval.
     "tests/locale-switcher.test.tsx": "cf5d2d2b0e98f81c08dd63411913b8d54fa5ecebec5df238448435fd35219d4f",
@@ -204,8 +203,7 @@ REVIEWED_A3_SOURCE_HASHES = {
     # YL-110 (2026-12-23, Yulalab item brief): one import line, the test holds the sender it speaks to; no case changed (28e221a1… → 1337cae0…, `shasum -a 256`); not a founder approval.
     # YL-110 (2026-12-27): the mail run waits up to 5 s for its connection and says when none came; the late connection is given back unused (1337cae0… → 1bc830fd…, `shasum -a 256`); founder, 2026-12-27, to a session changing such a hash for a repair: "Evet, onarımlarda" (question 64); diff read by the Git manager.
     "tests/mail-budget.test.ts": "1bc830fd093029a8ac6be6272f548f9e5c21e967b220bb0c92309d77e6d55f42",
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (0fc6bebd… → 7d15547e…, `shasum -a 256`).
-    "tests/privacy-rights-copy.test.tsx": "7d15547efcc3ed473651e67e1be7214c0785266efee03c6107b9b5154a1b7ac2",
+    "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
     # YL-043 (2026-12-23, Yulalab item brief): one colour class, the caption in the dark box takes the stronger grey (contrast); no text changes; founder approval it is NOT (8e8f3b65… → bbcc0dbe…, `shasum -a 256`).
     # YL-090 point 28 (2026-12-23, Yulalab item brief): the picture's alternative text repeated its caption, now empty; the caption is unchanged
