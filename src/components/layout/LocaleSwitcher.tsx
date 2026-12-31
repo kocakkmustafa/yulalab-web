@@ -67,6 +67,14 @@ export function LocaleSwitcher({ onNavigate, compact = false }: Props) {
     const drawer = list.current?.closest("dialog");
     returnToLanguageList(drawer && !drawer.open ? document.querySelector<HTMLElement>(`[aria-controls="${drawer.id}"]`) : list.current);
   }, [compact, locale, ready]);
+  // A page that is shown again from the browser's memory (Back) still holds the choice that led away from it.
+  useEffect(() => {
+    const again = (event: PageTransitionEvent) => {
+      if (event.persisted) setLooking(null); // the first showing, after the load, is not one of them
+    };
+    window.addEventListener("pageshow", again);
+    return () => window.removeEventListener("pageshow", again);
+  }, []);
   const shown = looking ?? locale;
   const hint = useSyncExternalStore(noChange, hasKeyboard, () => false);
 
