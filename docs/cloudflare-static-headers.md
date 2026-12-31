@@ -6,7 +6,7 @@ Statik varlık dağıtımında `next.config.mjs` `headers()` ve `redirects()` ç
 node scripts/cloudflare-static-config.mjs [--out <klasör>]   # varsayılan: dist/cloudflare/
 ```
 
-- Çıktı `dist/cloudflare/` altına yazılır (git'te yok). `public/` ya da Netlify'ın yayımladığı klasöre KONMAZ: Netlify `_headers`/`_redirects` dosyalarını kendisi uygular ve bugünkü canlı davranış değişir.
+- Çıktı `dist/cloudflare/` altına yazılır (git'te yok). `public/` içine KONMAZ.
 - Betik `NODE_ENV=production` zorlar; CSP'ye dev-only `unsafe-eval` girmez.
 - Eşlik testi: `tests/cloudflare-static-config.test.ts` (CI'da koşar). URL matrisinde Next ve Cloudflare tarafının başlık kümesi ile yönlendirme (hedef, kod) çifti aynı olmalıdır.
 
@@ -28,4 +28,4 @@ node scripts/cloudflare-static-config.mjs [--out <klasör>]   # varsayılan: dis
 - Önizlemede canlıyla gerçek başlık eşliği ve demo sayfaları: hesap gerekir, YENİ-17'de ölçülür.
 
 ## Lab demo bayrakları
-`LIFEOS_DEMO_ENABLED`, `OSTINATO_DEMO_ENABLED`, `BRAAVOLABS_DEMO_ENABLED` (üretimde üçü de `"1"`, sır değil; bugün `netlify.toml` `[context.production.environment]`). Cloudflare derleme ortamı dosyası henüz yok; YENİ-17'de wrangler `vars`a taşınacak. `next.config.mjs` bunları derleme anında gömer.
+`LIFEOS_DEMO_ENABLED`, `OSTINATO_DEMO_ENABLED`, `BRAAVOLABS_DEMO_ENABLED` (üretimde üçü de `"1"`, sır değil; `scripts/cloudflare-profile.mjs` ve üretim dosyası). Cloudflare derleme ortamı dosyası henüz yok; YENİ-17'de wrangler `vars`a taşınacak. `next.config.mjs` bunları derleme anında gömer.

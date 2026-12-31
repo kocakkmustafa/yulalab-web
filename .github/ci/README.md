@@ -63,8 +63,8 @@ so a stray `hashlib.py` or `json.py` in the checkout could replace the standard 
 inside the source verifier. `python3 -I -B .github/ci/test-python-isolation.py` (WEB-094)
 lints every call (any interpreter spelling including PyPy and the `py` launcher, absolute paths, `shell:`
 entries, argv-style spawns, `os.system`/`shell=True` strings and Python shebangs in `.py` and
-extensionless files, in workflows, `.github/ci|netlify|actions/**`, `netlify/**`, `scripts/**`,
-`netlify.toml` and `package.json`; `-XI`/`-WI` option clusters do not count as `-I`; comment
+extensionless files, in workflows, `.github/ci|actions/**`, `scripts/**`
+and `package.json`; `-XI`/`-WI` option clusters do not count as `-I`; comment
 lines and docstrings are ignored), shows with the real verifier that a shadow `hashlib.py`
 hides a tampered file without `-I` and cannot with it, and pins the single deliberate
 `sys.path.append('.github/ci')` in the results step on the syntax tree (WEB-095): the checkout is

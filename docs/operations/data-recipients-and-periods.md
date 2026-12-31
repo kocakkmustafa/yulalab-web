@@ -33,7 +33,7 @@ the measure, the step the value falls into, and how often that was seen. No addr
 version, no time of day; of one page load at most one value is counted. A row is deleted `speedWeeks` after the start of its
 week by the daily run below. The measurement is behind `NEXT_PUBLIC_FIELD_SPEED_ENABLED`, off (`field-speed.md`). `data_request_completion_key` (migration `0023`) holds one row: a digest that checks the staff credential, and its end.
 
-**The deletion itself** is a daily run (`netlify/functions/purge-daily.ts`, 01:00 UTC) behind `YULA_PURGE_ENABLED`, off
+**The deletion itself** is a daily run (`workers/purge`, 01:00 UTC) behind `YULA_PURGE_ENABLED`, off
 by default; a person can also run it (`.github/workflows/purge-db.yml`). A record is therefore gone with the first run
 after its date, up to a day later, and a missed run adds a day. With daily runs a count of the request limit lives about
 25 hours, a proof up to 24 hours 36 minutes, a daily key about 49 hours.
@@ -59,7 +59,7 @@ after its date, up to a day later, and a missed run adds a day. With daily runs 
 
 | Recipient | Gets | From the code | Country, from the provider's public pages (read 2026-12-22) |
 |---|---|---|---|
-| Netlify (host) | every request with IP address and browser name; runs our server code | `netlify.toml`, `netlify/functions/` | company in San Francisco, USA; says data may be stored outside the country of collection ([privacy](https://www.netlify.com/privacy/)) |
+| Netlify (host) | every request with IP address and browser name; runs our server code | the old host's own project; nothing of it is in this checkout | company in San Francisco, USA; says data may be stored outside the country of collection ([privacy](https://www.netlify.com/privacy/)) |
 | Provider of the database | the records above | not named | not known from the code |
 | Twilio SendGrid | verification mail: address, kind of request, link, queue number. Notes to ourselves: reference number, internal label, topic or a count, never name, address or message. Opening and clicks are not tracked | `src/server/mail-sendgrid.ts` | "Twilio stores all Email Activity data in the United States" ([source](https://www.twilio.com/docs/sendgrid/ui/analytics-and-reporting/email-activity-feed.md)) |
 | Google Workspace | mail that a person writes to our addresses, and the notes to ourselves. As the sender ([`mail-google.md`](mail-google.md), switched off) in place of SendGrid: verification mail with address and link, without the queue number; a copy of every mail stays there | addresses in `src/server/mail-identity.ts`; that the mailbox is there is not visible in the code | any country where Google or its subprocessors have facilities ([terms](https://cloud.google.com/terms/data-processing-addendum)) |

@@ -16,7 +16,7 @@ Every row has an owner: **session** is Yulalab Orchestration through its item se
 | Scheduled jobs (mail drain, heartbeat) | continuously | session | `job-heartbeat.yml` alarm; failed-run mail | Mails wait in the queue; heartbeat reports the gap. GitHub stops schedules after 60 days without repository activity |
 | Domain registration | before the end date shown at the registrar | **Yula Lab, founder** | registrar's own reminder mail | The domain lapses: site, mail and store links stop |
 | TLS certificate | the host renews by itself | host; session reads the end date | a read-only look at the certificate during each review | Browsers refuse the site |
-| Host plan, credits and limits (Cloudflare or Netlify) | monthly | **Yula Lab, founder** reads the panel; session reads `runbook.md` | host mail and the panel | Deploys or requests stop at the limit |
+| Host plan, credits and limits (Cloudflare) | monthly | **Yula Lab, founder** reads the panel; session reads `runbook.md` | host mail and the panel | Deploys or requests stop at the limit |
 | Provider accounts: mail sender, database, store accounts, signing certificates | quarterly | **Yula Lab, founder** | provider reminder mails | Mails, data or app updates stop |
 | Secrets rotation | after any leak and once a year | **Yula Lab, founder** enters; session names the secret, never its value | secret scan (gitleaks) catches leaks in the repository | A leaked secret stays valid |
 | Uptime and live headers | after each deploy and every month | session | live read compared with `tests/headers.test.ts` | A header or page fault stays unseen |
