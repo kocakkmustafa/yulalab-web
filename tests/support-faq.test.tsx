@@ -46,7 +46,7 @@ const ANCHORS: Record<string, string[]> = {
   lifeos: ["account", "devices", "health-data", "new-phone", "cancel", "restore", "delete-account"],
   braavolabs: ["platforms", "models", "paused", "failed-step", "data", "cancel", "restore", "delete-account"],
   ostinato: [
-    "courses", "download", "teacher", "membership", "restore", "cancel", "audio", "not-heard", "camera", "tuner",
+    "courses", "download", "teaches", "membership", "restore", "cancel", "audio", "not-heard", "camera", "tuner",
     "languages", "progress", "sign-in", "delete-account", "crash-reports",
   ],
 };
