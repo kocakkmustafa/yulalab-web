@@ -392,7 +392,7 @@
       "a2Body": "Il registro mostra quanti token ogni esecuzione ha consumato, con quale fornitore e a quale costo. Cambiare fornitore è un'impostazione, non una riscrittura.",
       "s2Kicker": "02 — Come funziona",
       "r1k": "Esecuzione",
-      "r1v": "Ogni passaggio registrato · riproducibile",
+      "r1v": "Ogni passaggio registrato",
       "r2k": "Fornitore",
       "r2v": "Selezionabile per ogni passaggio",
       "r3k": "Registro dei costi",

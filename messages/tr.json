@@ -392,7 +392,7 @@
       "a2Body": "Her çalıştırmanın hangi sağlayıcıda kaç token harcadığı ve karşılığındaki tutar defterde durur. Sağlayıcı değiştirmek bir ayar; yeniden yazım gerekmez.",
       "s2Kicker": "02 — Çalışma biçimi",
       "r1k": "Çalıştırma",
-      "r1v": "Her adım kaydedilir · yeniden oynatılır",
+      "r1v": "Her adım kaydedilir",
       "r2k": "Sağlayıcı",
       "r2v": "Adım başına seçilebilir",
       "r3k": "Maliyet defteri",

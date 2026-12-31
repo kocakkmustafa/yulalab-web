@@ -392,7 +392,7 @@
       "a2Body": "Buku besar menampilkan token yang dipakai setiap eksekusi, penyedianya, dan biayanya. Mengganti penyedia cukup melalui pengaturan, bukan menulis ulang sistem.",
       "s2Kicker": "02 — Cara kerjanya",
       "r1k": "Eksekusi",
-      "r1v": "Setiap langkah dicatat · dapat diputar ulang",
+      "r1v": "Setiap langkah dicatat",
       "r2k": "Penyedia",
       "r2v": "Dapat dipilih per langkah",
       "r3k": "Buku besar biaya",

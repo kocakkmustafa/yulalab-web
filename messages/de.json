@@ -392,7 +392,7 @@
       "a2Body": "Wie viele Tokens ein Durchlauf bei welchem Anbieter verbraucht hat und was das gekostet hat, steht im Kostenverzeichnis. Der Anbieterwechsel ist eine Einstellung, kein Neuaufbau.",
       "s2Kicker": "02 — So läuft es",
       "r1k": "Ausführung",
-      "r1v": "Jeder Schritt protokolliert · wiederholbar",
+      "r1v": "Jeder Schritt protokolliert",
       "r2k": "Anbieter",
       "r2v": "Je Schritt wählbar",
       "r3k": "Kostenverzeichnis",

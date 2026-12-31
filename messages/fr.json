@@ -392,7 +392,7 @@
       "a2Body": "Le registre indique combien de tokens chaque exécution a dépensés chez chaque fournisseur, et pour quel montant. Changer de fournisseur relève d’un réglage, pas d’une réécriture.",
       "s2Kicker": "02 — Fonctionnement",
       "r1k": "Exécution",
-      "r1v": "Chaque étape enregistrée · rejouable",
+      "r1v": "Chaque étape enregistrée",
       "r2k": "Fournisseur",
       "r2v": "Sélectionnable par étape",
       "r3k": "Registre des coûts",
