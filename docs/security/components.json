@@ -399,6 +399,26 @@
       "source": "package.json pnpm.overrides"
     },
     {
+      "id": "EX-OVR-glob-at-14.0.9",
+      "kind": "override",
+      "subject": "pnpm override glob@14.0.9 -> 15.0.14",
+      "reason": "GHSA-ph72-6qx5-m2gq, GHSA-w4g8-mp59-hhc3, development tools only",
+      "owner": "Orchestration (yulalab web)",
+      "date": "2026-12-31",
+      "reviewBy": "2027-01-31",
+      "source": "package.json pnpm.overrides"
+    },
+    {
+      "id": "EX-OVR-ws-at-8.23.1",
+      "kind": "override",
+      "subject": "pnpm override ws@8.23.1 -> 8.23.4",
+      "reason": "GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-25qv-j4h4-x525, GHSA-8862-65x6-997w, development tools only",
+      "owner": "Orchestration (yulalab web)",
+      "date": "2026-12-31",
+      "reviewBy": "2027-01-31",
+      "source": "package.json pnpm.overrides"
+    },
+    {
       "id": "EX-OVR-js-yaml-at-3.14.2",
       "kind": "override",
       "subject": "pnpm override js-yaml@3.14.2 -> 3.15.2",
@@ -411,10 +431,10 @@
     {
       "id": "EX-OVR-js-yaml-at-4.1.1",
       "kind": "override",
-      "subject": "pnpm override js-yaml@4.1.1 -> 4.3.2",
-      "reason": "security pin; the advisory id was not recorded when it was added (finding F2)",
+      "subject": "pnpm override js-yaml@4.1.1 -> 4.3.3",
+      "reason": "GHSA-2xrw-5p2q-h55j, development tools only",
       "owner": "Orchestration (yulalab web)",
-      "date": "2026-09-07",
+      "date": "2026-12-31",
       "reviewBy": "2027-01-31",
       "source": "package.json pnpm.overrides"
     },
