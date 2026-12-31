@@ -6,7 +6,7 @@
  */
 import type { VisitLine } from "../../src/server/attribution";
 import { errorName, sqlState } from "../../src/server/error-report";
-import { countClient } from "./count-client";
+import { countClient, openCounts } from "./count-client";
 
 const HINTS: Record<string, string> = {
   "42501": "this login may not ask for the totals, or the database would show only a part of the rows",
@@ -18,7 +18,7 @@ const HINTS: Record<string, string> = {
 async function main() {
   const client = countClient();
   try {
-    await client.connect();
+    await openCounts(client);
     const { rows: lines } = await client.query<VisitLine>(
       `SELECT day::text, event, product, visits::int, messages::int FROM visit_totals(30)
         ORDER BY visit_totals.day, event IS NOT NULL, event, product NULLS FIRST`,

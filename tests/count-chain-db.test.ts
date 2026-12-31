@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { connect, createServer, type Server } from "node:net";
 import path from "node:path";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
@@ -24,12 +25,31 @@ const url = (user: string) => {
   address.searchParams.delete("options");
   return Object.assign(address, { pathname: `/${S}_db`, username: user, password: "" }).toString();
 };
-const report = async (name: string) => (await promisify(execFile)(process.execPath, ["--import", "tsx", `scripts/ops/${name}-report.ts`], {
-  cwd: path.resolve(import.meta.dirname, ".."), env: { ...process.env, YULA_COUNT_DATABASE_URL: url(db.role.count), YULA_DATABASE_SCHEMA: S },
+/** Stands in for a provider's pooler: it passes everything on, only the startup options do not arrive. */
+let pooler: Server;
+const openPooler = (to: URL) => new Promise<Server>((ready) => {
+  const server = createServer((from) => {
+    from.once("data", (first) => {
+      const sent = first.subarray(8).toString("utf8").split("\0");
+      const kept: string[] = [];
+      for (let i = 0; sent[i]; i += 2) if (sent[i] !== "options") kept.push(sent[i], sent[i + 1]);
+      const body = Buffer.from(`${kept.join("\0")}\0\0`);
+      const head = Buffer.from(first.subarray(0, 8));
+      head.writeInt32BE(8 + body.length, 0);
+      const on = connect(Number(to.port), to.hostname, () => { on.write(Buffer.concat([head, body])); from.pipe(on).pipe(from); });
+      on.on("error", () => from.destroy());
+      from.on("error", () => on.destroy());
+    });
+  }).listen(0, "127.0.0.1", () => ready(server));
+});
+const throughPooler = () => Object.assign(new URL(url(db.role.count)), { hostname: "127.0.0.1", port: String((pooler.address() as { port: number }).port) }).toString();
+const report = async (name: string, address = url(db.role.count)) => (await promisify(execFile)(process.execPath, ["--import", "tsx", `scripts/ops/${name}-report.ts`], {
+  cwd: path.resolve(import.meta.dirname, ".."), env: { ...process.env, YULA_COUNT_DATABASE_URL: address, YULA_DATABASE_SCHEMA: S },
 })).stdout;
 
 beforeAll(async () => {
   db = await openRoleDatabase(S);
+  pooler = await openPooler(new URL(url(db.role.count)));
   for (const [name, value] of Object.entries({
     YULA_DATABASE_SCHEMA: S, YULA_TALLY_DATABASE_URL: url(db.role.tally), YULA_PURGE_DATABASE_URL: url(db.role.purge),
     ATTRIBUTION_SECRET: SECRET, CRON_SECRET: SECRET, YULA_PURGE_ENABLED: "1", YULA_BUILD_SHA: SHA,
@@ -42,6 +62,7 @@ afterAll(async () => {
   await resetPool("tally");
   await resetPool("purge");
   vi.unstubAllEnvs();
+  pooler?.close();
   await db?.close();
 }, 60_000);
 
@@ -90,4 +111,8 @@ it("what a visitor allowed is in the reports, what they refused is nowhere, and 
   expect(await report("purge-count")).toContain("A deletion now would take 0 rows. ZERO: every table was read.");
   expect(lines(await report("visit"))).toEqual(["any event 2 visits 2 messages", "home_view 2 visits 2 messages"]);
   expect(await report("field-speed")).toMatch(/^LCP phone +p75 <= 2300 ms/m);
+
+  // The same three through a pooler that keeps the startup options for itself.
+  const untimed = (text: string) => text.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/, "now");
+  for (const name of ["visit", "field-speed", "purge-count"]) expect(untimed(await report(name, throughPooler())), name).toBe(untimed(await report(name)));
 }, 120_000);

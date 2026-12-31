@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { Client } from "pg";
 import { errorName, sqlState } from "../../src/server/error-report";
-import { countClient } from "./count-client";
+import { countClient, openCounts } from "./count-client";
 
 const STEPS = [
   ["today", "today"], ["days_1_6", "1-6 d"], ["days_7_29", "7-29 d"], ["days_30_89", "30-89 d"], ["days_90_364", "90-364 d"], ["days_365_up", "365+ d"],
@@ -52,7 +52,7 @@ async function report(client: Client): Promise<boolean> {
 async function main() {
   const client = countClient();
   try {
-    await client.connect();
+    await openCounts(client);
     if (!(await report(client))) process.exitCode = 1;
   } finally {
     await client.end().catch(() => {});

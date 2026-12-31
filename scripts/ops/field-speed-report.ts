@@ -8,14 +8,14 @@ import { parseArgs } from "node:util";
 import { FIELD_PAGES, type FieldPage } from "../../src/lib/field-speed";
 import { errorName, sqlState } from "../../src/server/error-report";
 import { formatLine, readFieldSpeed } from "../../src/server/field-speed";
-import { countClient } from "./count-client";
+import { countClient, openCounts } from "./count-client";
 
 async function main() {
   const { values } = parseArgs({ options: { page: { type: "string", default: "all" } } });
   if (!([...FIELD_PAGES, "all"] as string[]).includes(values.page)) throw new RangeError("unknown page kind");
   const client = countClient();
   try {
-    await client.connect();
+    await openCounts(client);
     const lines = await readFieldSpeed(client, values.page as FieldPage | "all");
     console.log(`Last four full weeks · page: ${values.page}`);
     for (const line of lines) console.log(formatLine(line));
