@@ -36,7 +36,7 @@ function feature(record: ProjectConfig, enTitle: string) {
  */
 const PRINCIPLES = [
   { key: "p1", source: { record: lifeos, feature: feature(lifeos, "Offline-first") } },
-  { key: "p2", source: { record: braavolabs, feature: feature(braavolabs, "Human approval") } },
+  { key: "p2", source: { record: braavolabs, feature: feature(braavolabs, "Spend approval") } },
   { key: "p3", source: { record: lifeos, feature: feature(lifeos, "Health data, read-only") } },
   { key: "p4", source: null },
 ] as const;
