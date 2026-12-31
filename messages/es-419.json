@@ -1061,7 +1061,7 @@
           "title": "Control y aprobación",
           "lead": "Lo que dicen los registros sobre quién decide.",
           "lines": {
-            "braavolabs": "Los pasos que gastan dinero esperan una aprobación humana explícita, y cada paso aparece en el registro de auditoría. Roles, permisos y topes de presupuesto estrictos.",
+            "braavolabs": "Los pasos que gastan dinero esperan una aprobación humana explícita, y cada paso aparece en el registro de auditoría. Roles y permisos.",
             "lifeos": "Los datos de salud se leen solo con tu permiso. La IA en línea es opcional: cuando la app la ofrece y tú eliges usarla, el texto que aparece en pantalla y que tú apruebas se envía para su procesamiento, como describe la política de privacidad."
           }
         },
