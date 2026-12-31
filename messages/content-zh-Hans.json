@@ -643,7 +643,8 @@
   "A built-in tuner.": "内置调音器。",
   "Written lessons, a free start.": "文字课时，免费起步。",
   "The microphone and your own recording.": "麦克风与您自己的录音。",
-  "What does Ostinato teach me?": "Ostinato 能教我什么？",
+  "Does it replace a teacher?": "能替代老师吗？",
+  "No. Ostinato accompanies your regular practice and complements working with a teacher. Lesson content is awaiting expert review; no music teacher has signed it off yet.": "不能。Ostinato 陪伴您的日常练习，是跟随老师学习的补充。课程内容正在等待专家审核，尚未经过音乐老师认可。",
   "No. Free lessons open without an account. You need one to subscribe or to restore a subscription; your lesson progress stays on this device.": "不需要。免费课时无需账户即可打开。订阅或恢复订阅时需要账户；课时进度保留在此设备上。",
   "Is my audio sent anywhere?": "我的音频会被发送到别处吗？",
   "When can I download it?": "什么时候可以下载？",
@@ -776,6 +777,7 @@
   "Subject: limit of steps in one run": "主题：单次运行的步骤上限",
   "Subject: encryption of the on-device database": "主题：设备上数据库的加密",
   "Ostinato is offered in the App Store. Your phone's store page shows whether it is offered for your device and country.": "Ostinato 在 App Store 提供。您的设备和所在国家或地区能否获取，请以手机上的商店页面为准。",
+  "What does Ostinato teach me?": "Ostinato 能教我什么？",
   "The guitar course starts at the very first sound and takes you step by step to an intermediate level: riffs, the pentatonic scale, fingerstyle, blues and harmony. The ear training course works on intervals, chords, scales, rhythm and melody. On guitar the app listens while you play and shows what it heard; in ear training you listen and answer, and in some lessons you also sing or play.": "吉他课程从第一个音开始，带您一步步达到中级水平：即兴重复段（riff）、五声音阶、指弹、布鲁斯与和声。练耳课程训练音程、和弦、音阶、节奏和旋律。练吉他时，应用会在您弹奏时聆听，并显示它听到了什么；练耳时，您听后作答，部分课程中您还会唱或弹奏。",
   "The app asks for microphone permission the first time something is measured: in setup, in the tuner or in a lesson. While you practise, the microphone listens to the notes you play and the rhythms you clap. In Settings the app says: \"Audio is processed on this device and is not uploaded\".\n\nWhat you play is not recorded unless you turn on \"Listen to my own recording\" in Settings. It is off by default. When it is on, the app keeps up to three minutes of a practice run as a temporary, unencrypted audio file on this device, so you can listen to it. If a run is interrupted and you continue it, the app keeps only what you play from then on. The app does not upload this file. It deletes the file when you start the next run, when a run fails or is abandoned, when you leave the lesson, and when the app goes to the background. If the app closes unexpectedly, it deletes the file the next time it opens.\n\nThe app closes the microphone when you stop, leave the screen, change account or move the app to the background. If your phone's microphone indicator stays on after that, close the app. Without microphone permission you can still read the lessons and use the self-checks.": "应用会在第一次需要测量时请求麦克风权限：可能是在准备阶段、调音器或课程中。练习时，麦克风会听您弹奏的音符和拍出的节奏。应用的设置中写着：“音频在本设备上处理，不会上传”。\n\n除非您在设置中开启“听我自己的录音”，否则不会录下您的演奏。此选项默认关闭。开启后，应用会把一遍练习中最多三分钟的内容以未加密的临时音频文件形式保存在本设备上，供您回听。如果一遍练习中断后您选择继续，则只保留继续之后的演奏。应用不会上传这个文件。当您开始下一遍、某一遍未能正常完成或中途放弃、您离开这节课，以及应用切到后台时，应用都会删除这个文件。如果应用意外关闭，则会在下次打开时删除。\n\n当您停止、离开屏幕、切换账户或将应用切到后台时，应用会关闭麦克风。如果此后手机的麦克风指示灯仍然亮着，请关闭应用。没有麦克风权限时，您仍然可以阅读课程并使用自我检查。"
 }
