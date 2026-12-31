@@ -104,6 +104,18 @@ test("linear home page on a phone with every letter twice as large: titles insid
   }
 });
 
+test("linear home page just above the phone width: the product text of the full-screen part stays in its frame", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await prepare(page);
+  await page.setViewportSize({ width: 767, height: 900 });
+  await page.goto(localePath("en", "/"));
+  await settle(page);
+  const text = page.locator("[data-experience-static] #experience-stella > div:has(> h2)");
+  await expect(text).toHaveCSS("position", "absolute");
+  // 11.5 % of the window from the left, as at every width above the phone styles (they end at 760 px).
+  expect(await text.evaluate((el) => parseFloat(getComputedStyle(el).left))).toBeCloseTo(767 * 0.115, 0);
+});
+
 test("a low, wide window (a phone held sideways) gets the plain page, also where the scene could be drawn", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await prepare(page);
