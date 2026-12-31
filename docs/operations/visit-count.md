@@ -155,7 +155,8 @@ other site, 404 off, 429 too many, 503 no storage, no login for counting, or no 
 ## Report
 
 `pnpm exec tsx scripts/ops/visit-report.ts`, reads only, with `YULA_DATABASE_SCHEMA` and `YULA_COUNT_DATABASE_URL`, the login
-of the purge count and the speed report. The
+of the purge count and the speed report. All three check the server and refuse an address that turns the check off or names a second server
+(`sslmode=disable`, `no-verify`, `host=`, ...): the report then ends with `RangeError`. The
 last 30 days in Istanbul with the running one, so no day is partly deleted.
 
     2026-01-05  any event                                           12 visits     31 messages

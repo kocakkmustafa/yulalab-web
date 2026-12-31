@@ -9,8 +9,9 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { Client } from "pg";
+import type { Client } from "pg";
 import { errorName, sqlState } from "../../src/server/error-report";
+import { countClient } from "./count-client";
 
 const STEPS = [
   ["today", "today"], ["days_1_6", "1-6 d"], ["days_7_29", "7-29 d"], ["days_30_89", "30-89 d"], ["days_90_364", "90-364 d"], ["days_365_up", "365+ d"],
@@ -49,18 +50,7 @@ async function report(client: Client): Promise<boolean> {
 }
 
 async function main() {
-  const connectionString = process.env.YULA_COUNT_DATABASE_URL;
-  const schema = process.env.YULA_DATABASE_SCHEMA;
-  if (!connectionString || !schema || !/^[a-z_][a-z0-9_]{0,62}$/.test(schema)) throw new TypeError("address or schema missing");
-  const address = new URL(connectionString);
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(address.hostname);
-  // What the address says about encryption wins over the option below: only the values that keep the check of the server.
-  if (address.searchParams.has("host")) throw new RangeError("the address names a second server");
-  const weaker = ["ssl", "uselibpqcompat"].some((name) => address.searchParams.has(name))
-    || address.searchParams.getAll("sslmode").some((mode) => !["require", "verify-ca", "verify-full"].includes(mode));
-  if (!local && weaker) throw new RangeError("the address turns the check of the server off");
-  const client = new Client({ connectionString, connectionTimeoutMillis: 10_000, options: `-c search_path=${schema}`, ssl: local ? undefined : { rejectUnauthorized: true } });
-  client.on("error", () => {}); // a lost connection fails the query, which is reported below
+  const client = countClient();
   try {
     await client.connect();
     if (!(await report(client))) process.exitCode = 1;
