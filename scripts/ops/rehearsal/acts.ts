@@ -13,6 +13,7 @@ import { ALARM_REPO, FakeGithub, SITE_REPO, TOKENS } from "../../../tests/helper
 import { runAlarm } from "../job-alarm.mjs";
 import { SELF } from "../job-heartbeat.mjs";
 import { madeUpAddress, wait } from "../load/driver";
+import { byRecoveryPage } from "../load/stand";
 import type { Mail } from "./mailbox";
 import { type Act, check, type Check, emptyRow, judgeCount, judgePaths, PATHS, type PathRow } from "./record";
 import {
@@ -56,6 +57,26 @@ export function quiet(day: Day, into: Notes, expected: RegExp = STAND_IN, { oneS
   const errors = day.log().filter((line) => /error|fail|refus|fault|misconfigured|aborted|could not|exhausted|waited|held|expired|lost/i.test(line) && !expected.test(line));
   into.checks.push(check("no error in the log of the site", errors.length === 0, errors.slice(0, 5).join(" || ") || "none"));
 }
+
+/** Minutes pass by moving the mark of the started mails, not the clock. */
+export const minutesPass = (day: Day, minutes: number) =>
+  day.database.admin.query("UPDATE event_outbox SET send_started_at = send_started_at - interval '1 minute' * $1 WHERE delivered_at IS NULL", [minutes]);
+
+export const byHand = (day: Day, what: Parameters<typeof byRecoveryPage>[2], id: string) => byRecoveryPage(day.database.mail, day.on.YULA_DATABASE_SCHEMA, what, [id]);
+
+type Run = { status: number; body: Record<string, unknown> };
+export async function run(day: Day): Promise<Run> {
+  const { status, body } = await day.mailRun();
+  return { status, body: body ? JSON.parse(body) as Record<string, unknown> : {} };
+}
+export const says = ({ status, body }: Run) => `${status}: ${["delivered", "transient", "failed", "uncertain", "held", "retrying", "remaining"].map((name) => `${name} ${String(body[name])}`).join(", ")}`;
+
+/**
+ * The Workers runtime says `Network connection lost.` both for a mail that never left and for one cut off after sending, and
+ * Google's address closed is exactly that. There the mail that was tried stays held until a person settles it
+ * (docs/operations/mail-recovery.md). SendGrid's 503 is a clear "not taken", and Node names a connection that never was.
+ */
+export const staysHeld = ({ worker, sender }: Pick<Day, "worker" | "sender">) => worker && sender === "google";
 
 const emailOf = async (day: Day, id: string) => (await day.database.admin.query<{ email: string }>("SELECT email FROM data_requests WHERE id::text = $1", [id])).rows[0]?.email ?? "";
 export const requestOf = async (day: Day, email: string) => (await day.database.admin.query<{ id: string; state: string; done: boolean; product: string; locale: string }>(
@@ -303,6 +324,17 @@ export async function actStaff(day: Day): Promise<Notes> {
   say("the mail provider is away: the timer turns red, nothing counts as sent", away.status === 503 && early === 0, `${away.status}, ${early} sent, link ${confirmed}`);
   await counted(day, into, "while the mail provider is away", { moving: true });
   await day.box.away(false);
+  if (staysHeld(day)) {
+    // The proof mail that was tried goes again by itself after a quarter of an hour; our note that was tried never does.
+    await minutesPass(day, 20);
+    await day.emptyQueue();
+    const still = await run(day);
+    const unsent = day.mails.filter(noteAbout(request.id)).length;
+    say("the provider is back: the held note to us does not leave by itself, and the alarm stays on", still.status === 503 && still.body.held === 1 && still.body.delivered === 0 && unsent === 0, `${says(still)}; ${unsent} notes to us`);
+    const { rows } = await day.database.admin.query<{ id: string }>("SELECT id::text FROM event_outbox WHERE event_type = 'data_request_staff_notice' AND delivered_at IS NULL");
+    const released = rows.length === 1 ? await byHand(day, "release it", rows[0].id) : 0;
+    say("a person releases it as mail-recovery.md says", released === 1, `${released} of ${rows.length} held notes`);
+  }
   const left = await day.emptyQueue();
   const notesToUs = day.mails.filter(noteAbout(request.id));
   say("the provider is back: the note to us leaves once", notesToUs.length === 1 && notesToUs[0].to === STAFF.lifeos, notesToUs.map(({ to }) => to).join(", ") || "none");
@@ -341,7 +373,9 @@ export async function actStaff(day: Day): Promise<Notes> {
   const closed = github.mailbox.slice(calm.length + rung.length);
   say("the timer runs again: the mail leaves, one word that it is well", closed.length === 1 && github.open().length === 0, `${closed.join(" | ") || "nothing"} (exit ${quietAgain})`);
   await counted(day, into, "at the end");
-  quiet(day, into, new RegExp(`${STAND_IN.source}|"class":"mail_provider"`)); // The sender was away: that one report belongs here.
+  // The sender was away: that one report belongs here. A held mail is reported by every run, and the Workers runtime names no reason.
+  const held = staysHeld(day) ? `|"class":"unknown"[^}]*"route":"/api/mail"|queued mail is held` : "";
+  quiet(day, into, new RegExp(`${STAND_IN.source}|"class":"mail_provider"${held}`));
   return into;
 }
 

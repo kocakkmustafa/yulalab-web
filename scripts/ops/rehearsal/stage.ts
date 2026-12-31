@@ -121,9 +121,9 @@ export const HIDDEN = "a line with a key, a token, an address or the words of th
 const NOT_FOR_A_LOG = /PRIVATE KEY|ya29|eyJ|@example\.com|made-up words/;
 export const hideIn = (line: string, secrets: readonly string[]) => (NOT_FOR_A_LOG.test(line) || secrets.some((one) => line.includes(one)) ? HIDDEN : line);
 
-type DayOptions = { name: string; postgres: string; /** Whose mails the built site hands over. */ sender: Sender; command?: readonly string[]; /** What the act waits for. */ steps?: Steps; /** Where a page that went wrong leaves its trace. */ traces?: string };
+type DayOptions = { name: string; postgres: string; /** Whose mails the built site hands over. */ sender: Sender; /** The site runs in the Workers runtime. */ worker?: boolean; command?: readonly string[]; /** What the act waits for. */ steps?: Steps; /** Where a page that went wrong leaves its trace. */ traces?: string };
 /** One day on a database of its own: the site's daily mail limits hold here as they do outside. */
-export async function openDay({ name, postgres, sender, command, traces, steps = startSteps() }: DayOptions) {
+export async function openDay({ name, postgres, sender, worker = false, command, traces, steps = startSteps() }: DayOptions) {
   process.env.ATTRIBUTION_TEST_DATABASE_URL = postgres;
   const prefix = `t_open_${name}`;
   const closers: { what: string; end: () => Promise<unknown> }[] = [];
@@ -181,7 +181,7 @@ export async function openDay({ name, postgres, sender, command, traces, steps =
     const day = {
       /** What the act has read so far: kept also when it is ended before its end. */
       notes: { checks: [], counts: {}, lines: [] } as Pick<Act, "checks" | "counts" | "lines" | "notMeasured">,
-      name, steps, sender, database, mails, boxes, box: boxes[sender], otherBox: boxes[otherThan(sender)], twice, front, driver, on, told, elsewhere, as, versions, traces,
+      name, steps, sender, worker, database, mails, boxes, box: boxes[sender], otherBox: boxes[otherThan(sender)], twice, front, driver, on, told, elsewhere, as, versions, traces,
       /** The step of release-steps.md that is done once before the first request can be closed. */
       storeCompletionKey() {
         const done = spawnSync("psql", [as(database.role.owner), "--no-psqlrc", "--quiet", `--set=schema=${prefix}`, `--set=expires_at=${ends}`, "--file", "db/operations/set-completion-key.sql"], {

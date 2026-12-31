@@ -9,7 +9,7 @@ import { SETTINGS } from "../scripts/ops/cut-over-list.mjs";
 import { MAIL_PROVIDER } from "@/data/mail-provider-switch";
 import { googleTransport } from "@/server/mail-google";
 import { forgetGoogleToken, googleMailSetup } from "@/server/mail-google-auth";
-import { answerOf, neither, reason, solvedBefore, traffic } from "../scripts/ops/rehearsal/acts";
+import { answerOf, neither, reason, solvedBefore, staysHeld, traffic } from "../scripts/ops/rehearsal/acts";
 import { FAULTS } from "../scripts/ops/rehearsal/mail-acts";
 import { type Mail, readMail, startBoxes } from "../scripts/ops/rehearsal/mailbox";
 import { senderIn, withSender } from "../scripts/ops/rehearsal/run";
@@ -88,6 +88,14 @@ describe("lost records", () => {
   });
   it("a count of nothing proves nothing", () => {
     expect(red(countRecords([], [], new Map()))).toEqual(["something was counted"]);
+  });
+});
+
+describe("our note after the mail sender was away", () => {
+  it.each<[boolean, "google" | "sendgrid", boolean]>([
+    [true, "google", true], [true, "sendgrid", false], [false, "google", false], [false, "sendgrid", false],
+  ])("Workers runtime %s, sender %s: held for a person %s", (worker, sender, held) => {
+    expect(staysHeld({ worker, sender })).toBe(held);
   });
 });
 
