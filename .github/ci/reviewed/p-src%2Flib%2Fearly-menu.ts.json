@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/lib/early-menu.ts",
   "publishedSha256": null,
-  "candidateSha256": "40e9bd528410da3bff05ebaa5539763251e273863b0f9753aad4276e0bb32f94",
+  "candidateSha256": "98db5968b3e1b99eb112287753d353b28d9aa7210177d33f3c1b0fce34ad7815",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "ORD-WEBSITE-007 (2026-12-31): a press on the menu button while the page loads is answered; no visitor text changes; founder approval it is NOT"
+  "reason": "ORD-WEBSITE-007 (2026-12-31): a press on the menu button while the page loads is answered; no visitor text changes; founder approval it is NOT ORD-WEBSITE-007 (2026-12-31): a press that closes the early-opened menu is answered; no visitor text changes; founder approval it is NOT"
 }
