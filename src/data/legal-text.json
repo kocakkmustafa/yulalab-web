@@ -2182,6 +2182,28 @@
     "hi": "अनुरोध काउंटर अब अधिकतम 30 दिनों के भीतर अपने आप हटा दिए जाते हैं।",
     "zh-Hans": "请求计数器现在最迟在 30 天内自动删除。"
    }
+  },
+  {
+   "docs": [
+    "privacy-motion"
+   ],
+   "step": "recording",
+   "text": {
+    "tr": "Ostinato 2.0'dan itibaren bazı gitar derslerinde kamerayı isterseniz siz açarsınız; görüntü cihazınızda işlenir, puanlanmaz, kaydedilmez ve yüklenmez.",
+    "en": "From Ostinato 2.0 on, you can choose to turn on the camera in some guitar lessons; the picture is processed on your device and is not scored, saved or uploaded.",
+    "es-419": "A partir de Ostinato 2.0, en algunas lecciones de guitarra puedes activar la cámara si quieres; la imagen se procesa en tu dispositivo y no se puntúa, no se guarda ni se sube.",
+    "pt-BR": "A partir do Ostinato 2.0, em algumas aulas de violão você pode ligar a câmera, se quiser; a imagem é processada no seu dispositivo e não é pontuada, salva nem enviada.",
+    "de": "Ab Ostinato 2.0 können Sie in einigen Gitarrenlektionen selbst entscheiden, die Kamera einzuschalten; das Bild wird auf Ihrem Gerät verarbeitet und weder bewertet noch gespeichert oder hochgeladen.",
+    "fr": "À partir d'Ostinato 2.0, dans certaines leçons de guitare, vous pouvez choisir d'activer la caméra ; l'image est traitée sur votre appareil et n'est ni notée, ni enregistrée, ni envoyée.",
+    "ja": "Ostinato 2.0以降、一部のギターレッスンでは、ご自身で選んでカメラをオンにできます。",
+    "ar": "بدءًا من Ostinato 2.0، يمكنك في بعض دروس الجيتار أن تختار تشغيل الكاميرا؛ وتُعالَج الصورة على جهازك ولا تُقيَّم ولا تُحفظ ولا تُرفع.",
+    "it": "Da Ostinato 2.0 in poi, in alcune lezioni di chitarra puoi scegliere di attivare la fotocamera; l'immagine viene elaborata sul tuo dispositivo e non viene valutata, salvata né caricata.",
+    "ko": "Ostinato 2.0부터 일부 기타 레슨에서는 원하시면 직접 카메라를 켤 수 있습니다.",
+    "id": "Mulai Ostinato 2.0, di beberapa pelajaran gitar Anda dapat memilih untuk menyalakan kamera; gambar diproses di perangkat Anda dan tidak dinilai, disimpan, atau diunggah.",
+    "pl": "Od wersji Ostinato 2.0 w niektórych lekcjach gitary możesz samodzielnie włączyć kamerę; obraz jest przetwarzany na Twoim urządzeniu i nie jest oceniany, zapisywany ani przesyłany.",
+    "hi": "Ostinato 2.0 से, गिटार के कुछ पाठों में आप चाहें तो स्वयं कैमरा चालू कर सकते हैं; तस्वीर आपके डिवाइस पर ही संसाधित होती है और उसे न अंक दिए जाते हैं, न सहेजा जाता है, न अपलोड किया जाता है।",
+    "zh-Hans": "自 Ostinato 2.0 起，在部分吉他课程中，您可以自行选择开启摄像头；画面在您的设备上处理，不会被评分、保存或上传。"
+   }
   }
  ],
  "termsStart": {
