@@ -166,7 +166,7 @@ describe("fingerprints of the inline scripts (switched off)", () => {
   });
 
   it("is off: no build, workflow or package script names it", () => {
-    const files = ["package.json", "netlify.toml", "next.config.mjs", "wrangler.jsonc", "scripts/cloudflare-static-config.mjs", "scripts/cloudflare-profile.mjs"];
+    const files = ["package.json", "next.config.mjs", "wrangler.jsonc", "scripts/cloudflare-static-config.mjs", "scripts/cloudflare-profile.mjs"];
     const flows = readdirSync(path.join(root, ".github/workflows")).map((f) => `.github/workflows/${f}`);
     for (const f of [...files, ...flows]) expect(readFileSync(path.join(root, f), "utf8"), f).not.toContain("script-fingerprints");
   });

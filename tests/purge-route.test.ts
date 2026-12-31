@@ -171,23 +171,16 @@ describe("both retentions run, not just the first one", () => {
 });
 
 describe("the schedule is actually wired", () => {
-  it("the Netlify purge-daily function schedules the purge route", async () => {
+  it("the deletion timer Worker schedules the purge route", async () => {
     // The defect this guards against was not a broken function — the
     // function passed its own test. It was a function nothing ever called.
-    //
-    // K1 (WEB-091 p2): vercel.json was removed; the site is hosted on
-    // Netlify, where only netlify/functions/purge-daily.ts schedules this
-    // route. The same guarantees hold: a schedule must exist, and it must
-    // call /api/purge. Missing or changed to a non-daily shape => red.
+    // A schedule must exist, and it must run /api/purge.
     const { readFileSync } = await import("node:fs");
     const path = await import("node:path");
-    const source = readFileSync(
-      path.resolve(import.meta.dirname, "../netlify/functions/purge-daily.ts"),
-      "utf8",
-    );
-    const declared = /export const config\s*=\s*\{\s*schedule:\s*"([^"]+)"\s*\}/.exec(source);
-    expect(declared, "purge-daily.ts declares no cron schedule").not.toBeNull();
-    expect(source, "purge-daily.ts does not call /api/purge").toContain('callCronRoute("/api/purge"'); // WEB-163: now also passes env and fetch for the switch tests
+    const read = (file: string) => readFileSync(path.resolve(import.meta.dirname, "..", file), "utf8");
+    const declared = /"crons":\s*\["([^"]+)"\]/.exec(read("workers/purge/wrangler.jsonc"));
+    expect(declared, "the deletion timer declares no cron schedule").not.toBeNull();
+    expect(read("workers/purge/src/index.ts"), "the timer does not run /api/purge").toContain('from "../../../src/app/api/purge/route"');
     // Daily, not merely "five fields": a schedule of "0 4 1 1 *" would pass
     // a shape check and run once a year while the page promises 30 days.
     const [minute, hour, dom, month, dow] = (declared?.[1] ?? "").split(" ");

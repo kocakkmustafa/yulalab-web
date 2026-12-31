@@ -97,7 +97,6 @@ describe("the recipients a notice names are the recipients of the code", () => {
   it("the host", () => {
     // From the day of the move on the published pages name the next host too (host-text.test.tsx).
     expect(PUBLISHED_RECIPIENTS.host).toBe(HOST_MOVE_DAY === null ? "Netlify" : "Cloudflare");
-    expect(read("netlify.toml")).toContain("[build]");
     expect(NEXT_RECIPIENTS.host).toBe("Cloudflare");
     expect(read("workers/purge/wrangler.jsonc")).toContain('"crons"');
   });

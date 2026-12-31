@@ -142,12 +142,11 @@ jobs:
       id: links_contract
       continue-on-error: true
       shell: bash
-    - name: Netlify artifact contract regression fixtures with Python optimization
+    - name: Gate regression fixtures with Python optimization
       run: |
         {
-          python3 -I -B -O .github/ci/test-netlify-contract.py
           python3 -I -B -O .github/ci/test-audit-gate.py
-          python3 -I -B -O .github/ci/test-netlify-ignore.py
+          python3 -I -B -O .github/ci/test-deploy-title-gate.py
           python3 -I -B .github/ci/test-python-isolation.py
           python3 -I -B -O .github/ci/test-pins.py
           python3 -I -B .github/ci/test-reviewed-deletions.py
@@ -251,7 +250,7 @@ jobs:
       id: links_shape
       continue-on-error: true
       shell: bash
-    - name: Build Next artifacts (Netlify packaging contract runs in provider lifecycle)
+    - name: Build Next artifacts
       run: |
         {
           pnpm build
@@ -1165,7 +1164,7 @@ jobs:
       budget: ${{ steps.budget.outcome }}
     env:
       NEXT_TELEMETRY_DISABLED: '1'
-      # Read while the pages are built, as at Cloudflare and in netlify.toml.
+      # Read while the pages are built, as at Cloudflare.
       BRAAVOLABS_DEMO_ENABLED: '1'
       LIFEOS_DEMO_ENABLED: '1'
       OSTINATO_DEMO_ENABLED: '1'

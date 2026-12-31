@@ -31,10 +31,6 @@ const WORDMARK = WORDMARK_SDF_URL;
 const { headers } = await loadConfig();
 const cloudflare = buildHeadersFile(headers);
 const sentAs = (file: string) => cloudflareHeaders(cloudflare, file);
-/** `[[headers]]` of netlify.toml: address -> header lines. */
-const netlify = new Map(
-  readFileSync(path.join(ROOT, "netlify.toml"), "utf8").split("[[headers]]").slice(1).map((block) => [/for = "([^"]+)"/.exec(block)![1], block]),
-);
 // Quality 4: a fast setting such as a provider uses while it answers, not the best that is possible.
 const packed = (bytes: Buffer) => brotliCompressSync(bytes, { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } }).length;
 const files = readdirSync(path.join(PUBLIC, "experience"), { recursive: true, withFileTypes: true })
@@ -53,9 +49,8 @@ describe("files of the scene", () => {
     expect(isPacked ? packed(bytes) : bytes.length).toBeLessThanOrEqual(sent);
   });
 
-  it("the wordmark goes out as a kind that is packed on the way, on both providers, and no other file changes its kind", () => {
+  it("the wordmark goes out as a kind that is packed on the way, and no other file changes its kind", () => {
     expect(sentAs(WORDMARK)["content-type"]).toBe("text/plain");
-    expect(netlify.get(WORDMARK)).toContain('Content-Type = "text/plain"');
     const renamed = headers.filter((rule: { headers: { key: string }[] }) => rule.headers.some((h) => h.key.toLowerCase() === "content-type"));
     expect(renamed.map((rule: { source: string }) => rule.source)).toEqual([WORDMARK]);
   });

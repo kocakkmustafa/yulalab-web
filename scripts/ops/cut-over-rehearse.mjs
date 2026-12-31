@@ -37,7 +37,7 @@ const FILE = PROFILES.production.file;
 const MAIL_TIMER = "workers/mail-trigger/wrangler.jsonc";
 const CONTACT = ".open-next/assets/fr/contact.html";
 const SERVER = ".open-next/server-functions/default/.next/required-server-files.json";
-const PARTS = ["src", "messages", "public/manifest.webmanifest", "public/portfolio-registry.json", "workers", "netlify", ".github/workflows", "scripts/ops", "netlify.toml", "wrangler.jsonc", FILE, "next.config.mjs", "pnpm-lock.yaml"];
+const PARTS = ["src", "messages", "public/manifest.webmanifest", "public/portfolio-registry.json", "workers", ".github/workflows", "scripts/ops", "wrangler.jsonc", FILE, "next.config.mjs", "pnpm-lock.yaml"];
 
 /**
  * A copy of this checkout as it has to be on the day. The privacy text itself is not written: only its switch. What the checkout

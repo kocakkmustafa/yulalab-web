@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isDatabaseConfigured, validateDatabaseRoleConfiguration } from "@/server/db";
 import { GET as mailGet } from "@/app/api/mail/route";
 import { GET as purgeGet } from "@/app/api/purge/route";
-import { callCronRoute } from "../netlify/lib/call-cron-route";
 
 const NAMES = [
   "YULA_INTAKE_DATABASE_URL",
@@ -110,24 +109,5 @@ describe("WEB-178 /api/mail secret modes", () => {
 
   it("neither secret set: refuses", async () => {
     expect((await mailGet(req("/api/mail", "anything"))).status).toBe(401);
-  });
-});
-
-describe("WEB-178 scheduler picks the right secret", () => {
-  const ok = () => Promise.resolve(new Response("{}", { status: 200 }));
-  const sent = (f: ReturnType<typeof vi.fn>) =>
-    ((f.mock.calls[0] as unknown as [URL, RequestInit])[1].headers as Record<string, string>).authorization;
-
-  it("mail prefers MAIL_CRON_SECRET, falls back to CRON_SECRET; purge always CRON_SECRET", async () => {
-    const base = { URL: "https://example.test", CRON_SECRET: "old" };
-    let f = vi.fn(ok);
-    await callCronRoute("/api/mail", { ...base, MAIL_CRON_SECRET: "new" }, f as unknown as typeof fetch);
-    expect(sent(f)).toBe("Bearer new");
-    f = vi.fn(ok);
-    await callCronRoute("/api/mail", base, f as unknown as typeof fetch);
-    expect(sent(f)).toBe("Bearer old");
-    f = vi.fn(ok);
-    await callCronRoute("/api/purge", { ...base, MAIL_CRON_SECRET: "new" }, f as unknown as typeof fetch);
-    expect(sent(f)).toBe("Bearer old");
   });
 });

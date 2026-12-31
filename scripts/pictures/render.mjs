@@ -61,7 +61,7 @@ export async function render({ out, only }) {
       }
       const html = `<!doctype html><style>body{margin:0;background:url(data:image/png;base64,${base.toString("base64")})}svg{display:block}</style>${ribbon.tileOverlay(icons)}`;
       const band = await sharp(await shoot(browser, html, { width, height })).webp({ quality: 84, effort: 6 }).toBuffer();
-      // The name carries the content. After a change: the address in ValuesScreen.tsx, next.config.mjs and netlify.toml.
+      // The name carries the content. After a change: the address in ValuesScreen.tsx and next.config.mjs.
       writeFileSync(target(`experience/values-band-${createHash("sha256").update(band).digest("hex").slice(0, 12)}.webp`), band);
     }
     if (wanted("banner")) {

@@ -1027,7 +1027,6 @@ describe("the notice says what the code does", () => {
     expect(section("data-request").paragraphs[1].text.en).toContain("deleted by an automatic job that runs once a day (the cleanup job)");
     const daily = "0 1 * * *";
     expect(JSON.parse(read("workers/purge/wrangler.jsonc").replace(/^\s*\/\/.*$/gm, "")).triggers.crons).toEqual([daily]);
-    expect(read("netlify/functions/purge-daily.ts")).toContain(`schedule: "${daily}"`);
     const route = read("src/app/api/purge/route.ts");
     const step: Partial<Record<keyof typeof PRIVACY_PERIODS, string>> = {
       contactDays: "purgeExpiredLeads", queueDays: "purgeExpiredOutbox", deliveredHours: "purgeExpiredOutbox",
