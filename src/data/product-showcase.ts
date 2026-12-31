@@ -165,13 +165,16 @@ export const productShowcase: Record<string, ProductShowcase> = {
         },
       },
       {
-        title: { tr: "Masaüstü ve terminal.", en: "Desktop and terminal." },
+        title: { tr: "Terminal.", en: "Terminal." },
         body: {
-          tr: "macOS ve Windows uygulaması ile komut satırı aracı; kendi API anahtarlarınla çalışır.",
-          en: "Apps for macOS and Windows and a command-line tool, working with your own API keys.",
+          tr: "Komut satırı aracı Mac'te kendi API anahtarınla çalışır.",
+          en: "The command-line tool works on a Mac with your own API key.",
         },
-        // Built on main but not published yet; drop the label once desktop
-        // and CLI 1.1.0 ship (Yönetim, 2026-11-02).
+      },
+      {
+        title: { tr: "Masaüstü.", en: "Desktop." },
+        body: { tr: "macOS ve Windows uygulaması.", en: "Apps for macOS and Windows." },
+        // Drop the label once a desktop download is shown to be open to customers.
         soon: true,
       },
       {
