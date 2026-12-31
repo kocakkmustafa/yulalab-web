@@ -217,7 +217,7 @@
         "claim": "Cada execução de um fluxo mostra qual agente chamou qual ferramenta, quantos tokens gastou e a qual decisão correspondeu o custo, de forma visível. O registro de custos ajuda você a acompanhar o uso; as cobranças reais dependem do seu provedor.",
         "proof": "→ Primitivas · provedores · evidências datadas na página do produto",
         "detailLabel": "Trilha de auditoria",
-        "detailBody": "Cada chamada de ferramenta e cada decisão ficam registradas; ações que gastam dinheiro exigem aprovação humana explícita."
+        "detailBody": "Chamadas de ferramentas e decisões ficam registradas."
       },
       "lifeos": {
         "label": "Privacidade no dispositivo",

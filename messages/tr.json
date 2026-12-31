@@ -217,7 +217,7 @@
         "claim": "Her iş akışı çalıştırması; hangi ajanın hangi aracı çağırdığını, kaç token harcadığını ve bunları hangi karar için harcadığını açık panelde gösterir. Maliyet kaydı kullanımı izlemenize yardımcı olur; gerçek ücretler sağlayıcınıza bağlıdır.",
         "proof": "→ Primitifler · sağlayıcılar · ürün sayfasında tarihli kanıtlar",
         "detailLabel": "Denetim izi",
-        "detailBody": "Her araç çağrısı ve her karar kayda geçer; para harcayan işlemler açık insan onayı gerektirir."
+        "detailBody": "Araç çağrıları ve kararlar kayda geçer."
       },
       "lifeos": {
         "label": "Cihaz üstü gizlilik",

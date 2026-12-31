@@ -217,7 +217,7 @@
         "claim": "Ogni esecuzione mostra chiaramente quale agente ha chiamato quale strumento, quanti token ha consumato e il costo della decisione. Il registro dei costi aiuta a seguire i consumi; gli addebiti effettivi dipendono dal fornitore.",
         "proof": "→ Primitive · fornitori · prove datate nella pagina del prodotto",
         "detailLabel": "Registro di audit",
-        "detailBody": "Ogni chiamata a uno strumento e ogni decisione vengono registrate; le azioni che spendono denaro richiedono l'approvazione esplicita di una persona."
+        "detailBody": "Le chiamate agli strumenti e le decisioni vengono registrate."
       },
       "lifeos": {
         "label": "Riservatezza sul dispositivo",

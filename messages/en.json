@@ -217,7 +217,7 @@
         "claim": "Every pipeline run shows which agent called which tool, how many tokens it spent and which decision that went into — in plain view. The cost record helps you track usage; actual charges depend on your provider.",
         "proof": "→ Primitives · providers · dated evidence on the product page",
         "detailLabel": "Audit trail",
-        "detailBody": "Every tool call and decision is recorded; actions that spend money require an explicit human approval."
+        "detailBody": "Tool calls and decisions are recorded."
       },
       "lifeos": {
         "label": "On-device privacy",
