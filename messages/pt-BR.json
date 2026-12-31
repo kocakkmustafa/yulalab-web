@@ -1061,7 +1061,7 @@
           "title": "Controle e aprovação",
           "lead": "O que as fichas dizem sobre quem decide.",
           "lines": {
-            "braavolabs": "Etapas que gastam dinheiro aguardam uma aprovação humana explícita, e cada etapa aparece na trilha de auditoria. Papéis e permissões.",
+            "braavolabs": "Etapas que gastam dinheiro aguardam uma aprovação humana explícita, e cada etapa aparece na trilha de auditoria. Papéis, permissões e travas rígidas de orçamento.",
             "lifeos": "Os dados de saúde só são lidos com a sua permissão. A IA online é opcional: quando é oferecida no aplicativo e você escolhe usá-la, o texto mostrado na tela que você aprova é enviado para processamento, como descreve a política de privacidade."
           }
         },

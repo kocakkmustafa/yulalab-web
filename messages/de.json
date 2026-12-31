@@ -1061,7 +1061,7 @@
           "title": "Kontrolle und Freigabe",
           "lead": "Was die Einträge dazu sagen, wer entscheidet.",
           "lines": {
-            "braavolabs": "Schritte, die Geld kosten, warten auf eine ausdrückliche Freigabe durch einen Menschen, und jeder Schritt erscheint im Prüfprotokoll. Rollen und Berechtigungen.",
+            "braavolabs": "Schritte, die Geld kosten, warten auf eine ausdrückliche Freigabe durch einen Menschen, und jeder Schritt erscheint im Prüfprotokoll. Rollen, Berechtigungen und harte Budgetgrenzen.",
             "lifeos": "Gesundheitsdaten werden nur mit Ihrer Erlaubnis gelesen. Online-KI ist optional: Wenn sie in der App angeboten wird und Sie sie nutzen, wird der auf dem Bildschirm angezeigte Text, den Sie freigeben, zur Verarbeitung gesendet, wie es die Datenschutzerklärung beschreibt."
           }
         },

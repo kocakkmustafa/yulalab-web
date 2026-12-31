@@ -1061,7 +1061,7 @@
           "title": "Kontrol ve onay",
           "lead": "Kararı kimin verdiği hakkında kayıtların söyledikleri.",
           "lines": {
-            "braavolabs": "Para harcayan adımlar açık bir insan onayını bekler ve her adım denetim izinde görünür. Roller ve izinler.",
+            "braavolabs": "Para harcayan adımlar açık bir insan onayını bekler ve her adım denetim izinde görünür. Roller, izinler ve kesin bütçe durdurmaları.",
             "lifeos": "Sağlık verisi yalnız iznine göre okunur. Çevrimiçi yapay zekâ isteğe bağlıdır: uygulamada sunulduğunda ve kullanmayı seçersen, ekranda gösterilen ve onayladığın metin, gizlilik politikasının anlattığı biçimde işlenmek üzere gönderilir."
           }
         },
