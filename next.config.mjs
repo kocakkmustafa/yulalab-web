@@ -231,7 +231,8 @@ const nextConfig = {
       // list and every detail path answer a TEMPORARY redirect (307, not 308:
       // the pages may come back) to the Lab hub, in every locale, English unprefixed.
       { source: "/case-studies/:path*", destination: "/lab", permanent: false },
-      fromEnglish("/case-studies/:path*", "/lab"),
+      // Temporary also under the former /en spelling: this wins over the permanent status of the other /en addresses.
+      { source: "/en/case-studies/:path*", destination: "/lab", permanent: false },
       // WEB-180-D: social cards are static files written at build time. The two
       // former runtime addresses answer a permanent redirect (308) to them.
       { source: "/opengraph-image", destination: "/opengraph-image/en.png", permanent: true },

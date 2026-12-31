@@ -185,7 +185,7 @@ export function buildMatrix(): MatrixEntry[] {
   }
   // The former English address goes straight to its target, for good (ENGLISH_PREFIX_STATUS).
   for (const r of REDIRECT_CASES.filter((r) => isOwnSite(r.to))) {
-    out.push({ id: `redirect /en${r.from}`, kind: "redirect", path: `/en${r.from}`, firstStatus: 308, location: r.to, finalStatus: 200, finalPath: r.to, worker: "none" });
+    out.push({ id: `redirect /en${r.from}`, kind: "redirect", path: `/en${r.from}`, firstStatus: /^\/case-studies(\/|$)/.test(r.from) ? 307 : 308, location: r.to, finalStatus: 200, finalPath: r.to, worker: "none" });
   }
   out.push({ id: `404 ${NOT_FOUND_BARE_PATH}`, kind: "not-found-bare", path: NOT_FOUND_BARE_PATH, firstStatus: 404, worker: "middleware" });
   return out;

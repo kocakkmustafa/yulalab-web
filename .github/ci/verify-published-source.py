@@ -763,7 +763,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the former English addresses lead to the plain ones; the languages come from the one list (5d743875… → bc6b33c8…, `shasum -a 256`).
     # D14: the redirects of the former /en addresses are permanent (one line and its comment); no text a visitor reads changes.
     # The founder approved the change of status, not these bytes: hash renewed as for a repair (bc6b33c8… → 41b5c985…, `shasum -a 256`).
-    "next.config.mjs": "41b5c98509d8f598854c58131ebf4af0e47e10cbc4567785c5d6605a835d9e11",
+    # The former /en addresses of the case-study pages stay temporary (one rule and its comment); no text a visitor reads changes.
+    # The founder approved the change of status, not these bytes: hash renewed as for a repair (41b5c985… → 09e195c6…, `shasum -a 256`).
+    "next.config.mjs": "09e195c6dbed9ecc66bfe4310af4bd613f689659e576f60df33e90fe88894caa",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
