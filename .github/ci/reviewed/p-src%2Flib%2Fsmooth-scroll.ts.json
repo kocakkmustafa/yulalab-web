@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/lib/smooth-scroll.ts",
   "publishedSha256": null,
-  "candidateSha256": "5d42847d5b7b2c5d7b16629b8e1ad5dd685cfa7b62579585c0e9e3e63acdd479",
+  "candidateSha256": "92b8e10b36d983479147873e03ef7182c317b7961d83622f32e6c525a5e20d76",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-008: first-load JS trimmed (async motion features, lazy Lenis) and Vietnamese font preload off for mobile LCP WEB-008 review low: reset Lenis loading flag on chunk failure YL-041b: typeface files preloaded per language from public/brand/fonts, motion code after the first view"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-008: first-load JS trimmed (async motion features, lazy Lenis) and Vietnamese font preload off for mobile LCP WEB-008 review low: reset Lenis loading flag on chunk failure YL-041b: typeface files preloaded per language from public/brand/fonts, motion code after the first view ORD-WEBSITE-017 (2026-12-31): a section link or Back used while the page glides leads where it says; no visitor text changes; founder approval it is NOT"
 }
