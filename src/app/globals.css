@@ -1237,7 +1237,7 @@ main :is(h2, h3, p, li, a, dt, dd) { overflow-wrap: break-word; }
 [data-experience-static="true"] section h2 > a { flex-wrap: wrap; max-width: 100%; }
 /* On a phone the product text of the full-screen part is in the flow, so that the part grows with larger letters instead of
    cutting them off. At the normal size it stands where it stood (34vh from the top, 20px from the side). */
-@media (max-width: 767px) {
+@media (max-width: 760px) {
   [data-experience-static="true"] #experience-stella > div:has(> h2) { position: relative; top: auto; left: auto; margin: 34vh 20px 80px; }
 }
 
