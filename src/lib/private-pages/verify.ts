@@ -92,6 +92,7 @@ function script(copy: VerificationCopy): string {
   button.hidden = false;
   button.addEventListener("click", async () => {
     if (button.disabled || button.hidden) return;
+    const pressed = document.activeElement === button;
     button.disabled = true;
     button.textContent = ${scriptText(copy.sending)};
     status.textContent = ${scriptText(copy.sending)};
@@ -135,6 +136,10 @@ function script(copy: VerificationCopy): string {
       status.removeAttribute("aria-busy");
       button.disabled = false;
       button.textContent = ${scriptText(copy.retry)};
+      // A disabled button drops the keyboard to the page: put it back, unless the reader moved on.
+      if (pressed && document.activeElement === document.body) {
+        if (button.hidden) { status.tabIndex = -1; status.focus(); } else button.focus();
+      }
     }
   });
 })();`;
