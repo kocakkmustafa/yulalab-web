@@ -82,6 +82,19 @@ const EXPECTED_SCRIPT = [
   "",
 ].join("\n");
 
+describe("an outdated run of a pull request ends, a run on main never does", () => {
+  it("one group per pull request, a group of its own per push, cancelling for pull requests only", () => {
+    expect((parseYaml(ci) as { concurrency: unknown }).concurrency).toEqual({
+      group: "${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}",
+      "cancel-in-progress": "${{ github.event_name == 'pull_request' }}",
+    });
+  });
+
+  it("every job that judges other jobs still runs after a cancel, so it ends red and is never skipped", () => {
+    for (const id of ["unit", "production-e2e-gate", "w8-regression-gate", "build-and-test"]) expect(jobs[id].if, id).toBe("${{ always() }}");
+  });
+});
+
 describe("kapsam bayrağı denetiminin okuyucusu (WEB-253 j)", () => {
   it("ters eğik çizgiyle devam eden satırı tek komut olarak okur", () => {
     const run = "pnpm test --exclude a \\\n  --no-coverage \\\n  --coverage\necho done";
