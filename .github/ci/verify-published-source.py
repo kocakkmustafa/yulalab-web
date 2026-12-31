@@ -277,7 +277,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-084b (2026-12-23): README.md says Next.js 16 in the badge, forms in 14 languages, what the build without the 3D scene is,
     # and that CI also runs on main (2f6f33b2... -> 752af913..., `shasum -a 256`). Only document text.
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the line about languages and addresses (752af913… → a690c81f…, `shasum -a 256`).
-    "README.md": "a690c81ffe8dfcf9e774c778efa2009893e193086ec02c64b041713fcc124beb",
+    # Files that only served the former host removed (2026-12-31): no text a visitor reads changes. Renewed as for a repair (a690c81f… → 1f9b301b…, `shasum -a 256`); founder approval of these bytes it is NOT.
+    "README.md": "1f9b301b3082ee9f03b9530f94fdfeaee74358b5f61c311f309aad7097add7cd",
     # WEB-070 birlesim (main a118b577 sonrasi alindi, 2026-12-03): messages/content-*.json (12) ozetleri bu dalin (WEB-070 katalog
     # eklemeleri + ar/hi/ko nuans duzeltmesi) baytlaridir; main bu dosyalara dokunmamisti. messages/<dil>.json (14) = main
     # (WEB-127 `altcha` ad alani + WEB-102 de.json Sie hitabi) + WEB-070 footer.navAccessibility (+1 satir/dil); ozetler
