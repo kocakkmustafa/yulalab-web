@@ -18,7 +18,7 @@ other value mean off, regardless of `CRON_SECRET` or the database role URLs.
 
 ## Outside the switch
 
-`YULA_PURGE_ENABLED` guards only `GET /api/purge` and `purge-daily`. These
+`YULA_PURGE_ENABLED` guards only `GET /api/purge`, and with it the deletion timer. These
 paths delete data and do not read it (checked against the source on `main`):
 
 - `.github/workflows/purge-db.yml` (manual). Trigger is `workflow_dispatch`
