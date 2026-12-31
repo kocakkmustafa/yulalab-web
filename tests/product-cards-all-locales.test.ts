@@ -128,7 +128,8 @@ const OLD_CARD_EN = {
     "A chat and coding agent, scheduled tasks and an AI company of ready-made agents running on your computer, with the cost of every run in view.",
 };
 const NEW_CARD_EN = {
-  tagline: "Chat, scheduled tasks and the cost of every run.",
+  // the founder's sentence of 2026-12-31 (in EN: our faithful version)
+  tagline: "A control centre for your AI agents: they work, you watch and decide.",
   short:
     "A chat agent, scheduled tasks and the cost of every run in view. A coding agent and an AI company of ready-made agents are on the roadmap.",
 };
