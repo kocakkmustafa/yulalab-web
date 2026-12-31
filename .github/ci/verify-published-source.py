@@ -184,7 +184,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     # YL-104 (2026-12-25): the first sentence and the description name the form only while the page shows it, 14 languages; nothing taken out (10589778… → 0e8098af…, `shasum -a 256`).
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (0e8098af… → 87c9687d…, `shasum -a 256`).
     "tests/locale-pages.test.tsx": "87c9687df991d859afe158989d30d29a02aba811d4556248a3aea9da9ae5f605",
-    "tests/locale-routing.test.ts": "da74729a065a1b47f79e426236458b471b25054585a8cd493a07e642f67af1cb",
+    # 2026-12-31: one Indonesian phrase and one Hindi phrase of the microphone wording corrected; no Turkish or English word changes; no native speaker has read them (da74729a… → 2944baae…, `shasum -a 256`).
+    "tests/locale-routing.test.ts": "2944baaec5692b366c9b023b30df21a0aa2cf573218cd17ab5c718d387eed3f3",
     # YL-043 (2026-12-23): two new cases, the focus after a language change in the menu drawer; no old case changes (7f02382b… → 6397e2bd…, `shasum -a 256`).
     # YL-LANG2 (2026-12-25): one new case in two forms, the list takes no choice until the scripts are there; no old case changes (6397e2bd… → cf5d2d2b…, `shasum -a 256`); not a founder approval.
     "tests/locale-switcher.test.tsx": "cf5d2d2b0e98f81c08dd63411913b8d54fa5ecebec5df238448435fd35219d4f",
@@ -443,7 +444,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-MOVE1 (2026-12-26, ordered by the Yulalab Orchestration): on the two Motion pages "some time" reads "a short time" as in the Turkish and English text; read by no native speaker; founder approval it is NOT (d58d894c… → 1db2f0d6…, `shasum -a 256`).
     # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (ba2a176b… → 7805a342…, `shasum -a 256`).
     # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (7805a342… → 732ca3fc…, `shasum -a 256`).
-    "messages/content-hi.json": "732ca3fc90b562545b1226c5a989566727d8e00e2aaac7d021278cc92cdce870",
+    # 2026-12-31: one Indonesian phrase and one Hindi phrase of the microphone wording corrected; no Turkish or English word changes; no native speaker has read them (732ca3fc… → 996473dd…, `shasum -a 256`).
+    "messages/content-hi.json": "996473dd4c511dbdac4c7a6624a4b38e274d79dceba8bbdc410042ee2ac7e4bb",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (d8ac25f5… → e8c94e33…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (e8c94e33… → 735faf01…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (7e5facf4… → ef4498ec…, `shasum -a 256`).
@@ -453,7 +455,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (4769b4c7… → fe117794…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (b6640cdf… → 240aaa6e…, `shasum -a 256`).
     # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (240aaa6e… → a1b6c5f6…, `shasum -a 256`).
-    "messages/content-id.json": "a1b6c5f627395a549315c74d72b26aa6891db897be602c61f04e7a14960dd3ed",
+    # 2026-12-31: one Indonesian phrase and one Hindi phrase of the microphone wording corrected; no Turkish or English word changes; no native speaker has read them (a1b6c5f6… → 0bd97d1f…, `shasum -a 256`).
+    "messages/content-id.json": "0bd97d1fcb0a5b9216a53cf3120315200de253b1eb8c2eb3ce1b9dbf20dbf994",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (3500d61b… → 8e9190f4…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (8e9190f4… → f42dd868…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (fbf0f594… → b3bf9858…, `shasum -a 256`).
