@@ -1,0 +1,10 @@
+{
+  "forms": [
+    { "path": "/contact", "fields": ["name", "email", "message", "consent"] },
+    { "path": "/consulting", "fields": ["name", "email", "message", "consent"] },
+    { "path": "/studio", "fields": ["name", "email", "company", "problem", "consent"] },
+    { "path": "/delete-account/lifeos", "fields": ["email"] },
+    { "path": "/delete-account/motion", "fields": ["email"] }
+  ],
+  "away": { "path": "/delete-account/braavolabs", "location": "https://www.braavolabs.com/legal/account-deletion" }
+}
