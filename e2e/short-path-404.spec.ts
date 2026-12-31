@@ -50,7 +50,7 @@ for (const route of LONE_SHORT_PATHS) {
 }
 
 // A visitor whose language preference is German: the address alone decides, so /faq is the English 404 for everybody.
-// Its former address /en/faq leads there (307), and /de/faq ends in the localized German 404.
+// Its former address /en/faq leads there (308), and /de/faq ends in the localized German 404.
 test("a lone short path ignores Accept-Language and a saved choice; /en/faq leads to it, /de/faq is the German 404", async ({
   request,
   page,
@@ -62,7 +62,7 @@ test("a lone short path ignores Accept-Language and a saved choice; /en/faq lead
     expect(plain.headers()["location"]).toBeUndefined();
   }
   const first = await request.get("/en/faq", { maxRedirects: 0, headers: { "Accept-Language": "de" } });
-  expect(first.status()).toBe(307);
+  expect(first.status()).toBe(308);
   // The redirect target is pinned whole (root and path), not just its path: it must be the request's own
   // origin (baseURL) plus /faq, never another host. `next start` names it without the origin, which means the same.
   expect(first.headers()["location"]).toBeDefined();

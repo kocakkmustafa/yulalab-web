@@ -50,7 +50,7 @@ describe("the address alone decides the language", () => {
   it("the prefixed English address leads to the one English address, in one step", () => {
     for (const [from, to] of [["/en", "/"], ["/en/", "/"], ["/en/terms", "/terms"], ["/EN/terms", "/terms"]]) {
       const res = ask(from);
-      expect([res.status, res.headers.get("location")], from).toEqual([307, `${ORIGIN}${to}`]);
+      expect([res.status, res.headers.get("location")], from).toEqual([308, `${ORIGIN}${to}`]);
     }
     expect(ask("/en//example.org").status).toBe(400);
   });

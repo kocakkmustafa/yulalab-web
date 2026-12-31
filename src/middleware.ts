@@ -86,7 +86,9 @@ export default function middleware(req: NextRequest) {
   const capabilityLocale = capability?.[1] ? normalizeLocale(capability[1]) : DEFAULT_LOCALE;
   if (capability && capabilityLocale) {
     const canonical = localePath(capabilityLocale, `/${capability[2]}`);
-    if (pathname !== canonical) return canonicalRedirect(req, canonical);
+    // `/en/...` here is the former English address like any other; every other spelling stays temporary.
+    const formerEnglish = capability[1] && capabilityLocale === DEFAULT_LOCALE;
+    if (pathname !== canonical) return canonicalRedirect(req, canonical, formerEnglish ? ENGLISH_PREFIX_STATUS : 307);
   }
 
   // Canonicalize explicit locale aliases here only. A config redirect would run

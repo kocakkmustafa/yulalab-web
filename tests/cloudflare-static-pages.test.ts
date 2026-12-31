@@ -249,11 +249,11 @@ describe("copyStaticPages", () => {
 describe("the former English addresses", () => {
   const rules = () => addEnglishPrefixRules(redirectsFile, listStaticPages(fixture(), { locales, redirectsFile }), {});
 
-  it("lead to the one English page in one step, with and without the last slash, and a browser keeps none of it", () => {
+  it("lead to the one English page in one step, with and without the last slash, and a browser keeps it", () => {
     const added = rules().split("\n").filter((l) => !redirectsFile.split("\n").includes(l));
     expect(added).toEqual(["/", "/privacy/burunfarki", "/projects", "/projects/lifeos"].flatMap((url) => {
       const from = `/en${url === "/" ? "" : url}`;
-      return [`${from} ${url} 307`, `${from}/ ${url} 307`];
+      return [`${from} ${url} 308`, `${from}/ ${url} 308`];
     }));
   });
 
@@ -319,7 +319,7 @@ describe("cloudflare-static-config.mjs --static-pages", () => {
     expect(rootAddresses().filter((url) => !existsSync(path.join(out, `${url}.html`)))).toEqual([]);
     expect(existsSync(path.join(out, "projects.html"))).toBe(true);
     expect(readFileSync(path.join(out, "index.html"), "utf8")).toBe(readFileSync(path.join(app, "en.html"), "utf8"));
-    expect(readFileSync(path.join(out, "_redirects"), "utf8")).toContain("\n/en / 307\n");
+    expect(readFileSync(path.join(out, "_redirects"), "utf8")).toContain("\n/en / 308\n");
     expect(existsSync(path.join(out, "cdn-cgi"))).toBe(false);
     const sparse = writeRootPages(fixture());
     const early = run(["--out", mkdtempSync(path.join(tmpdir(), "cf-static-cli-")), "--preview", "--static-pages", sparse]);
