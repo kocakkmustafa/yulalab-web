@@ -11,8 +11,9 @@ const STRIP_ICON_SLUGS: ReadonlySet<string> = new Set(["ostinato", "lissom", "gr
 
 /**
  * LK0 — the horizontal project strip at the top of a product page, drawn after the reference site's "Works"
- * rail. Founder decision W8 "b: gerçek simge": every card is the app's real icon, unaltered (icon-512.webp,
- * a lossless 512 px of the iOS 1024 px master), squircle-masked, about 200 px on desktop with 40 px gaps and
+ * rail. Founder decision W8 "b: gerçek simge": every card is the app's real icon, its drawing unaltered (the
+ * build's smaller copies of icon-512.webp, a lossless 512 px of the iOS 1024 px master; the screen picks the width.
+ * The masters are 140 to 180 KB each and delayed the first view on a slow line), squircle-masked, about 200 px on desktop with 40 px gaps and
  * about 120 px on mobile, then the reference's two text lines: mono 11 px "status · category" and the 14 px
  * name. The rail slides sideways and bleeds to both viewport edges; the current project is highlighted, never
  * removed, so the strip keeps one order on every page. Status is plain text here, not a pill: the product's own
@@ -49,7 +50,6 @@ export function ProjectStrip({
                 >
                   <Image
                     src={STRIP_ICON_SLUGS.has(o.slug) ? `/projects/${o.slug}/icon-512.webp` : `/projects/${o.slug}/icon.png`}
-                    unoptimized
                     alt=""
                     width={200}
                     height={200}
