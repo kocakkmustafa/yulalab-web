@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/api/events/opt-out/route.ts",
   "publishedSha256": null,
-  "candidateSha256": "4c0671a5788d17fc8a9f548c74568799943308f92d2b2af9c2ff5805695197cd",
+  "candidateSha256": "c0cecfc971877b675260a2ef9628773bb4dadb9723e5918187ad69b7de5ab02b",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-079: visit count with closed lists, refusal, own-visit opt-out and report YL-079b, YL-103: the choice about visit count and speed measurement YL-079c: the old refusal counts as a no, only open purposes are asked, the choice is asked for before anything else"
+  "reason": "YL-079: visit count with closed lists, refusal, own-visit opt-out and report YL-079b, YL-103: the choice about visit count and speed measurement YL-079c: the old refusal counts as a no, only open purposes are asked, the choice is asked for before anything else accessibility repairs: error list of the studio form, keyboard focus on the private pages, footer landmark of the choice page"
 }
