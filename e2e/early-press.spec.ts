@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { hasPressedLink, opensTab, otherTabs, pressEarly, seen } from "./helpers/early-press";
 
 // YL-085: the home page without the 3D opening, pressed while it loads. src/lib/early-taps.ts keeps presses from React only where the
@@ -41,6 +41,20 @@ for (const { name, how } of [
     expect(seen(page).made ?? 1, "clicks the browser made").toBe(1);
     expect(documents.length, "documents: this page, and the next one at most once").toBeLessThanOrEqual(2);
   });
+}
+
+/** Opens the home page with its last early script held back, so that React cannot finish; returns what lets it go. */
+async function holdBackLastScript(page: Page): Promise<() => void> {
+  await page.goto("/");
+  const last = await page.evaluate(() => [...document.head.querySelectorAll<HTMLScriptElement>('script[async][src*="/_next/static/"]')].at(-1)!.src.split("/").pop()!);
+  let release = () => {};
+  const pressed = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    if (route.request().url().endsWith(last)) await pressed;
+    await route.continue().catch(() => {});
+  });
+  await page.goto("/", { waitUntil: "commit" });
+  return release;
 }
 
 // A slow line: React listens, but a script of the page is still on its way, and it stops the click at the document. What the visitor asked
@@ -89,15 +103,7 @@ for (const { name, how } of [{ name: "by finger", how: "tap" }, { name: "by mous
   test(`opening off: the menu pressed ${name} while a script of the page is still missing opens, and stays open`, async ({ page }) => {
     test.setTimeout(90_000);
     const button = page.locator("header button[aria-controls='site-mobile-navigation']");
-    await page.goto("/");
-    const last = await page.evaluate(() => [...document.head.querySelectorAll<HTMLScriptElement>('script[async][src*="/_next/static/"]')].at(-1)!.src.split("/").pop()!);
-    let release = () => {};
-    const pressed = new Promise<void>((resolve) => { release = resolve; });
-    await page.route(/\/_next\/static\/.*\.js/, async (route) => {
-      if (route.request().url().endsWith(last)) await pressed;
-      await route.continue().catch(() => {});
-    });
-    await page.goto("/", { waitUntil: "commit" });
+    const release = await holdBackLastScript(page);
     await page.waitForFunction(() => Boolean(document.querySelector("header button[aria-controls='site-mobile-navigation']")) && Object.keys(document).some((key) => key.startsWith("_reactListening")), undefined, { polling: 10 });
     if (how === "tap") await button.tap({ noWaitAfter: true });
     else if (how === "click") await button.click({ noWaitAfter: true });
@@ -155,5 +161,40 @@ for (const { name, after } of [
     await page.locator(BUTTON).tap();
     await expect(drawer).toBeVisible();
     await expect(page.locator(BUTTON)).toHaveAttribute("aria-expanded", "true");
+  });
+}
+
+// The same with React's work kept waiting (as in e2e/helpers/early-press.ts), so the header is certainly not ready, though every script
+// is there and an event React hears would make it take the page over at once: each way of closing works, and stays.
+for (const how of ["its button", "Escape", "a press beside it"] as const) {
+  test(`opening off: the menu opened while React's work waits is closed by ${how}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.addInitScript(() => {
+      const send = MessagePort.prototype.postMessage;
+      let kept: (() => void)[] | undefined = [];
+      MessagePort.prototype.postMessage = function (this: MessagePort, ...message: unknown[]) {
+        const go = () => Reflect.apply(send, this, message);
+        if (kept && Object.keys(document).some((key) => key.startsWith("_reactListening"))) kept.push(go);
+        else go();
+      };
+      (window as unknown as { __letGo: () => void }).__letGo = () => { const now = kept ?? []; kept = undefined; for (const go of now) go(); };
+    });
+    await page.goto("/", { waitUntil: "commit" });
+    await page.waitForFunction((selector) => Boolean(document.querySelector(selector)) && document.readyState === "complete"
+      && Object.keys(document).some((key) => key.startsWith("_reactListening")), BUTTON, { polling: 10 });
+    await page.locator(BUTTON).tap({ noWaitAfter: true });
+    const drawer = page.locator(`${DRAWER}[open]`);
+    await expect(drawer).toBeVisible();
+    await expect(page.locator(BUTTON), "the header is not ready yet").not.toHaveAttribute("data-menu-ready", "");
+    if (how === "its button") await drawer.locator(".mm-close").tap({ noWaitAfter: true });
+    else if (how === "Escape") await page.keyboard.press("Escape");
+    else await page.touchscreen.tap(10, 400);
+    await expect(page.locator(DRAWER)).toBeHidden();
+    await page.evaluate(() => (window as unknown as { __letGo: () => void }).__letGo());
+    await expect(page.locator(BUTTON)).toHaveAttribute("data-menu-ready", "");
+    await expect(page.locator(DRAWER)).toBeHidden();
+    await expect(page.locator(BUTTON)).toHaveAttribute("aria-expanded", "false");
+    await page.locator(BUTTON).tap();
+    await expect(drawer).toBeVisible();
   });
 }

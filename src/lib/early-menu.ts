@@ -16,8 +16,9 @@ export const MENU_CLASSES = {
 export const MENU_READY = "data-menu-ready";
 
 const BUTTON = "button[data-menu-button]";
-/** What closes the drawer by a press: its button and the shade beside it. React would not hear an early one. */
-const CLOSERS = "dialog[data-site-mobile-drawer][open] :is(.mm-close, .mm-overlay)";
+/** What closes the drawer by a press: its button and the shade beside it (Escape too). React would not hear an early one. */
+const OPEN_DRAWER = "dialog[data-site-mobile-drawer][open]";
+const CLOSERS = `${OPEN_DRAWER} :is(.mm-close, .mm-overlay)`;
 /** Each of these, heard by React before it has the page, makes it take over at once; a focus is one too. */
 const EVENTS = ["pointerdown", "pointerup", "pointercancel", "mousedown", "mouseup", "touchstart", "touchend", "touchcancel", "click", "dblclick",
   "contextmenu", "keydown", "keypress", "keyup", "focusin", "focusout"] as const;
@@ -37,19 +38,30 @@ function draw(button: Element, dialog: HTMLDialogElement, open: boolean): void {
 }
 
 export function holdEarlyMenu(): void {
-  let opening = false;
+  let busy = false;
+  // What opening or closing the drawer itself sets off, the focus moving, React must not hear either.
+  const quietly = (act: () => void) => {
+    busy = true;
+    try {
+      act();
+    } finally {
+      busy = false;
+    }
+  };
   const hold = (event: Event) => {
-    // What opening the drawer itself sets off, the focus moving.
-    if (opening) { event.stopPropagation(); return; }
+    if (busy) { event.stopPropagation(); return; }
     const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>(BUTTON) : null;
     if (document.querySelector(`${BUTTON}[${MENU_READY}]`)) {
       for (const type of EVENTS) window.removeEventListener(type, hold, true);
       return;
     }
     const closer = event.target instanceof Element ? event.target.closest(CLOSERS) : null;
-    if (closer) {
+    const escape = event.type === "keydown" && (event as KeyboardEvent).key === "Escape";
+    const drawer = closer ? closer.closest("dialog") : escape ? document.querySelector<HTMLDialogElement>(OPEN_DRAWER) : null;
+    if (drawer) {
       event.stopPropagation();
-      if (event.type === "click") closer.closest("dialog")?.close();
+      if (escape) event.preventDefault();
+      if (escape || event.type === "click") quietly(() => drawer.close());
       return;
     }
     if (!button) return;
@@ -57,19 +69,17 @@ export function holdEarlyMenu(): void {
     if (!(dialog instanceof HTMLDialogElement) || typeof dialog.showModal !== "function") return;
     event.stopPropagation();
     if (event.type !== "click" || dialog.open) return;
-    opening = true;
-    try {
+    quietly(() => {
       // Safari does not focus a button that is tapped; the closing menu gives the focus back to what had it.
       button.focus();
       draw(button, dialog, true);
       dialog.showModal();
       dialog.querySelector<HTMLElement>(".mm-close")?.focus();
-    } finally {
-      opening = false;
-    }
-    // Closed by the browser alone (Escape) before React is there: draw it closed again.
+    });
+    // Closed (here, or by the browser alone) before React is there: draw it closed again. The event itself can bring React in first,
+    // and React does not rewrite what already stands in the page.
     dialog.addEventListener("close", () => {
-      if (!button.hasAttribute(MENU_READY)) draw(button, dialog, false);
+      if (!dialog.open) draw(button, dialog, false);
     }, { once: true });
   };
   for (const type of EVENTS) window.addEventListener(type, hold, true);
