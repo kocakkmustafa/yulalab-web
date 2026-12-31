@@ -239,6 +239,27 @@
      "hi": "भेजे गए अभिभावक-स्वीकृति ईमेल की जो प्रति हमारे ईमेल खाते में हो सकती है, वह इससे नहीं हटती; आप support@yulalab.com पर उसे हटाने का अनुरोध कर सकते हैं।",
      "zh-Hans": "我们邮箱账户中可能存在的已发送家长批准邮件副本不会因此被删除；您可以通过 support@yulalab.com 要求删除。"
     }
+   },
+   {
+    "when": [
+     "approvalCopy"
+    ],
+    "text": {
+     "tr": "Gönderilmiş veli onayı e-postasının e-posta hesabımızdaki kopyası bu işlemle silinmez; gönderimden 30 gün sonra otomatik bir kuralla silinir.",
+     "en": "The copy of the sent parental-approval email in our email account is not removed by this; an automatic rule deletes it 30 days after sending.",
+     "es-419": "La copia del correo de aprobación parental enviado que está en nuestra cuenta de correo no se elimina con esto; una regla automática la elimina 30 días después del envío.",
+     "pt-BR": "A cópia do e-mail de aprovação enviado que está na nossa conta de e-mail não é removida por essa ação; uma regra automática a exclui 30 dias após o envio.",
+     "de": "Die Kopie der gesendeten Zustimmungs-E-Mail in unserem E-Mail-Konto wird dadurch nicht entfernt; eine automatische Regel löscht sie 30 Tage nach dem Versand.",
+     "fr": "La copie de l'e-mail d'accord parental envoyé qui se trouve dans notre compte de messagerie n'est pas supprimée par cette opération ; une règle automatique la supprime 30 jours après l'envoi.",
+     "ja": "当社のメールアカウントにある、送信済みの保護者承認メールの控えは、これによっては削除されません。送信から30日後に自動ルールが削除します。",
+     "ar": "أما نسخة بريد موافقة الوالدين المرسل الموجودة في حساب بريدنا الإلكتروني فلا تُزال بهذا الإجراء؛ وتحذفها قاعدة تلقائية بعد 30 يومًا من الإرسال.",
+     "it": "La copia dell'e-mail di approvazione inviata che si trova nel nostro account e-mail non viene rimossa con questa operazione; una regola automatica la elimina 30 giorni dopo l'invio.",
+     "ko": "당사 이메일 계정에 있는 발송된 부모 승인 이메일의 사본은 이 작업으로 삭제되지 않으며, 발송 30일 후 자동 규칙이 삭제합니다.",
+     "id": "Salinan email persetujuan orang tua yang terkirim di akun email kami tidak terhapus dengan ini; aturan otomatis menghapusnya 30 hari setelah pengiriman.",
+     "pl": "Kopia wysłanego e-maila w sprawie zgody na naszym koncie e-mail nie jest przez to usuwana; automatyczna reguła usuwa ją 30 dni po wysłaniu.",
+     "hi": "हमारे ईमेल खाते में भेजे गए अभिभावक-स्वीकृति ईमेल की प्रति इससे नहीं हटती; एक स्वचालित नियम उसे भेजने के 30 दिन बाद हटा देता है।",
+     "zh-Hans": "我们邮箱账户中已发送家长批准邮件的副本不会因此被删除；自动规则会在发送 30 天后将其删除。"
+    }
    }
   ],
   "deletion.inApp": [
