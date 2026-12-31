@@ -1061,7 +1061,7 @@
           "title": "Contrôle et validation",
           "lead": "Ce que disent les fiches sur qui décide.",
           "lines": {
-            "braavolabs": "Les étapes qui dépensent de l’argent attendent une validation humaine explicite, et chaque étape apparaît dans la piste d’audit. Rôles, autorisations et arrêts budgétaires stricts.",
+            "braavolabs": "Les paiements, les mises en production et les fusions de code attendent toujours la validation d’une personne. Rôles et autorisations.",
             "lifeos": "Les données de santé ne sont lues qu’avec votre autorisation. L’IA en ligne est facultative : lorsqu’elle est proposée dans l’app et que vous choisissez de l’utiliser, le texte affiché à l’écran que vous approuvez est envoyé pour traitement, comme le décrit la politique de confidentialité."
           }
         },
