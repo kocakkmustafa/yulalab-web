@@ -40,6 +40,17 @@ describe("LocaleSwitcher", () => {
     expect(onNavigate).toHaveBeenCalledOnce();
   });
 
+  it("shows the language of the page again when the same page comes back", () => {
+    render(<LocaleSwitcher />);
+    const list = screen.getByRole<HTMLSelectElement>("combobox", { name: "Language" });
+    fireEvent.change(list, { target: { value: "en" } });
+    expect(list.value).toBe("en"); // the choice shows while the new page is on its way
+    fireEvent(window, new Event("pageshow")); // the first showing, after the load: the choice stays
+    expect(list.value).toBe("en");
+    fireEvent(window, Object.assign(new Event("pageshow"), { persisted: true })); // Back, to the document as it was left
+    expect(list.value).toBe("tr");
+  });
+
   it("does not propagate query values to a different locale", () => {
     window.history.replaceState({}, "", "/privacy/motion?email=private%40example.com#motion-account-deletion");
     render(<LocaleSwitcher />);
