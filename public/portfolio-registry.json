@@ -1,6 +1,6 @@
 {
   "generatedAt": "static",
-  "asOf": "2026-12-31",
+  "asOf": "2027-01-01",
   "schema": {
     "version": 2,
     "notes": "asOf is the site-zone date (Europe/Istanbul) this file was generated for. For every claim whose expiresAt is before asOf, the exporter removes the narration: statementTr, statementEn, scopeTr and scopeEn are empty strings, figures and figureWords are removed, publishableAsPresentTense is false, presentation is \"withheld\" and withheldReason is \"verification-window-closed\"; id, subjectTr, subjectEn (the topic only, never a statement or a figure), claimState, source, owner, verifiedAt and expiresAt are kept. The file can go stale after asOf (a claim can lapse after the build): a consumer MUST NOT show a claim statement or figure when expiresAt < today (site zone) and must treat presentation \"withheld\" as no statement. CI (export-public-registry --check) fails when a claim lapsed after asOf while the file still carries its statement; fix: regenerate with `npm run export:registry` and commit. storeAddresses lists, per product and store, the addresses a store holds per language as read on verifiedAt: a field is {state:\"set\",url} (an address was read) or {state:\"empty\"} (the field was read and is empty). A record with notRead true means that store was not read at all (no languages, no version, no dates): it says nothing about whether the store has addresses, and a consumer must show neither \"available\" nor \"not available\" for it. In storeAddresses, a field is state set (an address), empty (read and empty) or notRecorded (a mail address, not a page); a consumer shows an address for set and nothing for the other two; a store with notRead true was not read."
@@ -71,12 +71,12 @@
           "buildOrCommit": "braavolabs/platform@d23b607042c3 (main, temiz ağaç, 2026-12-30; v0.2.13 etiketinde de aynı)",
           "publishableAsPresentTense": true,
           "figures": [
-            "14"
+            "10"
           ],
-          "statementTr": "14 LLM sağlayıcı türü (BYOK); yerel ve özel adresli seçenekler dahil — 2026-12-30 itibarıyla.",
-          "statementEn": "14 LLM provider types (BYOK), including local and own-address options — as of 2026-12-30.",
+          "statementTr": "10 LLM sağlayıcı türü (BYOK); yerel ve özel adresli seçenekler dahil — 2026-12-30 itibarıyla.",
+          "statementEn": "10 LLM provider types (BYOK), including local and own-address options — as of 2026-12-30.",
           "evidenceKind": "source-code-verified",
-          "source": "ventures/braavolabs/platform/packages/api/src/services/ai-client.ts (AIProviderType, PROVIDER_DEFAULT_MODELS)",
+          "source": "ventures/braavolabs/platform/packages/api/src/services/ai-client.ts (AIProviderType) + modules/settings/router.ts (aiConfigSchema: the types a settings save accepts)",
           "scopeTr": "Desteklenen sağlayıcı sayısı; her sağlayıcının her modelinin aynı kalitede test edildiği iddiası değil.",
           "scopeEn": "The number of supported providers; not a claim that every model from every provider is tested to the same standard.",
           "owner": "braavolabs",
@@ -91,10 +91,10 @@
           "verificationMethod": "source_review",
           "buildOrCommit": "braavolabs/platform@d23b607042c3 (main, temiz ağaç, 2026-12-30; v0.2.13 etiketinde de aynı)",
           "publishableAsPresentTense": true,
-          "statementTr": "Geniş (şablonsuz) birleşim uzayı — çalıştırmaların sabit tavanları var (sıradan bir çalıştırmada en çok 50 adım; hiyerarşik çalıştırmalar devir sayısıyla sınırlı), matematiksel olarak sınırsız değil.",
-          "statementEn": "An open-ended (template-free) combination space — runs have fixed caps (at most 50 steps in an ordinary run; hierarchical runs are capped by the number of delegations), not mathematically unlimited.",
+          "statementTr": "Geniş (şablonsuz) birleşim uzayı — çalıştırmaların sabit tavanları var (sıradan bir çalıştırmada en çok 50 adım; hiyerarşik çalıştırmanın her yürütmesi devir sayısıyla sınırlı), matematiksel olarak sınırsız değil.",
+          "statementEn": "An open-ended (template-free) combination space — runs have fixed caps (at most 50 steps in an ordinary run; each execution of a hierarchical run is capped by the number of delegations), not mathematically unlimited.",
           "evidenceKind": "source-code-verified",
-          "source": "ventures/braavolabs/platform/packages/api/src/modules/pipeline/runner.ts (MAX_STEPS_PER_RUN) + router.ts (maxDelegationDepth) + hierarchical-runner.ts (delegation cap)",
+          "source": "ventures/braavolabs/platform/packages/api/src/modules/pipeline/runner.ts (MAX_STEPS_PER_RUN) + router.ts (maxDelegationDepth) + hierarchical.ts (trackDelegation, delegation cap per execution)",
           "scopeTr": "Teknik kapasite tavanı; kullanıcı deneyimindeki pratik çeşitlilik iddiası değil.",
           "scopeEn": "A technical capacity ceiling; not a claim about the practical variety a user experiences.",
           "owner": "braavolabs",

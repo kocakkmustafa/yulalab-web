@@ -101,7 +101,7 @@ export const braavolabs: ProjectConfig = {
       claimId: "braavolabs-primitive-count",
     },
     {
-      value: "14",
+      value: "10",
       label: { tr: "LLM Sağlayıcı", en: "LLM Providers" },
       claimId: "braavolabs-provider-count",
     },
