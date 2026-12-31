@@ -29,7 +29,7 @@ const sections = new Map(
 
 /** Our question id → number of the source section. */
 const SECTION_OF: Record<string, number> = {
-  courses: 1, download: 2, teacher: 3, membership: 4, restore: 5, cancel: 6, audio: 8, "not-heard": 9, camera: 10,
+  courses: 1, download: 2, teaches: 3, membership: 4, restore: 5, cancel: 6, audio: 8, "not-heard": 9, camera: 10,
   languages: 11, "sign-in": 12, "delete-account": 13, progress: 15, tuner: 16, "crash-reports": 18,
 };
 

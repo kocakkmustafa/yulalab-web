@@ -315,13 +315,6 @@ export const productShowcase: Record<string, ProductShowcase> = {
       },
     ],
     faq: [
-      {
-        question: { tr: "Öğretmenin yerini tutar mı?", en: "Does it replace a teacher?" },
-        answer: {
-          tr: "Hayır. Ostinato düzenli pratiğine eşlik eder; bir öğretmenle çalışmayı tamamlar. Ders içeriği uzman incelemesi bekliyor; henüz bir müzik öğretmeni onaylamış değil.",
-          en: "No. Ostinato accompanies your regular practice and complements working with a teacher. Lesson content is awaiting expert review; no music teacher has signed it off yet.",
-        },
-      },
       OSTINATO_ACCOUNT,
       {
         question: { tr: "Sesim bir yere gönderilir mi?", en: "Is my audio sent anywhere?" },

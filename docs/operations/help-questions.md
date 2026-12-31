@@ -59,7 +59,7 @@ The number is the section of the FAQ source. `tests/support-faq-source.test.ts` 
 |---|---|---|
 | `ostinato-courses` | O 1 | `lib/app/ostinato_release_policy.dart:29,36`; microphone: `lib/app/screens/v1_home_copy.dart:47-49`; tuner: `lib/app/screens/library_screen.dart:216-223`; store text (voice and piano coming soon) |
 | `ostinato-download` | O 2, P | Store record above |
-| `ostinato-teacher` | O 3, P | What the app does: as `ostinato-courses`. That no teacher has approved the content is our own statement |
+| `ostinato-teaches` | O 3 (the source still holds the former question) | Courses and topics: `content/v1/gtr`, `content/v1/ear`; the app listens in measured lessons only: `lib/app/practice/loop/v1_course_catalog.dart`; singing lines follow an age question: `lib/app/voice/ear_singing.dart` |
 | `ostinato-membership` | O 4 | `lib/app/course_access.dart:82-85`; tied to the account: `lib/app/membership_copy.dart:7-8`; free tuner: `lib/app/screens/library_screen.dart:216`; store text (level 1 free, no account) |
 | `ostinato-restore` | O 5, G | `lib/app/ostinato_membership_page.dart:372-374,512-513`; label `core:motion_account_localizations.dart:1426-1428`; way: `lib/app/screens/settings_screen.dart:118-131` |
 | `ostinato-cancel` | O 6, G | `lib/app/ostinato_membership_page.dart:523-528`; label `core:motion_account_localizations.dart:1458-1460`; deletion does not cancel: `:1557-1559` |

@@ -162,11 +162,11 @@ export const SUPPORT_PRODUCT_FAQ: readonly SupportProductFaq[] = [
         },
       },
       {
-        id: "teacher",
-        question: { tr: "Öğretmenin yerini tutar mı?", en: "Does it replace a teacher?" },
+        id: "teaches",
+        question: { tr: "Ostinato bana ne öğretir?", en: "What does Ostinato teach me?" },
         answer: {
-          tr: "Hayır. Ostinato bir pratik aracıdır: çaldığını dinler ve ne duyduğunu gösterir. Ders içeriğini bir müzik öğretmeni onaylamadı. Uygulama da bunu söyler: \"Dersleri dışarıdan bir uzman gözden geçirmedi.\" Bir öğretmenle yaptığın derslerin yanında kullanabilirsin.",
-          en: "No. Ostinato is a practice tool: it listens to what you play and shows what it heard. No music teacher has approved the lesson content. The app says this too: \"No outside expert has reviewed the lessons.\" You can use it alongside lessons with a teacher.",
+          tr: "Gitar kursu ilk sesten başlar ve adım adım orta seviyeye taşır: riff, pentatonik gam, parmak stili, blues ve armoni. Kulak eğitimi kursu aralık, akor, gam, ritim ve melodi üzerine çalıştırır. Gitarda sen çalarken uygulama dinler ve ne duyduğunu gösterir; kulak eğitiminde dinleyip cevaplarsın, bazı derslerde de söyler ya da çalarsın.",
+          en: "The guitar course starts at the very first sound and takes you step by step to an intermediate level: riffs, the pentatonic scale, fingerstyle, blues and harmony. The ear training course works on intervals, chords, scales, rhythm and melody. On guitar the app listens while you play and shows what it heard; in ear training you listen and answer, and in some lessons you also sing or play.",
         },
       },
       {
@@ -234,8 +234,8 @@ export const SUPPORT_PRODUCT_FAQ: readonly SupportProductFaq[] = [
         id: "languages",
         question: { tr: "Ostinato hangi dillerde?", en: "Which languages does Ostinato have?" },
         answer: {
-          tr: "Ostinato 14 dilde sunulur. İngilizce ve Türkçe kaynak dillerdir. Diğer on iki dilin çevirileri, ana dili o dil olan kişiler tarafından gözden geçirilmedi. Bir cümle anlaşılmazsa İngilizce metin esas alınır. Dili Ayarlar'dan değiştirebilirsin.",
-          en: "Ostinato has 14 languages. English and Turkish are the source languages. The translations into the other twelve languages have not been reviewed by native speakers. If a sentence is unclear, the English text is the reference. You can change the language in Settings.",
+          tr: "Ostinato 14 dilde sunulur. Dili Ayarlar'dan değiştirebilirsin.",
+          en: "Ostinato is offered in 14 languages. You can change the language in Settings.",
         },
       },
       {
