@@ -1061,7 +1061,7 @@
           "title": "Control and approval",
           "lead": "What the records say about who decides.",
           "lines": {
-            "braavolabs": "Payments, deployments and code merges always wait for a person's approval. Roles and permissions.",
+            "braavolabs": "Every payment, deployment and code merge waits for a person's approval. Roles and permissions.",
             "lifeos": "Health data is read only with your permission. Online AI is optional: when it is offered in the app and you choose to use it, the text shown on screen that you approve is sent for processing, as the privacy policy describes."
           }
         },
