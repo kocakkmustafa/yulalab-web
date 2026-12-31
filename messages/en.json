@@ -1061,7 +1061,7 @@
           "title": "Control and approval",
           "lead": "What the records say about who decides.",
           "lines": {
-            "braavolabs": "Steps that spend money wait for an explicit human approval, and every step shows in the audit trail. Roles and permissions.",
+            "braavolabs": "Every payment, deployment and code merge waits for a person's approval. Roles and permissions.",
             "lifeos": "Health data is read only with your permission. Online AI is optional: when it is offered in the app and you choose to use it, the text shown on screen that you approve is sent for processing, as the privacy policy describes."
           }
         },
