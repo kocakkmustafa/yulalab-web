@@ -323,8 +323,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (b8d48052… → 89f3d915…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (89f3d915… → 058d47d6…, `shasum -a 256`).
     # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (058d47d6… → ab159c22…, `shasum -a 256`).
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (ab159c22… → bcd8392d…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (bcd8392d… → 5ea201cd…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (ab159c22… → bcd8392d…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (bcd8392d… → 5ea201cd…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (5ea201cd… → 436ecddb…, `shasum -a 256`).
     "messages/ar.json": "436ecddb0a8689db21e9bc67025861c315549bebed097fe85091aa65e34ca855",
     # WEB-070 gozden gecirme (c): ar/hi/ko katalogunda tek ceviri ("ekran okuyucu turu henuz yapilmadi") "tam tur" cagrisimindan
@@ -398,8 +398,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (53787713… → ba992ab8…, `shasum -a 256`); not a founder or legal approval.
     # YL-092 (2026-12-25, Yulalab item brief): the subject lines of the four claim cards on the transparency page, new keys only; written by an AI session, not checked by a native speaker
     # (ba992ab8… → b5fb0306…, `shasum -a 256`); not a founder or legal approval.
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (2ba2768c… → 417e1092…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (417e1092… → b37ab52c…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (2ba2768c… → 417e1092…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (417e1092… → b37ab52c…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (b37ab52c… → 4cc85900…, `shasum -a 256`).
     "messages/content-ar.json": "4cc859007b95faf313b7d8d2e781a534c02c90283336f74fd30f84fd8060b1c9",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
@@ -411,8 +411,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (b705c0fd… → 754d1396…, `shasum -a 256`); not a founder or legal approval.
     # YL-092 (2026-12-25, Yulalab item brief): the subject lines of the four claim cards on the transparency page, new keys only; written by an AI session, not checked by a native speaker
     # (754d1396… → 6bdcbbff…, `shasum -a 256`); not a founder or legal approval.
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (1790d92b… → 69db9b41…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (69db9b41… → ba9440db…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (1790d92b… → 69db9b41…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (69db9b41… → ba9440db…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (ba9440db… → 4ee75266…, `shasum -a 256`).
     "messages/content-de.json": "4ee7526624a75fa2ac0f87756d1e64de6ea9740ff6f0b6e9901fd8b08c8048b4",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (174ea21a… → 4cd43677…, `shasum -a 256`).
@@ -422,8 +422,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (cb4f7d98… → 444ba5ae…, `shasum -a 256`); not a founder or legal approval.
     # YL-092 (2026-12-25, Yulalab item brief): the subject lines of the four claim cards on the transparency page, new keys only; written by an AI session, not checked by a native speaker
     # (444ba5ae… → 76fd637f…, `shasum -a 256`); not a founder or legal approval.
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (ee397e4a… → f6d6770a…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (f6d6770a… → d6976aae…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (ee397e4a… → f6d6770a…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (f6d6770a… → d6976aae…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (d6976aae… → 1e4ad8a7…, `shasum -a 256`).
     "messages/content-es-419.json": "1e4ad8a7cce1b7aaa7e8afd165b90232d38c9d4c636029b9ac1eaf92ea9b1714",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (de59c24d… → 6a116e51…, `shasum -a 256`).
@@ -433,8 +433,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (fbdab862… → 27e721f1…, `shasum -a 256`); not a founder or legal approval.
     # YL-092 (2026-12-25, Yulalab item brief): the subject lines of the four claim cards on the transparency page, new keys only; written by an AI session, not checked by a native speaker
     # (27e721f1… → 8b5b78fe…, `shasum -a 256`); not a founder or legal approval.
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (f3d3d339… → 63391369…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (63391369… → a95c445e…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (f3d3d339… → 63391369…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (63391369… → a95c445e…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (a95c445e… → d5eae48e…, `shasum -a 256`).
     "messages/content-fr.json": "d5eae48e517d23aa37c089d0d9d23d0263cfdd8cf0f5354abff6102de78da58e",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (c1eb7886… → 83c5d1a5…, `shasum -a 256`).
@@ -445,8 +445,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-092 (2026-12-25, Yulalab item brief): the subject lines of the four claim cards on the transparency page, new keys only; written by an AI session, not checked by a native speaker
     # (c3184a22… → d58d894c…, `shasum -a 256`); not a founder or legal approval.
     # YL-MOVE1 (2026-12-26, ordered by the Yulalab Orchestration): on the two Motion pages "some time" reads "a short time" as in the Turkish and English text; read by no native speaker; founder approval it is NOT (d58d894c… → 1db2f0d6…, `shasum -a 256`).
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (ba2a176b… → 7805a342…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (7805a342… → 732ca3fc…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (ba2a176b… → 7805a342…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (7805a342… → 732ca3fc…, `shasum -a 256`).
     # 2026-12-31: one Indonesian phrase and one Hindi phrase of the microphone wording corrected; no Turkish or English word changes; no native speaker has read them (732ca3fc… → 996473dd…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (996473dd… → ba69cb6d…, `shasum -a 256`).
     "messages/content-hi.json": "ba69cb6dbc878bd922dc65df1e5e4ec2b09b2cd5ed91192820e85a8ef3588430",
@@ -457,8 +457,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (ef4498ec… → 4769b4c7…, `shasum -a 256`); not a founder or legal approval.
     # YL-092 (2026-12-25, Yulalab item brief): the subject lines of the four claim cards on the transparency page, new keys only; written by an AI session, not checked by a native speaker
     # (4769b4c7… → fe117794…, `shasum -a 256`); not a founder or legal approval.
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (b6640cdf… → 240aaa6e…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (240aaa6e… → a1b6c5f6…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (b6640cdf… → 240aaa6e…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (240aaa6e… → a1b6c5f6…, `shasum -a 256`).
     # 2026-12-31: one Indonesian phrase and one Hindi phrase of the microphone wording corrected; no Turkish or English word changes; no native speaker has read them (a1b6c5f6… → 0bd97d1f…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (0bd97d1f… → 83d60eae…, `shasum -a 256`).
     "messages/content-id.json": "83d60eaee250504d3adea7bc33a91ce698d32072ef33738537d37f3d9778170b",
@@ -470,8 +470,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-092 (2026-12-25, Yulalab item brief): the subject lines of the four claim cards on the transparency page, new keys only; written by an AI session, not checked by a native speaker
     # (6e97689b… → ad3da00e…, `shasum -a 256`); not a founder or legal approval.
     # YL-MOVE1 (2026-12-26, ordered by the Yulalab Orchestration): on the two Motion pages "we commit to" reads "we aim to" as in the Turkish and English text; read by no native speaker; founder approval it is NOT (ad3da00e… → 5e0e4f20…, `shasum -a 256`).
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (e0b7aa0a… → 8b738a7a…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (8b738a7a… → 60da2b53…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (e0b7aa0a… → 8b738a7a…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (8b738a7a… → 60da2b53…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (60da2b53… → d800ce3e…, `shasum -a 256`).
     "messages/content-it.json": "d800ce3e775c879ffd927b99b97469d39b43e4622fd7e1cb0345dcc5cf7026ba",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (d7656821… → bcad5a30…, `shasum -a 256`).
@@ -481,8 +481,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (ce1844ed… → 00856525…, `shasum -a 256`); not a founder or legal approval.
     # YL-092 (2026-12-25, Yulalab item brief): the subject lines of the four claim cards on the transparency page, new keys only; written by an AI session, not checked by a native speaker
     # (00856525… → fc7d5ee4…, `shasum -a 256`); not a founder or legal approval.
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (1d3d367a… → 0ef561de…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (0ef561de… → c25e5642…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (1d3d367a… → 0ef561de…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (0ef561de… → c25e5642…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (c25e5642… → cd3ff45a…, `shasum -a 256`).
     "messages/content-ja.json": "cd3ff45a2a32181fa027b074905e0574baa45966f07a92e3b8d3dc38aef09e0c",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (b7d23c61… → c388ff44…, `shasum -a 256`).
@@ -492,8 +492,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (e2d12b90… → dd104c65…, `shasum -a 256`); not a founder or legal approval.
     # YL-092 (2026-12-25, Yulalab item brief): the subject lines of the four claim cards on the transparency page, new keys only; written by an AI session, not checked by a native speaker
     # (dd104c65… → fdcb7e92…, `shasum -a 256`); not a founder or legal approval.
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (cf81ac0f… → 953461f4…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (953461f4… → ecefd09b…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (cf81ac0f… → 953461f4…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (953461f4… → ecefd09b…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (ecefd09b… → 964dce41…, `shasum -a 256`).
     "messages/content-ko.json": "964dce41d25858fb6d94d75b3e304f42c0d1f44874846c3abfa05d339c9c2334",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (5ed7948f… → 9cf00741…, `shasum -a 256`).
@@ -505,8 +505,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (c306e953… → fc66683c…, `shasum -a 256`); not a founder or legal approval.
     # YL-092 (2026-12-25, Yulalab item brief): the subject lines of the four claim cards on the transparency page, new keys only; written by an AI session, not checked by a native speaker
     # (fc66683c… → 3b45124f…, `shasum -a 256`); not a founder or legal approval.
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (1bdd79b5… → e1f9826d…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (e1f9826d… → b99c7a36…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (1bdd79b5… → e1f9826d…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (e1f9826d… → b99c7a36…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (b99c7a36… → 8196f1de…, `shasum -a 256`).
     "messages/content-pl.json": "8196f1de555022578c5850b22cd466186dd6098e175323d1fbc89e6a58944400",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
@@ -517,8 +517,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (898c5eb6… → 0017c8ac…, `shasum -a 256`); not a founder or legal approval.
     # YL-092 (2026-12-25, Yulalab item brief): the subject lines of the four claim cards on the transparency page, new keys only; written by an AI session, not checked by a native speaker
     # (0017c8ac… → 8ff2b3f3…, `shasum -a 256`); not a founder or legal approval.
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (56a662e6… → 3c36b1cc…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (3c36b1cc… → 5b567092…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (56a662e6… → 3c36b1cc…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (3c36b1cc… → 5b567092…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (5b567092… → 45464938…, `shasum -a 256`).
     "messages/content-pt-BR.json": "454649388be7a222d5d9eb1ae6746ef8dc28a8dd00c34c5f45e910ff7fe4159a",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (daf3c18f… → 6f1e35dd…, `shasum -a 256`).
@@ -528,8 +528,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (e9da1561… → 01386cce…, `shasum -a 256`); not a founder or legal approval.
     # YL-092 (2026-12-25, Yulalab item brief): the subject lines of the four claim cards on the transparency page, new keys only; written by an AI session, not checked by a native speaker
     # (01386cce… → cb73479c…, `shasum -a 256`); not a founder or legal approval.
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (a66e5c70… → f420bc58…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (f420bc58… → 2fb959a4…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (a66e5c70… → f420bc58…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (f420bc58… → 2fb959a4…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (2fb959a4… → 275ec530…, `shasum -a 256`).
     "messages/content-zh-Hans.json": "275ec530e9e6ea98eec987d486031ed8c0bf48db824372a55289461e95527f20",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
@@ -550,8 +550,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (a8d494f3… → 6bc5191e…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (6bc5191e… → 5bfa58e3…, `shasum -a 256`).
     # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (5bfa58e3… → 5af049ac…, `shasum -a 256`).
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (5af049ac… → 9fd1cc58…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (9fd1cc58… → 084000f6…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (5af049ac… → 9fd1cc58…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (9fd1cc58… → 084000f6…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (084000f6… → 845cfdb9…, `shasum -a 256`).
     "messages/de.json": "845cfdb96fe1b9e69e85cc7fb767203e02e787ab0883f72f04bbc39969d4b4b3",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (0a544dc7… → 07dea3ce…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
@@ -568,8 +568,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (b50353e6… → a97ee3ac…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (a97ee3ac… → 4f186a3d…, `shasum -a 256`).
     # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (4f186a3d… → e4f811b8…, `shasum -a 256`).
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (e4f811b8… → b52967cd…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (b52967cd… → 08e02ed7…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (e4f811b8… → b52967cd…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (b52967cd… → 08e02ed7…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (08e02ed7… → 97ab09b0…, `shasum -a 256`).
     "messages/en.json": "97ab09b0fead291df72ccec308fd36868fa5bd3d5054504002e00a86b4cdc9ea",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (fc1604c0… → 88a154fc…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
@@ -586,8 +586,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (3230ccde… → 6982e6f9…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (6982e6f9… → f0b31a39…, `shasum -a 256`).
     # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (f0b31a39… → 3b84e376…, `shasum -a 256`).
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (3b84e376… → fd5e6406…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (fd5e6406… → 52c7d96c…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (3b84e376… → fd5e6406…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (fd5e6406… → 52c7d96c…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (52c7d96c… → a0ef018c…, `shasum -a 256`).
     "messages/es-419.json": "a0ef018c3d15403416663940f0db3e96766c6d5f52ed8816b3ce0b3d4be5889c",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (81995d8b… → 71a939e9…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): urun notunda 'envoyé'; WEB-245 (2026-12-16): ana sayfa satirinda iki 'téléversé' -> 'envoyé'; bu ozet WEB-245 turuna aittir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
@@ -604,8 +604,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (64d1eb92… → 982e24e8…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (982e24e8… → 0568a1e7…, `shasum -a 256`).
     # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (0568a1e7… → 2e1a8df9…, `shasum -a 256`).
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (2e1a8df9… → 13474c4d…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (13474c4d… → b613c4e9…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (2e1a8df9… → 13474c4d…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (13474c4d… → b613c4e9…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (b613c4e9… → 80b087d1…, `shasum -a 256`).
     "messages/fr.json": "80b087d1a5c752eeaeecae30ad788ff02dca7b679f23b26ae79c02801cd5eccc",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (b7b4c6d4… → 82086737…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
@@ -623,8 +623,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (118b1c8d… → f3ca9d12…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (f3ca9d12… → 7557b620…, `shasum -a 256`).
     # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (7557b620… → ec9a06c4…, `shasum -a 256`).
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (ec9a06c4… → 058e4367…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (058e4367… → c210b15b…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (ec9a06c4… → 058e4367…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (058e4367… → c210b15b…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (c210b15b… → 71ba82e9…, `shasum -a 256`).
     "messages/hi.json": "71ba82e92b429ded9d5418c8a3430c9cba0d59d3b2953b95f46719b01a290cea",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (2ec336c0… → 4d4f5879…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
@@ -642,8 +642,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (6303ae26… → 0a1c5358…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (0a1c5358… → f52ce143…, `shasum -a 256`).
     # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (f52ce143… → f8784507…, `shasum -a 256`).
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (f8784507… → c9b6da92…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (c9b6da92… → 6232ab92…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (f8784507… → c9b6da92…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (c9b6da92… → 6232ab92…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (6232ab92… → 62a64ac2…, `shasum -a 256`).
     "messages/id.json": "62a64ac2070f0425a1ce5c421c01f83262c9ce5176d3bd1e351d160a17560b5a",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (24932db7… → 2443f0c8…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
@@ -661,8 +661,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (af7ae8b0… → 3eae0477…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (3eae0477… → 9400d368…, `shasum -a 256`).
     # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (9400d368… → 8850be4a…, `shasum -a 256`).
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (8850be4a… → b156fba9…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (b156fba9… → 1943226e…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (8850be4a… → b156fba9…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (b156fba9… → 1943226e…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (1943226e… → b32f5c57…, `shasum -a 256`).
     "messages/it.json": "b32f5c575521c434d0da35dfcfcb8c750808735d097fa910c2be16afe5a2c1ad",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (176e323f… → a3427feb…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
@@ -679,8 +679,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (b331a0fa… → 1348b001…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (1348b001… → e965c0dd…, `shasum -a 256`).
     # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (e965c0dd… → d26be873…, `shasum -a 256`).
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (d26be873… → 4223e292…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (4223e292… → ea8f815b…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (d26be873… → 4223e292…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (4223e292… → ea8f815b…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (ea8f815b… → 4c64e067…, `shasum -a 256`).
     "messages/ja.json": "4c64e0670f2a5be5f38be9b263267c431c8d74385ee6e2d27bcd34292de6d13c",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (15b8e957… → 9f45ce87…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
@@ -700,8 +700,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (f655ce46… → c06ee114…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (c06ee114… → 1dfbe882…, `shasum -a 256`).
     # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (1dfbe882… → b32db78e…, `shasum -a 256`).
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (b32db78e… → 3e182595…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (3e182595… → 655c1743…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (b32db78e… → 3e182595…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (3e182595… → 655c1743…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (655c1743… → 13ff6ac5…, `shasum -a 256`).
     "messages/ko.json": "13ff6ac509b7f83145104ea6c41d4177da0008a5e7b11ecd2aa033bc43e42666",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (b7ff7bef… → ff79f929…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
@@ -718,8 +718,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (d9b347b9… → b67a84ea…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (b67a84ea… → 9d8d7c17…, `shasum -a 256`).
     # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (9d8d7c17… → 51ba2af2…, `shasum -a 256`).
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (51ba2af2… → 04e3a0dd…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (04e3a0dd… → ea3dc7f0…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (51ba2af2… → 04e3a0dd…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (04e3a0dd… → ea3dc7f0…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (ea3dc7f0… → b7b9544a…, `shasum -a 256`).
     "messages/pl.json": "b7b9544a6909ad4dde15dd3cf54acb24a61a57b403adf32203f5767e020695e4",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (8adddb60… → e21a5a80…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): ceviri ince ayari, urun notunda 'lição' -> 'aula'; bu ozet o turun notudur. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
@@ -736,8 +736,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (41c25785… → e547a0ff…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (e547a0ff… → 62c41e13…, `shasum -a 256`).
     # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (62c41e13… → 12b8027f…, `shasum -a 256`).
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (12b8027f… → da976493…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (da976493… → 8d349fa4…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (12b8027f… → da976493…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (da976493… → 8d349fa4…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (8d349fa4… → 2745e0aa…, `shasum -a 256`).
     "messages/pt-BR.json": "2745e0aa1d56389d95f49a519033fe7f2b4a81cec1e61d0d2b9aee9825de69d4",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (232a4a82… → 10b7b43e…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
@@ -755,8 +755,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (45b3da7b… → bb18afb0…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (bb18afb0… → 1212f81c…, `shasum -a 256`).
     # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (1212f81c… → ed81df6d…, `shasum -a 256`).
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (ed81df6d… → 12041f63…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (12041f63… → c596d80e…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (ed81df6d… → 12041f63…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (12041f63… → c596d80e…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (c596d80e… → 37eecaff…, `shasum -a 256`).
     "messages/tr.json": "37eecaff949c7c740253db0bfe9653a8243fdea978e255538a92b8453c769e75",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (45a8d530… → f55a37ce…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): urun notunda 课时; WEB-245 (2026-12-16): '课时时' -> '课时的时候' (cift 时 giderildi); bu ozet WEB-245 turuna aittir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
@@ -773,8 +773,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): one new text, experience.plainPage, the name of the way out of the moving opening; read by an AI session, no native speaker (08ca1ca7… → e28ec01a…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): one new text, header.languageHint; read by an AI session, no native speaker (e28ec01a… → 1fa5dd22…, `shasum -a 256`).
     # YL-104 (2026-12-25, founder's yes to question 51): one new text, contact.introWithForm, the first sentence of the contact page while the form is open; no other text (1fa5dd22… → e644429a…, `shasum -a 256`).
-    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, Braavolabs introduction, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (e644429a… → 14597f8e…, `shasum -a 256`).
-    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page, the one wording still open to change; nothing else in these bytes changes (14597f8e… → fdea0b53…, `shasum -a 256`).
+    # 2026-12-31: the founder's approved words of 2026-12-31 (LifeOS, microphone wording, cookie sentence) and their faithful versions; no native speaker has read them (e644429a… → 14597f8e…, `shasum -a 256`).
+    # 2026-12-31: the shorter roles line on the home page and the Braavolabs page; nothing else in these bytes changes (14597f8e… → fdea0b53…, `shasum -a 256`).
     # 2026-12-31: approved words of 2027-01-02, website-2.0 HANDOFF answers of 2026-12-31; other languages not read by a fluent reader; no release approved (fdea0b53… → 70037dcd…, `shasum -a 256`).
     "messages/zh-Hans.json": "70037dcd5e547e6eaa069713ea26c865b148840359a2aaaa077f324a861197e0",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (29204f95… → a640bfd7…, `shasum -a 256`).
