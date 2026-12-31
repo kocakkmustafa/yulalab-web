@@ -595,7 +595,7 @@
   "Acquisition, sales, delivery, content, operations, finance, analytics, memory and governance: 9 reusable primitives.": "获客、销售、交付、内容、运营、财务、分析、记忆和治理：9 个可复用的基础构件。",
   "OpenAI, Anthropic, Mistral, Gemini and 10 more providers, connected with your own keys in one interface.": "OpenAI、Anthropic、Mistral、Gemini 及另外 10 家提供商，使用您自己的密钥在同一界面中接入。",
   "Human approval": "人工批准",
-  "When an agent asks for approval, that action does not run without a person's yes.": "当智能体请求批准时，没有人点头同意，该操作就不会执行。",
+  "When an agent asks for approval, that action does not run without a person's yes.": "当智能体请求批准时，未经人工同意，该操作不会执行。",
   "Roles and permissions.": "角色和权限。",
   "14 languages": "14 种语言",
   "The Braavolabs mobile app is available in 14 languages.": "Braavolabs 移动应用支持 14 种语言。",
