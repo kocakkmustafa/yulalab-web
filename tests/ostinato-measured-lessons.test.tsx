@@ -59,62 +59,62 @@ const RETIRED_OBSERVATION: Record<Locale, readonly string[]> = {
   "zh-Hans": ["在 Ostinato 吉他课程中，您可以选择启动单音观察并授予麦克风权限。", "大致音名观察不会生成演奏正确性或熟练度评分，也不会完成课时。"],
 };
 const OPENING: Record<Locale, string> = {
-  tr: "Ostinato'nun gitar ve kulak eğitimi kurslarında ölçülü dersleri siz başlatır ve mikrofon iznini siz verirsiniz.",
-  en: "In Ostinato's guitar and ear-training courses, you choose to start the measured lessons and grant microphone permission.",
-  "es-419": "En los cursos de guitarra y de entrenamiento auditivo de Ostinato, tú eliges iniciar las lecciones medidas y conceder el permiso de micrófono.",
-  "pt-BR": "Nos cursos de violão e de treino auditivo do Ostinato, você escolhe iniciar as aulas medidas e concede a permissão de microfone.",
-  de: "In den Kursen für Gitarre und Gehörbildung von Ostinato starten Sie die gemessenen Lektionen selbst und erteilen die Mikrofonberechtigung.",
-  fr: "Dans les cours de guitare et de formation de l'oreille d'Ostinato, vous choisissez de lancer les leçons mesurées et d'accorder l'autorisation du microphone.",
-  ja: "Ostinatoのギターコースと聴音コースでは、測定付きのレッスンをご自身で開始し、マイクの使用を許可します。",
-  ar: "في دورتي الجيتار وتدريب الأذن لدى Ostinato، تختار بدء الدروس المقيسة ومنح إذن الميكروفون.",
-  it: "Nei corsi di chitarra e di educazione dell'orecchio di Ostinato scegli tu se avviare le lezioni misurate e autorizzare il microfono.",
-  ko: "Ostinato의 기타 과정과 청음 훈련 과정에서는 측정되는 레슨을 직접 시작하고 마이크 권한을 허용합니다.",
-  id: "Pada kursus gitar dan latihan telinga Ostinato, Anda memilih memulai pelajaran terukur dan memberikan izin mikrofon.",
-  pl: "W kursach gitary i treningu słuchu Ostinato samodzielnie uruchamiasz mierzone lekcje i zezwalasz na mikrofon.",
-  hi: "Ostinato के गिटार और कान के प्रशिक्षण के पाठ्यक्रमों में आप मापे गए पाठ खुद शुरू करते हैं और माइक्रोफ़ोन की अनुमति देते हैं।",
-  "zh-Hans": "在 Ostinato 的吉他课程和听音训练课程中，由您选择开始可衡量的课时并授予麦克风权限。",
+  tr: "Ostinato'da ölçülü dersleri siz başlatır, mikrofona siz izin verirsiniz.",
+  en: "In Ostinato you start the measured lessons and give the microphone permission yourself.",
+  "es-419": "En Ostinato, tú inicias las lecciones medidas y tú concedes el permiso de micrófono.",
+  "pt-BR": "No Ostinato, você mesmo inicia as aulas medidas e concede a permissão do microfone.",
+  de: "In Ostinato starten Sie die gemessenen Lektionen selbst und erteilen selbst die Mikrofonberechtigung.",
+  fr: "Dans Ostinato, vous lancez vous-même les leçons mesurées et accordez vous-même l'autorisation du microphone.",
+  ja: "Ostinatoでは、測定付きのレッスンはご自身で開始し、マイクの使用もご自身で許可します。",
+  ar: "في Ostinato تبدأ الدروس المقيسة بنفسك وتمنح إذن الميكروفون بنفسك.",
+  it: "In Ostinato sei tu ad avviare le lezioni misurate e a concedere l'accesso al microfono.",
+  ko: "Ostinato에서는 측정 레슨을 직접 시작하고 마이크도 직접 허용합니다.",
+  id: "Di Ostinato, Anda sendiri yang memulai pelajaran terukur dan memberikan izin mikrofon.",
+  pl: "W Ostinato samodzielnie rozpoczynasz mierzone lekcje i zezwalasz na mikrofon.",
+  hi: "Ostinato में मापे जाने वाले पाठ आप खुद शुरू करते हैं और माइक्रोफ़ोन की अनुमति खुद देते हैं।",
+  "zh-Hans": "在 Ostinato 中，测评课时由您自己开始，麦克风权限也由您自己授予。",
 };
 const LOCKED: Record<Locale, string> = {
-  tr: "Mikrofonsuz da çalışabilirsiniz, ama ölçülü dersler geçilmiş sayılmaz ve kursun sonraki bölümleri kilitli kalabilir.",
-  en: "You can also practise without the microphone, but then measured lessons do not count as passed and later parts of the course can stay locked.",
-  "es-419": "También puedes practicar sin el micrófono, pero entonces las lecciones medidas no se dan por superadas y las partes posteriores del curso pueden seguir bloqueadas.",
-  "pt-BR": "Você também pode praticar sem o microfone, mas então as aulas medidas não contam como aprovadas e as partes seguintes do curso podem continuar bloqueadas.",
-  de: "Sie können auch ohne Mikrofon üben, doch dann zählen gemessene Lektionen nicht als bestanden, und spätere Teile des Kurses können gesperrt bleiben.",
-  fr: "Vous pouvez aussi vous exercer sans le microphone, mais les leçons mesurées ne sont alors pas validées et les parties suivantes du cours peuvent rester verrouillées.",
-  ja: "マイクなしでも練習できますが、その場合、測定付きのレッスンは合格にならず、コースの先の部分がロックされたままになることがあります。",
-  ar: "يمكنك أيضًا التمرّن دون الميكروفون، لكن الدروس المقيسة لا تُحتسب عندئذ مُجتازة، وقد تبقى الأجزاء اللاحقة من الدورة مقفلة.",
-  it: "Puoi esercitarti anche senza microfono, ma allora le lezioni misurate non valgono come superate e le parti successive del corso possono restare bloccate.",
-  ko: "마이크 없이도 연습할 수 있지만, 그 경우 측정되는 레슨은 통과로 처리되지 않으며 과정의 이후 부분이 잠긴 상태로 남을 수 있습니다.",
-  id: "Anda juga dapat berlatih tanpa mikrofon, tetapi pelajaran terukur tidak dihitung lulus dan bagian kursus selanjutnya dapat tetap terkunci.",
-  pl: "Możesz też ćwiczyć bez mikrofonu, ale wtedy mierzone lekcje nie są zaliczane, a dalsze części kursu mogą pozostać zablokowane.",
-  hi: "आप माइक्रोफ़ोन के बिना भी अभ्यास कर सकते हैं, लेकिन तब मापे गए पाठ उत्तीर्ण नहीं गिने जाते और पाठ्यक्रम के आगे के हिस्से लॉक रह सकते हैं।",
-  "zh-Hans": "您也可以不使用麦克风练习，但可衡量的课时不会计为通过，课程的后续部分可能保持锁定。",
+  tr: "Mikrofonsuz çalışabilirsiniz, ama ölçülü dersler geçilmiş sayılmaz ve sonraki bölümler kilitli kalabilir.",
+  en: "You can practice without the microphone, but measured lessons then do not count as passed and later parts can stay locked.",
+  "es-419": "Puedes practicar sin micrófono, pero entonces las lecciones medidas no cuentan como aprobadas y las partes siguientes pueden seguir bloqueadas.",
+  "pt-BR": "Você pode praticar sem o microfone, mas então as aulas medidas não contam como aprovadas e as partes seguintes podem continuar bloqueadas.",
+  de: "Sie können ohne Mikrofon üben, doch gemessene Lektionen gelten dann nicht als bestanden, und spätere Teile können gesperrt bleiben.",
+  fr: "Vous pouvez travailler sans microphone, mais les leçons mesurées ne comptent alors pas comme réussies et les parties suivantes peuvent rester verrouillées.",
+  ja: "マイクなしでも練習できますが、その場合、測定付きのレッスンは合格扱いにならず、以降の部分がロックされたままになることがあります。",
+  ar: "يمكنك التدرّب دون ميكروفون، لكن الدروس المقيسة لا تُعدّ حينها مجتازة وقد تبقى الأجزاء التالية مقفلة.",
+  it: "Puoi esercitarti senza microfono, ma allora le lezioni misurate non risultano superate e le parti successive possono restare bloccate.",
+  ko: "마이크 없이도 연습할 수 있지만, 그러면 측정 레슨은 통과로 인정되지 않고 다음 부분이 잠긴 채로 남을 수 있습니다.",
+  id: "Anda bisa berlatih tanpa mikrofon, tetapi pelajaran terukur tidak dianggap lulus dan bagian berikutnya bisa tetap terkunci.",
+  pl: "Możesz ćwiczyć bez mikrofonu, ale wtedy mierzone lekcje nie są zaliczone i kolejne części mogą pozostać zablokowane.",
+  hi: "आप बिना माइक्रोफ़ोन के अभ्यास कर सकते हैं, पर तब मापे जाने वाले पाठ उत्तीर्ण नहीं माने जाते और आगे के भाग बंद रह सकते हैं।",
+  "zh-Hans": "您可以不用麦克风练习，但测评课时将不算通过，后续部分可能保持锁定。",
 };
-/** The scene shows no "measured": it names no result of the products (`e2e/home-scene-6.spec.ts`). */
+/** The scene shows the agreed line, whole: it names no result of the products (`e2e/home-scene-6.spec.ts`). */
 const SCENE: Record<Locale, string> = {
-  tr: "Mikrofonu sen başlatırsın; mikrofonsuz bazı dersler geçilmiş sayılmaz.",
-  en: "You start the microphone yourself; without it, some lessons do not count as passed.",
-  "es-419": "Tú activas el micrófono; sin él, algunas lecciones no se dan por superadas.",
-  "pt-BR": "Você mesmo ativa o microfone; sem ele, algumas aulas não contam como aprovadas.",
-  de: "Sie starten das Mikrofon selbst; ohne Mikrofon zählen einige Lektionen nicht als bestanden.",
-  fr: "C'est vous qui activez le microphone ; sans lui, certaines leçons ne sont pas validées.",
-  ja: "マイクはご自身で起動します。マイクなしでは、一部のレッスンは合格になりません。",
-  ar: "أنت من يشغّل الميكروفون؛ ومن دونه لا تُحتسب بعض الدروس مُجتازة.",
-  it: "Il microfono lo avvii tu; senza, alcune lezioni non valgono come superate.",
-  ko: "마이크는 직접 켜요. 마이크가 없으면 일부 레슨은 통과로 처리되지 않아요.",
-  id: "Anda sendiri yang menyalakan mikrofon; tanpa mikrofon, sebagian pelajaran tidak dihitung lulus.",
-  pl: "Mikrofon uruchamiasz samodzielnie; bez niego niektóre lekcje nie są zaliczane.",
-  hi: "माइक्रोफ़ोन आप खुद चालू करते हैं; उसके बिना कुछ पाठ उत्तीर्ण नहीं गिने जाते।",
-  "zh-Hans": "麦克风由您自己开启；不使用麦克风时，部分课时不会计为通过。",
+  tr: "Uygulama yalnız sen başlatınca dinler. Sesin cihazında kalır.",
+  en: "The app listens only when you start it. Your sound stays on your device.",
+  "es-419": "La app solo escucha cuando tú la inicias. Tu sonido se queda en tu dispositivo.",
+  "pt-BR": "O app só ouve quando você o inicia. Seu som fica no seu aparelho.",
+  de: "Die App hört nur zu, wenn Sie sie starten. Ihr Ton bleibt auf Ihrem Gerät.",
+  fr: "L’application n’écoute que lorsque vous la lancez. Votre son reste sur votre appareil.",
+  ja: "アプリが聞き取るのは、あなたが始めたときだけです。あなたの音は端末の中にとどまります。",
+  ar: "لا يستمع التطبيق إلا حين تشغّله أنت. يبقى صوتك على جهازك.",
+  it: "L'app ascolta solo quando la avvii tu. Il tuo suono resta sul tuo dispositivo.",
+  ko: "앱은 직접 시작할 때만 듣습니다. 소리는 기기에 남습니다.",
+  id: "Aplikasi hanya mendengarkan saat kamu memulainya. Suaramu tetap di perangkatmu.",
+  pl: "Aplikacja słucha tylko wtedy, gdy ją uruchomisz. Twój dźwięk zostaje na Twoim urządzeniu.",
+  hi: "ऐप तभी सुनता है जब आप उसे शुरू करते हैं। आपकी आवाज़ आपके डिवाइस पर रहती है।",
+  "zh-Hans": "只有当您启动时，应用才会听。您的声音留在您的设备上。",
 };
 const page = async (locale: Locale) =>
   renderToStaticMarkup(
     <NextIntlClientProvider locale={locale} messages={{}}>{await MotionPrivacyPage({ params: Promise.resolve({ locale }) })}</NextIntlClientProvider>,
   );
-const heading = (locale: Locale) => text(locale, "Kamera, mikrofon ve cihazdaki geçmiş", "Camera, microphone and on-device history");
+const heading = (locale: Locale) => text(locale, "Mikrofonunuz, kameranız ve çalışma geçmişiniz", "Your microphone, camera and practice history");
 /** The section under that heading. */
 const section = (html: string, locale: Locale) => html.split("<section>").find((part) => part.split("</h2>")[0].includes(escaped(heading(locale))))!;
-const START = "The first level of guitar (39 lessons) is free and needs no account.";
+const START = "The first 39 guitar lessons are free, with no account.";
 const card = productShowcase.ostinato.features.find(({ body }) => body.en.startsWith(START))!;
 const NEXT = source.paragraphs["motion.recording"][0].text as Record<Locale, string>;
 
@@ -152,10 +152,9 @@ describe.each(SUPPORTED_LOCALES)("%s", (locale) => {
     expect(html).not.toContain(escaped(product));
   });
 
-  it("the trust scene says that some lessons are not passed without it", () => {
+  it("the trust scene says the agreed line", () => {
     const line = JSON.parse(read(`messages/${locale}.json`)).home.scene6.rows.protection.lines.ostinato as string;
-    expect(line.startsWith(SCENE[locale])).toBe(true);
-    expect(line.slice(SCENE[locale].length).trim().length).toBeGreaterThan(40);
+    expect(line).toBe(SCENE[locale]);
   });
 
   it("no catalogue keeps the retired words", () => {

@@ -109,8 +109,9 @@ describe("product cards and pages: status, buttons and text in all 14 languages"
         expect(p.ctaPrimary).not.toBe(researchLabel);
       }
     }
-    // the hero line is the approved introduction; it names no feature
-    if (locale === "en") expect(m.product.braavolabs.lede).toBe(NEW_CARD_EN.tagline);
+    // the hero line is the agreed introduction; it names no feature
+    if (locale === "en") expect(m.product.braavolabs.lede).toBe(INTRO.en);
+    if (locale === "tr") expect(m.product.braavolabs.lede).toBe(INTRO.tr);
     expect(m.product.braavolabs.lede).not.toMatch(/^Chat, a coding agent|^Sohbet, kodlama ajanı/);
     // the in-store products promise a store button; their wording names it
     expect(m.product.lifeos.ctaPrimary).toContain("App Store");
@@ -118,9 +119,8 @@ describe("product cards and pages: status, buttons and text in all 14 languages"
   });
 });
 
-// The Braavolabs card text, hero line and home scene 1 must not say, in the present
-// tense, that the coding agent or the company of ready-made agents runs today. The
-// introduction is one approved sentence that names neither.
+// The Braavolabs card text, hero line and home scene 1. The agreed introduction is one sentence that says where agents
+// are set up and run; the card, the hero line and every language carry that sentence, and no earlier card text comes back.
 const OLD_CARD_EN = [
   "Chat, code, scheduled tasks and an AI company.",
   "A chat and coding agent, scheduled tasks and an AI company of ready-made agents running on your computer, with the cost of every run in view.",
@@ -128,10 +128,9 @@ const OLD_CARD_EN = [
   "A chat agent, scheduled tasks and the cost of every run in view. A coding agent and an AI company of ready-made agents are on the roadmap.",
 ];
 const INTRO = {
-  tr: "Yapay zekâ ajanların için kontrol merkezi: onlar çalışır, sen izler ve karar verirsin.",
-  en: "A control centre for your AI agents: they work, you watch and decide.",
+  tr: "Ajanlarını kurup yönettiğin yer: web'de, iPhone'da ve Mac'in komut satırında.",
+  en: "The place where you set up and run your agents: on the web, on iPhone and on the Mac command line.",
 };
-const NEW_CARD_EN = { tagline: INTRO.en, short: INTRO.en };
 // the 14 old translations of the home scene 1 result line, for the "never again" check
 const OLD_SCENE1_RESULT = [
   "A chat and coding agent takes it on; you see the cost of every run.",
@@ -150,15 +149,14 @@ const OLD_SCENE1_RESULT = [
   "由聊天与编程智能体接手，每次运行的费用一目了然。",
 ];
 
-// "coding" in each language (a coding agent must not appear as present in the card
-// tagline or the scene 1 line)
+// "coding" in each language (a coding agent must not appear in the introduction or the scene 1 line)
 const CODING_WORDS =
   /coding|Coding|kodlama|programación|programmation|programmazione|programação|programowania|pemrograman|कोडिंग|コーディング|코딩|编程|البرمجة/;
 
 describe("Braavolabs card and home scene 1 do not claim the coding agent or the Company run today", () => {
   const braavolabs = projects.find((p) => p.slug === "braavolabs")!;
 
-  it("registry card text (tr, en) is the approved introduction", () => {
+  it("registry card text (tr, en) is the agreed introduction", () => {
     expect(braavolabs.tagline).toEqual(INTRO);
     expect(braavolabs.short).toEqual(INTRO);
   });
@@ -182,34 +180,30 @@ describe("Braavolabs card and home scene 1 do not claim the coding agent or the 
     expect(result?.trim()).toBeTruthy();
     expect(OLD_SCENE1_RESULT).not.toContain(result);
     expect(result, `${locale} scene 1 result`).not.toMatch(CODING_WORDS);
-    if (locale === "en") expect(result).toBe("A control centre for your AI agents: they work, you watch and decide.");
+    if (locale === "en") expect(result).toBe("A chat agent takes it on; you see the cost of every run.");
     if (locale === "tr") expect(result).not.toMatch(/kodlama/);
   });
 });
 
-// YL-024b3: the Company body names the Mac it runs on and no longer speaks of a plan, the hero line names
-// the iOS app (the only phone app today), and the 2D home cards use the page language.
+// YL-024b3: the Company body names the Mac it runs on and no longer speaks of a plan, the hero line names the iPhone
+// and the Mac, and the 2D home cards use the page language.
 const PLAN_WORD: Record<string, RegExp> = {
   tr: /planlan/, en: /planned/, ar: /المخطط/, de: /Geplant/, "es-419": /previsto/, fr: /prévue/,
   hi: /योजना/, id: /Direncanakan/, it: /previsto/, ja: /予定/, ko: /계획/, pl: /Ma działać/,
   "pt-BR": /A ideia é/, "zh-Hans": /计划/,
 };
-const OLD_PRESENT: RegExp[] = [
-  /It runs on your computer/, /Bilgisayarında çalışır/, /Es läuft auf/, /Se ejecuta en/, /Elle fonctionne/,
-  /यह आपके कंप्यूटर पर चलती है/, /Berjalan di komputer/, /Gira sul tuo/, /確認できます。/,
-  /실행되며/, /Działa na/, /Ela roda/, /在您的电脑上运行，组织/, /\. تعمل على حاسوبك/,
-];
 const OLD_PHONE = [
   "your phone", "telefonundan", "Smartphone", "tu teléfono", "votre téléphone", "आपके फ़ोन", "ponsel Anda",
   "dal telefono", "スマートフォン", "휴대폰", "z telefonu", "seu celular", "手机", "هاتفك",
 ];
 
 describe("YL-024b3: Braavolabs wording, all 14 languages", () => {
-  it.each(SUPPORTED_LOCALES.map((l) => [l]))("%s: Company body names the Mac; hero line names the iOS app", async (locale) => {
+  it.each(SUPPORTED_LOCALES.map((l) => [l]))("%s: Company body names the Mac; hero line names the iPhone and the Mac", async (locale) => {
     const b = (await load(locale)).product.braavolabs;
     expect(b.pitch3Body, `${locale} pitch3Body names the Mac`).toContain("Mac");
     expect(b.pitch3Body, `${locale} pitch3Body plan wording`).not.toMatch(PLAN_WORD[locale]);
-    for (const re of OLD_PRESENT) expect(b.pitch3Body, `${locale} old present tense`).not.toMatch(re);
+    expect(b.lede, `${locale} lede names the iPhone`).toMatch(/iPhon/); // Polish: "na iPhonie"
+    expect(b.lede, `${locale} lede names the Mac`).toContain("Mac");
     for (const w of OLD_PHONE) expect(b.lede, `${locale} old phone wording`).not.toContain(w);
   });
 
