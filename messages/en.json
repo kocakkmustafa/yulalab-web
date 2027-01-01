@@ -452,7 +452,7 @@
       "r3v": "14 days for eligible new subscribers",
       "r4k": "Status",
       "r4v": "On the App Store · iOS",
-      "note": "An Ostinato membership opens the paid lessons in this app through the App Store. Eligible new subscribers start with a 14-day free trial; cancel in your store account. The app's own text says microphone audio is processed on your device and is not uploaded. If you turn on the optional “Listen to my own recording” setting (off by default), your last practice run is saved as a temporary audio file (WAV) on your device. The file is deleted when you start the next run, when a run fails or is abandoned, and when you leave the lesson; the app's own text says it is not uploaded.",
+      "note": "An Ostinato membership opens the paid lessons in this app through the App Store. Eligible new subscribers start with a 14-day free trial; cancel in your store account. The app's own text says microphone audio is processed on your device and is not uploaded. If you turn on the optional “Listen to my own recording” setting (off by default), your last practice run is saved as a temporary audio file (WAV) on your device. Once a note has been assessed, you can listen to the recording of a run you stop; it is deleted when a new run starts or when you leave the lesson. The app's own text says it is not uploaded.",
       "interfaceNote": "No screenshots published until the interface settles. We don't draw a screen that doesn't exist.",
       "ctaTitle": "Get Ostinato.",
       "ctaBody": "The free levels need no account. Write to us with questions.",

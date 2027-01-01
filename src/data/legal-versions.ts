@@ -198,8 +198,8 @@ export const LEGAL_VERSIONS: Record<LegalDocKey, LegalDoc> = {
       date: "2026-12-30",
       changes: [
         {
-          tr: "Mikrofon ifadesi artık Ostinato'nun gitar ve kulak eğitimi kurslarındaki ölçülü dersleri, sonucun nasıl gösterildiğini ve mikrofonsuz sonraki bölümlerin kilitli kalabileceğini anlatıyor; kursun mikrofonsuz tamamlanabileceğini söyleyen cümle kaldırıldı.",
-          en: "The microphone wording now describes the measured lessons in Ostinato's guitar and ear-training courses, how the result is shown, and that later parts can stay locked without the microphone; the sentence saying that the course can be completed without it was removed.",
+          tr: "Ostinato'nun mikrofonla geçilen derslerini ekledik; eski cümleyi kaldırdık.",
+          en: "We added the Ostinato lessons you pass with the microphone; we removed the old sentence.",
         },
       ],
     },

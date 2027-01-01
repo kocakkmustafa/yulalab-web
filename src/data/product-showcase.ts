@@ -186,7 +186,7 @@ export const productShowcase: Record<string, ProductShowcase> = {
         title: { tr: "Masaüstü.", en: "Desktop." },
         body: { tr: "macOS ve Windows uygulaması.", en: "Apps for macOS and Windows." },
         // Drop the label once a desktop download is shown to be open to customers.
-        soon: true,
+        roadmap: true,
       },
       {
         title: { tr: "Kodlama ajanı.", en: "A coding agent." },
