@@ -903,7 +903,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Beschreiben Sie eine Aufgabe.",
-          "result": "Ein Chat-Agent übernimmt sie; die Kosten jedes Laufs sehen Sie."
+          "result": "Eine Kontrollzentrale für Ihre KI-Agenten: Die Agenten arbeiten, Sie schauen zu und entscheiden."
         },
         "s2": {
           "product": "LifeOS",

@@ -903,7 +903,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Describe a task.",
-          "result": "A chat agent takes it on; you see the cost of every run."
+          "result": "A control centre for your AI agents: they work, you watch and decide."
         },
         "s2": {
           "product": "LifeOS",

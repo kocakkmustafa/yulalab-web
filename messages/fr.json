@@ -903,7 +903,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Décrivez une tâche.",
-          "result": "Un agent de conversation la prend en charge ; vous voyez le coût de chaque exécution."
+          "result": "Un centre de contrôle pour vos agents IA : ils travaillent, vous suivez et décidez."
         },
         "s2": {
           "product": "LifeOS",

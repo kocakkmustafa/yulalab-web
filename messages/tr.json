@@ -903,7 +903,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Bir işi tarif et.",
-          "result": "Sohbet ajanı işi üstlenir; her çalıştırmanın maliyetini görürsün."
+          "result": "Yapay zekâ ajanların için kontrol merkezi: onlar çalışır, sen izler ve karar verirsin."
         },
         "s2": {
           "product": "LifeOS",

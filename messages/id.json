@@ -903,7 +903,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Jelaskan sebuah tugas.",
-          "result": "Agen obrolan mengerjakannya; Anda melihat biaya setiap proses."
+          "result": "Pusat kendali untuk agen AI Anda: mereka bekerja, Anda memantau dan memutuskan."
         },
         "s2": {
           "product": "LifeOS",
