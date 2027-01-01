@@ -1061,7 +1061,7 @@
           "title": "Kendali dan persetujuan",
           "lead": "Apa yang dikatakan catatan tentang siapa yang memutuskan.",
           "lines": {
-            "braavolabs": "Pembayaran, deployment, dan penggabungan kode selalu menunggu persetujuan seseorang. Peran dan izin.",
+            "braavolabs": "Langkah yang mengeluarkan uang menunggu persetujuan manusia yang eksplisit, dan setiap langkah muncul dalam jejak audit. Peran, izin, dan batas anggaran yang ketat.",
             "lifeos": "Data kesehatan hanya dibaca dengan izin Anda. AI daring bersifat opsional: ketika ditawarkan di aplikasi dan Anda memilih menggunakannya, teks yang tampil di layar dan Anda setujui dikirim untuk diproses, seperti dijelaskan kebijakan privasi."
           }
         },
