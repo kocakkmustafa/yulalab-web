@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/landing/Scene7Start.tsx",
   "publishedSha256": null,
-  "candidateSha256": "ff51ce368d5f5c45a8fe6684c5294e19da86e3dfccf119e50fbda1f19cb9bafc",
+  "candidateSha256": "582ed6b00b671abd1652efc8bb94a9d2be4d89314bb96d4c1ae3e067ac2e7db1",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-041 (2026-12-23): what the home page carries only once, message parser off the browser files, lower script limits"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-041 (2026-12-23): what the home page carries only once, message parser off the browser files, lower script limits ORD-WEBSITE-079: speed script and counting question texts are written into the page once; long class lists named in globals.css; no visitor text changed; not a founder or legal approval"
 }
