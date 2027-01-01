@@ -88,7 +88,7 @@ const SESSION_COOKIE_PHRASE: Record<(typeof SUPPORTED_LOCALES)[number], string> 
   "zh-Hans": "浏览器会话",
 };
 const YEAR_PHRASE: Record<(typeof SUPPORTED_LOCALES)[number], string> = {
-  "tr": "en fazla 12 ay",
+  "tr": "En fazla 12 ay",
   "en": "at most 12 months",
   "es-419": "como máximo 12 meses",
   "pt-BR": "no máximo 12 meses",

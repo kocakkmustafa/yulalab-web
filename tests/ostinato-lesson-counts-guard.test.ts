@@ -185,7 +185,8 @@ describe("Ostinato free lessons: every text states the numbers of the one source
   collect(productShowcase.ostinato);
 
   it("finds the texts", () => {
-    expect(pairs.length).toBeGreaterThanOrEqual(4);
+    // The card and the "Free part" text no longer state numbers (agreed words); the long description and the help text do.
+    expect(pairs.length).toBeGreaterThanOrEqual(2);
   });
 
   it.each([...SUPPORTED_LOCALES])("%s", (locale) => {

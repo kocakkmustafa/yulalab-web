@@ -55,13 +55,11 @@ const OWN_WORDS: PerLang<Record<string, string>> = {
       "The app's own text says audio is processed": "The app's own text says audio is processed on this device and is not uploaded",
       "If you turn on listening to your own recording": "one practice run is saved as a temporary audio file (WAV)",
       "the app's own text says it is not uploaded": "The app's own text says the file is not uploaded",
-      "it is deleted when you start the next run": "The file is deleted when the next run starts, when a run fails or is abandoned, when you leave the lesson",
     },
     tr: {
       "Uygulamanın kendi metni sesin": "Uygulamanın kendi metni sesin bu cihazda işlendiğini, yüklenmediğini",
       "Kendi kaydını dinlemeyi açarsan": "geçici bir ses dosyası (WAV) olarak tutulur",
       "uygulamanın kendi metni bu dosyanın yüklenmediğini söyler": "Uygulamanın kendi metni dosyanın yüklenmediğini söyler",
-      "dosya sonraki tur başlayınca": "Dosya sonraki tur başladığında, bir tur hata verdiğinde ya da yarıda bırakıldığında, dersten çıktığında",
     },
   },
   restore: {
@@ -104,8 +102,9 @@ const OWN_WORDS: PerLang<Record<string, string>> = {
 /** Start of a statement that is read from the published app, not from the source; proof in help-questions.md. */
 const PUBLISHED_ONLY: PerLang<string[]> = {
   audio: {
-    en: ["any leftover after a crash is cleared", "details are in the Motion privacy policy"],
-    tr: ["çökmeden kalan artık", "ayrıntılar Motion gizlilik politikasında"],
+    // The first two of each list are the agreed recording sentence; the released code does so, as the next privacy text says.
+    en: ["once a note has been assessed", "it is deleted when a new run starts", "any leftover after a crash is cleared", "details are in the Motion privacy policy"],
+    tr: ["Nota değerlendirildikten sonra", "yeni tur başlayınca", "çökmeden kalan artık", "ayrıntılar Motion gizlilik politikasında"],
   },
   "delete-account": { en: ['Settings, account, "'], tr: ['Ayarlar, hesap, "'] },
 };

@@ -55,25 +55,24 @@ describe("product claims follow the main branches", () => {
     expect(JSON.stringify(catalogue(locale).product.ostinato)).not.toMatch(/Motion\+/);
   });
 
-  it("labels the Braavolabs desktop app as coming soon and the terminal as shipped", () => {
+  it("labels the Braavolabs desktop app as on the roadmap and the terminal as shipped", () => {
     const [desktop, terminal] = ["Desktop.", "Terminal."].map((title) => productShowcase.braavolabs.features.find((candidate) => candidate.title.en === title));
-    expect(desktop?.soon).toBe(true);
-    expect(desktop?.roadmap).toBeUndefined();
+    expect(desktop?.roadmap).toBe(true);
+    expect(desktop?.soon).toBeUndefined();
     expect(terminal).toBeDefined();
     expect(terminal?.soon).toBeUndefined();
     expect(terminal?.roadmap).toBeUndefined();
     expect(terminal?.body.en).toContain("on a Mac");
   });
 
-  it.each(["tr", "en", "de", "ja"] as const)("renders the coming-soon chip in %s", (locale) => {
+  it.each(["tr", "en", "de", "ja"] as const)("renders one roadmap chip, on the desktop app, in %s", (locale) => {
     const { container } = render(<ProductFeatures slug="braavolabs" locale={locale} />);
-    const soon = container.querySelectorAll('li[data-soon="true"]');
-    expect(soon).toHaveLength(1);
-    const chip = soon[0].querySelector("p")?.textContent?.trim();
+    expect(container.querySelectorAll('li[data-soon="true"]')).toHaveLength(0);
+    const planned = container.querySelectorAll('li[data-roadmap="true"]');
+    expect(planned).toHaveLength(1);
+    const chip = planned[0].querySelector("p")?.textContent?.trim();
     expect(chip).toBeTruthy();
-    if (locale === "tr") expect(chip).toBe(SHOWCASE_LABELS.soon.tr);
-    if (locale === "en") expect(chip).toBe(SHOWCASE_LABELS.soon.en);
-    // The chip reads the same as the site's own "Coming soon" status pill.
-    expect(chip).toBe(catalogue(locale).status.comingSoon);
+    if (locale === "tr") expect(chip).toBe(SHOWCASE_LABELS.roadmap.tr);
+    if (locale === "en") expect(chip).toBe(SHOWCASE_LABELS.roadmap.en);
   });
 });
