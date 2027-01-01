@@ -377,7 +377,7 @@
     },
     "braavolabs": {
       "eyebrow": "Prodotto {n} · Un'azienda AI tutta tua",
-      "lede": "Chat, attività pianificate e il costo di ogni esecuzione sempre in vista, tutto gestibile dal web e dall'app iOS. Un agente di programmazione e un'azienda AI fatta di agenti già pronti che girano sul tuo computer sono nella roadmap.",
+      "lede": "Un centro di controllo per i tuoi agenti AI: loro lavorano, tu osservi e decidi.",
       "pitchTitle": "Trasforma l'AI da un singolo modello a un team.",
       "pitch1Title": "Chiedi ai modelli fianco a fianco.",
       "pitch1Body": "Fai la stessa domanda ai modelli di Anthropic, OpenAI, Google, Mistral e di altri fornitori, e confronta le risposte. Lavori con le tue chiavi, in un'interfaccia disponibile in 14 lingue.",
