@@ -77,9 +77,10 @@ describe("Motion privacy: the camera stays at what the release proves", () => {
   });
 
   it("the privacy version of 2026-12-17 names the removal", () => {
-    const current = LEGAL_VERSIONS["privacy-motion"].current;
-    expect(current.date).toBe("2026-12-17");
-    expect(current.changes.map((change) => change.en).join(" ")).toContain("camera video is not recorded or uploaded to Motion servers was removed");
+    // The newest earlier version since the wording on the measured lessons came on top.
+    const [version] = LEGAL_VERSIONS["privacy-motion"].archive;
+    expect(version.date).toBe("2026-12-17");
+    expect(version.changes.map(([, en]) => en).join(" ")).toContain("camera video is not recorded or uploaded to Motion servers was removed");
   });
 });
 

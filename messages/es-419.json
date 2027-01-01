@@ -1,7 +1,7 @@
 {
   "site": {
     "title": "Yula Lab — Hoy diseñamos los productos del mañana.",
-    "description": "Yula Lab desarrolla sus propios productos y ofrece consultoría en IA: desde la evaluación de flujos de trabajo hasta prototipos, integraciones y evaluación de resultados."
+    "description": "Yula Lab es un laboratorio de productos que desarrolla sus propios productos y ofrece consultoría en IA."
   },
   "header": {
     "home": "Inicio",
@@ -96,7 +96,7 @@
       "seffaflik": "Transparencia",
       "birlesme": "Yula Lab"
     },
-    "heroEyebrow": "Un laboratorio de productos de IA de una sola persona · Türkiye",
+    "heroEyebrow": "Laboratorio independiente de productos de IA · Türkiye",
     "heroTitleA": "Pocos productos.",
     "heroTitleB": "Pensados durante mucho tiempo.",
     "heroLede": "Yula Lab desarrolla sus propios productos y ofrece consultoría en IA: desde la evaluación de flujos de trabajo hasta prototipos, integraciones y evaluación de resultados.",
@@ -320,7 +320,7 @@
     "otherAlso": "También",
     "lifeos": {
       "eyebrow": "Producto {n} · Sistema operativo para la vida personal",
-      "lede": "Un segundo cerebro para la vida diaria: salud, finanzas, bienes, educación y vida en una sola vista tranquila. Tus registros se quedan primero en tu dispositivo, y LifeOS crece contigo.",
+      "lede": "La forma fácil de anotar tu vida: cuéntalo en inglés o en turco como si hablaras, tú lo confirmas y LifeOS lo guarda. Los registros se quedan en tu dispositivo y no se necesita cuenta. Algunas funciones requieren una suscripción de App Store.",
       "pitchTitle": "Los registros dispersos de tu vida, en un solo lugar tranquilo.",
       "pitch1Title": "Escríbelo o dilo, y confirma.",
       "pitch1Body": "Di en una frase cuánto gastaste, cómo dormiste o cómo te sientes hoy; LifeOS prepara el registro en el ámbito correcto y tú lo confirmas. Para un recibo, solo apunta la cámara: tu teléfono lee el texto y no guarda la imagen.",
@@ -409,28 +409,28 @@
     },
     "gravita": {
       "eyebrow": "Producto {n} · Habilidades y fuerza",
-      "lede": "Gravita está en investigación. La idea: práctica de fuerza y habilidad paso a paso con tu propio peso corporal. No está disponible y no tiene fecha de lanzamiento.",
+      "lede": "Gravita: Una app para entrenar fuerza con el peso del cuerpo. En investigación.",
       "ctaTitle": "En investigación",
-      "ctaBody": "Esta app no está disponible y no tiene fecha de lanzamiento. ¿Preguntas? Escríbenos.",
+      "ctaBody": "¿Preguntas? Escríbenos.",
       "ctaSecondary": "Preguntar por correo"
     },
     "lissom": {
       "eyebrow": "Producto {n} · Yoga y movilidad",
-      "lede": "Lissom está en investigación. La idea: práctica de yoga y movilidad a tu ritmo. No está disponible y no tiene fecha de lanzamiento.",
+      "lede": "Lissom: Una app para practicar yoga a tu ritmo. En investigación.",
       "ctaTitle": "En investigación",
-      "ctaBody": "Esta app no está disponible y no tiene fecha de lanzamiento. ¿Preguntas? Escríbenos.",
+      "ctaBody": "¿Preguntas? Escríbenos.",
       "ctaSecondary": "Preguntar por correo"
     },
     "jablab": {
       "eyebrow": "Producto {n} · Entrenamiento de sombra",
-      "lede": "JabLab está en investigación. La idea: práctica individual sin contacto de boxeo y otras artes marciales. No está disponible y no tiene fecha de lanzamiento.",
+      "lede": "JabLab: Una app para practicar boxeo en solitario y sin contacto. En investigación.",
       "ctaTitle": "En investigación",
-      "ctaBody": "Esta app no está disponible y no tiene fecha de lanzamiento. ¿Preguntas? Escríbenos.",
+      "ctaBody": "¿Preguntas? Escríbenos.",
       "ctaSecondary": "Preguntar por correo"
     },
     "ostinato": {
       "eyebrow": "Producto {n} · Práctica musical",
-      "lede": "Aprende guitarra desde tu primera nota, a tu ritmo, con práctica medida, y entrena tu oído con ejercicios y palmadas. Tu progreso en las lecciones se queda en tu dispositivo.",
+      "lede": "Una app de guitarra y entrenamiento auditivo que te escucha. Tu progreso en las lecciones se queda en tu dispositivo.",
       "pitchTitle": "Un coach de práctica que escucha cada nota que tocas.",
       "pitch1Title": "¿Lo tocaste bien? Ahora lo sabrás.",
       "pitch1Body": "Activa el micrófono y toca; Ostinato marca cada nota como correcta, otra nota o no se escuchó. Cuando no está segura, no adivina. Según el propio texto de la app, el audio se procesa en tu dispositivo y no se sube.",
@@ -462,9 +462,9 @@
     },
     "choreia": {
       "eyebrow": "Producto {n} · Práctica de baile",
-      "lede": "Choreia está en investigación. La idea: práctica de baile en solitario desde el primer paso. No está disponible y no tiene fecha de lanzamiento.",
+      "lede": "Choreia: Una app para practicar baile en solitario. En investigación.",
       "ctaTitle": "En investigación",
-      "ctaBody": "Esta app no está disponible y no tiene fecha de lanzamiento. ¿Preguntas? Escríbenos.",
+      "ctaBody": "¿Preguntas? Escríbenos.",
       "ctaSecondary": "Preguntar por correo"
     },
     "claimsHeading": "Afirmaciones y fuentes",
@@ -625,7 +625,7 @@
     "hero": {
       "eyebrow": "YULA LAB · LABORATORIO INDEPENDIENTE DE PRODUCTOS",
       "title": "Pocos productos. Pensados durante mucho tiempo.",
-      "lede": "Yula Lab desarrolla sus propios productos y ofrece consultoría en IA: desde la evaluación de flujos de trabajo hasta prototipos, integraciones y evaluación de resultados.",
+      "lede": "Yula Lab es un laboratorio de productos que desarrolla sus propios productos y ofrece consultoría en IA.",
       "notice": "Los registros y las fuentes están en la página de transparencia.",
       "scroll": "Desplázate para continuar"
     },
@@ -788,7 +788,7 @@
       "intakeLanguageNotice": "El formulario en línea aún no está disponible en este idioma. Puedes escribir al correo que aparece abajo; el idioma de la interfaz no garantiza el idioma de la respuesta ni un plazo de entrega."
     },
     "intro": "La disciplina que exigimos a nuestros propios productos, aplicada al tuyo: cada afirmación con su fuente, cada cifra con su fecha y todo lo desactualizado claramente identificado.",
-    "noPromiseBody": "No garantizamos un resultado: publicamos lo que indica la medición, incluso cuando no nos gusta. No aportamos capital ni inversión. Todavía no hemos completado un trabajo para un cliente externo y preferimos decirlo aquí a omitirlo.",
+    "noPromiseBody": "No garantizamos un resultado: publicamos lo que indica la medición. No aportamos capital ni inversión.",
     "noPromiseTitle": "Lo que no prometemos",
     "notForTitle": "Para quién no es",
     "notFor": [
@@ -826,7 +826,7 @@
   "consulting": {
     "eyebrow": "CONSULTORÍA EN IA · Yula Lab",
     "title": "Haz que la IA sea útil para tu negocio.",
-    "intro": "De un problema concreto de negocio a un prototipo que se pueda probar y una integración que se pueda mantener. Ayudamos a los equipos a decidir dónde aporta valor la IA, construir el flujo adecuado y medir sus límites.",
+    "intro": "Consultoría en IA: un servicio en el que descubrimos juntos dónde la IA aporta valor a tu negocio.",
     "servicesTitle": "En qué podemos trabajar",
     "services": [
       {
@@ -903,17 +903,17 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Describe una tarea.",
-          "result": "Un agente de chat la asume; ves el costo de cada ejecución."
+          "result": "Un centro de control para tus agentes de IA: ellos trabajan, tú observas y decides."
         },
         "s2": {
           "product": "LifeOS",
           "intent": "Reúne tu salud, tu dinero y tus bienes en un solo lugar.",
-          "result": "Cinco áreas de la vida en una sola app; los registros se quedan en tu dispositivo, sin necesidad de cuenta."
+          "result": "La forma fácil de anotar tu vida: cuéntalo en inglés o en turco como si hablaras, tú lo confirmas y LifeOS lo guarda."
         },
         "s3": {
           "product": "Ostinato",
           "intent": "Empieza con la guitarra desde el primer sonido.",
-          "result": "Avanza paso a paso con práctica medida y entrena tu oído con ejercicios."
+          "result": "Una app de guitarra y entrenamiento auditivo que te escucha."
         }
       }
     },
@@ -932,7 +932,7 @@
         "p1": {
           "pattern": "Más pantallas, inicios de sesión y elecciones de modelo",
           "approach": "Una app, sin necesidad de cuenta",
-          "detail": "LifeOS: cinco áreas de la vida en un solo lugar, primero sin conexión."
+          "detail": "LifeOS: La forma fácil de anotar tu vida: cuéntalo en inglés o en turco como si hablaras, tú lo confirmas y LifeOS lo guarda."
         },
         "p2": {
           "pattern": "Falsa certeza",
@@ -1053,7 +1053,7 @@
           "lines": {
             "lifeos": "Los registros se quedan en tu dispositivo y no se necesita cuenta; algunas funciones requieren una suscripción del App Store. Los datos de salud que permites se leen de Apple Health o Health Connect y se procesan en el dispositivo; no se envían a un servidor. Los datos de la cuenta, de las compras y de los informes de fallas siguen otras rutas, que la política de privacidad enumera.",
             "braavolabs": "En la app móvil de Braavolabs, los datos se manejan en servidores: los datos de la cuenta, los flujos de trabajo, los resultados de las ejecuciones y las decisiones de aprobación se guardan en tu espacio de trabajo, y las solicitudes de IA van a un proveedor de modelos que la política de privacidad nombra. El registro del producto también describe agentes que se ejecutan en tu computadora; esta política de privacidad cubre solo la app móvil, por lo que aquí no se describe ningún flujo de datos para esos agentes.",
-            "ostinato": "En el primer lanzamiento, el micrófono del curso de guitarra es opcional. Según la página de privacidad, el audio se procesa en la memoria del dispositivo y no se sube; solo si activas el ajuste opcional «Escuchar mi propia grabación» (desactivado de forma predeterminada) se guarda un archivo de audio temporal en el dispositivo, y nunca se sube.",
+            "ostinato": "Tú activas el micrófono; sin él, algunas lecciones no se dan por superadas. Según la página de privacidad, el audio se procesa en la memoria del dispositivo y no se sube; solo si activas el ajuste opcional «Escuchar mi propia grabación» (desactivado de forma predeterminada) se guarda un archivo de audio temporal en el dispositivo, y nunca se sube.",
             "others": "No se han lanzado y sus registros no describen ningún flujo de datos, así que aquí no se describe ninguno. La página de privacidad de Motion cubre a la familia."
           }
         },

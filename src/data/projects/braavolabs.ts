@@ -16,8 +16,8 @@ export const braavolabs: ProjectConfig = {
     en: "Chat, scheduled tasks and the cost of every run.",
   },
   description: {
-    tr: "Braavolabs, küçük ekiplerin AI ajanlarını ve otomasyonlarını tek panelden kurup yönetmesini sağlayan bir işletim sistemi.",
-    en: "Braavolabs is an operating system for small teams to build and manage AI agents and automations from a single panel.",
+    tr: "Yapay zekâ ajanların için kontrol merkezi: onlar çalışır, sen izler ve karar verirsin.",
+    en: "A control centre for your AI agents: they work, you watch and decide.",
   },
   short: {
     tr: "Sohbet ajanı, zamanlanmış görevler ve her çalıştırmanın görünür maliyeti. Kodlama ajanı ve hazır ajanlardan bir AI şirketi yol haritasında.",

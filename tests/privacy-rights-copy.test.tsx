@@ -68,11 +68,9 @@ it("keeps the EN KVKK deadline distinct from conditional GDPR rights and an expl
   expect(CHILD_DATA_CONTACT.en).toContain("do not give a blanket guarantee");
 });
 
-// YENİ-32 (dar): how long the NEXT_LOCALE cookie stays must be said in every approved locale. Two texts, each for its site:
-// the published one belongs to the site before the move, whose cookie ends with the browser session; the next notice
-// belongs to this code, which keeps a choice for a year (founder, 2026-12-25). The year cannot go out with the published
-// text: scripts/ops/cut-over-check.mjs refuses a candidate whose next notice is off, and tests/cut-over-check.test.ts shows
-// it red (the fault "forms on without the privacy notice" of scripts/ops/cut-over-rehearse.mjs).
+// YENİ-32 (dar): how long the NEXT_LOCALE cookie stays must be said in every approved locale. This code keeps a choice for a
+// year (founder, 2026-12-25), so the published text and the next notice end with the same words about the cookie. The session
+// phrases are kept to show that the old claim does not come back.
 const SESSION_COOKIE_PHRASE: Record<(typeof SUPPORTED_LOCALES)[number], string> = {
   "tr": "tarayıcı oturumu",
   "en": "browser session",
@@ -126,16 +124,17 @@ describe("NEXT_LOCALE cookie duration notice", () => {
     expect(SAVED_LANGUAGE_SCRIPT).not.toMatch(/cookie\s*=[^=]/);
   });
 
-  it.each(SUPPORTED_LOCALES)("states the session lifetime in the published text and the year in the next notice, in %s", (locale) => {
-    expect(LANGUAGE_STORAGE_COPY[locale]).toContain(SESSION_COOKIE_PHRASE[locale]);
-    expect(LANGUAGE_STORAGE_COPY[locale]).not.toContain(YEAR_PHRASE[locale]);
-    const next = nextNotice(locale);
-    expect(next.slice(next.lastIndexOf("NEXT_LOCALE"))).toContain(YEAR_PHRASE[locale]);
+  it.each(SUPPORTED_LOCALES)("states the year, not a session, in the published text and in the next notice, in %s", (locale) => {
+    const cookieSentence = (text: string) => text.slice(text.lastIndexOf("NEXT_LOCALE"));
+    const published = cookieSentence(LANGUAGE_STORAGE_COPY[locale]);
+    expect(published).toContain(YEAR_PHRASE[locale]);
+    expect(published).not.toContain(SESSION_COOKIE_PHRASE[locale]);
+    expect(published).toBe(cookieSentence(nextNotice(locale)));
   });
 
-  // WEB-216: Arabic said "ملف جلسة" ("session file"); it must name a session cookie.
-  it("calls it a session cookie in Arabic, not a session file", () => {
-    expect(LANGUAGE_STORAGE_COPY.ar).toContain("ملف تعريف ارتباط للجلسة");
+  // WEB-216: Arabic said "ملف جلسة" ("session file"); it must name a cookie.
+  it("calls it a cookie in Arabic, not a session file", () => {
+    expect(LANGUAGE_STORAGE_COPY.ar).toContain("ملف تعريف الارتباط NEXT_LOCALE");
     expect(LANGUAGE_STORAGE_COPY.ar).not.toMatch(/ملف جلسة/);
   });
   it("calls it a cookie in Arabic in the next notice, not a session file", () => {
