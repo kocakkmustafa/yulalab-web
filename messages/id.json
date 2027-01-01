@@ -377,7 +377,7 @@
     },
     "braavolabs": {
       "eyebrow": "Produk {n} · Perusahaan AI milik Anda sendiri",
-      "lede": "Tempat kamu membuat dan menjalankan agenmu: di web, di iPhone, dan di baris perintah Mac.",
+      "lede": "Tempat kamu membuat dan menjalankan agen-agenmu: di web, di iPhone, dan di baris perintah Mac.",
       "pitchTitle": "Ubah AI dari satu model menjadi sebuah tim.",
       "pitch1Title": "Tanyakan ke beberapa model sekaligus.",
       "pitch1Body": "Ajukan pertanyaan yang sama ke model dari Anthropic, OpenAI, Google, Mistral, dan penyedia lainnya, lalu bandingkan jawabannya. Anda bekerja dengan kunci Anda sendiri, dalam antarmuka yang tersedia dalam 14 bahasa.",

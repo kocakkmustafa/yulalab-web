@@ -158,7 +158,7 @@ export const publicRegistry: ProductPublicRecord[] = [
     supportUrl: "/support",
     deleteAccountUrl: "/delete-account/lifeos",
     deleteAccountSource: "src/app/[locale]/delete-account/lifeos/page.tsx (own-site route in this repository)",
-    updatedAt: "2026-12-29",
+    updatedAt: "2027-01-02",
   },
   {
     slug: "gravita",
