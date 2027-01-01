@@ -44,7 +44,7 @@ export async function HomeScenes({ locale, now = new Date(), firstView = false }
         aria-label={t("navLabel")}
         className={`max-w-7xl mx-auto px-6 lg:px-10 pt-10 ${firstView ? "min-[360px]:max-[480px]:pt-4" : ""}`}
       >
-        <ol className="flex flex-wrap gap-x-2 gap-y-1 font-mono text-[11px] tracking-widest uppercase text-ink-300">
+        <ol className="home-trail">
           {HOME_SCENES.map((scene) => (
             <li key={scene.id}>
               <a
@@ -73,7 +73,7 @@ export async function HomeScenes({ locale, now = new Date(), firstView = false }
           >
             <p
               aria-hidden="true"
-              className="font-mono text-[11px] tracking-widest uppercase text-ink-300"
+              className="home-label"
             >
               {String(scene.n).padStart(2, "0")} / {String(HOME_SCENES.length).padStart(2, "0")}
             </p>

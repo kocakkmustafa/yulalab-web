@@ -47,7 +47,7 @@
 @utility home-card-title { @apply p-5 pb-0 font-display text-xl font-semibold md:p-6 md:pb-0; }
 @utility foot-ring { @apply inline-flex h-[30px] w-[30px] items-center justify-center rounded-full border border-current; }
 @utility head-brand { @apply flex shrink-0 whitespace-nowrap items-center gap-2.5; }
-@utility lang-pick { @apply min-h-[44px] max-w-full rounded-full border bg-ink-900 px-3 py-2 text-[12px] text-ink-50; }
+@utility lang-pick { @apply min-h-[44px] max-w-full rounded-full border px-3 py-2 text-[12px] text-ink-50; }
 @utility foot-label { @apply font-mono text-[11px] tracking-widest text-ink-300 uppercase mb-4; }
 @utility home-dot { @apply h-1.5 w-1.5 rounded-full bg-current; }
 @utility menu-link { @apply flex min-h-[44px] items-center text-base text-ink-200; }
@@ -71,6 +71,40 @@
 @utility foot-row { @apply mt-4 lg:mt-2 flex flex-wrap items-center gap-x-6 gap-y-0; }
 @utility foot-head { @apply font-mono text-[11px] tracking-widest text-ink-300 uppercase; }
 @utility home-group { @apply grid overflow-hidden rounded-2xl border border-ink-50/15 md:grid-cols-2; }
+@utility menu-box { @apply fixed inset-0 z-50 m-0 h-[100dvh] w-screen max-h-none max-w-none border-0 bg-transparent p-0 text-inherit backdrop:bg-transparent xl:hidden transition-opacity duration-400; }
+@utility menu-panel { @apply absolute right-0 top-0 bottom-0 w-[82%] max-w-sm border-l border-hairline p-6 flex flex-col overflow-y-auto overscroll-contain [&>*]:shrink-0 transition-transform duration-500; }
+@utility head-links { @apply hidden xl:flex shrink-0 items-center gap-6 font-mono text-[14px] font-normal normal-case tracking-[0.1em] text-ink-50; }
+@utility head-row { @apply relative max-w-7xl mx-auto px-6 lg:px-10 h-16 flex items-center justify-between; }
+@utility menu-foot { @apply mt-4 flex flex-col border-t border-hairline pt-3; }
+@utility head-name { @apply font-display font-semibold tracking-tight text-[15px]; }
+@utility lost-box { @apply max-w-3xl mx-auto px-6 pt-40 pb-32 text-center; }
+@utility lost-more { @apply mt-8 inline-flex items-center gap-2 rounded-full border px-5 py-3 text-[14px] hover:border-white/30 hover:bg-white/[0.04]; }
+@utility lost-code { @apply font-display text-5xl font-semibold tracking-tight text-ink-50; }
+@utility lost-label { @apply font-mono text-[11px] tracking-widest uppercase text-ink-300 mb-4; }
+@utility home-stroke { @apply h-px flex-1 bg-ink-50/25; }
+@utility home-three { @apply mt-4 grid gap-4 md:grid-cols-3; }
+@utility home-buttons { @apply mt-8 flex flex-col gap-3 sm:flex-row; }
+@utility home-small { @apply mt-4 text-sm text-ink-300; }
+@utility foot-legal { @apply px-[clamp(24px,3.5vw,50px)] py-6 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 max-md:justify-center text-[12px] text-ink-300 [overflow-wrap:anywhere]; }
+@utility foot-mono { @apply font-mono tracking-[0.1em] uppercase; }
+@utility foot-brand { @apply font-display text-2xl font-semibold; }
+@utility foot-word { @apply overflow-hidden px-2 text-ink-50 select-none; }
+@utility foot-art { @apply block w-full h-auto translate-y-[9%]; }
+@utility lang-list { @apply flex flex-wrap gap-3 px-[clamp(24px,3.5vw,50px)] py-5 text-ink-50; }
+@utility home-cards { @apply grid gap-3 md:grid-cols-3 md:gap-4; }
+@utility home-tagline { @apply mt-3 md:mt-4; }
+@utility home-figure { @apply mt-1 text-sm text-ink-50 md:mt-2; }
+@utility home-caption { @apply font-display text-xl font-semibold; }
+@utility home-pin { @apply mt-auto pt-2; }
+@utility home-two { @apply grid gap-4 md:grid-cols-2; }
+@utility home-tags { @apply flex flex-wrap gap-x-4 gap-y-1 text-sm; }
+@utility home-text { @apply mt-3 text-base text-ink-200; }
+@utility home-lead { @apply mt-3 text-base text-ink-50; }
+@utility home-label { @apply font-mono text-[11px] tracking-widest uppercase text-ink-300; }
+@utility home-date { @apply font-mono text-[11px] tracking-widest text-ink-300; }
+@utility home-name { @apply font-display text-base font-semibold; }
+@utility home-trail { @apply flex flex-wrap gap-x-2 gap-y-1 font-mono text-[11px] tracking-widest uppercase text-ink-300; }
+@utility head-bar { @apply fixed top-0 inset-x-0 z-[99] transition-all duration-300; }
 @utility home-signal {
   @apply rounded-2xl border border-ink-50/15 bg-ink-50/[0.04] p-5;
   /* YL-043h, YL-043k: a name and its two labels that do not fit in one row stood out of the card and made the page wider

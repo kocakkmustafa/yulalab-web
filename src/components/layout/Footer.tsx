@@ -28,7 +28,7 @@ export function Footer({ studioEnabled }: { studioEnabled: boolean }) {
       <div className="foot-top">
        <div className="foot-cols">
         <div className="col-span-2 md:col-span-1">
-          <span className="font-display text-2xl font-semibold">Yula Lab</span>
+          <span className="foot-brand">Yula Lab</span>
           <p className="foot-claim">
             {t("tagline")}
           </p>
@@ -177,12 +177,12 @@ export function Footer({ studioEnabled }: { studioEnabled: boolean }) {
           It draws itself stroke by stroke when the footer is first seen. */}
       <FooterWordmark />
       <div className="border-t border-hairline">
-        <div className="px-[clamp(24px,3.5vw,50px)] py-6 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 max-md:justify-center text-[12px] text-ink-300 [overflow-wrap:anywhere]">
+        <div className="foot-legal">
           <div>
             {company.legalName}. {t("rights")}
           </div>
           <span aria-hidden="true" className="md:hidden">·</span>
-          <div className="font-mono tracking-[0.1em] uppercase">{t("version")}</div>
+          <div className="foot-mono">{t("version")}</div>
         </div>
       </div>
     </footer>

@@ -79,7 +79,7 @@ export function Scene5Lab({ t, locale }: { t: Translate; locale: string }) {
             <span className="home-badge">
               {t("scene5.kindDecision")}
             </span>
-            <time dateTime={DECISION.date} className="font-mono text-[11px] tracking-widest text-ink-300">
+            <time dateTime={DECISION.date} className="home-date">
               {DECISION.date}
             </time>
           </div>
@@ -125,7 +125,7 @@ export function Scene5Lab({ t, locale }: { t: Translate; locale: string }) {
                 <span className="home-badge-solid">
                   {t("scene5.kindNote")}
                 </span>
-                <time dateTime={note.date} className="font-mono text-[11px] tracking-widest text-ink-300">
+                <time dateTime={note.date} className="home-date">
                   {note.date}
                 </time>
               </div>

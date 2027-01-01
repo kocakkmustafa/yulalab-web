@@ -124,21 +124,21 @@ export function Header() {
       <header
         data-site-header="true"
         className={
-          "fixed top-0 inset-x-0 z-[99] transition-all duration-300 " +
+          "head-bar " +
           (scrolled
             ? "backdrop-blur-[10px] bg-ink-900/60 border-b border-hairline"
             : "bg-transparent border-b border-transparent")
         }
         style={{ transitionTimingFunction: "cubic-bezier(0.25, 0.46, 0.45, 0.94)" }}
       >
-        <div className="relative max-w-7xl mx-auto px-6 lg:px-10 h-16 flex items-center justify-between">
+        <div className="head-row">
           <Link
             href="/"
             className="group focusable head-brand"
             aria-label="Yula Lab"
           >
             <YulaMark size={28} />
-            <span className="font-display font-semibold tracking-tight text-[15px]">
+            <span className="head-name">
               Yula Lab
             </span>
           </Link>
@@ -201,7 +201,7 @@ export function Header() {
             </div>
           </nav>
 
-          <div className="hidden xl:flex shrink-0 items-center gap-6 font-mono text-[14px] font-normal normal-case tracking-[0.1em] text-ink-50">
+          <div className="head-links">
             <LocaleSwitcher compact />
             <ThemeControl compact />
             <Link
@@ -269,7 +269,7 @@ export function Header() {
           }
         }}
         className={
-          "fixed inset-0 z-50 m-0 h-[100dvh] w-screen max-h-none max-w-none border-0 bg-transparent p-0 text-inherit backdrop:bg-transparent xl:hidden transition-opacity duration-400 " +
+          "menu-box " +
           (mobile ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0")
         }
         style={{ transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}
@@ -283,7 +283,7 @@ export function Header() {
           data-lenis-prevent
           data-open={mobile ? "true" : "false"}
           className={
-            "absolute right-0 top-0 bottom-0 w-[82%] max-w-sm border-l border-hairline p-6 flex flex-col overflow-y-auto overscroll-contain [&>*]:shrink-0 transition-transform duration-500 " +
+            "menu-panel " +
             (mobile ? "translate-x-0" : "translate-x-full")
           }
           style={{ transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}
@@ -321,7 +321,7 @@ export function Header() {
                 </Link>
               );
             })}
-            <ul className="mt-4 flex flex-col border-t border-hairline pt-3">
+            <ul className="menu-foot">
               {mobileSecondary.map((n, index) => {
                 const isActive = isActiveHref(n.href, stripped);
                 return (

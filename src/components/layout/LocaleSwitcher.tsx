@@ -120,7 +120,7 @@ export function LocaleSwitcher({ onNavigate, compact = false }: Props) {
           if (stepping.current) setLooking(nextLocale);
           else open(nextLocale);
         }}
-        className={compact ? "lang-cover" : "focusable border-white/15 lang-pick"}
+        className={compact ? "lang-cover" : "focusable border-white/15 bg-ink-900 lang-pick"}
       >
         {SUPPORTED_LOCALES.map((language) => (
           <option key={language} value={language} lang={language} dir={language === "ar" ? "rtl" : "ltr"}>

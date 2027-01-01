@@ -63,7 +63,7 @@ export function Scene4Engineering({
 }) {
   return (
     <div data-scene4-body="true" className="mt-12">
-      <ul role="list" aria-label={t("scene4.listLabel")} className="grid gap-4 md:grid-cols-2">
+      <ul role="list" aria-label={t("scene4.listLabel")} className="home-two">
         {PRINCIPLES.map((principle) => {
           const source = principle.source;
           return (
@@ -93,7 +93,7 @@ export function Scene4Engineering({
                 </div>
                 {source ? (
                   <>
-                    <p className="mt-3 text-base text-ink-50" {...recordLangAttrs(lang, locale)}>
+                    <p className="home-lead" {...recordLangAttrs(lang, locale)}>
                       {source.feature.description[lang]}
                     </p>
                     <p
@@ -130,7 +130,7 @@ export function Scene4Engineering({
                     {t("scene4.tagPlanned")}
                   </span>
                 </div>
-                <p className="mt-3 text-base text-ink-200">
+                <p className="home-text">
                   {t(`scene4.principles.${principle.key}.planned`)}
                 </p>
               </div>
@@ -141,7 +141,7 @@ export function Scene4Engineering({
       <p className="mt-4 max-w-[62ch] text-xs text-ink-300">{t("scene4.note")}</p>
       {/* A list, not a <nav>: the scene rail owns the page's only <nav> in this block. */}
       <div className="mt-6">
-        <ul role="list" aria-label={t("scene4.linksLabel")} className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <ul role="list" aria-label={t("scene4.linksLabel")} className="home-tags">
           <li>
             <a
               href={localePath(locale, "/operating-system")}

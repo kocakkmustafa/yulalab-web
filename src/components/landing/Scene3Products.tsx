@@ -25,7 +25,7 @@ export function Scene3Products({
 }) {
   return (
     <div data-scene3-body="true" className="mt-12">
-      <ul role="list" aria-label={t("scene3.listLabel")} className="grid min-w-0 gap-3 md:grid-cols-3 md:gap-4">
+      <ul role="list" aria-label={t("scene3.listLabel")} className="min-w-0 home-cards">
         {FLAGSHIP_SLUGS.map((slug) => {
           const project = projects.find((p) => p.slug === slug);
           if (!project) throw new Error(`Scene 3: missing product ${slug}`);
@@ -36,7 +36,7 @@ export function Scene3Products({
               data-scene3-cell={slug}
               className="home-product"
             >
-              <h3 className="font-display text-xl font-semibold">{project.name}</h3>
+              <h3 className="home-caption">{project.name}</h3>
               <p className="mt-3 text-base text-ink-100">
                 {localized(project.tagline, locale)}
               </p>
@@ -47,9 +47,9 @@ export function Scene3Products({
                 <p className="home-tag">
                   {t("scene3.demoHeading")}
                 </p>
-                <p className="mt-1 text-sm text-ink-50 md:mt-2">{t(`scene3.demo.${slot}`)}</p>
+                <p className="home-figure">{t(`scene3.demo.${slot}`)}</p>
               </div>
-              <p className="mt-3 home-tag md:mt-4">
+              <p className="home-tag home-tagline">
                 {t("scene3.proofHeading")}
               </p>
               <p className="mt-1 text-sm text-ink-300">
@@ -64,7 +64,7 @@ export function Scene3Products({
               <a
                 href={localePath(locale, `/projects/${slug}`)}
                 data-scene3-go={slug}
-                className="focusable mt-auto home-link pt-2"
+                className="focusable home-link home-pin"
               >
                 {t("scene3.go", { name: project.name })}
               </a>

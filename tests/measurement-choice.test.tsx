@@ -22,7 +22,7 @@ const both: Purpose[] = ["visits", "speed"];
 const page = async (purposes: Purpose[] = both) => {
   const view = render(
     <>
-      <MeasurementChoice purposes={purposes} locale="en" />
+      <MeasurementChoice purposes={purposes} texts={en} />
       <main id="main-content" tabIndex={-1}><TrackView event="home_view" /></main>
       <a href="/api/events/opt-out?lang=en" data-measurement-choice="">footer</a>
     </>,

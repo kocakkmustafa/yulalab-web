@@ -9,7 +9,7 @@ export function LanguagesWithoutScript({ locale }: { locale: Locale }) {
   const languages: readonly Locale[] = locale === DEFAULT_LOCALE ? SUPPORTED_LOCALES.filter((l) => l !== DEFAULT_LOCALE) : [DEFAULT_LOCALE];
   return (
     <noscript>
-      <nav aria-label="Languages" className="flex flex-wrap gap-3 bg-ink-900 px-[clamp(24px,3.5vw,50px)] py-5 text-ink-50">
+      <nav aria-label="Languages" className="bg-ink-900 lang-list">
         {languages.map((l) => (
           <a key={l} href={localePath(l, page)} hrefLang={l} lang={l} dir={l === "ar" ? "rtl" : "ltr"} className="underline">{LOCALE_LABELS[l]}</a>
         ))}

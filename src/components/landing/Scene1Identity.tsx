@@ -36,7 +36,7 @@ export function Scene1Identity({ t, ts }: { t: Translate; ts: Translate }) {
       <div
         role="group"
         aria-label={t("scene1.ctaLabel")}
-        className="mt-8 flex flex-col gap-3 sm:flex-row"
+        className="home-buttons"
       >
         <a
           href={"#" + sceneId(3)}
@@ -55,10 +55,10 @@ export function Scene1Identity({ t, ts }: { t: Translate; ts: Translate }) {
       </div>
 
       <div data-scene1-signals="true" className="mt-12">
-        <h3 className="font-mono text-[11px] tracking-widest uppercase text-ink-300">
+        <h3 className="home-label">
           {t("scene1.signalsLabel")}
         </h3>
-        <ul className="mt-4 grid gap-4 md:grid-cols-3">
+        <ul className="home-three">
           {SIGNALS.map(({ key, status }) => (
             <li
               key={key}
@@ -66,7 +66,7 @@ export function Scene1Identity({ t, ts }: { t: Translate; ts: Translate }) {
               className="home-signal"
             >
               <div className="flex items-center justify-between gap-3">
-                <span className="font-display text-base font-semibold">
+                <span className="home-name">
                   {t(`scene1.signals.${key}.product`)}
                 </span>
                 <span className="flex gap-1.5">
@@ -81,7 +81,7 @@ export function Scene1Identity({ t, ts }: { t: Translate; ts: Translate }) {
                   </span>
                 </span>
               </div>
-              <p className="mt-4 text-sm text-ink-300">
+              <p className="home-small">
                 <span className="home-kick">
                   {t("scene1.intentLabel")}
                 </span>
@@ -93,7 +93,7 @@ export function Scene1Identity({ t, ts }: { t: Translate; ts: Translate }) {
                 aria-hidden="true"
                 className="home-note"
               >
-                <span className="h-px flex-1 bg-ink-50/25" />
+                <span className="home-stroke" />
                 <span className="scene1-pulse home-dot" />
               </span>
               <p className="text-sm text-ink-300">
