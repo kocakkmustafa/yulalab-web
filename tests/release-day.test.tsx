@@ -14,6 +14,7 @@ import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-
 import { TERMS_NOTICE_DAYS, TERMS_STARTS } from "@/data/terms-starts";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { legalDayProblems } from "@/lib/legal-text";
+import { partsOf } from "./helpers/next-texts-on";
 
 vi.mock("next-intl/server", async () => {
   const { createTranslator } = await import("next-intl");
@@ -70,7 +71,7 @@ function theDay() {
     LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, LEGAL_COMPANIES: every(LEGAL_COMPANY_NAMES, "ireland"), LEGAL_RECIPIENT_NAMES, LEGAL_RECIPIENTS: every(LEGAL_RECIPIENT_NAMES, DAY),
   }));
   vi.doMock("@/data/legal-places", () => ({ LEGAL_PLACES: { line1: PLACE } }));
-  vi.doMock("@/data/legal-steps", () => ({ LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, LEGAL_STEPS: every(LEGAL_STEP_NAMES, null), LEGAL_TEXT_DAY: DAY }));
+  vi.doMock("@/data/legal-steps", () => ({ LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, LEGAL_STEP_PARTS: partsOf({}), LEGAL_STEPS: every(LEGAL_STEP_NAMES, null), LEGAL_TEXT_DAY: DAY }));
   vi.doMock("@/data/terms-starts", () => ({ TERMS_NOTICE_DAYS, TERMS_STARTS: [{ day: DAY, told: DAY, from: "2099-02-10" }] }));
 }
 afterEach(() => {

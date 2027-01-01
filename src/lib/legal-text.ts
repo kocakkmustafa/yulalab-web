@@ -1,6 +1,6 @@
 import { LEGAL_PLACES } from "@/data/legal-places";
 import { LEGAL_COMPANIES, LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, LEGAL_RECIPIENT_NAMES, LEGAL_RECIPIENTS, type LegalCompanies, type LegalRecipients } from "@/data/legal-recipients";
-import { LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, LEGAL_STEPS, LEGAL_TEXT_DAY, type LegalStep, type LegalSteps } from "@/data/legal-steps";
+import { LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, LEGAL_STEP_PARTS, LEGAL_STEPS, LEGAL_TEXT_DAY, type LegalStep, type LegalStepParts, type LegalSteps } from "@/data/legal-steps";
 import { MAIL_PROVIDER, type MailProvider } from "@/data/mail-provider-switch";
 import google from "@/data/mail-sender-google.json";
 import source from "@/data/legal-text.json";
@@ -140,6 +140,18 @@ function termsStartProblems(first: string, steps: LegalSteps, starts: readonly T
   return problems;
 }
 
+/** A text on several things is true only when all of them are so: one day for the parts, and the same one for the step. */
+function stepPartProblems(first: string | null, steps: LegalSteps, parts: LegalStepParts): string[] {
+  const problems: string[] = [];
+  const shownFrom = (day: string | null) => (day !== null && first !== null && day < first ? first : day);
+  for (const [name, days] of Object.entries(parts) as [LegalStep, Readonly<Record<string, string | null>>][]) {
+    const [one, ...others] = new Set(Object.values(days).map(shownFrom));
+    if (others.length > 0) problems.push(`${name}: one day for all its parts: ${Object.entries(days).map(([part, day]) => `${part} ${day ?? "no day"}`).join(", ")}`);
+    else if (shownFrom(steps[name]) !== one) problems.push(`${name}: ${steps[name] ?? "no day"}, but its parts are so from ${one ?? "no day"}`);
+  }
+  return problems;
+}
+
 /** What keeps the texts from being shown on this day. */
 export function legalDayProblems(
   version: string | null = NEXT_NOTICE_VERSION,
@@ -150,6 +162,7 @@ export function legalDayProblems(
   first: string | null = LEGAL_TEXT_DAY,
   recipients: LegalRecipients = LEGAL_RECIPIENTS,
   companies: LegalCompanies = LEGAL_COMPANIES,
+  parts: LegalStepParts = LEGAL_STEP_PARTS,
 ): string[] {
   const problems: string[] = [];
   const day = (where: string, value: string) => {
@@ -162,12 +175,16 @@ export function legalDayProblems(
   else day("first day", first);
   if (first !== null && version !== null && first > version) problems.push(`first day: after the version of ${version}`);
   for (const name of LEGAL_STEP_NAMES) if (steps[name] !== null) day(name, steps[name]);
+  for (const [name, days] of Object.entries(parts)) for (const [part, value] of Object.entries(days)) if (value !== null) day(`${name} ${part}`, value);
   for (const [name, earlier] of Object.entries(LEGAL_STEP_AFTER) as [LegalStep, LegalStep][]) {
     const [from, base] = [steps[name], steps[earlier]];
     if (from !== null && (base === null || from < base)) problems.push(`${name}: not before ${earlier}; give ${earlier} the same day or an earlier one`);
   }
   // Only days that are right can be compared.
-  if (first !== null && problems.length === 0) problems.push(...termsStartProblems(first, steps, starts));
+  if (problems.length === 0) {
+    problems.push(...stepPartProblems(first, steps, parts));
+    if (first !== null) problems.push(...termsStartProblems(first, steps, starts));
+  }
   // The list of versions runs backwards from the newest, so the next one comes after every one that is published.
   for (const doc of new Set(LEGAL_TEXT.notes.filter(({ step }) => !step).flatMap(({ docs }) => docs))) {
     const { date: published, afterTexts } = withHostMove(doc, LEGAL_VERSIONS[doc]).current;
