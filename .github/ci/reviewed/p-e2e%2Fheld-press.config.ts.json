@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "e2e/held-press.config.ts",
+  "publishedSha256": null,
+  "candidateSha256": "58d5cf7f8495d4930faf41d543bfaf814e2f51a3d816aa02d37a0897fd925e99",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "ORD-WEBSITE-014 (2026-12-31): an on-request check for a press held while the home page is taken over; no site code changes; founder approval it is NOT"
+}
