@@ -907,8 +907,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-DAY6 (2026-12-27, repair, question 64): one inline script more in the head: a page whose own files are gone loads itself again once. The theme script is written by <InlineScript>
     # as well: the same text at the same place, no second copy in the page data; the speed measurement, if switched on, stands right after it in a script of its own. No text, no metadata changed
     # (ddfbaeee… → c111ddc6…, `shasum -a 256`); not a founder or legal approval.
-    # ORD-WEBSITE-079 (2027-01-01): the speed script and the counting question's texts are no longer written into the page a second time; no visitor text changed (c111ddc6… → fa9c27d8…, `shasum -a 256`); not a founder or legal approval.
-    "src/app/[locale]/layout.tsx": "fa9c27d81cdd0b550972f4dbbd79bcbcf120c0c5bae40a61ead8503b6aa1b3f7",
+    # ORD-WEBSITE-079 (2027-01-01): the speed script is no longer written into the page a second time; no visitor text changed (c111ddc6… → 2afd0053…, `shasum -a 256`); not a founder or legal approval.
+    "src/app/[locale]/layout.tsx": "2afd0053eaeeb1ff0eb6e8465e82276c5d743cfd782ba4a764c188b637464919",
     # WEB-180-F (2026-12-13, Orchestration bileti YENİ-16 F): ISR kaldirildi; `revalidate` export'u ve {lapsed} maddesi silindi (3ddace18… → c720713e…, `shasum -a 256`).
     # YL-029b (2026-12-22, Yulalab item brief): the two count formats now call formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat(locale) (same output) (c720713e… → 49cb197e…, `shasum -a 256`); founder approval it is NOT.
     # YL-038b (2026-12-23, Yulalab item brief): generateMetadata hands its title and description to withShareCard() (src/lib/share-card.ts), so a shared link shows them; text on the page unchanged (49cb197e… → 60cbaf6f…, `shasum -a 256`); founder approval it is NOT.
@@ -976,8 +976,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (a2755bd4… → 841d0ca7…, `shasum -a 256`); founder approval it is NOT.
     # YL-REST (2026-12-26, Yulalab item brief): home cards and the footer hold in German with letters twice as large; with normal letters nothing moves (841d0ca7… → 4b307f3f…, `shasum -a 256`); founder approval it is NOT.
     # Site repair (2026-12-27, founder's answer to question 64): no letter spacing on Arabic and Devanagari text outside the 3D opening; one rule and its comment (4b307f3f… → 51debb56…, `shasum -a 256`).
-    # ORD-WEBSITE-079 (2027-01-01): long class lists of the home page, header and footer have short names (computed styles unchanged); no visitor text changed (51debb56… → 2dedb11a…, `shasum -a 256`); not a founder or legal approval.
-    "src/app/globals.css": "2dedb11adaf442976faf12e56611bae75bfe427bc651287d00fa893c633fb456",
+    # ORD-WEBSITE-079 (2027-01-01): long class lists of the home page, header and footer have short names (computed styles unchanged); no visitor text changed (51debb56… → 025cb955…, `shasum -a 256`); not a founder or legal approval.
+    "src/app/globals.css": "025cb95564bf0abdb99903e71bb39d395110f08ba7f70642d4461b1053ea0f61",
     # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): scroll cue on the other side in Arabic, a low window gets the plain page, "Skip intro" brighter, focus ring by the ground, a way out seen only with the focus (33ef6aa3… → 2435ab30…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the emblem hint and the phone's product card take the theme's own text and ground, the Arabic copy ends before the scroll cue on a phone; the look waits for the founder (2435ab30… → c18be5e7…, `shasum -a 256`).
@@ -1028,8 +1028,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-085 (2026-12-24, Yulalab item brief): a door to a section of the page that is open works a second time; no new look; founder approval it is NOT (888afafa… → aa266355…, `shasum -a 256`).
     # YL-088: the menu button takes the focus when it is pressed, so that the closed menu gives it back in WebKit too.
     # YL-085 (2026-12-27, Yulalab item brief): the first look at the scroll place comes after the next frame, so that the browser does not lay the page out for it alone; no new look; founder approval it is NOT (3ca177d9… → b59d870e…, `shasum -a 256`).
-    # ORD-WEBSITE-079 (2027-01-01): long class lists are named in globals.css (computed styles unchanged); no visitor text changed (b59d870e… → a60b398c…, `shasum -a 256`); not a founder or legal approval.
-    "src/components/layout/Header.tsx": "a60b398c3faa2f9f8c86422e16e59be336e197836523f267d8430af2a47fb005",
+    # ORD-WEBSITE-079 (2027-01-01): long class lists are named in globals.css (computed styles unchanged); no visitor text changed (b59d870e… → 0288703c…, `shasum -a 256`); not a founder or legal approval.
+    "src/components/layout/Header.tsx": "0288703c0011e486868c4e94cf144b2a85a6fdfeecad7fbb6d349232bb125f92",
     # YL-029b (2026-12-22, Yulalab item brief): the stat value is formatted by formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat (same options, same output) (1f044347… → d387b216…, `shasum -a 256`); founder approval it is NOT.
     # YL-REST (2026-12-26, Yulalab item brief): in Arabic the date below a figure keeps its order; the other languages get the same bytes (d387b216… → 59e99037…, `shasum -a 256`); founder approval it is NOT.
     "src/components/projects/StatCards.tsx": "59e99037c3dae2e196914e94bae132035b50478f4cc95aa0394191a5c4b35f26",
