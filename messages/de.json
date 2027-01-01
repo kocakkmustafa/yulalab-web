@@ -377,13 +377,13 @@
     },
     "braavolabs": {
       "eyebrow": "Produkt {n} · Ihr eigenes KI-Unternehmen",
-      "lede": "Der Ort, an dem du deine Agenten einrichtest und betreibst: im Web, auf dem iPhone und in der Befehlszeile des Mac.",
+      "lede": "Der Ort, an dem Sie Ihre Agenten einrichten und betreiben: im Web, auf dem iPhone und in der Befehlszeile des Mac.",
       "pitchTitle": "Machen Sie KI vom einzelnen Modell zum Team.",
       "pitch1Title": "Fragen Sie die Modelle parallel.",
       "pitch1Body": "Stellen Sie dieselbe Frage Modellen von Anthropic, OpenAI, Google, Mistral und weiteren Anbietern und vergleichen Sie die Antworten. Sie arbeiten mit Ihren eigenen Schlüsseln, in einer Oberfläche, die in 14 Sprachen verfügbar ist.",
       "pitch2Title": "Arbeit abgeben, Uhrzeit wählen.",
-      "pitch2Body": "Bauen Sie aus Bausteinen, die jeweils eine Aufgabe erledigen, Abläufe für Jobs wie „Jeden Morgen die Preise der Konkurrenz prüfen“, und planen Sie sie zeitlich ein.  Sie verfolgen die Schritte einer Ausführung, und Freigaben und Ausführungen verwalten Sie über das Web und die iOS-App.",
-      "pitch3Title": "Eine Firma auf deinem Computer.",
+      "pitch2Body": "Bauen Sie aus Bausteinen, die jeweils eine Aufgabe erledigen, Abläufe für Jobs wie „Jeden Morgen die Preise der Konkurrenz prüfen“, und planen Sie sie zeitlich ein. Sie verfolgen die Schritte einer Ausführung, und Freigaben und Ausführungen verwalten Sie über das Web und die iOS-App.",
+      "pitch3Title": "Eine Firma auf Ihrem Computer.",
       "pitch3Body": "Eine KI-Firma aus vorgefertigten Agenten, die unter einer Geschäftsführung Markt, Inhalte, Kundenstimme, Finanzen und Technik bearbeiten. Auf dem Mac funktioniert sie heute schon über das Befehlszeilenwerkzeug.",
       "s1Kicker": "01 — Was es kann",
       "a1Title": "Automatisierungen, die lesbar bleiben.",
@@ -452,7 +452,7 @@
       "r3v": "14 Tage für berechtigte Neuabonnenten",
       "r4k": "Status",
       "r4v": "Im App Store · iOS",
-      "note": "Eine Ostinato-Mitgliedschaft schaltet die kostenpflichtigen Lektionen dieser App über den App Store frei. Berechtigte Neuabonnenten beginnen mit einer 14-tägigen kostenlosen Testphase; kündigen Sie in Ihrem Store-Konto. Laut dem eigenen Text der App wird Mikrofon-Audio auf Ihrem Gerät verarbeitet und nicht hochgeladen. Wenn Sie die optionale Einstellung „Meine eigene Aufnahme anhören“ einschalten (standardmäßig aus), wird Ihr letzter Übungsdurchgang als temporäre Audiodatei (WAV) auf Ihrem Gerät gespeichert. Nach der Bewertung eines Tons kannst du die Aufnahme eines Durchgangs, den du stoppst, anhören; sie wird gelöscht, wenn ein neuer Durchgang beginnt oder du die Lektion verlässt. Laut dem eigenen Text der App wird sie nicht hochgeladen.",
+      "note": "Eine Ostinato-Mitgliedschaft schaltet die kostenpflichtigen Lektionen dieser App über den App Store frei. Berechtigte Neuabonnenten beginnen mit einer 14-tägigen kostenlosen Testphase; kündigen Sie in Ihrem Store-Konto. Laut dem eigenen Text der App wird Mikrofon-Audio auf Ihrem Gerät verarbeitet und nicht hochgeladen. Wenn Sie die optionale Einstellung „Meine eigene Aufnahme anhören“ einschalten (standardmäßig aus), wird Ihr letzter Übungsdurchgang als temporäre Audiodatei (WAV) auf Ihrem Gerät gespeichert. Nach der Bewertung eines Tons können Sie die Aufnahme eines Durchgangs, den Sie stoppen, anhören; sie wird gelöscht, wenn ein neuer Durchgang beginnt oder Sie die Lektion verlassen. Laut dem eigenen Text der App wird sie nicht hochgeladen.",
       "interfaceNote": "Screenshots veröffentlichen wir erst, wenn die Oberfläche feststeht. Wir zeichnen keinen Bildschirm, den es nicht gibt.",
       "ctaTitle": "Laden Sie Ostinato herunter.",
       "ctaBody": "Die kostenlosen Stufen brauchen kein Konto. Schreiben Sie uns bei Fragen.",
@@ -511,7 +511,7 @@
         "s1": "Das Briefing lesen und die Beitragsideen auflisten.",
         "s2": "Jeden Beitrag in Ihrem Ton entwerfen.",
         "s3": "Die Entwürfe zu Ihrer Durchsicht sammeln.",
-        "a1": "Wenn dein Agent um Freigabe bittet, hast du das letzte Wort.",
+        "a1": "Wenn Ihr Agent um Freigabe bittet, haben Sie das letzte Wort.",
         "a2": "Beispiel: Sie lesen die Entwürfe und entscheiden.",
         "riskNote": "Das Ergebnis ist ein Entwurf, den Sie prüfen.",
         "output": "Eine Reihe von Beitragsentwürfen, bereit zu Ihrer Prüfung."
@@ -522,7 +522,7 @@
         "s1": "Das Material sammeln, auf das Sie verweisen.",
         "s2": "Die Ergebnisse nach Themen gruppieren.",
         "s3": "Eine kurze Zusammenfassung schreiben.",
-        "a1": "Wenn dein Agent um Freigabe bittet, hast du das letzte Wort.",
+        "a1": "Wenn Ihr Agent um Freigabe bittet, haben Sie das letzte Wort.",
         "a2": "Beispiel: Sie wählen, welches Material verwendet wird.",
         "riskNote": "Es liest Ihr eigenes Material, daher entscheiden Sie, was es lesen darf.",
         "output": "Ein kurzer Berichtsentwurf mit den Punkten, die eine Entscheidung brauchen."
@@ -533,9 +533,9 @@
         "s1": "Den Code lesen und die wahrscheinliche Ursache finden.",
         "s2": "Eine Änderung und einen passenden Test vorschlagen.",
         "s3": "Die vorgeschlagene Änderung vorlegen.",
-        "a1": "Wenn dein Agent um Freigabe bittet, hast du das letzte Wort.",
+        "a1": "Wenn Ihr Agent um Freigabe bittet, haben Sie das letzte Wort.",
         "a2": "Beispiel: Sie prüfen jede vorgeschlagene Änderung.",
-        "riskNote": "Es greift in den Code deines Produkts ein; prüfe die Änderungen sorgfältig.",
+        "riskNote": "Es greift in den Code Ihres Produkts ein; prüfen Sie die Änderungen sorgfältig.",
         "output": "Ein Änderungsvorschlag am Code samt Test, den Sie prüfen können."
       }
     }
@@ -1053,7 +1053,7 @@
           "lines": {
             "lifeos": "Die Daten bleiben auf Ihrem Gerät, ein Konto ist nicht nötig; einige Funktionen brauchen ein App-Store-Abonnement. Gesundheitsdaten, die Sie freigeben, werden aus Apple Health oder Health Connect gelesen und auf dem Gerät verarbeitet; sie werden nicht an einen Server gesendet. Konto-, Kauf- und Absturzberichtsdaten folgen anderen Wegen, die die Datenschutzerklärung auflistet.",
             "braavolabs": "In der mobilen Braavolabs-App werden Daten auf Servern verarbeitet: Kontodaten, Workflows, Laufergebnisse und Freigabeentscheidungen liegen in Ihrem Workspace, und KI-Anfragen gehen an einen Modellanbieter, den die Datenschutzerklärung nennt. Der Produkteintrag beschreibt auch Agenten, die auf Ihrem Computer laufen; diese Datenschutzerklärung gilt nur für die mobile App, daher wird hier kein Datenfluss für diese Agenten beschrieben.",
-            "ostinato": "Die App hört nur zu, wenn du sie startest. Dein Ton bleibt auf deinem Gerät.",
+            "ostinato": "Die App hört nur zu, wenn Sie sie starten. Ihr Ton bleibt auf Ihrem Gerät.",
             "others": "Nicht veröffentlicht, und ihre Einträge beschreiben keinen Datenfluss, daher wird hier keiner beschrieben. Die Motion-Datenschutzseite deckt die Produktfamilie ab."
           }
         },
@@ -1061,7 +1061,7 @@
           "title": "Kontrolle und Freigabe",
           "lead": "Was die Einträge dazu sagen, wer entscheidet.",
           "lines": {
-            "braavolabs": "Wenn dein Agent um Freigabe bittet, hast du das letzte Wort. Rollen und Berechtigungen.",
+            "braavolabs": "Wenn Ihr Agent um Freigabe bittet, haben Sie das letzte Wort. Rollen und Berechtigungen.",
             "lifeos": "Gesundheitsdaten werden nur mit Ihrer Erlaubnis gelesen. Online-KI ist optional: Wenn sie in der App angeboten wird und Sie sie nutzen, wird der auf dem Bildschirm angezeigte Text, den Sie freigeben, zur Verarbeitung gesendet, wie es die Datenschutzerklärung beschreibt."
           }
         },

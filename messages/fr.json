@@ -377,13 +377,13 @@
     },
     "braavolabs": {
       "eyebrow": "Produit {n} · Votre propre entreprise d’IA",
-      "lede": "L’endroit où tu crées et diriges tes agents : sur le web, sur iPhone et en ligne de commande sur Mac.",
+      "lede": "L’endroit où vous créez et dirigez vos agents : sur le web, sur iPhone et en ligne de commande sur Mac.",
       "pitchTitle": "Faites passer l’IA d’un seul modèle à une équipe.",
       "pitch1Title": "Interrogez les modèles côte à côte.",
       "pitch1Body": "Posez la même question à des modèles d’Anthropic, d’OpenAI, de Google, de Mistral et d’autres fournisseurs, puis comparez les réponses. Vous travaillez avec vos propres clés, dans une interface disponible en 14 langues.",
       "pitch2Title": "Déléguez le travail, choisissez l’heure.",
-      "pitch2Body": "Construisez des flux à partir de blocs à fonction unique pour des tâches comme « vérifier les prix des concurrents chaque matin », puis planifiez-les.  Vous suivez les étapes d’une exécution, et vous gérez les validations et les exécutions depuis le web et l’application iOS.",
-      "pitch3Title": "Une entreprise sur ton ordinateur.",
+      "pitch2Body": "Construisez des flux à partir de blocs à fonction unique pour des tâches comme « vérifier les prix des concurrents chaque matin », puis planifiez-les. Vous suivez les étapes d’une exécution, et vous gérez les validations et les exécutions depuis le web et l’application iOS.",
+      "pitch3Title": "Une entreprise sur votre ordinateur.",
       "pitch3Body": "Une entreprise d’IA faite d’agents prêts à l’emploi qui, sous une direction générale, s’occupent du marché, du contenu, de la voix du client, des finances et de la technique. Elle fonctionne dès aujourd’hui sur Mac avec l’outil en ligne de commande.",
       "s1Kicker": "01 — Ce que fait le produit",
       "a1Title": "Des automatisations qui restent lisibles.",
@@ -474,7 +474,7 @@
       "r3v": "14 jours pour les nouveaux abonnés éligibles",
       "r4k": "Statut",
       "r4v": "Sur l’App Store · iOS",
-      "note": "Un abonnement Ostinato débloque les leçons payantes de cette application via l’App Store. Les nouveaux abonnés éligibles commencent par un essai gratuit de 14 jours ; résiliez depuis votre compte de la boutique. Selon le texte de l’application, le son du microphone est traité sur votre appareil et n’est pas envoyé. Si vous activez le réglage facultatif « Écouter mon propre enregistrement » (désactivé par défaut), votre dernier passage d’entraînement est enregistré sur votre appareil sous forme de fichier audio temporaire (WAV). Une fois une note évaluée, tu peux écouter l’enregistrement d’un passage que tu arrêtes ; il est supprimé au début d’un nouveau passage ou quand tu quittes la leçon. Selon le texte de l’application, il n’est pas envoyé.",
+      "note": "Un abonnement Ostinato débloque les leçons payantes de cette application via l’App Store. Les nouveaux abonnés éligibles commencent par un essai gratuit de 14 jours ; résiliez depuis votre compte de la boutique. Selon le texte de l’application, le son du microphone est traité sur votre appareil et n’est pas envoyé. Si vous activez le réglage facultatif « Écouter mon propre enregistrement » (désactivé par défaut), votre dernier passage d’entraînement est enregistré sur votre appareil sous forme de fichier audio temporaire (WAV). Une fois une note évaluée, vous pouvez écouter l’enregistrement d’un passage que vous arrêtez ; il est supprimé au début d’un nouveau passage ou quand vous quittez la leçon. Selon le texte de l’application, il n’est pas envoyé.",
       "interfaceNote": "Aucune capture n’est publiée tant que l’interface n’est pas stabilisée. Nous ne dessinons pas un écran qui n’existe pas.",
       "ctaTitle": "Téléchargez Ostinato.",
       "ctaBody": "Les niveaux gratuits ne demandent aucun compte. Écrivez-nous pour toute question.",
@@ -511,7 +511,7 @@
         "s1": "Lire le brief et lister les idées de publications.",
         "s2": "Rédiger chaque publication dans votre ton.",
         "s3": "Rassembler les brouillons pour votre relecture.",
-        "a1": "Quand ton agent demande une validation, c’est toi qui as le dernier mot.",
+        "a1": "Quand votre agent demande une validation, c’est vous qui avez le dernier mot.",
         "a2": "Exemple : vous lisez les brouillons et vous décidez.",
         "riskNote": "Le résultat est un brouillon que vous relisez.",
         "output": "Un ensemble de brouillons de publications, prêts pour votre relecture."
@@ -522,7 +522,7 @@
         "s1": "Rassembler les documents que vous indiquez.",
         "s2": "Regrouper les constats par thème.",
         "s3": "Rédiger un court résumé.",
-        "a1": "Quand ton agent demande une validation, c’est toi qui as le dernier mot.",
+        "a1": "Quand votre agent demande une validation, c’est vous qui avez le dernier mot.",
         "a2": "Exemple : vous choisissez les documents utilisés.",
         "riskNote": "Il lit vos propres documents ; c’est donc vous qui décidez ce qu’il peut lire.",
         "output": "Un court brouillon de rapport avec les points qui demandent une décision."
@@ -533,9 +533,9 @@
         "s1": "Lire le code et trouver la cause probable.",
         "s2": "Proposer une modification et un test associé.",
         "s3": "Présenter la modification proposée.",
-        "a1": "Quand ton agent demande une validation, c’est toi qui as le dernier mot.",
+        "a1": "Quand votre agent demande une validation, c’est vous qui avez le dernier mot.",
         "a2": "Exemple : vous relisez chaque modification proposée.",
-        "riskNote": "Il touche au code de ton produit ; vérifie les modifications avec attention.",
+        "riskNote": "Il touche au code de votre produit ; vérifiez les modifications avec attention.",
         "output": "Une modification de code proposée avec son test, à relire."
       }
     }
@@ -1053,7 +1053,7 @@
           "lines": {
             "lifeos": "Les données restent sur votre appareil et aucun compte n’est nécessaire ; certaines fonctions demandent un abonnement App Store. Les données de santé que vous autorisez sont lues depuis Apple Health ou Health Connect et traitées sur l’appareil ; elles ne sont pas envoyées à un serveur. Les données de compte, d’achat et de rapports de plantage suivent d’autres circuits, que la politique de confidentialité énumère.",
             "braavolabs": "Dans l’application mobile Braavolabs, les données sont traitées sur des serveurs : les informations de compte, les flux de travail, les résultats d’exécution et les décisions de validation sont conservés dans votre espace de travail, et les requêtes d’IA vont à un fournisseur de modèles que la politique de confidentialité nomme. La fiche produit décrit aussi des agents exécutés sur votre ordinateur ; cette politique de confidentialité ne couvre que l’application mobile, aucun flux de données n’est donc décrit ici pour ces agents.",
-            "ostinato": "L’application n’écoute que lorsque tu la lances. Ton son reste sur ton appareil.",
+            "ostinato": "L’application n’écoute que lorsque vous la lancez. Votre son reste sur votre appareil.",
             "others": "Non publiés, et leurs fiches ne décrivent aucun flux de données, donc aucun n’est décrit ici. La page de confidentialité de Motion couvre la famille."
           }
         },
@@ -1061,7 +1061,7 @@
           "title": "Contrôle et validation",
           "lead": "Ce que disent les fiches sur qui décide.",
           "lines": {
-            "braavolabs": "Quand ton agent demande une validation, c’est toi qui as le dernier mot. Rôles et autorisations.",
+            "braavolabs": "Quand votre agent demande une validation, c’est vous qui avez le dernier mot. Rôles et autorisations.",
             "lifeos": "Les données de santé ne sont lues qu’avec votre autorisation. L’IA en ligne est facultative : lorsqu’elle est proposée dans l’app et que vous choisissez de l’utiliser, le texte affiché à l’écran que vous approuvez est envoyé pour traitement, comme le décrit la politique de confidentialité."
           }
         },
