@@ -1,7 +1,7 @@
 {
   "site": {
     "title": "Yula Lab — Projetamos hoje os produtos de amanhã.",
-    "description": "A Yula Lab é um laboratório de produtos que desenvolve seus próprios produtos e oferece consultoria em IA."
+    "description": "A Yula Lab desenvolve seus próprios produtos e oferece consultoria em IA: da avaliação de fluxos de trabalho a protótipos, integrações e avaliação de resultados."
   },
   "header": {
     "home": "Início",
@@ -96,7 +96,7 @@
       "seffaflik": "Transparência",
       "birlesme": "Yula Lab"
     },
-    "heroEyebrow": "Laboratório independente de produtos de IA · Türkiye",
+    "heroEyebrow": "Um laboratório de produtos de IA de uma só pessoa · Türkiye",
     "heroTitleA": "Poucos produtos.",
     "heroTitleB": "Pensados por muito tempo.",
     "heroLede": "A Yula Lab desenvolve seus próprios produtos e oferece consultoria em IA: da avaliação de fluxos de trabalho a protótipos, integrações e avaliação de resultados.",
@@ -217,7 +217,7 @@
         "claim": "Cada execução de um fluxo mostra qual agente chamou qual ferramenta, quantos tokens gastou e a qual decisão correspondeu o custo, de forma visível. O registro de custos ajuda você a acompanhar o uso; as cobranças reais dependem do seu provedor.",
         "proof": "→ Primitivas · provedores · evidências datadas na página do produto",
         "detailLabel": "Trilha de auditoria",
-        "detailBody": "Chamadas de ferramentas e decisões ficam registradas."
+        "detailBody": "Cada chamada de ferramenta e decisão é um registro separado; ações que envolvem dinheiro exigem aprovação humana explícita. Exporte a execução completa em CSV / JSON e confira com sua própria contabilidade."
       },
       "lifeos": {
         "label": "Privacidade no dispositivo",
@@ -320,7 +320,7 @@
     "otherAlso": "Também",
     "lifeos": {
       "eyebrow": "Produto {n} · Sistema operacional para a vida pessoal",
-      "lede": "O jeito fácil de registrar sua vida: conte em inglês ou turco como quem conversa, você confirma e o LifeOS salva. Os registros ficam no seu dispositivo e não é preciso criar conta. Alguns recursos exigem uma assinatura da App Store.",
+      "lede": "Um segundo cérebro para o dia a dia: saúde, finanças, patrimônio, educação e vida em uma visão tranquila. Seus registros ficam primeiro no seu dispositivo, e o LifeOS cresce com você.",
       "pitchTitle": "Os registros dispersos da sua vida, em um só lugar tranquilo.",
       "pitch1Title": "Digite ou fale, depois confirme.",
       "pitch1Body": "Diga em uma frase quanto gastou, como dormiu ou como se sente hoje; o LifeOS prepara o registro na área certa e você confirma. Para um recibo, basta apontar a câmera: seu celular lê o texto e não guarda a imagem.",
@@ -377,14 +377,14 @@
     },
     "braavolabs": {
       "eyebrow": "Produto {n} · Sua própria empresa de IA",
-      "lede": "Uma central de controle para seus agentes de IA: eles trabalham, você acompanha e decide.",
+      "lede": "Chat, tarefas agendadas e o custo de cada execução à vista, com gerenciamento pela web e pelo aplicativo para iOS. Um agente de programação e uma empresa de IA formada por agentes prontos que rodam no seu computador estão no roadmap.",
       "pitchTitle": "Transforme a IA de um único modelo em uma equipe.",
       "pitch1Title": "Pergunte aos modelos lado a lado.",
       "pitch1Body": "Faça a mesma pergunta a modelos da Anthropic, OpenAI, Google, Mistral e outros provedores e compare as respostas. Você usa suas próprias chaves, em uma interface disponível em 14 idiomas.",
       "pitch2Title": "Delegue o trabalho, escolha o horário.",
       "pitch2Body": "Monte fluxos com blocos de função única para tarefas como “verificar os preços da concorrência toda manhã” e agende-os. As etapas, os tokens e o custo de cada execução ficam no registro, e você gerencia aprovações e execuções pela web e pelo aplicativo para iOS.",
-      "pitch3Title": "Uma empresa no seu computador.",
-      "pitch3Body": "Uma empresa de IA formada por agentes prontos para mercado, conteúdo, voz do cliente, finanças e engenharia, sob um gerente-geral. Hoje funciona em um Mac pela ferramenta de linha de comando.",
+      "pitch3Title": "A seguir: Empresa.",
+      "pitch3Body": "Uma empresa de IA formada por agentes prontos para mercado, conteúdo, voz do cliente, finanças e engenharia, sob um gerente-geral. A ideia é que ela rode no seu computador, com o organograma e o modelo e o status de cada agente em um único painel.",
       "s1Kicker": "01 — O que faz",
       "a1Title": "Automações que continuam legíveis.",
       "a1Body": "As automações são montadas com blocos que fazem uma única tarefa cada, em vez de modelos prontos; o fluxo surge da forma como você os organiza.",
@@ -392,7 +392,7 @@
       "a2Body": "O registro mostra quantos tokens cada execução gastou com cada provedor — e o valor correspondente. Trocar de provedor é uma configuração, não uma reescrita.",
       "s2Kicker": "02 — Como funciona",
       "r1k": "Execução",
-      "r1v": "Cada etapa registrada",
+      "r1v": "Cada etapa registrada · pode ser reproduzida",
       "r2k": "Provedor",
       "r2v": "Selecionável por etapa",
       "r3k": "Registro de custos",
@@ -402,35 +402,35 @@
       "note": "",
       "interfaceNote": "As capturas reais são feitas na versão beta.",
       "ctaTitle": "Comece com o Braavolabs.",
-      "ctaBody": "Cadastre-se em braavolabs.com; o plano é comprado no aplicativo para iPhone. Pergunte por e-mail sobre configuração e uso.",
+      "ctaBody": "Cadastre-se em braavolabs.com; o aplicativo para iOS está na App Store. Pergunte por e-mail sobre configuração e uso.",
       "ctaPrimary": "Abrir Braavolabs",
       "ctaSecondary": "Perguntar por e-mail",
       "disclaimer": ""
     },
     "gravita": {
       "eyebrow": "Produto {n} · Habilidades e força",
-      "lede": "Gravita: Um app para praticar força com o peso do corpo. Em pesquisa.",
+      "lede": "Gravita está em pesquisa. A ideia: prática de força e habilidade passo a passo com o peso do próprio corpo. Não está disponível e não tem data de lançamento.",
       "ctaTitle": "Em pesquisa",
-      "ctaBody": "Dúvidas? Escreva para nós.",
+      "ctaBody": "Este app não está disponível e não tem data de lançamento. Dúvidas? Escreva para nós.",
       "ctaSecondary": "Perguntar por e-mail"
     },
     "lissom": {
       "eyebrow": "Produto {n} · Yoga e mobilidade",
-      "lede": "Lissom: Um app para praticar ioga no seu ritmo. Em pesquisa.",
+      "lede": "Lissom está em pesquisa. A ideia: prática de yoga e mobilidade no seu ritmo. Não está disponível e não tem data de lançamento.",
       "ctaTitle": "Em pesquisa",
-      "ctaBody": "Dúvidas? Escreva para nós.",
+      "ctaBody": "Este app não está disponível e não tem data de lançamento. Dúvidas? Escreva para nós.",
       "ctaSecondary": "Perguntar por e-mail"
     },
     "jablab": {
       "eyebrow": "Produto {n} · Treino de sombra",
-      "lede": "JabLab: Um app para praticar boxe solo, sem contato. Em pesquisa.",
+      "lede": "JabLab está em pesquisa. A ideia: treino solo sem contato em boxe e outras artes marciais. Não está disponível e não tem data de lançamento.",
       "ctaTitle": "Em pesquisa",
-      "ctaBody": "Dúvidas? Escreva para nós.",
+      "ctaBody": "Este app não está disponível e não tem data de lançamento. Dúvidas? Escreva para nós.",
       "ctaSecondary": "Perguntar por e-mail"
     },
     "ostinato": {
       "eyebrow": "Produto {n} · Prática musical",
-      "lede": "Um app de violão e percepção musical que ouve você. O seu progresso nas aulas fica no seu dispositivo.",
+      "lede": "Aprenda violão desde a primeira nota, no seu ritmo, com prática medida, e treine o ouvido com exercícios e palmas. O seu progresso nas aulas fica no seu dispositivo.",
       "pitchTitle": "Um coach de prática que ouve cada nota que você toca.",
       "pitch1Title": "Tocou certo? Agora você vai saber.",
       "pitch1Body": "Ative o microfone e toque; o Ostinato marca cada nota como certa, outra nota ou não ouvida. Quando não tem certeza, ele não tenta adivinhar. Segundo o próprio texto do app, o áudio é processado no seu dispositivo e não é enviado.",
@@ -462,9 +462,9 @@
     },
     "choreia": {
       "eyebrow": "Produto {n} · Prática de dança",
-      "lede": "Choreia: Um app para praticar dança solo. Em pesquisa.",
+      "lede": "Choreia está em pesquisa. A ideia: prática de dança solo, desde o primeiro passo. Não está disponível e não tem data de lançamento.",
       "ctaTitle": "Em pesquisa",
-      "ctaBody": "Dúvidas? Escreva para nós.",
+      "ctaBody": "Este app não está disponível e não tem data de lançamento. Dúvidas? Escreva para nós.",
       "ctaSecondary": "Perguntar por e-mail"
     },
     "claimsHeading": "Afirmações e fontes",
@@ -625,7 +625,7 @@
     "hero": {
       "eyebrow": "YULA LAB · LABORATÓRIO INDEPENDENTE DE PRODUTOS",
       "title": "Poucos produtos. Pensados por muito tempo.",
-      "lede": "A Yula Lab é um laboratório de produtos que desenvolve seus próprios produtos e oferece consultoria em IA.",
+      "lede": "A Yula Lab desenvolve seus próprios produtos e oferece consultoria em IA: da avaliação de fluxos de trabalho a protótipos, integrações e avaliação de resultados.",
       "notice": "Registros e fontes estão na página de transparência.",
       "scroll": "Role para continuar"
     },
@@ -788,7 +788,7 @@
       "intakeLanguageNotice": "O formulário on-line ainda não está disponível neste idioma. Você pode escrever para o endereço de e-mail abaixo; o idioma da interface não garante o idioma da resposta nem um prazo de entrega."
     },
     "intro": "A disciplina que exigimos dos nossos produtos, aplicada ao seu: cada afirmação com fonte, cada número com data, tudo que está desatualizado claramente identificado.",
-    "noPromiseBody": "Não garantimos um resultado — publicamos o que a medição mostra. Não fornecemos capital nem investimento.",
+    "noPromiseBody": "Não garantimos um resultado — publicamos o que a medição mostra, inclusive quando não gostamos. Não fornecemos capital nem investimento. Ainda não concluímos um trabalho para um cliente externo e preferimos registrar isso aqui a omitir.",
     "noPromiseTitle": "O que não prometemos",
     "notForTitle": "Para quem não é",
     "notFor": [
@@ -826,7 +826,7 @@
   "consulting": {
     "eyebrow": "CONSULTORIA EM IA · Yula Lab",
     "title": "Torne a IA útil para o seu negócio.",
-    "intro": "Consultoria em IA: um serviço em que descobrimos juntos onde a IA agrega valor ao seu negócio.",
+    "intro": "De um problema específico de negócio a um protótipo testável e uma integração sustentável. Ajudamos equipes a decidir onde a IA agrega valor, construir o fluxo certo e medir seus limites.",
     "servicesTitle": "No que podemos trabalhar",
     "services": [
       {
@@ -903,17 +903,17 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Descreva uma tarefa.",
-          "result": "Uma central de controle para seus agentes de IA: eles trabalham, você acompanha e decide."
+          "result": "Um agente de chat assume a tarefa; você vê o custo de cada execução."
         },
         "s2": {
           "product": "LifeOS",
           "intent": "Mantenha saúde, dinheiro e patrimônio em um só lugar.",
-          "result": "O jeito fácil de registrar sua vida: conte em inglês ou turco como quem conversa, você confirma e o LifeOS salva."
+          "result": "Cinco áreas da vida em um só aplicativo; os registros ficam no seu dispositivo, sem precisar de conta."
         },
         "s3": {
           "product": "Ostinato",
           "intent": "Comece o violão desde o primeiro som.",
-          "result": "Um app de violão e percepção musical que ouve você."
+          "result": "Avance passo a passo com prática medida e treine o ouvido com exercícios."
         }
       }
     },
@@ -932,7 +932,7 @@
         "p1": {
           "pattern": "Mais telas, logins e escolhas de modelo",
           "approach": "Um só aplicativo, sem precisar de conta",
-          "detail": "LifeOS: O jeito fácil de registrar sua vida: conte em inglês ou turco como quem conversa, você confirma e o LifeOS salva."
+          "detail": "LifeOS: cinco áreas da vida em um só lugar, offline primeiro."
         },
         "p2": {
           "pattern": "Falsa certeza",
@@ -1053,7 +1053,7 @@
           "lines": {
             "lifeos": "Os registros ficam no seu dispositivo e não é preciso ter conta; alguns recursos exigem uma assinatura da App Store. Os dados de saúde que você autoriza são lidos do Apple Health ou do Health Connect e processados no dispositivo; não são enviados a um servidor. Dados de conta, de compra e de relatórios de falhas seguem outros caminhos, que a política de privacidade lista.",
             "braavolabs": "No aplicativo móvel do Braavolabs, os dados são tratados em servidores: dados da conta, fluxos de trabalho, resultados de execução e decisões de aprovação ficam no seu espaço de trabalho, e as solicitações de IA vão a um provedor de modelo que a política de privacidade nomeia. A ficha do produto também descreve agentes que rodam no seu computador; esta política de privacidade cobre apenas o aplicativo móvel, então nenhum fluxo de dados é descrito aqui para esses agentes.",
-            "ostinato": "Você mesmo ativa o microfone; sem ele, algumas aulas não contam como aprovadas. Segundo a página de privacidade, o áudio é processado na memória do dispositivo e não é enviado; somente se você ativar a configuração opcional “Ouvir minha própria gravação” (desativada por padrão) um arquivo de áudio temporário fica no dispositivo, e ele nunca é enviado.",
+            "ostinato": "Na primeira versão, o microfone no curso de violão é opcional. Segundo a página de privacidade, o áudio é processado na memória do dispositivo e não é enviado; somente se você ativar a configuração opcional “Ouvir minha própria gravação” (desativada por padrão) um arquivo de áudio temporário fica no dispositivo, e ele nunca é enviado.",
             "others": "Não lançados, e suas fichas não descrevem nenhum fluxo de dados, então nenhum é descrito aqui. A página de privacidade do Motion cobre a família."
           }
         },

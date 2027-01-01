@@ -12,16 +12,16 @@ export const jablab: ProjectConfig = {
     en: "Solo Martial Arts Practice",
   },
   tagline: {
-    tr: "Temassız solo boks pratiği uygulaması.",
-    en: "A non-contact solo boxing practice app.",
+    tr: "Boks ve dövüş sanatlarını temassız, tek başına çalıştığın uygulama. Araştırmada.",
+    en: "The app where you practise boxing and martial arts on your own, without contact. In research.",
   },
   description: {
-    tr: "JabLab: Temassız solo boks pratiği uygulaması. Fikir: boks ve diğer dövüş sanatlarında temassız solo pratik. Araştırmada.",
-    en: "JabLab: A non-contact solo boxing practice app. The idea: non-contact solo practice in boxing and other martial arts. In research.",
+    tr: "JabLab araştırma aşamasında. Fikir: boks ve diğer dövüş sanatlarında temassız solo pratik. Henüz kullanılamıyor ve yayın tarihi yok.",
+    en: "JabLab is in research. The idea: non-contact solo practice in boxing and other martial arts. It is not available and has no release date.",
   },
   short: {
-    tr: "JabLab: Temassız solo boks pratiği uygulaması. Fikir: boks ve diğer dövüş sanatlarında temassız solo pratik. Araştırmada.",
-    en: "JabLab: A non-contact solo boxing practice app. The idea: non-contact solo practice in boxing and other martial arts. In research.",
+    tr: "JabLab araştırma aşamasında. Fikir: boks ve diğer dövüş sanatlarında temassız solo pratik. Henüz kullanılamıyor ve yayın tarihi yok.",
+    en: "JabLab is in research. The idea: non-contact solo practice in boxing and other martial arts. It is not available and has no release date.",
   },
   brand: {
     primary: "#FF3B3B",

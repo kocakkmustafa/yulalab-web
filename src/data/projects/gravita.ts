@@ -12,16 +12,16 @@ export const gravita: ProjectConfig = {
     en: "Calisthenics & Strength Practice",
   },
   tagline: {
-    tr: "Vücut ağırlığıyla kuvvet pratiği uygulaması.",
-    en: "A bodyweight strength practice app.",
+    tr: "Vücut ağırlığınla kuvvet ve beceri kazandığın uygulama. Araştırmada.",
+    en: "The app where you build strength and skill with your own bodyweight. In research.",
   },
   description: {
-    tr: "Gravita: Vücut ağırlığıyla kuvvet pratiği uygulaması. Fikir: kendi vücut ağırlığınla adım adım kuvvet ve beceri pratiği. Araştırmada.",
-    en: "Gravita: A bodyweight strength practice app. The idea: step-by-step strength and skill practice with your own bodyweight. In research.",
+    tr: "Gravita araştırma aşamasında. Fikir: kendi vücut ağırlığınla adım adım kuvvet ve beceri pratiği. Henüz kullanılamıyor ve yayın tarihi yok.",
+    en: "Gravita is in research. The idea: step-by-step strength and skill practice with your own bodyweight. It is not available and has no release date.",
   },
   short: {
-    tr: "Gravita: Vücut ağırlığıyla kuvvet pratiği uygulaması. Fikir: kendi vücut ağırlığınla adım adım kuvvet ve beceri pratiği. Araştırmada.",
-    en: "Gravita: A bodyweight strength practice app. The idea: step-by-step strength and skill practice with your own bodyweight. In research.",
+    tr: "Gravita araştırma aşamasında. Fikir: kendi vücut ağırlığınla adım adım kuvvet ve beceri pratiği. Henüz kullanılamıyor ve yayın tarihi yok.",
+    en: "Gravita is in research. The idea: step-by-step strength and skill practice with your own bodyweight. It is not available and has no release date.",
   },
   brand: {
     primary: "#FF6A45",

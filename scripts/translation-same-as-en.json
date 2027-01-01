@@ -90,9 +90,7 @@
       "Support",
       "Beta",
       "Tech Lead",
-      "Forge",
-      "Terminal.",
-      "Desktop."
+      "Forge"
     ]
   },
   "es-419": {
@@ -128,8 +126,7 @@
       "Cookies",
       "HealthKit / Health Connect",
       "Beta",
-      "Forge",
-      "Terminal."
+      "Forge"
     ]
   },
   "fr": {
@@ -206,8 +203,7 @@
       "Primitives",
       "14. Contact",
       "Notes",
-      "Forge",
-      "Terminal."
+      "Forge"
     ]
   },
   "hi": {
@@ -279,9 +275,7 @@
       "Email",
       "HealthKit / Health Connect",
       "Beta",
-      "Forge",
-      "Terminal.",
-      "Desktop."
+      "Forge"
     ]
   },
   "it": {
@@ -330,8 +324,7 @@
     "content": [
       "HealthKit / Health Connect",
       "Beta",
-      "Forge",
-      "Desktop."
+      "Forge"
     ]
   },
   "ja": {
@@ -417,8 +410,7 @@
     ],
     "content": [
       "HealthKit / Health Connect",
-      "Forge",
-      "Terminal."
+      "Forge"
     ]
   },
   "pt-BR": {
@@ -466,9 +458,7 @@
       "Cookies",
       "HealthKit / Health Connect",
       "Beta",
-      "Forge",
-      "Terminal.",
-      "Desktop."
+      "Forge"
     ]
   },
   "zh-Hans": {

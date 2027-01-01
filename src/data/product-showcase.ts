@@ -29,6 +29,8 @@ export type ShowcasePrice = {
   yearly?: { TRY?: number; USD: number };
   /** Store subscription: the price shown in the App Store / Google Play applies. */
   store: boolean;
+  /** Said under the price instead of the shared store note. */
+  note?: Copy;
 };
 
 const STORE_APP_PRICE: ShowcasePrice = {
@@ -75,9 +77,10 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         title: { tr: "Anlat, kaydolsun.", en: "Say it, and it's logged." },
         body: {
-          tr: "Hayatını not etmenin kolay yolu: konuşur gibi anlat, sen onayla, LifeOS kaydetsin.",
-          en: "The easy way to note your life down: tell it the way you'd talk, you confirm, and LifeOS saves it.",
+          tr: "Gününü konuşarak ya da yazarak anlatırsın; LifeOS anlattığını ilgili alanlara kayıt olarak önerir, sen onaylarsın.",
+          en: "Describe your day by voice or text; LifeOS suggests entries for each area and you confirm them.",
         },
+        roadmap: true,
       },
       {
         title: { tr: "Alanlar arası bağlantılar.", en: "Connections across areas." },
@@ -148,7 +151,15 @@ export const productShowcase: Record<string, ProductShowcase> = {
     ],
   },
   braavolabs: {
-    price: { plan: "Individual", monthly: { USD: 19.99 }, store: false },
+    price: {
+      plan: "Individual",
+      monthly: { USD: 19.99 },
+      store: false,
+      note: {
+        tr: "App Store aboneliğinin fiyatıdır; ülkeye göre değişebilir.",
+        en: "This is the price of the App Store subscription; it can vary by country.",
+      },
+    },
     features: [
       {
         title: { tr: "Çoklu model sohbet.", en: "Multi-model chat." },
@@ -181,7 +192,7 @@ export const productShowcase: Record<string, ProductShowcase> = {
         title: { tr: "Kodlama ajanı.", en: "A coding agent." },
         body: {
           tr: "Proje klasöründe kod okuyan, yazan ve komut çalıştıran bir ajan; komut satırı aracıyla Mac'te çalışır.",
-          en: "An agent that reads and writes code and runs commands in your project folder, on a Mac through the command-line tool.",
+          en: "An agent that reads and writes code and runs commands in your project folder; it works on a Mac through the command-line tool.",
         },
       },
       {
@@ -302,15 +313,15 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         title: { tr: "Yazılı dersler, ücretsiz başlangıç.", en: "Written lessons, a free start." },
         body: {
-          tr: "Gitarın ilk seviyesi (39 ders) ücretsizdir ve hesap gerektirmez. Mikrofonsuz da pratik yapabilirsin; ama ölçülü dersler mikrofonla geçilir ve bazıları sonraki bölümü açar.",
-          en: "The first level of guitar (39 lessons) is free and needs no account. You can practise without the microphone, but measured lessons are passed with it, and some of them open the next part.",
+          tr: "Gitarın ilk 39 dersi ücretsiz, hesap gerekmez. İlk modülden sonrası, mikrofonla ölçülen ders geçilince açılır.",
+          en: "The first 39 guitar lessons are free, with no account. What comes after the first module opens once you pass a lesson measured with the microphone.",
         },
       },
       {
         title: { tr: "Mikrofon ve kendi kaydın.", en: "The microphone and your own recording." },
         body: {
-          tr: "Mikrofonu sen başlatırsın. Uygulamanın kendi metni sesin cihazında işlendiğini ve yüklenmediğini söyler. Kendi kaydını dinlemeyi açarsan (varsayılan kapalı) cihazında geçici bir ses dosyası (WAV) tutulur; uygulamanın kendi metni bu dosyanın yüklenmediğini söyler. Dosya sonraki tur başlayınca, tur başarısız olur ya da terk edilirse ve dersten çıkınca silinir.",
-          en: "You start the microphone yourself. The app's own text says audio is processed on your device and is not uploaded. If you turn on listening to your own recording (off by default), a temporary audio file (WAV) is kept on your device; the app's own text says it is not uploaded. It is deleted when you start the next run, when a run fails or is abandoned, and when you leave the lesson.",
+          tr: "Mikrofonu sen başlatırsın. Uygulamanın kendi metni sesin cihazında işlendiğini ve yüklenmediğini söyler. Kendi kaydını dinlemeyi açarsan (varsayılan kapalı) cihazında geçici bir ses dosyası (WAV) tutulur; uygulamanın kendi metni bu dosyanın yüklenmediğini söyler. Nota değerlendirildikten sonra durdurduğun turun kaydını dinleyebilirsin; yeni tur başlayınca ya da dersten çıkınca silinir.",
+          en: "You start the microphone yourself. The app's own text says audio is processed on your device and is not uploaded. If you turn on listening to your own recording (off by default), a temporary audio file (WAV) is kept on your device; the app's own text says it is not uploaded. Once a note has been assessed, you can listen to the recording of a run you stop; it is deleted when a new run starts or when you leave the lesson.",
         },
       },
     ],
@@ -326,8 +337,8 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         question: { tr: "Sesim bir yere gönderilir mi?", en: "Is my audio sent anywhere?" },
         answer: {
-          tr: "Uygulamanın kendi metni sesin cihazında işlendiğini ve yüklenmediğini söyler. Kendi kaydını dinlemeyi açarsan (varsayılan kapalı) cihazında geçici bir ses dosyası (WAV) tutulur; uygulamanın kendi metni bu dosyanın yüklenmediğini söyler. Dosya sonraki tur başlayınca, tur başarısız olur ya da terk edilirse ve dersten çıkınca silinir; çökmeden kalan artık bir sonraki ders açılışında temizlenir. Ayrıntılar Motion gizlilik politikasında.",
-          en: "The app's own text says audio is processed on your device and is not uploaded. If you turn on listening to your own recording (off by default), a temporary audio file (WAV) is kept on your device; the app's own text says it is not uploaded. It is deleted when you start the next run, when a run fails or is abandoned, and when you leave the lesson; any leftover after a crash is cleared the next time you open a lesson. Details are in the Motion privacy policy.",
+          tr: "Uygulamanın kendi metni sesin cihazında işlendiğini ve yüklenmediğini söyler. Kendi kaydını dinlemeyi açarsan (varsayılan kapalı) cihazında geçici bir ses dosyası (WAV) tutulur; uygulamanın kendi metni bu dosyanın yüklenmediğini söyler. Nota değerlendirildikten sonra durdurduğun turun kaydını dinleyebilirsin; yeni tur başlayınca ya da dersten çıkınca silinir. Ayrıntılar Motion gizlilik politikasında.",
+          en: "The app's own text says audio is processed on your device and is not uploaded. If you turn on listening to your own recording (off by default), a temporary audio file (WAV) is kept on your device; the app's own text says it is not uploaded. Once a note has been assessed, you can listen to the recording of a run you stop; it is deleted when a new run starts or when you leave the lesson. Details are in the Motion privacy policy.",
         },
       },
       {

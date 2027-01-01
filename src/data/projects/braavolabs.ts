@@ -12,16 +12,16 @@ export const braavolabs: ProjectConfig = {
     en: "Your Own AI Company",
   },
   tagline: {
-    tr: "Yapay zekâ ajanların için kontrol merkezi: onlar çalışır, sen izler ve karar verirsin.",
-    en: "A control centre for your AI agents: they work, you watch and decide.",
+    tr: "Ajanlarını kurup yönettiğin yer: web'de, iPhone'da ve Mac'in komut satırında.",
+    en: "The place where you set up and run your agents: on the web, on iPhone and on the Mac command line.",
   },
   description: {
-    tr: "Yapay zekâ ajanların için kontrol merkezi: onlar çalışır, sen izler ve karar verirsin.",
-    en: "A control centre for your AI agents: they work, you watch and decide.",
+    tr: "Ajanlarını kurup yönettiğin yer: web'de, iPhone'da ve Mac'in komut satırında.",
+    en: "The place where you set up and run your agents: on the web, on iPhone and on the Mac command line.",
   },
   short: {
-    tr: "Yapay zekâ ajanların için kontrol merkezi: onlar çalışır, sen izler ve karar verirsin.",
-    en: "A control centre for your AI agents: they work, you watch and decide.",
+    tr: "Ajanlarını kurup yönettiğin yer: web'de, iPhone'da ve Mac'in komut satırında.",
+    en: "The place where you set up and run your agents: on the web, on iPhone and on the Mac command line.",
   },
   brand: {
     primary: "#00D1FF",
@@ -56,8 +56,8 @@ export const braavolabs: ProjectConfig = {
     {
       title: { tr: "Çoklu sağlayıcı", en: "Multi-provider" },
       description: {
-        tr: "OpenAI, Anthropic, Mistral, Gemini ve 10 sağlayıcı daha; kendi anahtarlarınla tek arayüzden bağlanırsın.",
-        en: "OpenAI, Anthropic, Mistral, Gemini and 10 more providers, connected with your own keys in one interface.",
+        tr: "Sağlayıcını sen seç: kendi anahtarınla 10 seçenek, kendi bilgisayarındaki model de dahil.",
+        en: "Choose your provider: 10 options with your own key, including a model on your own computer.",
       },
       icon: "KeyRound",
     },
@@ -70,18 +70,18 @@ export const braavolabs: ProjectConfig = {
       icon: "FileSearch",
     },
     {
-      title: { tr: "Harcama onayı", en: "Spend approval" },
+      title: { tr: "İnsan onayı", en: "Human approval" },
       description: {
-        tr: "Para harcayan adımlar açık bir insan onayını bekler; her adım denetim izinde görünür.",
-        en: "Steps that spend money wait for an explicit human approval; every step shows in the audit trail.",
+        tr: "Ajanın onay istediğinde son söz senin.",
+        en: "When your agent asks for approval, you have the last word.",
       },
       icon: "ShieldCheck",
     },
     {
       title: { tr: "Politika motoru", en: "Policy engine" },
       description: {
-        tr: "Roller, izinler ve kesin bütçe durdurmaları.",
-        en: "Roles, permissions and hard budget stops.",
+        tr: "Roller ve izinler.",
+        en: "Roles and permissions.",
       },
       icon: "Network",
     },

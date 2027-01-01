@@ -1,7 +1,7 @@
 {
   "site": {
     "title": "Yula Lab — We design tomorrow's products today.",
-    "description": "Yula Lab is a product lab that develops its own products and offers AI consulting."
+    "description": "Yula Lab makes apps for daily life, for skills and for working with AI."
   },
   "header": {
     "home": "Home",
@@ -96,10 +96,10 @@
       "seffaflik": "Transparency",
       "birlesme": "Yula Lab"
     },
-    "heroEyebrow": "Independent AI product lab · Türkiye",
+    "heroEyebrow": "AI product lab · Türkiye",
     "heroTitleA": "Few products.",
     "heroTitleB": "Thought about for a long time.",
-    "heroLede": "Yula Lab develops its own products and offers AI consulting: from workflow assessment to prototypes, integrations and evaluation.",
+    "heroLede": "Yula Lab makes apps for daily life, for skills and for working with AI.",
     "heroCta": "See the portfolio",
     "scrollHint": "Scroll to continue",
     "visionKicker": "01 — Vision & Mission",
@@ -217,7 +217,7 @@
         "claim": "Every pipeline run shows which agent called which tool, how many tokens it spent and which decision that went into — in plain view. The cost record helps you track usage; actual charges depend on your provider.",
         "proof": "→ Primitives · providers · dated evidence on the product page",
         "detailLabel": "Audit trail",
-        "detailBody": "Tool calls and decisions are recorded."
+        "detailBody": "Tool calls and decisions are recorded. Export the full run as CSV / JSON and reconcile against your own accounting."
       },
       "lifeos": {
         "label": "On-device privacy",
@@ -320,7 +320,7 @@
     "otherAlso": "Also",
     "lifeos": {
       "eyebrow": "Product {n} · Personal life operating system",
-      "lede": "The easy way to note your life down: tell it the way you'd talk, you confirm, and LifeOS saves it. Records stay on your device and no account is needed. Some features need an App Store subscription.",
+      "lede": "A second brain for everyday life: health, finance, assets, education and life in one calm view. Your records stay on your device first, and LifeOS grows with you.",
       "pitchTitle": "The scattered records of your life, in one calm place.",
       "pitch1Title": "Type it or say it, then confirm.",
       "pitch1Body": "Say what you spent, how you slept or how you feel today in one sentence; LifeOS prepares the entry in the right area and you confirm it. For a receipt, just point the camera: your phone reads the text and doesn't keep the image.",
@@ -377,22 +377,22 @@
     },
     "braavolabs": {
       "eyebrow": "Product {n} · Your own AI company",
-      "lede": "A control centre for your AI agents: they work, you watch and decide.",
+      "lede": "The place where you set up and run your agents: on the web, on iPhone and on the Mac command line.",
       "pitchTitle": "Turn AI from a single model into a team.",
       "pitch1Title": "Ask the models side by side.",
       "pitch1Body": "Put the same question to models from Anthropic, OpenAI, Google, Mistral and other providers, and compare the answers. You work with your own keys, in an interface available in 14 languages.",
       "pitch2Title": "Hand off the work, pick the hour.",
-      "pitch2Body": "Build flows from single-purpose blocks for jobs like \"check competitor prices every morning\", and put them on a schedule. Every run's steps, tokens and cost stay in the ledger, and you handle approvals and runs from the web and the iOS app.",
+      "pitch2Body": "Build flows from single-purpose blocks for jobs like \"check competitor prices every morning\", and put them on a schedule. You follow the steps of a run, and you handle approvals and runs from the web and the iOS app.",
       "pitch3Title": "A company on your computer.",
       "pitch3Body": "An AI company of ready-made agents for market, content, customer voice, finance and engineering work, under a General Manager. It works today on a Mac through the command-line tool.",
       "s1Kicker": "01 — What it does",
       "a1Title": "Automations that stay readable.",
       "a1Body": "Automations are built from building blocks that each do one job, rather than canned templates; the flow comes from how you arrange them.",
       "a2Title": "Track run costs.",
-      "a2Body": "How many tokens each run spent with which provider — and what that came to — sits in the ledger. Switching provider is a setting, not a rewrite.",
+      "a2Body": "With cloud models you see the estimated cost of a run. Switching provider is a setting, not a rewrite.",
       "s2Kicker": "02 — How it runs",
       "r1k": "Run",
-      "r1v": "Every step recorded",
+      "r1v": "Tool calls and decisions are recorded.",
       "r2k": "Provider",
       "r2v": "Selectable per step",
       "r3k": "Cost ledger",
@@ -402,35 +402,35 @@
       "note": "",
       "interfaceNote": "Real screenshots are captured from the beta build.",
       "ctaTitle": "Start with Braavolabs.",
-      "ctaBody": "Sign up at braavolabs.com; the plan is bought in the iPhone app. Ask about setup and usage by email.",
+      "ctaBody": "Sign up at braavolabs.com; the iOS app and the subscription are on the App Store. Ask about setup and usage by email.",
       "ctaPrimary": "Open Braavolabs",
       "ctaSecondary": "Ask by email",
       "disclaimer": ""
     },
     "gravita": {
       "eyebrow": "Product {n} · Skills & strength",
-      "lede": "Gravita: A bodyweight strength practice app. In research.",
+      "lede": "Gravita is in research. The idea: step-by-step strength and skill practice with your own bodyweight. It is not available and has no release date.",
       "ctaTitle": "In research",
-      "ctaBody": "Questions? Write to us.",
+      "ctaBody": "This app is not available and has no release date. Questions? Write to us.",
       "ctaSecondary": "Ask by email"
     },
     "lissom": {
       "eyebrow": "Product {n} · Yoga & mobility",
-      "lede": "Lissom: A yoga practice app at your own pace. In research.",
+      "lede": "Lissom is in research. The idea: yoga and mobility practice at your own pace. It is not available and has no release date.",
       "ctaTitle": "In research",
-      "ctaBody": "Questions? Write to us.",
+      "ctaBody": "This app is not available and has no release date. Questions? Write to us.",
       "ctaSecondary": "Ask by email"
     },
     "jablab": {
       "eyebrow": "Product {n} · Shadow training",
-      "lede": "JabLab: A non-contact solo boxing practice app. In research.",
+      "lede": "JabLab is in research. The idea: non-contact solo practice in boxing and other martial arts. It is not available and has no release date.",
       "ctaTitle": "In research",
-      "ctaBody": "Questions? Write to us.",
+      "ctaBody": "This app is not available and has no release date. Questions? Write to us.",
       "ctaSecondary": "Ask by email"
     },
     "ostinato": {
       "eyebrow": "Product {n} · Music practice",
-      "lede": "A guitar and ear-training app that listens to you. Your lesson progress stays on your device.",
+      "lede": "Learn guitar from your first note, at your own pace, with measured practice, and train your ear with drills and clapping. Your lesson progress stays on your device.",
       "pitchTitle": "A practice coach that hears every note you play.",
       "pitch1Title": "Did you play it right? Now you'll know.",
       "pitch1Body": "Start the microphone and play; Ostinato marks every note as correct, a different note or couldn't hear. When it isn't sure, it doesn't guess. The app's own text says audio is processed on your device and is not uploaded.",
@@ -462,9 +462,9 @@
     },
     "choreia": {
       "eyebrow": "Product {n} · Dance practice",
-      "lede": "Choreia: A solo dance practice app. In research.",
+      "lede": "Choreia is in research. The idea: solo dance practice, from the first step. It is not available and has no release date.",
       "ctaTitle": "In research",
-      "ctaBody": "Questions? Write to us.",
+      "ctaBody": "This app is not available and has no release date. Questions? Write to us.",
       "ctaSecondary": "Ask by email"
     },
     "claimsHeading": "Claims and sources",
@@ -511,7 +511,7 @@
         "s1": "Read the brief and list the post ideas.",
         "s2": "Draft each post in your tone.",
         "s3": "Collect the drafts for your review.",
-        "a1": "A step that spends money waits for your approval.",
+        "a1": "When your agent asks for approval, you have the last word.",
         "a2": "Example: you read the drafts and decide.",
         "riskNote": "The output is a draft you review.",
         "output": "A set of draft posts, ready for your review."
@@ -522,7 +522,7 @@
         "s1": "Gather the material you point to.",
         "s2": "Group the findings by theme.",
         "s3": "Write a short summary.",
-        "a1": "A step that spends money waits for your approval.",
+        "a1": "When your agent asks for approval, you have the last word.",
         "a2": "Example: you choose which material is used.",
         "riskNote": "It reads your own material, so you decide what it may read.",
         "output": "A short report draft with the points that need a decision."
@@ -533,9 +533,9 @@
         "s1": "Read the code and find the likely cause.",
         "s2": "Propose a change and a test for it.",
         "s3": "Present the proposed change.",
-        "a1": "A step that spends money waits for your approval.",
+        "a1": "When your agent asks for approval, you have the last word.",
         "a2": "Example: you review each proposed change.",
-        "riskNote": "It touches the code behind your product, so each change waits for you.",
+        "riskNote": "It touches your product's code; review the changes carefully.",
         "output": "A proposed code change with its test, for you to review."
       }
     }
@@ -625,7 +625,7 @@
     "hero": {
       "eyebrow": "YULA LAB · INDEPENDENT PRODUCT LAB",
       "title": "Few products. Thought about for a long time.",
-      "lede": "Yula Lab is a product lab that develops its own products and offers AI consulting.",
+      "lede": "Yula Lab makes apps for daily life, for skills and for working with AI.",
       "notice": "Records and sources are on the transparency page.",
       "scroll": "Scroll to continue"
     },
@@ -788,7 +788,7 @@
       "intakeLanguageNotice": "The online form is not available in this language yet. You can email the address below; the interface language does not promise a reply language or delivery time."
     },
     "intro": "The discipline we hold our own products to, applied to yours: every claim sourced, every figure dated, everything stale visibly stale.",
-    "noPromiseBody": "We do not guarantee an outcome; we publish what the measurement says. We do not provide capital or investment.",
+    "noPromiseBody": "We do not promise results; we measure and tell you what comes out. We do not provide investment.",
     "noPromiseTitle": "What we do not promise",
     "notForTitle": "Who it is not for",
     "notFor": [
@@ -826,7 +826,7 @@
   "consulting": {
     "eyebrow": "AI CONSULTING · Yula Lab",
     "title": "Make AI useful in your business.",
-    "intro": "AI consulting: a service in which we work out together where AI adds value to your business.",
+    "intro": "Let us find out together where AI can help your work.",
     "servicesTitle": "What we can work on",
     "services": [
       {
@@ -903,17 +903,17 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Describe a task.",
-          "result": "A control centre for your AI agents: they work, you watch and decide."
+          "result": "A chat agent takes it on; you see the cost of every run."
         },
         "s2": {
           "product": "LifeOS",
           "intent": "Keep your health, money and assets in one place.",
-          "result": "The easy way to note your life down: tell it the way you'd talk, you confirm, and LifeOS saves it."
+          "result": "Five life areas in one app; records stay on your device, no account needed."
         },
         "s3": {
           "product": "Ostinato",
           "intent": "Start guitar from the first sound.",
-          "result": "A guitar and ear-training app that listens to you."
+          "result": "Progress step by step with measured practice, and train your ear with drills."
         }
       }
     },
@@ -932,7 +932,7 @@
         "p1": {
           "pattern": "More screens, sign-ins and model choices",
           "approach": "One app, no account needed",
-          "detail": "LifeOS: The easy way to note your life down: tell it the way you'd talk, you confirm, and LifeOS saves it."
+          "detail": "LifeOS: five life areas in one place, offline-first."
         },
         "p2": {
           "pattern": "False certainty",
@@ -989,7 +989,7 @@
           "planned": "Apply the same principle in the other products as they ship. We do not claim it as a capability of theirs yet."
         },
         "p2": {
-          "name": "Permission and proof for spending steps",
+          "name": "Human approval",
           "planned": "Aim for a similar permission-and-proof language across products. There is no shared component or system for it today."
         },
         "p3": {
@@ -1053,7 +1053,7 @@
           "lines": {
             "lifeos": "Records stay on your device and no account is needed; some features need an App Store subscription. Health data you allow is read from Apple Health or Health Connect and processed on the device; it is not sent to a server. Account, purchase and crash-report data follow other paths, which the privacy policy lists.",
             "braavolabs": "In the Braavolabs mobile app, data is handled on servers: account details, workflows, run results and approval decisions are kept in your workspace, and AI requests go to a model provider that the privacy policy names. The product record also describes agents running on your computer; this privacy policy covers the mobile app only, so no data flow is described here for those agents.",
-            "ostinato": "You start the microphone yourself; without it, some lessons do not count as passed. According to the privacy page, audio is processed in device memory and is not uploaded; only if you turn on the optional “Listen to my own recording” setting (off by default) is a temporary audio file kept on the device, and that file is not uploaded.",
+            "ostinato": "The app listens only when you start it. Your sound stays on your device.",
             "others": "Not released, and their records describe no data flow, so none is described here. The Motion privacy page covers the family."
           }
         },
@@ -1061,7 +1061,7 @@
           "title": "Control and approval",
           "lead": "What the records say about who decides.",
           "lines": {
-            "braavolabs": "Steps that spend money wait for an explicit human approval, and every step shows in the audit trail. Roles, permissions and hard budget stops.",
+            "braavolabs": "When your agent asks for approval, you have the last word. Roles and permissions.",
             "lifeos": "Health data is read only with your permission. Online AI is optional: when it is offered in the app and you choose to use it, the text shown on screen that you approve is sent for processing, as the privacy policy describes."
           }
         },

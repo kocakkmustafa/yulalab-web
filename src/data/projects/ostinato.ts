@@ -12,16 +12,16 @@ export const ostinato: ProjectConfig = {
     en: "Instrument & Music Practice Coach",
   },
   tagline: {
-    tr: "Seni dinleyen gitar ve kulak eğitimi uygulaması.",
-    en: "A guitar and ear-training app that listens to you.",
+    tr: "Enstrümanını ve kulağını adım adım geliştirdiğin müzik uygulaması.",
+    en: "The music app where you develop your instrument and your ear step by step.",
   },
   description: {
-    tr: "Seni dinleyen gitar ve kulak eğitimi uygulaması. Ostinato gitarı ilk sesten itibaren ölçülü pratikle öğretir; kulağını alıştırmalar ve alkışla eğitir. Gitar kursu dört seviyede {gtrLessons} dersle, kulak eğitimi iki seviyede {earLessons} dersle gelir; toplam {totalLessons} ders. Kulak eğitiminde ekran alıştırmaları, klikle alkış ve bölüm bölüm testler var; şarkı söyleme ölçülmez, onu kendin kontrol edersin. Her nota için doğru, farklı nota ya da duyamadım diye geri bildirim verir; akort aleti, metronom ve kurulum sihirbazı uygulamanın içindedir. Gitarın ilk seviyesi (39 ders) ve kulak eğitiminin ilk seviyesi (24 ders) ücretsizdir ve hesap gerektirmez; sonraki dersler Ostinato üyeliğiyle App Store üzerinden açılır. Uygulamanın kendi metni mikrofon sesinin cihazında işlendiğini ve yüklenmediğini söyler.",
-    en: "A guitar and ear-training app that listens to you. Ostinato teaches guitar from the first sound through measured practice, and trains your ear with drills and clapping. The guitar course comes with {gtrLessons} lessons across four levels, and ear training with {earLessons} lessons across two levels, {totalLessons} lessons in total. Ear training uses on-screen drills, clapping with the click and part-by-part tests; singing is not measured, so you check it yourself. It gives feedback on every note as correct, a different note or couldn't hear, with a tuner, metronome and setup wizard inside the app. Guitar level 1 (39 lessons) and ear training level 1 (24 lessons) are free and need no account; later lessons open with an Ostinato membership through the App Store. The app's own text says microphone audio is processed on your device and is not uploaded.",
+    tr: "Ostinato gitarı ilk sesten itibaren ölçülü pratikle öğretir; kulağını alıştırmalar ve alkışla eğitir. Gitar kursu dört seviyede {gtrLessons} dersle, kulak eğitimi iki seviyede {earLessons} dersle gelir; toplam {totalLessons} ders. Kulak eğitiminde ekran alıştırmaları, klikle alkış ve bölüm bölüm testler var; şarkı söyleme ölçülmez, onu kendin kontrol edersin. Her nota için doğru, farklı nota ya da duyamadım diye geri bildirim verir; akort aleti, metronom ve kurulum sihirbazı uygulamanın içindedir. Gitarın ilk seviyesi (39 ders) ve kulak eğitiminin ilk seviyesi (24 ders) ücretsizdir ve hesap gerektirmez; sonraki dersler Ostinato üyeliğiyle App Store üzerinden açılır. Uygulamanın kendi metni mikrofon sesinin cihazında işlendiğini ve yüklenmediğini söyler.",
+    en: "Ostinato teaches guitar from the first sound through measured practice, and trains your ear with drills and clapping. The guitar course comes with {gtrLessons} lessons across four levels, and ear training with {earLessons} lessons across two levels, {totalLessons} lessons in total. Ear training uses on-screen drills, clapping with the click and part-by-part tests; singing is not measured, so you check it yourself. It gives feedback on every note as correct, a different note or couldn't hear, with a tuner, metronome and setup wizard inside the app. Guitar level 1 (39 lessons) and ear training level 1 (24 lessons) are free and need no account; later lessons open with an Ostinato membership through the App Store. The app's own text says microphone audio is processed on your device and is not uploaded.",
   },
   short: {
-    tr: "Seni dinleyen gitar ve kulak eğitimi uygulaması. Gitar {gtrLessons} dersle, kulak eğitimi {earLessons} dersle gelir; toplam {totalLessons} ders. Gitarın ilk seviyesi (39 ders) ve kulak eğitiminin ilk seviyesi (24 ders) ücretsiz ve hesapsız; gerisi Ostinato üyeliğiyle App Store üzerinden açılır.",
-    en: "A guitar and ear-training app that listens to you. Guitar comes with {gtrLessons} lessons and ear training with {earLessons}, {totalLessons} lessons in total. Guitar level 1 (39 lessons) and ear training level 1 (24 lessons) are free, with no account. The rest opens with an Ostinato membership through the App Store.",
+    tr: "Gitar {gtrLessons} dersle, kulak eğitimi {earLessons} dersle gelir; toplam {totalLessons} ders. Gitarın ilk seviyesi (39 ders) ve kulak eğitiminin ilk seviyesi (24 ders) ücretsiz ve hesapsız; gerisi Ostinato üyeliğiyle App Store üzerinden açılır.",
+    en: "Guitar comes with {gtrLessons} lessons and ear training with {earLessons}, {totalLessons} lessons in total. Guitar level 1 (39 lessons) and ear training level 1 (24 lessons) are free, with no account. The rest opens with an Ostinato membership through the App Store.",
   },
   brand: {
     primary: "#5F4CA0",
@@ -54,8 +54,8 @@ export const ostinato: ProjectConfig = {
     {
       title: { tr: "Ücretsiz kısım", en: "Free part" },
       description: {
-        tr: "Gitarın ilk seviyesi (39 ders) ve kulak eğitiminin ilk seviyesi (24 ders) ücretsizdir. Ücretsiz dersler hesap, kamera veya mikrofon olmadan çalışır; ilerleme kayıtların her zaman görünür kalır.",
-        en: "Guitar level 1 (39 lessons) and ear training level 1 (24 lessons) are free. Free lessons work without an account, camera or microphone; your progress records always stay visible.",
+        tr: "İlk seviyeler ücretsiz, hesap ve kamera gerekmez. İlerledikçe bazı dersleri mikrofonla geçmen gerekir.",
+        en: "The first levels are free, with no account or camera. As you go on, you need the microphone to pass some lessons.",
       },
       icon: "Eye",
     },
@@ -68,10 +68,10 @@ export const ostinato: ProjectConfig = {
       icon: "BadgeCheck",
     },
     {
-      title: { tr: "Kamera kapalı, mikrofon isteğe bağlı", en: "Camera off, microphone optional" },
+      title: { tr: "Kamera kapalı, mikrofon sende", en: "Camera off, the microphone is yours" },
       description: {
-        tr: "Canlı kamera pratiği bu sürümde kapalıdır. Gitar kursunda istersen tek nota gözlemi için mikrofonu başlatırsın; gözlem doğruluk puanı vermez. Uygulamanın kendi metni sesin cihazında işlendiğini ve yüklenmediğini söyler. Kendi kaydını dinleme isteğe bağlıdır ve varsayılan olarak kapalıdır: açarsan cihazında geçici bir ses dosyası (WAV) tutulur ve uygulamanın kendi metni bu dosyanın yüklenmediğini söyler; dosya sonraki tur başlayınca, tur başarısız olur ya da terk edilirse ve dersten çıkınca silinir.",
-        en: "Live camera practice is off in this release. In the guitar course you can choose to start the microphone to observe a single note; the observation gives no correctness score. The app's own text says audio is processed on your device and is not uploaded. Listening to your own recording is optional and off by default: if you turn it on, a temporary audio file (WAV) is kept on your device, and the app's own text says it is not uploaded; it is deleted when you start the next run, when a run fails or is abandoned, and when you leave the lesson.",
+        tr: "Canlı kamera pratiği kapalı. Ölçülü derslerde mikrofonu sen açarsın; Ostinato notaları ve ritmi işaretler. Ses cihazında kalır. Nota değerlendirildikten sonra durdurduğun turun kaydını dinleyebilirsin; yeni tur başlayınca ya da dersten çıkınca silinir.",
+        en: "Live camera practice is off. In measured lessons you turn the microphone on; Ostinato marks the notes and the rhythm. The sound stays on your device. Once a note has been assessed, you can listen to the recording of a run you stop; it is deleted when a new run starts or when you leave the lesson.",
       },
       icon: "Lock",
     },

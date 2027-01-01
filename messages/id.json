@@ -1,7 +1,7 @@
 {
   "site": {
     "title": "Yula Lab — Kami merancang produk masa depan hari ini.",
-    "description": "Yula Lab adalah laboratorium produk yang mengembangkan produk sendiri dan menyediakan konsultasi AI."
+    "description": "Yula Lab mengembangkan produk sendiri dan menyediakan konsultasi AI: dari penilaian alur kerja hingga prototipe, integrasi, dan evaluasi."
   },
   "header": {
     "home": "Beranda",
@@ -96,7 +96,7 @@
       "seffaflik": "Transparansi",
       "birlesme": "Yula Lab"
     },
-    "heroEyebrow": "Laboratorium produk AI independen · Türkiye",
+    "heroEyebrow": "Laboratorium produk AI yang dikelola satu orang · Türkiye",
     "heroTitleA": "Sedikit produk.",
     "heroTitleB": "Dipikirkan dengan matang.",
     "heroLede": "Yula Lab mengembangkan produk sendiri dan menyediakan konsultasi AI: dari penilaian alur kerja hingga prototipe, integrasi, dan evaluasi.",
@@ -217,7 +217,7 @@
         "claim": "Setiap eksekusi alur menampilkan agen yang memanggil alat, jumlah token yang dipakai, dan biaya keputusannya secara terbuka. Catatan biaya membantu memantau pemakaian; tagihan sebenarnya bergantung pada penyedia Anda.",
         "proof": "→ Primitif · penyedia · bukti bertanggal pada halaman produk",
         "detailLabel": "Jejak audit",
-        "detailBody": "Pemanggilan alat dan keputusan dicatat."
+        "detailBody": "Setiap pemanggilan alat dan keputusan dicatat dalam baris terpisah; tindakan yang melibatkan uang memerlukan persetujuan manusia secara tegas. Ekspor seluruh eksekusi sebagai CSV / JSON dan cocokkan dengan pembukuan Anda."
       },
       "lifeos": {
         "label": "Privasi di perangkat",
@@ -320,7 +320,7 @@
     "otherAlso": "Lainnya",
     "lifeos": {
       "eyebrow": "Produk {n} · Sistem operasi kehidupan pribadi",
-      "lede": "Cara mudah mencatat hidup Anda: ceritakan dalam bahasa Inggris atau Turki seperti saat berbicara, Anda konfirmasi, lalu LifeOS menyimpannya. Catatan tetap di perangkat Anda dan tidak perlu akun. Beberapa fitur memerlukan langganan App Store.",
+      "lede": "Otak kedua untuk kehidupan sehari-hari: kesehatan, keuangan, aset, pendidikan, dan kehidupan dalam satu tampilan yang tenang. Catatan Anda disimpan terlebih dahulu di perangkat Anda, dan LifeOS tumbuh bersama Anda.",
       "pitchTitle": "Catatan hidup Anda yang tersebar, di satu tempat yang tenang.",
       "pitch1Title": "Ketik atau ucapkan, lalu konfirmasi.",
       "pitch1Body": "Sampaikan dalam satu kalimat apa yang Anda belanjakan, bagaimana tidur Anda, atau perasaan Anda hari ini; LifeOS menyiapkan catatannya di ranah yang tepat, dan Anda mengonfirmasinya. Untuk struk, cukup arahkan kamera: ponsel Anda membaca teksnya dan tidak menyimpan gambarnya.",
@@ -377,14 +377,14 @@
     },
     "braavolabs": {
       "eyebrow": "Produk {n} · Perusahaan AI milik Anda sendiri",
-      "lede": "Pusat kendali untuk agen AI Anda: mereka bekerja, Anda memantau dan memutuskan.",
+      "lede": "Obrolan, tugas terjadwal, dan biaya setiap eksekusi yang selalu terlihat, semuanya dikelola dari web dan aplikasi iOS. Agen pemrograman dan perusahaan AI berisi agen siap pakai yang berjalan di komputer Anda ada dalam rencana pengembangan.",
       "pitchTitle": "Ubah AI dari satu model menjadi sebuah tim.",
       "pitch1Title": "Tanyakan ke beberapa model sekaligus.",
       "pitch1Body": "Ajukan pertanyaan yang sama ke model dari Anthropic, OpenAI, Google, Mistral, dan penyedia lainnya, lalu bandingkan jawabannya. Anda bekerja dengan kunci Anda sendiri, dalam antarmuka yang tersedia dalam 14 bahasa.",
       "pitch2Title": "Serahkan pekerjaannya, pilih jamnya.",
       "pitch2Body": "Bangun alur dari blok penyusun yang masing-masing mengerjakan satu tugas untuk pekerjaan seperti “periksa harga pesaing setiap pagi”, lalu jadwalkan. Langkah, token, dan biaya setiap eksekusi tercatat di buku besar, dan Anda mengelola persetujuan serta eksekusi dari web dan aplikasi iOS.",
-      "pitch3Title": "Perusahaan di komputer Anda.",
-      "pitch3Body": "Perusahaan AI berisi agen siap pakai untuk pekerjaan pasar, konten, suara pelanggan, keuangan, dan teknis, di bawah seorang Manajer Umum. Saat ini berjalan di Mac melalui alat baris perintah.",
+      "pitch3Title": "Berikutnya: Perusahaan.",
+      "pitch3Body": "Perusahaan AI berisi agen siap pakai untuk pekerjaan pasar, konten, suara pelanggan, keuangan, dan teknis, di bawah seorang Manajer Umum. Direncanakan berjalan di komputer Anda, dengan bagan organisasi serta model dan status setiap agen dalam satu panel.",
       "s1Kicker": "01 — Fungsinya",
       "a1Title": "Otomatisasi yang tetap mudah dibaca.",
       "a1Body": "Otomatisasi dibangun dari blok-blok yang masing-masing menjalankan satu tugas, bukan dari templat siap pakai; alurnya terbentuk dari cara Anda menyusunnya.",
@@ -392,7 +392,7 @@
       "a2Body": "Buku besar menampilkan token yang dipakai setiap eksekusi, penyedianya, dan biayanya. Mengganti penyedia cukup melalui pengaturan, bukan menulis ulang sistem.",
       "s2Kicker": "02 — Cara kerjanya",
       "r1k": "Eksekusi",
-      "r1v": "Setiap langkah dicatat",
+      "r1v": "Setiap langkah dicatat · dapat diputar ulang",
       "r2k": "Penyedia",
       "r2v": "Dapat dipilih per langkah",
       "r3k": "Buku besar biaya",
@@ -402,35 +402,35 @@
       "note": "",
       "interfaceNote": "Tangkapan layar asli diambil dari versi beta.",
       "ctaTitle": "Mulai dengan Braavolabs.",
-      "ctaBody": "Daftar di braavolabs.com; paket dibeli di aplikasi iPhone. Tanyakan penyiapan dan penggunaan lewat email.",
+      "ctaBody": "Daftar di braavolabs.com; aplikasi iOS tersedia di App Store. Tanyakan penyiapan dan penggunaan lewat email.",
       "ctaPrimary": "Buka Braavolabs",
       "ctaSecondary": "Tanyakan lewat email",
       "disclaimer": ""
     },
     "gravita": {
       "eyebrow": "Produk {n} · Keterampilan & kekuatan",
-      "lede": "Gravita: Aplikasi latihan kekuatan dengan berat badan sendiri. Dalam riset.",
+      "lede": "Gravita sedang dalam riset. Idenya: latihan kekuatan dan keterampilan selangkah demi selangkah dengan berat badan sendiri. Tidak tersedia dan tidak ada tanggal rilis.",
       "ctaTitle": "Dalam riset",
-      "ctaBody": "Ada pertanyaan? Tulis kepada kami.",
+      "ctaBody": "Aplikasi ini tidak tersedia dan tidak ada tanggal rilis. Ada pertanyaan? Tulis kepada kami.",
       "ctaSecondary": "Tanyakan lewat email"
     },
     "lissom": {
       "eyebrow": "Produk {n} · Yoga & mobilitas",
-      "lede": "Lissom: Aplikasi untuk berlatih yoga sesuai ritme Anda. Dalam riset.",
+      "lede": "Lissom sedang dalam riset. Idenya: latihan yoga dan mobilitas sesuai kecepatan Anda. Tidak tersedia dan tidak ada tanggal rilis.",
       "ctaTitle": "Dalam riset",
-      "ctaBody": "Ada pertanyaan? Tulis kepada kami.",
+      "ctaBody": "Aplikasi ini tidak tersedia dan tidak ada tanggal rilis. Ada pertanyaan? Tulis kepada kami.",
       "ctaSecondary": "Tanyakan lewat email"
     },
     "jablab": {
       "eyebrow": "Produk {n} · Latihan bayangan",
-      "lede": "JabLab: Aplikasi latihan tinju solo tanpa kontak. Dalam riset.",
+      "lede": "JabLab sedang dalam riset. Idenya: latihan solo tanpa kontak untuk tinju dan bela diri lainnya. Tidak tersedia dan tidak ada tanggal rilis.",
       "ctaTitle": "Dalam riset",
-      "ctaBody": "Ada pertanyaan? Tulis kepada kami.",
+      "ctaBody": "Aplikasi ini tidak tersedia dan tidak ada tanggal rilis. Ada pertanyaan? Tulis kepada kami.",
       "ctaSecondary": "Tanyakan lewat email"
     },
     "ostinato": {
       "eyebrow": "Produk {n} · Latihan musik",
-      "lede": "Aplikasi gitar dan latihan pendengaran yang mendengarkan Anda. Kemajuan pelajaran Anda tetap berada di perangkat Anda.",
+      "lede": "Belajar gitar sejak nada pertama, sesuai tempo Anda sendiri, dengan latihan terukur, dan asah pendengaran Anda dengan latihan dan tepuk tangan. Kemajuan pelajaran Anda tetap berada di perangkat Anda.",
       "pitchTitle": "Pelatih latihan yang mendengar setiap nada yang Anda mainkan.",
       "pitch1Title": "Sudah tepat permainan Anda? Kini Anda akan tahu.",
       "pitch1Body": "Nyalakan mikrofon lalu bermainlah; Ostinato menandai setiap nada sebagai benar, nada lain, atau tidak terdengar. Saat tidak yakin, Ostinato tidak menebak. Menurut teks aplikasi sendiri, audio diproses di perangkat Anda dan tidak diunggah.",
@@ -462,9 +462,9 @@
     },
     "choreia": {
       "eyebrow": "Produk {n} · Latihan tari",
-      "lede": "Choreia: Aplikasi untuk berlatih tari solo. Dalam riset.",
+      "lede": "Choreia sedang dalam riset. Idenya: latihan menari solo sejak langkah pertama. Tidak tersedia dan tidak ada tanggal rilis.",
       "ctaTitle": "Dalam riset",
-      "ctaBody": "Ada pertanyaan? Tulis kepada kami.",
+      "ctaBody": "Aplikasi ini tidak tersedia dan tidak ada tanggal rilis. Ada pertanyaan? Tulis kepada kami.",
       "ctaSecondary": "Tanyakan lewat email"
     },
     "claimsHeading": "Klaim dan sumber",
@@ -625,7 +625,7 @@
     "hero": {
       "eyebrow": "YULA LAB · LABORATORIUM PRODUK INDEPENDEN",
       "title": "Sedikit produk. Dipikirkan dengan matang.",
-      "lede": "Yula Lab adalah laboratorium produk yang mengembangkan produk sendiri dan menyediakan konsultasi AI.",
+      "lede": "Yula Lab mengembangkan produk sendiri dan menyediakan konsultasi AI: dari penilaian alur kerja hingga prototipe, integrasi, dan evaluasi.",
       "notice": "Catatan dan sumber ada di halaman transparansi.",
       "scroll": "Gulir untuk melanjutkan"
     },
@@ -788,7 +788,7 @@
       "intakeLanguageNotice": "Formulir daring belum tersedia dalam bahasa ini. Anda dapat mengirim email ke alamat di bawah; bahasa antarmuka tidak menjanjikan bahasa atau waktu balasan."
     },
     "intro": "Disiplin yang kami terapkan pada produk sendiri, kini untuk produk Anda: setiap klaim memiliki sumber, setiap angka bertanggal, dan informasi usang ditandai dengan jelas.",
-    "noPromiseBody": "Kami tidak menjamin hasil—kami memublikasikan hasil pengukuran. Kami tidak menyediakan modal atau investasi.",
+    "noPromiseBody": "Kami tidak menjamin hasil—kami memublikasikan hasil pengukuran, termasuk saat tidak sesuai harapan. Kami tidak menyediakan modal atau investasi. Kami belum menyelesaikan penugasan untuk klien eksternal, dan kami memilih menyatakannya daripada menghilangkannya.",
     "noPromiseTitle": "Yang tidak kami janjikan",
     "notForTitle": "Tidak cocok untuk",
     "notFor": [
@@ -826,7 +826,7 @@
   "consulting": {
     "eyebrow": "KONSULTASI AI · Yula Lab",
     "title": "Jadikan AI berguna bagi bisnis Anda.",
-    "intro": "Konsultasi AI: layanan untuk bersama-sama menemukan di mana AI memberi nilai bagi bisnis Anda.",
+    "intro": "Dari masalah bisnis tertentu menjadi prototipe yang dapat diuji dan integrasi yang dapat dipelihara. Kami membantu tim menentukan manfaat AI, membangun alur yang tepat, dan mengukur batasannya.",
     "servicesTitle": "Yang dapat kita kerjakan",
     "services": [
       {
@@ -903,17 +903,17 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Jelaskan sebuah tugas.",
-          "result": "Pusat kendali untuk agen AI Anda: mereka bekerja, Anda memantau dan memutuskan."
+          "result": "Agen obrolan mengerjakannya; Anda melihat biaya setiap proses."
         },
         "s2": {
           "product": "LifeOS",
           "intent": "Simpan kesehatan, uang, dan aset Anda di satu tempat.",
-          "result": "Cara mudah mencatat hidup Anda: ceritakan dalam bahasa Inggris atau Turki seperti saat berbicara, Anda konfirmasi, lalu LifeOS menyimpannya."
+          "result": "Lima ranah kehidupan dalam satu aplikasi; catatan tetap di perangkat Anda, tanpa perlu akun."
         },
         "s3": {
           "product": "Ostinato",
           "intent": "Mulai bermain gitar dari bunyi pertama.",
-          "result": "Aplikasi gitar dan latihan pendengaran yang mendengarkan Anda."
+          "result": "Maju selangkah demi selangkah dengan latihan terukur, dan asah telinga Anda dengan latihan."
         }
       }
     },
@@ -932,7 +932,7 @@
         "p1": {
           "pattern": "Lebih banyak layar, proses masuk, dan pilihan model",
           "approach": "Satu aplikasi, tanpa perlu akun",
-          "detail": "LifeOS: Cara mudah mencatat hidup Anda: ceritakan dalam bahasa Inggris atau Turki seperti saat berbicara, Anda konfirmasi, lalu LifeOS menyimpannya."
+          "detail": "LifeOS: lima ranah kehidupan di satu tempat, mengutamakan luring."
         },
         "p2": {
           "pattern": "Kepastian palsu",
@@ -1053,7 +1053,7 @@
           "lines": {
             "lifeos": "Catatan tetap di perangkat Anda dan tidak perlu akun; beberapa fitur memerlukan langganan App Store. Data kesehatan yang Anda izinkan dibaca dari Apple Health atau Health Connect dan diproses di perangkat; data itu tidak dikirim ke server. Data akun, pembelian, dan laporan kerusakan mengikuti jalur lain, yang tercantum dalam kebijakan privasi.",
             "braavolabs": "Di aplikasi seluler Braavolabs, data ditangani di server: detail akun, alur kerja, hasil proses, dan keputusan persetujuan disimpan di ruang kerja Anda, dan permintaan AI dikirim ke penyedia model yang disebut dalam kebijakan privasi. Catatan produk juga menjelaskan agen yang berjalan di komputer Anda; kebijakan privasi ini hanya mencakup aplikasi seluler, sehingga tidak ada alur data yang dijelaskan di sini untuk agen tersebut.",
-            "ostinato": "Anda sendiri yang menyalakan mikrofon; tanpa mikrofon, sebagian pelajaran tidak dihitung lulus. Menurut halaman privasi, audio diproses di memori perangkat dan tidak diunggah; hanya jika Anda mengaktifkan pengaturan opsional “Dengarkan rekamanku sendiri” (nonaktif secara default), berkas audio sementara disimpan di perangkat, dan berkas itu tidak pernah diunggah.",
+            "ostinato": "Pada rilis pertama, mikrofon di kursus gitar bersifat opsional. Menurut halaman privasi, audio diproses di memori perangkat dan tidak diunggah; hanya jika Anda mengaktifkan pengaturan opsional “Dengarkan rekamanku sendiri” (nonaktif secara default), berkas audio sementara disimpan di perangkat, dan berkas itu tidak pernah diunggah.",
             "others": "Belum dirilis, dan catatannya tidak menjelaskan alur data apa pun, jadi tidak ada yang dijelaskan di sini. Halaman privasi Motion mencakup seluruh keluarga produk ini."
           }
         },

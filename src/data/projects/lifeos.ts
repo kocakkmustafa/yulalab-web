@@ -12,16 +12,16 @@ export const lifeos: ProjectConfig = {
     en: "Personal Life Operating System",
   },
   tagline: {
-    tr: "Hayatını not etmenin kolay yolu: konuşur gibi anlat, sen onayla, LifeOS kaydetsin.",
-    en: "The easy way to note your life down: tell it the way you'd talk, you confirm, and LifeOS saves it.",
+    tr: "Gününü anlat; LifeOS kayıtları önersin, sen onayla.",
+    en: "Tell it about your day; LifeOS suggests the entries and you approve them.",
   },
   description: {
-    tr: "Hayatını not etmenin kolay yolu: konuşur gibi anlat, sen onayla, LifeOS kaydetsin. Kayıtlar cihazında kalır ve hesap gerekmez. Bazı özellikler App Store aboneliği gerektirir.",
-    en: "The easy way to note your life down: tell it the way you'd talk, you confirm, and LifeOS saves it. Records stay on your device and no account is needed. Some features need an App Store subscription.",
+    tr: "LifeOS beş yaşam alanını (sağlık, finans, varlıklar, eğitim ve yaşam) çevrimdışı öncelikli tek bir uygulamada toplar. Kayıtlar cihazında kalır ve hesap gerekmez; bazı özellikler App Store aboneliği gerektirir.",
+    en: "LifeOS brings five life areas (health, finance, assets, education and life) into one offline-first app. Records stay on your device and no account is needed; some features need an App Store subscription.",
   },
   short: {
-    tr: "Hayatını not etmenin kolay yolu: konuşur gibi anlat, sen onayla, LifeOS kaydetsin.",
-    en: "The easy way to note your life down: tell it the way you'd talk, you confirm, and LifeOS saves it.",
+    tr: "Çevrimdışı öncelikli kişisel yaşam uygulaması. Beş yaşam alanı bir arada; hesap gerekmez.",
+    en: "Offline-first personal life app. Five life areas in one place; no account needed.",
   },
   brand: {
     primary: "#76558F",
