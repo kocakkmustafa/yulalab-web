@@ -1061,7 +1061,7 @@
           "title": "Controllo e approvazione",
           "lead": "Cosa dicono le schede su chi decide.",
           "lines": {
-            "braavolabs": "Pagamenti, rilasci e merge di codice attendono sempre l'approvazione di una persona. Ruoli e permessi.",
+            "braavolabs": "I passaggi che comportano spese attendono un'approvazione umana esplicita, e ogni passaggio compare nel registro di audit. Ruoli, permessi e blocchi rigidi di budget.",
             "lifeos": "I dati di salute vengono letti solo con il tuo permesso. L'AI online è facoltativa: quando è offerta nell'app e scegli di usarla, il testo mostrato sullo schermo che approvi viene inviato per l'elaborazione, come descrive l'informativa sulla privacy."
           }
         },
