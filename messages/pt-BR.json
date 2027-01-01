@@ -1,7 +1,7 @@
 {
   "site": {
     "title": "Yula Lab — Projetamos hoje os produtos de amanhã.",
-    "description": "A Yula Lab desenvolve seus próprios produtos e oferece consultoria em IA: da avaliação de fluxos de trabalho a protótipos, integrações e avaliação de resultados."
+    "description": "A Yula Lab é um laboratório de produtos que desenvolve seus próprios produtos e oferece consultoria em IA."
   },
   "header": {
     "home": "Início",
@@ -96,7 +96,7 @@
       "seffaflik": "Transparência",
       "birlesme": "Yula Lab"
     },
-    "heroEyebrow": "Um laboratório de produtos de IA de uma só pessoa · Türkiye",
+    "heroEyebrow": "Laboratório independente de produtos de IA · Türkiye",
     "heroTitleA": "Poucos produtos.",
     "heroTitleB": "Pensados por muito tempo.",
     "heroLede": "A Yula Lab desenvolve seus próprios produtos e oferece consultoria em IA: da avaliação de fluxos de trabalho a protótipos, integrações e avaliação de resultados.",
@@ -320,7 +320,7 @@
     "otherAlso": "Também",
     "lifeos": {
       "eyebrow": "Produto {n} · Sistema operacional para a vida pessoal",
-      "lede": "Um segundo cérebro para o dia a dia: saúde, finanças, patrimônio, educação e vida em uma visão tranquila. Seus registros ficam primeiro no seu dispositivo, e o LifeOS cresce com você.",
+      "lede": "O jeito fácil de registrar sua vida: conte em inglês ou turco como quem conversa, você confirma e o LifeOS salva. Os registros ficam no seu dispositivo e não é preciso criar conta. Alguns recursos exigem uma assinatura da App Store.",
       "pitchTitle": "Os registros dispersos da sua vida, em um só lugar tranquilo.",
       "pitch1Title": "Digite ou fale, depois confirme.",
       "pitch1Body": "Diga em uma frase quanto gastou, como dormiu ou como se sente hoje; o LifeOS prepara o registro na área certa e você confirma. Para um recibo, basta apontar a câmera: seu celular lê o texto e não guarda a imagem.",
@@ -409,28 +409,28 @@
     },
     "gravita": {
       "eyebrow": "Produto {n} · Habilidades e força",
-      "lede": "Gravita está em pesquisa. A ideia: prática de força e habilidade passo a passo com o peso do próprio corpo. Não está disponível e não tem data de lançamento.",
+      "lede": "Gravita: Um app para praticar força com o peso do corpo. Em pesquisa.",
       "ctaTitle": "Em pesquisa",
-      "ctaBody": "Este app não está disponível e não tem data de lançamento. Dúvidas? Escreva para nós.",
+      "ctaBody": "Dúvidas? Escreva para nós.",
       "ctaSecondary": "Perguntar por e-mail"
     },
     "lissom": {
       "eyebrow": "Produto {n} · Yoga e mobilidade",
-      "lede": "Lissom está em pesquisa. A ideia: prática de yoga e mobilidade no seu ritmo. Não está disponível e não tem data de lançamento.",
+      "lede": "Lissom: Um app para praticar ioga no seu ritmo. Em pesquisa.",
       "ctaTitle": "Em pesquisa",
-      "ctaBody": "Este app não está disponível e não tem data de lançamento. Dúvidas? Escreva para nós.",
+      "ctaBody": "Dúvidas? Escreva para nós.",
       "ctaSecondary": "Perguntar por e-mail"
     },
     "jablab": {
       "eyebrow": "Produto {n} · Treino de sombra",
-      "lede": "JabLab está em pesquisa. A ideia: treino solo sem contato em boxe e outras artes marciais. Não está disponível e não tem data de lançamento.",
+      "lede": "JabLab: Um app para praticar boxe solo, sem contato. Em pesquisa.",
       "ctaTitle": "Em pesquisa",
-      "ctaBody": "Este app não está disponível e não tem data de lançamento. Dúvidas? Escreva para nós.",
+      "ctaBody": "Dúvidas? Escreva para nós.",
       "ctaSecondary": "Perguntar por e-mail"
     },
     "ostinato": {
       "eyebrow": "Produto {n} · Prática musical",
-      "lede": "Aprenda violão desde a primeira nota, no seu ritmo, com prática medida, e treine o ouvido com exercícios e palmas. O seu progresso nas aulas fica no seu dispositivo.",
+      "lede": "Um app de violão e percepção musical que ouve você. O seu progresso nas aulas fica no seu dispositivo.",
       "pitchTitle": "Um coach de prática que ouve cada nota que você toca.",
       "pitch1Title": "Tocou certo? Agora você vai saber.",
       "pitch1Body": "Ative o microfone e toque; o Ostinato marca cada nota como certa, outra nota ou não ouvida. Quando não tem certeza, ele não tenta adivinhar. Segundo o próprio texto do app, o áudio é processado no seu dispositivo e não é enviado.",
@@ -462,9 +462,9 @@
     },
     "choreia": {
       "eyebrow": "Produto {n} · Prática de dança",
-      "lede": "Choreia está em pesquisa. A ideia: prática de dança solo, desde o primeiro passo. Não está disponível e não tem data de lançamento.",
+      "lede": "Choreia: Um app para praticar dança solo. Em pesquisa.",
       "ctaTitle": "Em pesquisa",
-      "ctaBody": "Este app não está disponível e não tem data de lançamento. Dúvidas? Escreva para nós.",
+      "ctaBody": "Dúvidas? Escreva para nós.",
       "ctaSecondary": "Perguntar por e-mail"
     },
     "claimsHeading": "Afirmações e fontes",
@@ -625,7 +625,7 @@
     "hero": {
       "eyebrow": "YULA LAB · LABORATÓRIO INDEPENDENTE DE PRODUTOS",
       "title": "Poucos produtos. Pensados por muito tempo.",
-      "lede": "A Yula Lab desenvolve seus próprios produtos e oferece consultoria em IA: da avaliação de fluxos de trabalho a protótipos, integrações e avaliação de resultados.",
+      "lede": "A Yula Lab é um laboratório de produtos que desenvolve seus próprios produtos e oferece consultoria em IA.",
       "notice": "Registros e fontes estão na página de transparência.",
       "scroll": "Role para continuar"
     },
@@ -788,7 +788,7 @@
       "intakeLanguageNotice": "O formulário on-line ainda não está disponível neste idioma. Você pode escrever para o endereço de e-mail abaixo; o idioma da interface não garante o idioma da resposta nem um prazo de entrega."
     },
     "intro": "A disciplina que exigimos dos nossos produtos, aplicada ao seu: cada afirmação com fonte, cada número com data, tudo que está desatualizado claramente identificado.",
-    "noPromiseBody": "Não garantimos um resultado — publicamos o que a medição mostra, inclusive quando não gostamos. Não fornecemos capital nem investimento. Ainda não concluímos um trabalho para um cliente externo e preferimos registrar isso aqui a omitir.",
+    "noPromiseBody": "Não garantimos um resultado — publicamos o que a medição mostra. Não fornecemos capital nem investimento.",
     "noPromiseTitle": "O que não prometemos",
     "notForTitle": "Para quem não é",
     "notFor": [
@@ -826,7 +826,7 @@
   "consulting": {
     "eyebrow": "CONSULTORIA EM IA · Yula Lab",
     "title": "Torne a IA útil para o seu negócio.",
-    "intro": "De um problema específico de negócio a um protótipo testável e uma integração sustentável. Ajudamos equipes a decidir onde a IA agrega valor, construir o fluxo certo e medir seus limites.",
+    "intro": "Consultoria em IA: um serviço em que descobrimos juntos onde a IA agrega valor ao seu negócio.",
     "servicesTitle": "No que podemos trabalhar",
     "services": [
       {
@@ -908,12 +908,12 @@
         "s2": {
           "product": "LifeOS",
           "intent": "Mantenha saúde, dinheiro e patrimônio em um só lugar.",
-          "result": "Cinco áreas da vida em um só aplicativo; os registros ficam no seu dispositivo, sem precisar de conta."
+          "result": "O jeito fácil de registrar sua vida: conte em inglês ou turco como quem conversa, você confirma e o LifeOS salva."
         },
         "s3": {
           "product": "Ostinato",
           "intent": "Comece o violão desde o primeiro som.",
-          "result": "Avance passo a passo com prática medida e treine o ouvido com exercícios."
+          "result": "Um app de violão e percepção musical que ouve você."
         }
       }
     },
@@ -932,7 +932,7 @@
         "p1": {
           "pattern": "Mais telas, logins e escolhas de modelo",
           "approach": "Um só aplicativo, sem precisar de conta",
-          "detail": "LifeOS: cinco áreas da vida em um só lugar, offline primeiro."
+          "detail": "LifeOS: O jeito fácil de registrar sua vida: conte em inglês ou turco como quem conversa, você confirma e o LifeOS salva."
         },
         "p2": {
           "pattern": "Falsa certeza",

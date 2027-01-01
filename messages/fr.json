@@ -1,7 +1,7 @@
 {
   "site": {
     "title": "Yula Lab — Nous concevons aujourd’hui les produits de demain.",
-    "description": "Yula Lab développe ses propres produits et propose du conseil en IA : de l’analyse des flux de travail aux prototypes, aux intégrations et à l’évaluation."
+    "description": "Yula Lab est un laboratoire de produits qui développe ses propres produits et propose du conseil en IA."
   },
   "header": {
     "home": "Accueil",
@@ -96,7 +96,7 @@
       "seffaflik": "Transparence",
       "birlesme": "Yula Lab"
     },
-    "heroEyebrow": "Un laboratoire de produits d’IA porté par une seule personne · Türkiye",
+    "heroEyebrow": "Laboratoire indépendant de produits d’IA · Türkiye",
     "heroTitleA": "Peu de produits.",
     "heroTitleB": "Longuement réfléchis.",
     "heroLede": "Yula Lab développe ses propres produits et propose du conseil en IA : de l’analyse des flux de travail aux prototypes, aux intégrations et à l’évaluation.",
@@ -320,7 +320,7 @@
     "otherAlso": "Également",
     "lifeos": {
       "eyebrow": "Produit {n} · Système d’exploitation pour la vie personnelle",
-      "lede": "Un second cerveau pour la vie quotidienne : santé, finances, patrimoine, éducation et vie dans une seule vue sereine. Vos enregistrements restent d’abord sur votre appareil, et LifeOS grandit avec vous.",
+      "lede": "La façon simple de noter votre vie : racontez en anglais ou en turc comme vous parlez, vous confirmez et LifeOS enregistre. Les données restent sur votre appareil et aucun compte n’est nécessaire. Certaines fonctionnalités nécessitent un abonnement App Store.",
       "pitchTitle": "Les données éparses de votre vie, en un seul endroit serein.",
       "pitch1Title": "Tapez-le ou dites-le, puis confirmez.",
       "pitch1Body": "Dites en une phrase ce que vous avez dépensé, comment vous avez dormi ou comment vous vous sentez aujourd’hui ; LifeOS prépare l’entrée dans le bon domaine et vous la confirmez. Pour un ticket de caisse, pointez simplement l’appareil photo : votre téléphone lit le texte et ne conserve pas l’image.",
@@ -426,33 +426,33 @@
       "ctaTitle": "En recherche",
       "ctaSecondary": "Poser une question par e-mail",
       "eyebrow": "Produit {n} · Figures et force",
-      "lede": "Gravita est en recherche. L’idée : entraînement progressif à la force et à la technique avec le poids du corps. Ce produit n’est pas disponible et n’a pas de date de sortie.",
-      "ctaBody": "Cette application n’est pas disponible et n’a pas de date de sortie. Une question ? Écrivez-nous."
+      "lede": "Gravita: Une application de renforcement au poids du corps. En recherche.",
+      "ctaBody": "Une question ? Écrivez-nous."
     },
     "lissom": {
       "ctaTitle": "En recherche",
       "ctaSecondary": "Poser une question par e-mail",
       "eyebrow": "Produit {n} · Yoga et mobilité",
-      "lede": "Lissom est en recherche. L’idée : pratique du yoga et de la mobilité à son rythme. Ce produit n’est pas disponible et n’a pas de date de sortie.",
-      "ctaBody": "Cette application n’est pas disponible et n’a pas de date de sortie. Une question ? Écrivez-nous."
+      "lede": "Lissom: Une application pour pratiquer le yoga à votre rythme. En recherche.",
+      "ctaBody": "Une question ? Écrivez-nous."
     },
     "jablab": {
       "ctaTitle": "En recherche",
       "ctaSecondary": "Poser une question par e-mail",
       "eyebrow": "Produit {n} · Boxe dans le vide",
-      "lede": "JabLab est en recherche. L’idée : entraînement solo sans contact en boxe et dans d’autres arts martiaux. Ce produit n’est pas disponible et n’a pas de date de sortie.",
-      "ctaBody": "Cette application n’est pas disponible et n’a pas de date de sortie. Une question ? Écrivez-nous."
+      "lede": "JabLab: Une application pour pratiquer la boxe en solo, sans contact. En recherche.",
+      "ctaBody": "Une question ? Écrivez-nous."
     },
     "choreia": {
       "ctaTitle": "En recherche",
       "ctaSecondary": "Poser une question par e-mail",
       "eyebrow": "Produit {n} · Pratique de la danse",
-      "lede": "Choreia est en recherche. L’idée : danse en solo, dès le premier pas. Ce produit n’est pas disponible et n’a pas de date de sortie.",
-      "ctaBody": "Cette application n’est pas disponible et n’a pas de date de sortie. Une question ? Écrivez-nous."
+      "lede": "Choreia: Une application pour pratiquer la danse en solo. En recherche.",
+      "ctaBody": "Une question ? Écrivez-nous."
     },
     "ostinato": {
       "eyebrow": "Produit {n} · Pratique musicale",
-      "lede": "Apprenez la guitare dès la première note, à votre rythme, avec une pratique mesurée, et formez votre oreille avec des exercices et des rythmes frappés dans les mains. Votre progression dans les leçons reste sur votre appareil.",
+      "lede": "Une application de guitare et de formation de l’oreille qui vous écoute. Votre progression dans les leçons reste sur votre appareil.",
       "pitchTitle": "Un coach de pratique qui entend chaque note que vous jouez.",
       "pitch1Title": "Avez-vous bien joué ? Désormais, vous le saurez.",
       "pitch1Body": "Activez le microphone et jouez ; Ostinato marque chaque note comme juste, une autre note ou non entendue. Quand elle n’est pas sûre, l’application ne devine pas. Selon le texte de l’application, le son est traité sur votre appareil et n’est pas envoyé.",
@@ -625,7 +625,7 @@
     "hero": {
       "eyebrow": "YULA LAB · LABORATOIRE INDÉPENDANT DE PRODUITS",
       "title": "Peu de produits. Longuement réfléchis.",
-      "lede": "Yula Lab développe ses propres produits et propose du conseil en IA : de l’analyse des flux de travail aux prototypes, aux intégrations et à l’évaluation.",
+      "lede": "Yula Lab est un laboratoire de produits qui développe ses propres produits et propose du conseil en IA.",
       "notice": "Les enregistrements et les sources figurent sur la page de transparence.",
       "scroll": "Faites défiler pour continuer"
     },
@@ -788,7 +788,7 @@
       }
     },
     "intro": "La discipline que nous exigeons de nos produits, appliquée au vôtre : chaque affirmation sourcée, chaque chiffre daté, toute information dépassée clairement signalée.",
-    "noPromiseBody": "Nous ne garantissons pas de résultat : nous publions ce que disent les mesures, même lorsque cela nous déplaît. Nous n’apportons ni capital ni investissement. Nous n’avons pas encore achevé de mission pour un client externe et préférons l’écrire ici plutôt que de l’omettre.",
+    "noPromiseBody": "Nous ne garantissons pas de résultat : nous publions ce que disent les mesures. Nous n’apportons ni capital ni investissement.",
     "noPromiseTitle": "Ce que nous ne promettons pas",
     "notForTitle": "À qui cela ne s’adresse pas",
     "notFor": [
@@ -826,7 +826,7 @@
   "consulting": {
     "eyebrow": "CONSEIL EN IA · Yula Lab",
     "title": "Rendez l’IA utile à votre activité.",
-    "intro": "D’un problème métier précis à un prototype testable et une intégration maintenable. Nous aidons les équipes à déterminer où l’IA apporte de la valeur, à construire le bon flux de travail et à en mesurer les limites.",
+    "intro": "Conseil en IA : un service dans lequel nous cherchons ensemble où l’IA apporte de la valeur à votre activité.",
     "servicesTitle": "Ce sur quoi nous pouvons travailler",
     "services": [
       {
@@ -908,12 +908,12 @@
         "s2": {
           "product": "LifeOS",
           "intent": "Réunissez votre santé, votre argent et vos biens au même endroit.",
-          "result": "Cinq domaines de vie dans une seule app ; les données restent sur votre appareil, sans compte nécessaire."
+          "result": "La façon simple de noter votre vie : racontez en anglais ou en turc comme vous parlez, vous confirmez et LifeOS enregistre."
         },
         "s3": {
           "product": "Ostinato",
           "intent": "Débutez la guitare dès le premier son.",
-          "result": "Progressez pas à pas grâce à une pratique mesurée, et formez votre oreille avec des exercices."
+          "result": "Une application de guitare et de formation de l’oreille qui vous écoute."
         }
       }
     },
@@ -932,7 +932,7 @@
         "p1": {
           "pattern": "Plus d’écrans, de connexions et de choix de modèles",
           "approach": "Une seule app, sans compte nécessaire",
-          "detail": "LifeOS : cinq domaines de vie au même endroit, d’abord hors ligne."
+          "detail": "LifeOS: La façon simple de noter votre vie : racontez en anglais ou en turc comme vous parlez, vous confirmez et LifeOS enregistre."
         },
         "p2": {
           "pattern": "Fausse certitude",

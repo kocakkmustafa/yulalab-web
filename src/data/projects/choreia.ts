@@ -16,12 +16,12 @@ export const choreia: ProjectConfig = {
     en: "A solo dance practice app.",
   },
   description: {
-    tr: "Choreia araştırma aşamasında. Fikir: ilk adımdan başlayan solo dans pratiği. Henüz kullanılamıyor ve yayın tarihi yok.",
-    en: "Choreia is in research. The idea: solo dance practice, from the first step. It is not available and has no release date.",
+    tr: "Choreia: Solo dans pratiği uygulaması. Fikir: ilk adımdan başlayan solo dans pratiği. Araştırmada.",
+    en: "Choreia: A solo dance practice app. The idea: solo dance practice, from the first step. In research.",
   },
   short: {
-    tr: "Choreia araştırma aşamasında. Fikir: ilk adımdan başlayan solo dans pratiği. Henüz kullanılamıyor ve yayın tarihi yok.",
-    en: "Choreia is in research. The idea: solo dance practice, from the first step. It is not available and has no release date.",
+    tr: "Choreia: Solo dans pratiği uygulaması. Fikir: ilk adımdan başlayan solo dans pratiği. Araştırmada.",
+    en: "Choreia: A solo dance practice app. The idea: solo dance practice, from the first step. In research.",
   },
   brand: {
     primary: "#FF3DA6",
