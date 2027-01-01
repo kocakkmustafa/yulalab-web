@@ -92,8 +92,8 @@ export const notes: Note[] = [
     },
     paragraphs: [
       {
-        tr: "LifeOS'un cihaz-üstü veritabanı AES-256 ile şifrelenir: anahtar 256 bittir ve güvenli rastgele üretimle oluşturulur. Bulut senkronu bu sürümde kapalıdır. Bu, 2026-12-29'da kaynak incelemesiyle doğrulandı (lifeos/app@2832a7f77e72).",
-        en: "The LifeOS on-device database is encrypted with AES-256: the key is 256 bits and is generated with cryptographically secure randomness. Cloud sync is turned off in this release. This was verified by source review on 2026-12-29 (lifeos/app@2832a7f77e72).",
+        tr: "LifeOS'un cihaz-üstü veritabanı AES-256 ile şifrelenir: anahtar 256 bittir ve güvenli rastgele üretimle oluşturulur. Bulut senkronu bu sürümde kapalıdır. Bu, 2026-12-30'da kaynak incelemesiyle doğrulandı (lifeos/app@v1.6.1-30).",
+        en: "The LifeOS on-device database is encrypted with AES-256: the key is 256 bits and is generated with cryptographically secure randomness. Cloud sync is turned off in this release. This was verified by source review on 2026-12-30 (lifeos/app@v1.6.1-30).",
       },
       {
         tr: "Kapsam: doğrulama şifreleme mekanizmasını ve anahtar üretimini kapsar. \"SQLCipher\" adı artık o kütüphanenin kendisini değil, sqlite3mc'nin SQLCipher-uyumlu modunu (PRAGMA cipher='sqlcipher') anlatır; işlevsel olarak aynıdır, isimlendirme tarihseldir.",
@@ -109,7 +109,7 @@ export const notes: Note[] = [
       },
     ],
     sources: [
-      { label: "On-device encryption claim (source-code-verified)", ref: "lifeos-on-device-encryption", verifiedAt: "2026-12-29" },
+      { label: "On-device encryption claim (source-code-verified)", ref: "lifeos-on-device-encryption", verifiedAt: "2026-12-30" },
       { label: "iOS listing surface record (public Apple lookup)", ref: "registry:lifeos/surface/ios", verifiedAt: "2026-12-22" },
     ],
   },
@@ -118,8 +118,8 @@ export const notes: Note[] = [
     slug: "braavolabs-primitives-and-providers",
     date: "2026-11-08",
     title: {
-      tr: "Braavolabs: 9 primitif, 14 sağlayıcı ve 50 adımlık tavan",
-      en: "Braavolabs: nine primitives, 14 providers and a 50-step ceiling",
+      tr: "Braavolabs: 9 primitif, 10 sağlayıcı ve sabit çalışma tavanları",
+      en: "Braavolabs: nine primitives, 10 providers and fixed run limits",
     },
     body: {
       tr: "Braavolabs kaynak kodunda sayılan primitifler ve sağlayıcılar, ve birleşim uzayının neden sınırsız olmadığı.",
@@ -127,16 +127,16 @@ export const notes: Note[] = [
     },
     paragraphs: [
       {
-        tr: "Braavolabs kaynak kodunda dokuz primitif tanımlıdır: ACQUISITION, SALES, DELIVERY, CONTENT, OPERATIONS, FINANCE, ANALYTICS, MEMORY ve GOVERNANCE. Bu, 2026-12-29'da kaynak incelemesiyle doğrulandı (braavolabs/platform@d23b607042c3). Sayı, primitif tiplerinin ad olarak sayısıdır; kombinasyon uzayının büyüklüğü değildir.",
-        en: "The Braavolabs source code defines nine primitives: ACQUISITION, SALES, DELIVERY, CONTENT, OPERATIONS, FINANCE, ANALYTICS, MEMORY and GOVERNANCE. This was verified by source review on 2026-12-29 (braavolabs/platform@d23b607042c3). The number counts primitive types by name; it is not the size of the combination space.",
+        tr: "Braavolabs kaynak kodunda dokuz primitif tanımlıdır: ACQUISITION, SALES, DELIVERY, CONTENT, OPERATIONS, FINANCE, ANALYTICS, MEMORY ve GOVERNANCE. Bu, 2026-12-30'da kaynak incelemesiyle doğrulandı (braavolabs/platform@d23b607042c3). Sayı, primitif tiplerinin ad olarak sayısıdır; kombinasyon uzayının büyüklüğü değildir.",
+        en: "The Braavolabs source code defines nine primitives: ACQUISITION, SALES, DELIVERY, CONTENT, OPERATIONS, FINANCE, ANALYTICS, MEMORY and GOVERNANCE. This was verified by source review on 2026-12-30 (braavolabs/platform@d23b607042c3). The number counts primitive types by name; it is not the size of the combination space.",
       },
       {
-        tr: "Aynı incelemede 14 LLM sağlayıcısı (BYOK) sayıldı. Bu, desteklenen sağlayıcı sayısıdır; her sağlayıcının her modelinin aynı kalitede test edildiği anlamına gelmez.",
-        en: "The same review counted 14 LLM providers (BYOK). This is the number of supported providers; it does not mean every model from every provider is tested to the same standard.",
+        tr: "Aynı incelemede 10 LLM sağlayıcı türü (BYOK) sayıldı. Bunların 7'si bulut hizmetidir; kalan üçü Ollama, LM Studio ve özel adrestir. Bu, desteklenen tür sayısıdır; her sağlayıcının her modelinin aynı kalitede test edildiği anlamına gelmez.",
+        en: "The same review counted 10 LLM provider types (BYOK). Seven are cloud services; the other three are Ollama, LM Studio and a custom address. This is the number of supported types; it does not mean every model from every provider is tested to the same standard.",
       },
       {
-        tr: "Birleşim uzayı geniştir ve şablonsuzdur; ancak sistemde sabit bir adım tavanı vardır: MAX_STEPS_PER_RUN=50. Yani uzay matematiksel olarak sınırsız değildir. Bu teknik bir kapasite tavanıdır; kullanıcının pratikte yaşayacağı çeşitlilik hakkında bir iddia değildir.",
-        en: "The combination space is open-ended and template-free, but the system has a fixed step cap: MAX_STEPS_PER_RUN=50. The space is therefore not mathematically unlimited. This is a technical capacity ceiling; it is not a claim about the practical variety a user experiences.",
+        tr: "Birleşim uzayı geniştir ve şablonsuzdur; ancak çalıştırmaların sabit tavanları vardır: sıradan bir çalıştırma en çok 50 adım atar (MAX_STEPS_PER_RUN=50), hiyerarşik bir çalıştırmanın ise her yürütmesi devir sayısıyla sınırlanır. Yani uzay matematiksel olarak sınırsız değildir. Bu teknik bir kapasite tavanıdır; kullanıcının pratikte yaşayacağı çeşitlilik hakkında bir iddia değildir.",
+        en: "The combination space is open-ended and template-free, but runs have fixed caps: an ordinary run takes at most 50 steps (MAX_STEPS_PER_RUN=50), and each execution of a hierarchical run is capped by the number of delegations instead. The space is therefore not mathematically unlimited. This is a technical capacity ceiling; it is not a claim about the practical variety a user experiences.",
       },
       {
         tr: "Üç kaydın da kayıttaki geçerlilik sonu 2027-02-19'dur; bu tarihten sonra yeniden doğrulanana kadar güncel sayılmamalıdır.",
@@ -144,9 +144,9 @@ export const notes: Note[] = [
       },
     ],
     sources: [
-      { label: "Primitive count claim (9)", ref: "braavolabs-primitive-count", verifiedAt: "2026-12-29" },
-      { label: "Provider count claim (14)", ref: "braavolabs-provider-count", verifiedAt: "2026-12-29" },
-      { label: "Combination space claim (MAX_STEPS_PER_RUN=50)", ref: "braavolabs-combination-space", verifiedAt: "2026-12-29" },
+      { label: "Primitive count claim (9)", ref: "braavolabs-primitive-count", verifiedAt: "2026-12-30" },
+      { label: "Provider count claim (10)", ref: "braavolabs-provider-count", verifiedAt: "2026-12-30" },
+      { label: "Combination space claim (MAX_STEPS_PER_RUN=50)", ref: "braavolabs-combination-space", verifiedAt: "2026-12-30" },
     ],
   },
   {

@@ -196,12 +196,12 @@ const claimExpiries = [
 const justBefore = (day: string) => new Date(`${day}T23:59:59+03:00`);
 const justAfter = (day: string) => new Date(new Date(`${day}T00:00:00+03:00`).getTime() + 24 * 3600_000 + 1000);
 // Must not be before the asOf of public/portfolio-registry.json (the file is re-exported on every renewal).
-const SAMPLE_DAY = "2026-12-29";
+const SAMPLE_DAY = "2026-12-31";
 
 describe("Istanbul day boundary (no new build)", () => {
   it("the sample boundary is a real Istanbul midnight with no expiry on it", () => {
-    expect(siteDate(justBefore(SAMPLE_DAY))).toBe("2026-12-29");
-    expect(siteDate(justAfter(SAMPLE_DAY))).toBe("2026-12-30");
+    expect(siteDate(justBefore(SAMPLE_DAY))).toBe("2026-12-31");
+    expect(siteDate(justAfter(SAMPLE_DAY))).toBe("2027-01-01");
     expect(claimExpiries).not.toContain(SAMPLE_DAY);
   });
 
