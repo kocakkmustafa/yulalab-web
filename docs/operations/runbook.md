@@ -277,7 +277,7 @@ The order of the day, the list of settings, all old triggers and the stop rules:
 holds the details of two of its steps. Rollback rehearsal and DNS return: [`cloudflare-rollback.md`](cloudflare-rollback.md).
 
 **URL matrix check.** `node scripts/verify-switch.mjs <origin> [--expect-sha <40-hex> [--settle [--old-host-minutes <n>]]] [--turkish-root]` sends one GET per path
-(no redirect followed, no credentials) and prints one row per path; exit 0 only when every row matches. Rows:
+(no redirect followed, no credentials) and prints one row per path; exit 0 only when every row matches, 3 when an answer came from the old host (not with `--turkish-root`). Rows:
 `/`, the 13 prefixed locale homes, the 7 product pages in `tr` and `en`, `/en` and `/en/support` (307 to the English address), `/accessibility`, the redirects
 `/delete-account/braavolabs` (308 to Braavolabs), `/case-studies` (307 to `/lab`) and `/projects/burunfarki`
 (308 to `/projects`; the Burun Farki showcase is gone), `/.well-known/security.txt` (contact line),
@@ -293,7 +293,8 @@ serves from our own address or writes into the page. **Once the redirect rule fo
 `node scripts/verify-switch.mjs https://www.yulalab.com --leads-to-root` (https and http, first page and a product page with a query,
 each 301 or 308 to the root in one step). Each expectation is copied from an existing test; `tests/verify-switch.test.ts` fails if one drifts.
 **A version from before YL-LANG (2026-12-25)**, after a rollback or a DNS return to the old host: add `--turkish-root`. There `/` is Turkish and English lies under `/en`;
-without the option a healthy old version looks broken. The commit in `/version.json` tells which one answers.
+without the option a healthy old version looks broken. The commit in `/version.json` tells which one answers. With the option the check is
+also red while this tree answers `/en` with 308: set `ENGLISH_PREFIX_STATUS` back to 307 first; browsers that have had the 308 keep it.
 
 **The short-link site, before and after its move.** Before: `node scripts/verify-links-move.mjs read https://links.yulalab.com <list.json>` writes what
 the old host answers (first page, files, every short link, app link files, removed addresses, headers, http) into a file; it writes nothing

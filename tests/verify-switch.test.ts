@@ -1,4 +1,8 @@
-import { readFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
@@ -7,6 +11,9 @@ import { URL_MATRIX } from "./fixtures/url-matrix";
 import { resolveRobots } from "next/dist/build/webpack/loaders/metadata/resolve-route-data";
 import robots from "../src/app/robots";
 import { EXIT,
+  CIRCLE,
+  circleRows,
+  outcome,
   FORMER_ENGLISH,
   HTTP_PATHS,
   LOCALES,
@@ -100,6 +107,7 @@ describe("expectations come from the existing pins", () => {
     for (const [name, rule] of Object.entries(SECURITY_HEADERS) as [string, { equals?: string; includes?: string[] }][]) {
       if (rule.equals) expect(value(name), name).toBe(rule.equals);
       for (const part of rule.includes ?? []) expect(value(name), name).toContain(part);
+      for (const part of (rule as { directives?: string[] }).directives ?? []) expect(value(name).split("; "), name).toContain(part);
     }
   });
 
@@ -239,7 +247,7 @@ describe("comparison against a fake host", () => {
     expect(bad).toEqual({
       "/ar": ['no <html lang="ar">'],
       "/.well-known/security.txt": ['no "Contact: mailto:support@yulalab.com" line'],
-      "/sitemap.xml": ["sitemap names burunfarki"],
+      "/sitemap.xml": ["sitemap names burunfarki", "sitemap does not list the first page"],
       "/api/health": ["ok is not true"],
       "/version.json": ["body is not JSON"],
       "/robots.txt": ["content-type text/html"],
@@ -660,4 +668,95 @@ describe("arguments", () => {
     expect(parseArgs([BASE, "--expect-sha", "abc"]).error).toBeTruthy();
     expect(parseArgs([BASE, "--follow"]).error).toBeTruthy();
   });
+});
+
+describe("inputs that must not end green", () => {
+  const marked = fakeHost((_p, a) => ({ ...a, headers: { ...a.headers, "x-nf-request-id": "01" } }));
+
+  it("an old host whose rows all match is not decided, unless it is the one asked about", async () => {
+    const rows = await verify(BASE, { fetchImpl: marked.fetchImpl, expectSha: SHA });
+    expect(failing(rows)).toEqual({});
+    expect(outcome(rows)).toBe("old host");
+    expect(outcome(rows, { turkishRoot: true })).toBe("green");
+    const redirect = (async (url: URL) => new Response("", { status: 301, headers: { location: LIVE + url.pathname + url.search, server: "Netlify" } })) as unknown as typeof fetch;
+    const www = await verify(WWW, { fetchImpl: redirect, leadsToRoot: true });
+    expect(failing(www)).toEqual({});
+    expect(outcome(www)).toBe("old host");
+    expect(outcome(await verify(BASE, { fetchImpl: fakeHost().fetchImpl }))).toBe("green");
+  });
+
+  it("the way back to a version with English at /en is red while /en is permanent here, and says 307", async () => {
+    const permanent = ENGLISH_PREFIX_STATUS === 308;
+    expect(circleRows(true)).toHaveLength(permanent ? 1 : 0);
+    expect(circleRows(true, [{ path: "/en", status: 307, location: "/" }])).toEqual([]);
+    expect(circleRows(false)).toEqual([]);
+    const [row] = circleRows(true, [{ path: "/en", status: 308, location: "/" }]);
+    expect(row.problems).toEqual([CIRCLE]);
+    expect(CIRCLE).toContain("back to 307");
+    expect(countsAtOnce(row, BASE)).toBe(true);
+    const rows = await verify(BASE, { fetchImpl: fakeHost().fetchImpl, turkishRoot: true });
+    expect(rows.filter((r) => r.check.kind === "circle")).toHaveLength(permanent ? 1 : 0);
+  });
+
+  it("another spelling of a name is refused: it would leave the http rows out", () => {
+    for (const base of ["https://YulaLab.com", "https://yulalab.com:443", "https://yulalab.com.", "http://yulalab.com:80/"]) expect(parseArgs([base]).error, base).toMatch(/plainly/);
+    for (const base of [LIVE, `${WWW}/`, "http://localhost:3345", "http://127.0.0.1:3000"]) expect(parseArgs([base]).error, base).toBeUndefined();
+  });
+
+  it("a wider content policy and a sitemap without the first page are red", async () => {
+    const { fetchImpl } = fakeHost((p, a) => {
+      if (p === "/") return { ...a, headers: { ...a.headers, "content-security-policy": "default-src 'self' https: 'unsafe-eval'; object-src 'none'; frame-ancestors 'none'" } };
+      if (p === "/sitemap.xml") return { ...a, body: "<urlset></urlset>" };
+      return a;
+    });
+    expect(failing(await verify(BASE, { fetchImpl }))).toEqual({
+      "/": ["content-security-policy lacks default-src 'self'"],
+      "/sitemap.xml": ["sitemap does not list the first page"],
+    });
+  });
+});
+
+describe("started as a program", () => {
+  /** Runs the script against a server of this computer that answers everything with `headers` and 404. */
+  async function run(args: string[], headers: Record<string, string> = {}, script = path.join(ROOT, "scripts/verify-switch.mjs")) {
+    const server = createServer((_req, res) => void res.writeHead(404, headers).end());
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      const child = spawn(process.execPath, [script, ...args.map((a) => (a === "BASE" ? base : a))]);
+      let out = "";
+      child.stdout.on("data", (d) => (out += d));
+      child.stderr.on("data", (d) => (out += d));
+      const code = await new Promise((done) => child.on("close", done));
+      return { code, out };
+    } finally {
+      server.close();
+    }
+  }
+
+  it("ends with 64 on a wrong argument, 1 on a red row, 3 on the old host", async () => {
+    expect(await run(["nonsense"])).toMatchObject({ code: 64 });
+    expect(await run(["BASE"])).toMatchObject({ code: 1 });
+    const old = await run(["BASE"], { server: "Netlify" });
+    expect(old.code).toBe(3);
+    expect(old.out).toContain("NOT DECIDED");
+  }, 30_000);
+
+  it("with --turkish-root says why the way back is red", async () => {
+    const back = await run(["BASE", "--turkish-root"], { server: "Netlify" });
+    expect(back.code).toBe(1);
+    expect(back.out.includes(CIRCLE)).toBe(ENGLISH_PREFIX_STATUS === 308);
+  }, 30_000);
+
+  it("runs through a linked folder too", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "switch-link-"));
+    try {
+      symlinkSync(path.join(ROOT, "scripts"), path.join(dir, "linked"));
+      const got = await run(["nonsense"], {}, path.join(dir, "linked/verify-switch.mjs"));
+      expect(got.code).toBe(64);
+      expect(got.out).toContain("usage:");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
 });

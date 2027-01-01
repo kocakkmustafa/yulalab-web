@@ -1,7 +1,8 @@
 // WEB-007: post-switch verification of the critical URL matrix.
 //   node scripts/verify-switch.mjs <base-url> [--expect-sha <40-hex> [--settle [--old-host-minutes <n>]]] [--turkish-root]
 //   node scripts/verify-switch.mjs https://www.yulalab.com --leads-to-root   (only once the redirect rule of the zone stands)
-// --turkish-root: the version asked is from before YL-LANG (English at /en), as after a way back to the old site.
+// --turkish-root: the version asked is from before YL-LANG (English at /en), as after a way back to the old site. Red while
+// this tree answers /en with a permanent redirect: that version and a browser that kept it send each other round without end.
 // --settle [--old-host-minutes <n>]: right after a deploy, a way back to an older version or an address change (YL-110); needs --expect-sha.
 // For about two minutes single addresses may still answer from the old build. Until then such a row is "wait", not red;
 // a 5xx of the new host, no answer (asked twice) or another site is red at once. Counted from the third minute: green is two runs in a
@@ -15,11 +16,12 @@
 // on the way. Both are settings of the zone, not faults of the build: they are put right there, not by a way back.
 // One GET per path (redirects are NOT followed), read-only, no credentials, no
 // dependency beyond Node's own fetch. Prints a table; exit 0 only when every row
-// matches, 1 on any mismatch, 3 not decided (--settle only), 64 on a usage error.
+// matches, 1 on any mismatch, 3 not decided (the old host answered, except with --turkish-root), 64 on a usage error.
 //
 // Every expectation below is copied from a test that already pins it (named on each
 // constant); tests/verify-switch.test.ts fails when one of them drifts from its source.
 import { lookup } from "node:dns/promises";
+import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 /** src/i18n/locales.ts SUPPORTED_LOCALES; English has no prefix (YL-LANG). */
@@ -84,7 +86,7 @@ export const SECURITY_HEADERS = {
   "x-content-type-options": { equals: "nosniff" },
   "referrer-policy": { equals: "strict-origin-when-cross-origin" },
   "permissions-policy": { includes: ["camera=()", "microphone=()", "geolocation=()"] },
-  "content-security-policy": { includes: ["default-src 'self'", "frame-ancestors 'none'", "object-src 'none'"] },
+  "content-security-policy": { directives: ["default-src 'self'", "frame-ancestors 'none'", "object-src 'none'"] },
 };
 
 const SHA = /^[0-9a-f]{40}$/;
@@ -193,6 +195,7 @@ export function compare(check, res, { base, expectSha } = {}) {
     problems.push(`no "${SECURITY_TXT_CONTACT}" line`);
   }
   if (check.kind === "sitemap" && /burunfarki/i.test(res.body)) problems.push("sitemap names burunfarki");
+  if (check.kind === "sitemap" && !/<loc>https?:\/\/[^/<]+\/?<\/loc>/.test(res.body)) problems.push("sitemap does not list the first page");
   if (check.kind === "health" || check.kind === "version") {
     let json;
     try {
@@ -210,7 +213,10 @@ export function compare(check, res, { base, expectSha } = {}) {
   if (check.secure) {
     for (const [name, rule] of Object.entries(SECURITY_HEADERS)) {
       const value = h(name);
+      // A directive is compared whole: one that is there with more sources added is not the same.
+      const lacking = (rule.directives ?? []).filter((part) => !value?.split(";").map((d) => d.trim()).includes(part));
       if (value === null) problems.push(`missing ${name}`);
+      else if (lacking.length) problems.push(`${name} lacks ${lacking.join(", ")}`);
       else if (rule.equals && value !== rule.equals) problems.push(`${name}: ${value}`);
       else if (rule.includes && !rule.includes.every((part) => value.includes(part))) problems.push(`${name} lacks ${rule.includes.filter((p) => !value.includes(p)).join(", ")}`);
     }
@@ -242,6 +248,16 @@ export async function isNameless(error, host, resolve = lookup) {
 /** So many addresses in a row without an answer: the others are not asked in this run, each would cost up to 40 seconds. */
 export const DEAD_AFTER = 3;
 
+export const CIRCLE =
+  "this tree answers /en with a permanent redirect. A browser keeps it, and a version with English at /en sends an English reader back there, without end. " +
+  "Set ENGLISH_PREFIX_STATUS back to 307 before going to such a version; a browser that has had the 308 keeps it all the same.";
+
+/** The row that is red on the way back to a version from before YL-LANG while `/en` is permanent here; nothing is asked for it. */
+export function circleRows(turkishRoot, former = FORMER_ENGLISH) {
+  const kept = turkishRoot ? former.find((r) => [301, 308].includes(r.status)) : undefined;
+  return kept ? [{ check: { path: kept.path, status: 307, kind: "circle" }, status: kept.status, location: "", oldHost: false, noName: false, problems: [CIRCLE] }] : [];
+}
+
 /**
  * Runs every check against `base` with exactly one GET per path. Returns the rows.
  * @param {string} base
@@ -257,7 +273,8 @@ export async function verify(base, { fetchImpl = fetch, expectSha, askTwice = fa
     });
     return { status: answer.status, headers: answer.headers, body: ["redirect", "step"].includes(check.kind) ? "" : await answer.text() };
   };
-  const rows = [];
+  /** @type {{ check: Check, status: number | string, location: string, oldHost: boolean, noName: boolean, added?: string[], problems: string[] }[]} */
+  const rows = circleRows(turkishRoot);
   /** @type {Record<string, unknown>} sha per kind ("health", "version"), when the body had one */
   const shas = {};
   let nameless = false;
@@ -318,6 +335,7 @@ export function isOldHost(headers) {
 /** The problems no older build of this site explains: a server error, no answer, or another site. They count from the first second. */
 export function countsAtOnce({ check, status, location, problems, oldHost = false }, base) {
   if (!problems.length) return false;
+  if (check.kind === "circle") return true; // No later run changes it.
   if (oldHost) return false; // Whatever it says, also a 5xx, is no word about the new host; the way back would lead to it.
   if (status === "ERR" || status >= 500) return true;
   if (location) {
@@ -405,7 +423,10 @@ const ZONE = "These red rows come from settings of the zone (http to https, or s
 
 export function parseArgs(argv) {
   const [base, ...rest] = argv;
-  if (!base || !/^https?:\/\/[^/?#]+\/?$/.test(base)) return { error: "base must be an origin like https://host" };
+  if (!base || !/^https?:\/\/[^/?#]+\/?$/.test(base) || !URL.canParse(base)) return { error: "base must be an origin like https://host" };
+  // Which rows are asked depends on the name, so another spelling of it would leave rows out without a word.
+  const url = new URL(base);
+  if (url.origin !== base.replace(/\/$/, "") || url.hostname.endsWith(".")) return { error: "write base plainly: lower case, no default port, no dot at the end of the name" };
   let expectSha;
   let settling = false;
   let oldHostSeconds;
@@ -427,6 +448,16 @@ export function parseArgs(argv) {
 
 /** Red leads to a way back; "old host" must never look like it. */
 export const EXIT = { green: 0, red: 1, "old host": 3 };
+const NOT_DECIDED = "NOT DECIDED: this network still gets the old host. No reason for a way back; ask from another network, or later. Red rows of the new host, if the table has any, stay a finding.";
+
+/**
+ * How a run without --settle ends. An answer of the old host says nothing about the new one, however well its rows match;
+ * with --turkish-root the old host is the one asked about.
+ */
+export function outcome(rows, { turkishRoot = false } = {}) {
+  if (!turkishRoot && rows.some((r) => r.oldHost)) return "old host";
+  return rows.some((r) => r.problems.length) ? "red" : "green";
+}
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
@@ -437,14 +468,17 @@ async function main() {
   if (args.settling) {
     const { result, rows } = await settle(args.base, { expectSha: args.expectSha, turkishRoot: args.turkishRoot, oldHostSeconds: args.oldHostSeconds, say: (line) => console.log(line) });
     console.log(formatTable(rows));
-    console.log(result === "old host" ? "NOT DECIDED: this network still gets the old host. No reason for a way back; ask from another network, or later. Red rows of the new host, if the table has any, stay a finding." : result.toUpperCase());
+    console.log(result === "old host" ? NOT_DECIDED : result.toUpperCase());
     if (result === "red" && onlyZoneSettings(rows)) console.log(ZONE);
     process.exit(EXIT[result]);
   }
   const rows = await verify(args.base, { expectSha: args.expectSha, turkishRoot: args.turkishRoot, leadsToRoot: args.leadsToRoot });
   console.log(formatTable(rows));
+  const result = outcome(rows, args);
+  if (result === "old host") console.log(NOT_DECIDED);
   if (onlyZoneSettings(rows)) console.log(ZONE);
-  process.exit(rows.some((r) => r.problems.length) ? 1 : 0);
+  process.exit(EXIT[result]);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+// The real path: started through a linked folder, the module is known by where it lies, not by the way it was named.
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) await main();

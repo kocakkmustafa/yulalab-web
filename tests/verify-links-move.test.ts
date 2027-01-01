@@ -1,6 +1,7 @@
 // @vitest-environment node
 // YL-110: scripts/verify-links-move.mjs against made-up hosts; no network.
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -188,4 +189,16 @@ it("arguments", () => {
   expect(parseArgs(["read", `${HOST}/`, "a.json"])).toEqual({ mode: "read", base: HOST, file: "a.json", waitSeconds: 0, release: undefined });
   expect(parseArgs(["compare", HOST, "a.json", "--release", "../links", "--wait-minutes", "35"])).toMatchObject({ waitSeconds: 2_100, release: "../links" });
   for (const wrong of [[], ["read", HOST], ["read", "http://links.yulalab.com", "a"], ["read", `${HOST}/x`, "a"], ["write", HOST, "a"], ["read", HOST, "a", "--wait-minutes", "3"], ["compare", HOST, "a", "--wait-minutes", "0"], ["compare", HOST, "a", "--release"], ["compare", HOST, "--release", "x"]]) expect(parseArgs(wrong).error, wrong.join(" ")).toBeTruthy();
+});
+
+it("started through a linked folder it runs, and a wrong argument ends with 64", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "links-link-"));
+  try {
+    symlinkSync(path.resolve(import.meta.dirname, "../scripts"), path.join(dir, "linked"));
+    const got = spawnSync(process.execPath, [path.join(dir, "linked/verify-links-move.mjs")], { encoding: "utf8" });
+    expect(got.status).toBe(64);
+    expect(got.stderr).toContain("usage");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
