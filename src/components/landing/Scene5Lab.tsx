@@ -75,7 +75,7 @@ export function Scene5Lab({ t, locale }: { t: Translate; locale: string }) {
           data-scene5-kind="decision"
           className="home-card"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="home-between">
             <span className="home-badge">
               {t("scene5.kindDecision")}
             </span>
@@ -83,7 +83,7 @@ export function Scene5Lab({ t, locale }: { t: Translate; locale: string }) {
               {DECISION.date}
             </time>
           </div>
-          <h3 className="mt-3 font-display text-xl font-semibold text-ink-50">
+          <h3 className="home-note-title">
             {t("scene5.decision.title")}
           </h3>
           <Fields t={t} locale={locale} written={decisionWritten} />
@@ -121,7 +121,7 @@ export function Scene5Lab({ t, locale }: { t: Translate; locale: string }) {
               data-scene5-kind="note"
               className="home-card"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="home-between">
                 <span className="home-badge-solid">
                   {t("scene5.kindNote")}
                 </span>
@@ -129,13 +129,13 @@ export function Scene5Lab({ t, locale }: { t: Translate; locale: string }) {
                   {note.date}
                 </time>
               </div>
-              <h3 className="mt-3 font-display text-xl font-semibold text-ink-50">
+              <h3 className="home-note-title">
                 {title.written ? (
                   <a
                     href={`${localePath(locale, "/notes")}#${note.slug}`}
                     {...recordLangAttrs(title.lang, locale)}
                     data-scene5-note-link={note.slug}
-                    className="focusable underline underline-offset-4 hover:text-ink-200"
+                    className="focusable home-aside"
                   >
                     {title.text}
                   </a>
@@ -177,7 +177,7 @@ export function Scene5Lab({ t, locale }: { t: Translate; locale: string }) {
         <a
           href={localePath(locale, "/notes")}
           data-scene5-all-notes="true"
-          className="focusable inline-flex min-h-[44px] items-center text-base text-ink-50 underline underline-offset-4 hover:text-ink-200"
+          className="focusable home-more"
         >
           {t("scene5.allNotes")}
         </a>

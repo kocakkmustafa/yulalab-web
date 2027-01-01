@@ -25,15 +25,15 @@ export function Footer({ studioEnabled }: { studioEnabled: boolean }) {
 
   return (
     <footer data-site-footer="true" data-reveal className="mt-32 border-t border-hairline">
-      <div className="px-[clamp(24px,3.5vw,50px)] pt-16 lg:pt-24 pb-6 lg:pb-8 grid gap-8 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_auto] text-[14px]">
-       <div className="grid grid-cols-2 gap-10 min-w-0 lg:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="foot-top">
+       <div className="foot-cols">
         <div className="col-span-2 md:col-span-1">
           <span className="font-display text-2xl font-semibold">Yula Lab</span>
-          <p className="mt-2 lg:mt-1 text-sm text-ink-300 leading-relaxed max-w-[26ch]">
+          <p className="foot-claim">
             {t("tagline")}
           </p>
-          <div className="mt-4 lg:mt-2 flex flex-wrap items-center gap-x-6 gap-y-0">
-          <div className="font-mono text-[11px] tracking-widest text-ink-300 uppercase">
+          <div className="foot-row">
+          <div className="foot-head">
             {t("location")}
           </div>
           <div className="flex items-center gap-1">
@@ -48,7 +48,7 @@ export function Footer({ studioEnabled }: { studioEnabled: boolean }) {
                     target="_blank"
                     rel="noreferrer"
                     aria-label={SOCIAL_LABEL[key]}
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-300 transition-opacity hover:opacity-70 focusable"
+                    className="focusable foot-icon"
                   >
                     <Icon size={16} />
                   </a>
@@ -60,7 +60,7 @@ export function Footer({ studioEnabled }: { studioEnabled: boolean }) {
         </div>
 
         <div className="break-any">
-          <div className="font-mono text-[11px] tracking-widest text-ink-300 uppercase mb-4">
+          <div className="foot-label">
             {t("founderHeading")}
           </div>
           <div className="text-sm text-ink-200">{company.founder.name}</div>
@@ -69,21 +69,21 @@ export function Footer({ studioEnabled }: { studioEnabled: boolean }) {
           </div>
         </div>
        </div>
-        <div className="flex flex-col items-start gap-2 lg:items-end text-[16px]">
+        <div className="foot-end">
           {([["/contact", t("navContact")], ["/support", t("navSupport")]] as const).map(([href, label]) => (
-            <Link key={href} href={href} className="focusable inline-flex min-h-[44px] items-center gap-3 text-ink-200">
+            <Link key={href} href={href} className="focusable foot-social">
               <span>{label}</span>
-              <span aria-hidden="true" className="inline-flex h-[30px] w-[30px] items-center justify-center rounded-full border border-current">
+              <span aria-hidden="true" className="foot-ring">
                 <ArrowUpRight size={14} strokeWidth={1.6} />
               </span>
             </Link>
           ))}
         </div>
       </div>
-      <div className="px-[clamp(24px,3.5vw,50px)] pb-2 grid gap-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+      <div className="foot-nav">
         <div className="footer-links">
         <div>
-            <div className="font-mono text-[11px] tracking-widest text-ink-300 uppercase mb-4">
+            <div className="foot-label">
               {t("projectsHeading")}
             </div>
             <ul className={`flex flex-col gap-2.5 max-md:gap-0 text-sm text-ink-200 ${LINK_ROWS}`}>
@@ -101,7 +101,7 @@ export function Footer({ studioEnabled }: { studioEnabled: boolean }) {
           </div>
 
           <div>
-            <div className="font-mono text-[11px] tracking-widest text-ink-300 uppercase mb-4">
+            <div className="foot-label">
               {t("companyHeading")}
             </div>
             <ul className={`flex flex-col gap-2.5 max-md:gap-0 text-sm text-ink-200 lg:grid lg:grid-flow-col lg:grid-rows-6 lg:!gap-x-10 lg:!gap-y-0 ${LINK_ROWS}`}>
@@ -137,7 +137,7 @@ export function Footer({ studioEnabled }: { studioEnabled: boolean }) {
           </div>
 
           <div>
-            <div className="font-mono text-[11px] tracking-widest text-ink-300 uppercase mb-4">
+            <div className="foot-label">
               {t("legalHeading")}
             </div>
             <ul className={`flex flex-col gap-2.5 max-md:gap-0 text-sm text-ink-200 ${LINK_ROWS}`}>
@@ -165,7 +165,7 @@ export function Footer({ studioEnabled }: { studioEnabled: boolean }) {
 
         </div>
         <div
-          className="text-ink-50 lg:text-right text-[32px] leading-tight font-semibold"
+          className="foot-sign"
           style={{ fontFamily: "var(--font-sans), system-ui, sans-serif" }}
         >
           ©{year} Yula Lab

@@ -14,6 +14,7 @@ import { FontPreload } from "@/components/layout/FontPreload";
 import { LanguageLine, SavedLanguage } from "@/components/layout/LanguageLine";
 import { LanguagesWithoutScript } from "@/components/layout/LanguagesWithoutScript";
 import { InlineScript } from "@/components/common/InlineScript";
+import { SpeedScript } from "@/components/common/SpeedScript";
 import { StructuredData } from "@/components/common/StructuredData";
 import { routing } from "@/i18n/routing";
 import { DEFAULT_LOCALE, localeAlternates, OG_LOCALES, localePath } from "@/i18n/locales";
@@ -25,7 +26,6 @@ import { studioEnabled } from "@/server/studio-surface";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { THEME_COLORS } from "@/lib/theme";
 import { fieldSpeedScript } from "@/lib/field-speed";
-import { MEASUREMENT_TEXTS } from "@/data/measurement-choice-texts";
 import { activePurposes } from "@/lib/measurement-choice";
 
 // W1: tek govde+baslik ailesi Hanken Grotesk (degisken agirlik), menu/etiket IBM Plex Mono.
@@ -141,7 +141,7 @@ export default async function LocaleLayout({
         <meta name="color-scheme" content="light dark" />
         <meta name="theme-color" content={THEME_COLORS.dark} />
         <InlineScript name="theme" />
-        {speedScript ? <script dangerouslySetInnerHTML={{ __html: speedScript }} /> : null}
+        {speedScript ? <SpeedScript /> : null}
         <InlineScript name="monoLater" />
         <InlineScript name="pageFiles" />
       </head>
@@ -155,7 +155,7 @@ export default async function LocaleLayout({
             {headerT("skipToContent")}
           </a>
           {locale === DEFAULT_LOCALE ? <LanguageLine /> : null}
-          {MeasurementChoice ? <MeasurementChoice purposes={activePurposes()} texts={MEASUREMENT_TEXTS[locale]} /> : null}
+          {MeasurementChoice ? <MeasurementChoice purposes={activePurposes()} locale={locale} /> : null}
           <SiteEffects />
           <SceneHost>
             <Header />

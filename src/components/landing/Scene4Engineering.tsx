@@ -70,9 +70,9 @@ export function Scene4Engineering({
             <li
               key={principle.key}
               data-scene4-principle={principle.key}
-              className="overflow-hidden rounded-2xl border border-ink-50/15"
+              className="home-box"
             >
-              <h3 className="p-5 pb-0 font-display text-xl font-semibold md:p-6 md:pb-0">
+              <h3 className="home-card-title">
                 {t(`scene4.principles.${principle.key}.name`)}
               </h3>
               <div
@@ -80,7 +80,7 @@ export function Scene4Engineering({
                 data-scene4-tag={source ? "capability" : "none"}
                 className="home-now"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="home-between">
                   <p className="home-tag">
                     {t("scene4.currentLabel")}
                   </p>
@@ -119,7 +119,7 @@ export function Scene4Engineering({
                 data-scene4-cell="planned"
                 className="home-next"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="home-between">
                   <p className="home-tag">
                     {t("scene4.plannedLabel")}
                   </p>
@@ -146,7 +146,7 @@ export function Scene4Engineering({
             <a
               href={localePath(locale, "/operating-system")}
               data-scene4-link="operating-system"
-              className="focusable inline-flex min-h-[44px] items-center text-ink-50 underline underline-offset-4"
+              className="focusable home-inline"
             >
               {t("scene4.linkOperatingSystem")}
             </a>
@@ -156,7 +156,7 @@ export function Scene4Engineering({
               <a
                 href={localePath(locale, "/studio")}
                 data-scene4-link="studio"
-                className="focusable inline-flex min-h-[44px] items-center text-ink-50 underline underline-offset-4"
+                className="focusable home-inline"
               >
                 {t("scene4.linkStudio")}
               </a>
@@ -164,7 +164,7 @@ export function Scene4Engineering({
               <a
                 href={localePath(locale, "/transparency")}
                 data-scene4-link="transparency"
-                className="focusable inline-flex min-h-[44px] items-center text-ink-50 underline underline-offset-4"
+                className="focusable home-inline"
               >
                 {t("scene4.linkTransparency")}
               </a>
