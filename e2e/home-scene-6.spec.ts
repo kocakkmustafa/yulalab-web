@@ -72,7 +72,7 @@ for (const view of VIEWS) {
         "/tr/privacy/braavolabs",
       );
       await expect(scene.locator('[data-scene6-line="control.braavolabs"]')).toContainText(
-        "Para harcayan adımlar açık bir insan onayını bekler",
+        "Ajanın onay istediğinde son söz senin. Roller ve izinler.",
       );
     });
 
@@ -83,8 +83,7 @@ for (const view of VIEWS) {
       await expect(line("protection.lifeos")).toContainText("sunucuya gönderilmez");
       await expect(line("protection.braavolabs")).toContainText("Braavolabs mobil uygulamasında veri sunucularda işlenir");
       await expect(line("protection.braavolabs")).toContainText("yalnız mobil uygulamayı kapsar");
-      await expect(line("protection.ostinato")).toContainText("Ostinato: Mikrofonu sen başlatırsın; mikrofonsuz bazı dersler geçilmiş sayılmaz.");
-      await expect(line("protection.ostinato")).toContainText("geçici bir ses dosyası tutulur ve bu dosya hiçbir zaman yüklenmez");
+      await expect(line("protection.ostinato")).toContainText("Ostinato: Uygulama yalnız sen başlatınca dinler. Sesin cihazında kalır.");
       await expect(line("protection.others")).toContainText("Lissom, Gravita, Choreia, JabLab");
       await expect(line("protection.others")).toContainText("kayıtları bir veri akışı anlatmıyor");
       await expect(line("control.lifeos")).toContainText("uygulamada sunulduğunda ve kullanmayı seçersen");
@@ -171,7 +170,7 @@ test.describe("scene 6 in English", () => {
     expect(text).not.toMatch(/\d/);
     expect(text).not.toMatch(FORBIDDEN);
     await expect(scene.getByRole("list", { name: /four rows/i })).toBeVisible();
-    await expect(scene.locator('[data-scene6-line="protection.ostinato"]')).toContainText("Ostinato: You start the microphone yourself; without it, some lessons do not count as passed.");
+    await expect(scene.locator('[data-scene6-line="protection.ostinato"]')).toContainText("Ostinato: The app listens only when you start it. Your sound stays on your device.");
     await expect(scene.locator('[data-scene6-line="protection.braavolabs"]')).toContainText("In the Braavolabs mobile app");
     await expect(scene.locator('[data-scene6-line="control.lifeos"]')).toContainText(
       "when it is offered in the app and you choose to use it",
