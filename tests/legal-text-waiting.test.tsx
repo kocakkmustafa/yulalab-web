@@ -53,6 +53,8 @@ afterEach(() => nextTextsReset());
 describe.each(WAITING)("$name", ({ page: name, step, text }) => {
   it("is not on the published page", async () => {
     vi.resetModules();
+    // The published text, whichever text is on today.
+    vi.doMock("@/data/privacy-notice-switch", () => ({ PRIVACY_NOTICE_LIVE: false, NEXT_NOTICE_VERSION: null }));
     for (const locale of SUPPORTED_LOCALES) expect(await page(name, locale), locale).not.toContain(text[locale]);
   }, 60_000);
 

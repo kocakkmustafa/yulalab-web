@@ -13,6 +13,8 @@ import { text } from "@/lib/localized";
 
 vi.mock("next-intl/server", () => ({ setRequestLocale: () => undefined }));
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
+// The page with the published text, whichever text is on today; the next text is read from its own file below.
+vi.mock("@/data/privacy-notice-switch", () => ({ PRIVACY_NOTICE_LIVE: false, NEXT_NOTICE_VERSION: null }));
 
 /**
  * The microphone in Ostinato: measured lessons are passed with it and some of them open the next part of the course. The Motion
