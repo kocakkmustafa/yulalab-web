@@ -31,6 +31,16 @@ export const LEGAL_STEP_AFTER: Readonly<Partial<Record<LegalStep, LegalStep>>> =
 };
 
 /**
+ * A step whose texts tell of more than one thing: the day from which each of them is so, `null` while it is not. All of them
+ * are so from one day, and that is the day of the step; a part that is so before `LEGAL_TEXT_DAY` counts from that day on.
+ * Written when the change is made, also while the texts are not shown yet: without it the page would say the old thing.
+ */
+export type LegalStepParts = Readonly<Partial<Record<LegalStep, Readonly<Record<string, string | null>>>>>;
+export const LEGAL_STEP_PARTS: LegalStepParts = {
+  approvalRecords: { approvalAnswers: null, daysOfUse: null },
+};
+
+/**
  * The day on which the next legal texts are first on the pages: the day of every paragraph and note without a step. Written
  * once, together with the first `NEXT_NOTICE_VERSION`, and never changed after that: a later notice has a new version, the
  * other pages do not.
