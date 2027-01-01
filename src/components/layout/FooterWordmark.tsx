@@ -33,10 +33,10 @@ export function FooterWordmark() {
       ref={ref}
       aria-hidden="true"
       data-footer-wordmark={state}
-      className="footer-wordmark overflow-hidden px-2 text-ink-50 select-none"
+      className="footer-wordmark foot-word"
       dir="ltr"
     >
-      <svg viewBox="0 0 1000 250" className="block w-full h-auto translate-y-[9%]" preserveAspectRatio="xMidYMax meet">
+      <svg viewBox="0 0 1000 250" className="foot-art" preserveAspectRatio="xMidYMax meet">
         {/* One word, one Y: the brand Y mark stands in for the first letter of YULA and shares the
             baseline and cap height of "ULA" (founder: the reference has a single initial logo). */}
         <path

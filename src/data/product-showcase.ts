@@ -75,10 +75,9 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         title: { tr: "Anlat, kaydolsun.", en: "Say it, and it's logged." },
         body: {
-          tr: "Gününü konuşarak ya da yazarak anlatırsın; LifeOS anlattığını ilgili alanlara kayıt olarak önerir, sen onaylarsın.",
-          en: "Describe your day by voice or text; LifeOS suggests entries for each area and you confirm them.",
+          tr: "Hayatını not etmenin kolay yolu: konuşur gibi anlat, sen onayla, LifeOS kaydetsin.",
+          en: "The easy way to note your life down: tell it the way you'd talk, you confirm, and LifeOS saves it.",
         },
-        roadmap: true,
       },
       {
         title: { tr: "Alanlar arası bağlantılar.", en: "Connections across areas." },
@@ -302,8 +301,8 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         title: { tr: "Yazılı dersler, ücretsiz başlangıç.", en: "Written lessons, a free start." },
         body: {
-          tr: "Gitarın ilk seviyesi (39 ders) ücretsizdir ve hesap gerektirmez; mikrofonlu pratik isteğe bağlıdır.",
-          en: "The first level of guitar (39 lessons) is free and needs no account, and practising with the microphone is optional.",
+          tr: "Gitarın ilk seviyesi (39 ders) ücretsizdir ve hesap gerektirmez. Mikrofonsuz da pratik yapabilirsin; ama ölçülü dersler mikrofonla geçilir ve bazıları sonraki bölümü açar.",
+          en: "The first level of guitar (39 lessons) is free and needs no account. You can practise without the microphone, but measured lessons are passed with it, and some of them open the next part.",
         },
       },
       {

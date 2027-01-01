@@ -36,29 +36,29 @@ export function Scene1Identity({ t, ts }: { t: Translate; ts: Translate }) {
       <div
         role="group"
         aria-label={t("scene1.ctaLabel")}
-        className="mt-8 flex flex-col gap-3 sm:flex-row"
+        className="home-buttons"
       >
         <a
           href={"#" + sceneId(3)}
           data-scene1-cta="products"
-          className="scene1-cta inline-flex min-h-[48px] items-center justify-center rounded-full bg-ink-50 px-6 text-sm font-semibold text-[rgb(var(--yula-page-rgb))] transition-opacity hover:opacity-90"
+          className="scene1-cta home-cta"
         >
           {t("scene1.ctaProducts")}
         </a>
         <a
           href={"#" + sceneId(4)}
           data-scene1-cta="how"
-          className="scene1-cta inline-flex min-h-[48px] items-center justify-center rounded-full border border-ink-50/30 px-6 text-sm font-semibold text-ink-50 transition-colors hover:border-ink-50/60"
+          className="scene1-cta transition-colors home-cta-2"
         >
           {t("scene1.ctaHow")}
         </a>
       </div>
 
       <div data-scene1-signals="true" className="mt-12">
-        <h3 className="font-mono text-[11px] tracking-widest uppercase text-ink-300">
+        <h3 className="home-label">
           {t("scene1.signalsLabel")}
         </h3>
-        <ul className="mt-4 grid gap-4 md:grid-cols-3">
+        <ul className="home-three">
           {SIGNALS.map(({ key, status }) => (
             <li
               key={key}
@@ -66,7 +66,7 @@ export function Scene1Identity({ t, ts }: { t: Translate; ts: Translate }) {
               className="home-signal"
             >
               <div className="flex items-center justify-between gap-3">
-                <span className="font-display text-base font-semibold">
+                <span className="home-name">
                   {t(`scene1.signals.${key}.product`)}
                 </span>
                 <span className="flex gap-1.5">
@@ -81,8 +81,8 @@ export function Scene1Identity({ t, ts }: { t: Translate; ts: Translate }) {
                   </span>
                 </span>
               </div>
-              <p className="mt-4 text-sm text-ink-300">
-                <span className="font-mono text-[10px] tracking-widest uppercase">
+              <p className="home-small">
+                <span className="home-kick">
                   {t("scene1.intentLabel")}
                 </span>
                 <span className="mt-1 block text-base text-ink-50">
@@ -91,13 +91,13 @@ export function Scene1Identity({ t, ts }: { t: Translate; ts: Translate }) {
               </p>
               <span
                 aria-hidden="true"
-                className="my-3 flex items-center gap-2 text-ink-300"
+                className="home-note"
               >
-                <span className="h-px flex-1 bg-ink-50/25" />
-                <span className="scene1-pulse h-1.5 w-1.5 rounded-full bg-current" />
+                <span className="home-stroke" />
+                <span className="scene1-pulse home-dot" />
               </span>
               <p className="text-sm text-ink-300">
-                <span className="font-mono text-[10px] tracking-widest uppercase">
+                <span className="home-kick">
                   {t("scene1.resultLabel")}
                 </span>
                 <span className="mt-1 block text-base text-ink-50">
