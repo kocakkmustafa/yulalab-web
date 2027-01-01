@@ -1,7 +1,7 @@
 {
   "site": {
     "title": "Yula Lab — Geleceğin ürünlerini bugün tasarlıyoruz.",
-    "description": "Yula Lab kendi ürünlerini geliştirir ve AI danışmanlığı sunar: iş akışı değerlendirmesinden prototipe, entegrasyona ve ölçüme."
+    "description": "Yula Lab kendi ürünlerini geliştiren ve AI danışmanlığı veren bir ürün laboratuvarıdır."
   },
   "header": {
     "home": "Ana Sayfa",
@@ -96,7 +96,7 @@
       "seffaflik": "Şeffaflık",
       "birlesme": "Yula Lab"
     },
-    "heroEyebrow": "Tek kişilik AI ürün laboratuvarı · Türkiye",
+    "heroEyebrow": "Bağımsız AI ürün laboratuvarı · Türkiye",
     "heroTitleA": "Az sayıda ürün.",
     "heroTitleB": "Uzun süre üzerinde düşünülmüş.",
     "heroLede": "Yula Lab kendi ürünlerini geliştirir ve AI danışmanlığı sunar: iş akışı değerlendirmesinden prototipe, entegrasyona ve ölçüme.",
@@ -320,7 +320,7 @@
     "otherAlso": "Ayrıca",
     "lifeos": {
       "eyebrow": "Ürün {n} · Kişisel yaşam işletim sistemi",
-      "lede": "Gündelik hayatın için ikinci beyin: sağlık, finans, varlıklar, eğitim ve yaşam tek bir sakin görünümde. Kayıtların önce cihazında tutulur ve LifeOS seninle birlikte büyür.",
+      "lede": "Hayatını not etmenin kolay yolu: konuşur gibi anlat, sen onayla, LifeOS kaydetsin. Kayıtlar cihazında kalır ve hesap gerekmez. Bazı özellikler App Store aboneliği gerektirir.",
       "pitchTitle": "Hayatının dağınık kayıtları, tek bir sakin yerde.",
       "pitch1Title": "Yaz ya da söyle, sen onayla.",
       "pitch1Body": "Ne harcadığını, nasıl uyuduğunu ya da bugün nasıl hissettiğini tek cümleyle anlat; LifeOS onu doğru alana kayıt olarak hazırlar, sen onaylarsın. Fiş için kamerayı tutman yeterli: metni telefonun okur, görüntüyü saklamaz.",
@@ -409,28 +409,28 @@
     },
     "gravita": {
       "eyebrow": "Ürün {n} · Beceri ve kuvvet",
-      "lede": "Gravita araştırma aşamasında. Fikir: kendi vücut ağırlığınla adım adım kuvvet ve beceri pratiği. Kullanılamıyor ve yayın tarihi yok.",
+      "lede": "Gravita: Vücut ağırlığıyla kuvvet pratiği uygulaması. Araştırmada.",
       "ctaTitle": "Araştırmada",
-      "ctaBody": "Bu uygulama kullanılamıyor ve yayın tarihi yok. Soruların için bize yaz.",
+      "ctaBody": "Soruların için bize yaz.",
       "ctaSecondary": "E-posta ile sor"
     },
     "lissom": {
       "eyebrow": "Ürün {n} · Yoga ve mobilite",
-      "lede": "Lissom araştırma aşamasında. Fikir: kendi temponda yoga ve mobilite pratiği. Kullanılamıyor ve yayın tarihi yok.",
+      "lede": "Lissom: Kendi temponda yoga pratiği uygulaması. Araştırmada.",
       "ctaTitle": "Araştırmada",
-      "ctaBody": "Bu uygulama kullanılamıyor ve yayın tarihi yok. Soruların için bize yaz.",
+      "ctaBody": "Soruların için bize yaz.",
       "ctaSecondary": "E-posta ile sor"
     },
     "jablab": {
       "eyebrow": "Ürün {n} · Gölge antrenmanı",
-      "lede": "JabLab araştırma aşamasında. Fikir: boks ve diğer dövüş sanatlarında temassız solo pratik. Kullanılamıyor ve yayın tarihi yok.",
+      "lede": "JabLab: Temassız solo boks pratiği uygulaması. Araştırmada.",
       "ctaTitle": "Araştırmada",
-      "ctaBody": "Bu uygulama kullanılamıyor ve yayın tarihi yok. Soruların için bize yaz.",
+      "ctaBody": "Soruların için bize yaz.",
       "ctaSecondary": "E-posta ile sor"
     },
     "ostinato": {
       "eyebrow": "Ürün {n} · Müzik pratiği",
-      "lede": "Gitarı ilk sesten itibaren kendi temponda, ölçülü pratikle öğren; kulağını alıştırmalar ve alkışla eğit. Ders ilerlemen cihazında kalır.",
+      "lede": "Seni dinleyen gitar ve kulak eğitimi uygulaması. Ders ilerlemen cihazında kalır.",
       "pitchTitle": "Çaldığın her notayı duyan bir pratik koçu.",
       "pitch1Title": "Doğru mu çaldın? Artık bilirsin.",
       "pitch1Body": "Mikrofonu başlatıp çalarsın; Ostinato her notayı doğru, farklı nota ya da duyamadım diye işaretler. Emin olamadığında tahmin etmez. Uygulamanın kendi metni sesin cihazında işlendiğini ve yüklenmediğini söyler.",
@@ -462,9 +462,9 @@
     },
     "choreia": {
       "eyebrow": "Ürün {n} · Dans pratiği",
-      "lede": "Choreia araştırma aşamasında. Fikir: ilk adımdan başlayan solo dans pratiği. Kullanılamıyor ve yayın tarihi yok.",
+      "lede": "Choreia: Solo dans pratiği uygulaması. Araştırmada.",
       "ctaTitle": "Araştırmada",
-      "ctaBody": "Bu uygulama kullanılamıyor ve yayın tarihi yok. Soruların için bize yaz.",
+      "ctaBody": "Soruların için bize yaz.",
       "ctaSecondary": "E-posta ile sor"
     },
     "claimsHeading": "İddialar ve kaynakları",
@@ -625,7 +625,7 @@
     "hero": {
       "eyebrow": "YULA LAB · BAĞIMSIZ ÜRÜN LABORATUVARI",
       "title": "Az sayıda ürün. Uzun süre düşünülmüş.",
-      "lede": "Yula Lab kendi ürünlerini geliştirir ve AI danışmanlığı sunar: iş akışı değerlendirmesinden prototipe, entegrasyona ve ölçüme.",
+      "lede": "Yula Lab kendi ürünlerini geliştiren ve AI danışmanlığı veren bir ürün laboratuvarıdır.",
       "notice": "Kayıtlar ve kaynaklar şeffaflık sayfasında.",
       "scroll": "Kaydırarak ilerle"
     },
@@ -788,7 +788,7 @@
       "intakeLanguageNotice": "Bu dilde çevrimiçi form henüz kullanıma açık değil. Aşağıdaki adresle e-posta gönderebilirsiniz; arayüz dili yanıt dili veya teslim süresi taahhüdü değildir."
     },
     "intro": "Kendi ürünlerimize uyguladığımız disiplini sizin ürününüze uygularız: her iddia kaynaklı, her rakam tarihli, bayatlayan her şey görünür.",
-    "noPromiseBody": "Sonuç garantisi vermeyiz — ölçüm ne derse onu yayınlarız, hoşumuza gitmese de. Sermaye ya da yatırım sağlamıyoruz. Bugüne kadar hiçbir dış müşteri işini tamamlamadık; bunu gizlemek yerine yazıyoruz.",
+    "noPromiseBody": "Sonuç garantisi vermeyiz; ölçüm ne derse onu yayınlarız. Sermaye ya da yatırım sağlamıyoruz.",
     "noPromiseTitle": "Vermediğimiz sözler",
     "notForTitle": "Kimler için değil",
     "notFor": [
@@ -826,7 +826,7 @@
   "consulting": {
     "eyebrow": "AI DANIŞMANLIĞI · Yula Lab",
     "title": "Yapay zekâyı işinizde faydaya dönüştürün.",
-    "intro": "Somut bir iş probleminden test edilebilir prototipe ve sürdürülebilir entegrasyona. AI’ın değer kattığı alanları belirliyor, uygun iş akışını kuruyor ve sınırlarını ölçüyoruz.",
+    "intro": "Yapay zekâ danışmanlığı: yapay zekânın işinize nerede değer kattığını birlikte bulduğumuz hizmet.",
     "servicesTitle": "Birlikte çalışabileceğimiz alanlar",
     "services": [
       {
@@ -903,17 +903,17 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Bir işi tarif et.",
-          "result": "Sohbet ajanı işi üstlenir; her çalıştırmanın maliyetini görürsün."
+          "result": "Yapay zekâ ajanların için kontrol merkezi: onlar çalışır, sen izler ve karar verirsin."
         },
         "s2": {
           "product": "LifeOS",
           "intent": "Sağlığını, paranı ve varlıklarını tek yerde tut.",
-          "result": "Beş yaşam alanı tek uygulamada; kayıtlar cihazında kalır, hesap gerekmez."
+          "result": "Hayatını not etmenin kolay yolu: konuşur gibi anlat, sen onayla, LifeOS kaydetsin."
         },
         "s3": {
           "product": "Ostinato",
           "intent": "Gitara ilk sesten başla.",
-          "result": "Ölçülü pratikle adım adım ilerler, kulağını alıştırmalarla eğitirsin."
+          "result": "Seni dinleyen gitar ve kulak eğitimi uygulaması."
         }
       }
     },
@@ -932,7 +932,7 @@
         "p1": {
           "pattern": "Daha fazla ekran, giriş ve model seçimi",
           "approach": "Tek uygulama, hesap gerekmez",
-          "detail": "LifeOS: beş yaşam alanı bir arada, çevrimdışı öncelikli."
+          "detail": "LifeOS: Hayatını not etmenin kolay yolu: konuşur gibi anlat, sen onayla, LifeOS kaydetsin."
         },
         "p2": {
           "pattern": "Hatalı kesinlik",

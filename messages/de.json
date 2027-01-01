@@ -1,7 +1,7 @@
 {
   "site": {
     "title": "Yula Lab — Wir gestalten heute die Produkte von morgen.",
-    "description": "Yula Lab entwickelt eigene Produkte und bietet KI-Beratung: von der Analyse von Arbeitsabläufen bis zu Prototypen, Integrationen und Evaluation."
+    "description": "Yula Lab ist ein Produktlabor, das eigene Produkte entwickelt und KI-Beratung anbietet."
   },
   "header": {
     "home": "Start",
@@ -96,7 +96,7 @@
       "seffaflik": "Transparenz",
       "birlesme": "Yula Lab"
     },
-    "heroEyebrow": "Ein KI-Produktlabor mit einer Person · Türkiye",
+    "heroEyebrow": "Unabhängiges KI-Produktlabor · Türkiye",
     "heroTitleA": "Wenige Produkte.",
     "heroTitleB": "Lange durchdacht.",
     "heroLede": "Yula Lab entwickelt eigene Produkte und bietet KI-Beratung: von der Analyse von Arbeitsabläufen bis zu Prototypen, Integrationen und Evaluation.",
@@ -320,7 +320,7 @@
     "otherAlso": "Außerdem",
     "lifeos": {
       "eyebrow": "Produkt {n} · Persönliches Lebens-Betriebssystem",
-      "lede": "Ein zweites Gehirn für den Alltag: Gesundheit, Finanzen, Vermögen, Bildung und Leben in einer ruhigen Ansicht. Ihre Aufzeichnungen bleiben vorrangig auf Ihrem Gerät, und LifeOS wächst mit Ihnen.",
+      "lede": "Der einfache Weg, Ihr Leben festzuhalten: Erzählen Sie es auf Englisch oder Türkisch so, wie Sie sprechen, bestätigen Sie, und LifeOS speichert es. Die Aufzeichnungen bleiben auf Ihrem Gerät, und es ist kein Konto nötig. Einige Funktionen erfordern ein Abonnement im App Store.",
       "pitchTitle": "Die verstreuten Aufzeichnungen Ihres Lebens, an einem ruhigen Ort.",
       "pitch1Title": "Tippen oder sagen Sie es, dann bestätigen Sie.",
       "pitch1Body": "Sagen Sie in einem Satz, was Sie ausgegeben haben, wie Sie geschlafen haben oder wie Sie sich heute fühlen; LifeOS bereitet den Eintrag im passenden Bereich vor, und Sie bestätigen ihn. Für einen Kassenbon richten Sie einfach die Kamera darauf: Ihr Smartphone liest den Text und behält das Bild nicht.",
@@ -409,28 +409,28 @@
     },
     "gravita": {
       "eyebrow": "Produkt {n} · Fähigkeiten & Kraft",
-      "lede": "Gravita befindet sich in der Forschungsphase. Die Idee: Schritt für Schritt Kraft- und Technikübung mit dem eigenen Körpergewicht. Es ist nicht verfügbar und hat keinen Erscheinungstermin.",
+      "lede": "Gravita: Eine App für Krafttraining mit dem eigenen Körpergewicht. In der Forschungsphase.",
       "ctaTitle": "In der Forschungsphase",
-      "ctaBody": "Diese App ist nicht verfügbar und hat keinen Erscheinungstermin. Fragen? Schreiben Sie uns.",
+      "ctaBody": "Fragen? Schreiben Sie uns.",
       "ctaSecondary": "Per E-Mail fragen"
     },
     "lissom": {
       "eyebrow": "Produkt {n} · Yoga & Beweglichkeit",
-      "lede": "Lissom befindet sich in der Forschungsphase. Die Idee: Yoga- und Mobilitätsübung im eigenen Tempo. Es ist nicht verfügbar und hat keinen Erscheinungstermin.",
+      "lede": "Lissom: Eine App, um Yoga in Ihrem eigenen Tempo zu üben. In der Forschungsphase.",
       "ctaTitle": "In der Forschungsphase",
-      "ctaBody": "Diese App ist nicht verfügbar und hat keinen Erscheinungstermin. Fragen? Schreiben Sie uns.",
+      "ctaBody": "Fragen? Schreiben Sie uns.",
       "ctaSecondary": "Per E-Mail fragen"
     },
     "jablab": {
       "eyebrow": "Produkt {n} · Schattentraining",
-      "lede": "JabLab befindet sich in der Forschungsphase. Die Idee: kontaktloses Solotraining im Boxen und in anderen Kampfkünsten. Es ist nicht verfügbar und hat keinen Erscheinungstermin.",
+      "lede": "JabLab: Eine App für kontaktloses Solo-Boxtraining. In der Forschungsphase.",
       "ctaTitle": "In der Forschungsphase",
-      "ctaBody": "Diese App ist nicht verfügbar und hat keinen Erscheinungstermin. Fragen? Schreiben Sie uns.",
+      "ctaBody": "Fragen? Schreiben Sie uns.",
       "ctaSecondary": "Per E-Mail fragen"
     },
     "ostinato": {
       "eyebrow": "Produkt {n} · Musikpraxis",
-      "lede": "Lernen Sie Gitarre ab dem ersten Ton, in Ihrem eigenen Tempo, mit gezieltem Üben, und schulen Sie Ihr Gehör mit Übungen und Klatschen. Ihr Lernfortschritt bleibt auf Ihrem Gerät.",
+      "lede": "Eine App für Gitarre und Gehörbildung, die Ihnen zuhört. Ihr Lernfortschritt bleibt auf Ihrem Gerät.",
       "pitchTitle": "Ein Übungscoach, der jede Note hört, die Sie spielen.",
       "pitch1Title": "Richtig gespielt? Jetzt wissen Sie es.",
       "pitch1Body": "Starten Sie das Mikrofon und spielen Sie; Ostinato markiert jede Note als richtig, eine andere Note oder nicht gehört. Wenn Ostinato unsicher ist, rät es nicht. Laut dem eigenen Text der App wird das Audio auf Ihrem Gerät verarbeitet und nicht hochgeladen.",
@@ -462,9 +462,9 @@
     },
     "choreia": {
       "eyebrow": "Produkt {n} · Tanzpraxis",
-      "lede": "Choreia befindet sich in der Forschungsphase. Die Idee: Solo-Tanzübung ab dem ersten Schritt. Es ist nicht verfügbar und hat keinen Erscheinungstermin.",
+      "lede": "Choreia: Eine App zum Üben von Solotanz. In der Forschungsphase.",
       "ctaTitle": "In der Forschungsphase",
-      "ctaBody": "Diese App ist nicht verfügbar und hat keinen Erscheinungstermin. Fragen? Schreiben Sie uns.",
+      "ctaBody": "Fragen? Schreiben Sie uns.",
       "ctaSecondary": "Per E-Mail fragen"
     },
     "claimsHeading": "Aussagen und Quellen",
@@ -625,7 +625,7 @@
     "hero": {
       "eyebrow": "YULA LAB · UNABHÄNGIGES PRODUKTLABOR",
       "title": "Wenige Produkte. Lange durchdacht.",
-      "lede": "Yula Lab entwickelt eigene Produkte und bietet KI-Beratung: von der Analyse von Arbeitsabläufen bis zu Prototypen, Integrationen und Evaluation.",
+      "lede": "Yula Lab ist ein Produktlabor, das eigene Produkte entwickelt und KI-Beratung anbietet.",
       "notice": "Aufzeichnungen und Quellen stehen auf der Transparenzseite.",
       "scroll": "Zum Fortfahren scrollen"
     },
@@ -788,7 +788,7 @@
       "intakeLanguageNotice": "Das Onlineformular ist in dieser Sprache noch nicht verfügbar. Sie können an die unten angegebene Adresse schreiben. Die Sprache der Oberfläche ist keine Zusage zur Antwortsprache oder Bearbeitungszeit."
     },
     "intro": "Die Disziplin, die wir an unsere eigenen Produkte anlegen, gilt auch für Ihres: jede Aussage mit Quelle, jede Zahl mit Datum, jede veraltete Angabe sichtbar als veraltet.",
-    "noPromiseBody": "Wir garantieren kein Ergebnis. Wir veröffentlichen, was die Messung zeigt, auch wenn es uns nicht gefällt. Wir stellen weder Kapital noch Investitionen bereit. Wir haben bisher noch keinen Auftrag für einen externen Kunden abgeschlossen. Das schreiben wir lieber hier hin, als es wegzulassen.",
+    "noPromiseBody": "Wir garantieren kein Ergebnis. Wir veröffentlichen, was die Messung zeigt. Wir stellen weder Kapital noch Investitionen bereit.",
     "noPromiseTitle": "Was wir nicht versprechen",
     "notForTitle": "Für wen es nicht gedacht ist",
     "notFor": [
@@ -826,7 +826,7 @@
   "consulting": {
     "eyebrow": "KI-BERATUNG · Yula Lab",
     "title": "Machen Sie KI für Ihr Unternehmen nutzbar.",
-    "intro": "Vom konkreten Geschäftsproblem zum testbaren Prototyp und einer wartbaren Integration. Wir helfen Teams zu entscheiden, wo KI einen Mehrwert bietet, den passenden Ablauf zu bauen und seine Grenzen zu messen.",
+    "intro": "KI-Beratung: eine Leistung, bei der wir gemeinsam herausfinden, wo KI Ihrem Geschäft einen Mehrwert bringt.",
     "servicesTitle": "Woran wir arbeiten können",
     "services": [
       {
@@ -903,17 +903,17 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Beschreiben Sie eine Aufgabe.",
-          "result": "Ein Chat-Agent übernimmt sie; die Kosten jedes Laufs sehen Sie."
+          "result": "Eine Kontrollzentrale für Ihre KI-Agenten: Die Agenten arbeiten, Sie schauen zu und entscheiden."
         },
         "s2": {
           "product": "LifeOS",
           "intent": "Gesundheit, Geld und Vermögen an einem Ort.",
-          "result": "Fünf Lebensbereiche in einer App; die Daten bleiben auf Ihrem Gerät, ein Konto ist nicht nötig."
+          "result": "Der einfache Weg, Ihr Leben festzuhalten: Erzählen Sie es auf Englisch oder Türkisch so, wie Sie sprechen, bestätigen Sie, und LifeOS speichert es."
         },
         "s3": {
           "product": "Ostinato",
           "intent": "Starten Sie die Gitarre mit dem ersten Ton.",
-          "result": "Schritt für Schritt mit gemessenem Üben vorankommen und das Gehör mit Übungen schulen."
+          "result": "Eine App für Gitarre und Gehörbildung, die Ihnen zuhört."
         }
       }
     },
@@ -932,7 +932,7 @@
         "p1": {
           "pattern": "Mehr Bildschirme, Anmeldungen und Modellwahlen",
           "approach": "Eine App, kein Konto nötig",
-          "detail": "LifeOS: fünf Lebensbereiche an einem Ort, Offline zuerst."
+          "detail": "LifeOS: Der einfache Weg, Ihr Leben festzuhalten: Erzählen Sie es auf Englisch oder Türkisch so, wie Sie sprechen, bestätigen Sie, und LifeOS speichert es."
         },
         "p2": {
           "pattern": "Falsche Gewissheit",
