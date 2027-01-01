@@ -12,8 +12,8 @@ export const choreia: ProjectConfig = {
     en: "Solo Dance Practice",
   },
   tagline: {
-    tr: "Araştırmada. Yayın tarihi yok.",
-    en: "In research. No release date.",
+    tr: "Solo dans pratiği uygulaması.",
+    en: "A solo dance practice app.",
   },
   description: {
     tr: "Choreia araştırma aşamasında. Fikir: ilk adımdan başlayan solo dans pratiği. Henüz kullanılamıyor ve yayın tarihi yok.",
