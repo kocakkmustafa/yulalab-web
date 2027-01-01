@@ -56,7 +56,8 @@ describe.each(WAITING)("$name", ({ page: name, step, text }) => {
     for (const locale of SUPPORTED_LOCALES) expect(await page(name, locale), locale).not.toContain(text[locale]);
   }, 60_000);
 
-  it.runIf(step)("is not on the next page before its day", async () => {
+  // Only a text that waits for a named step has a day to be before.
+  if (step) it("is not on the next page before its day", async () => {
     on();
     for (const locale of SUPPORTED_LOCALES) expect(await page(name, locale), locale).not.toContain(text[locale]);
   }, 60_000);
