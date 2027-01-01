@@ -75,10 +75,9 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         title: { tr: "Anlat, kaydolsun.", en: "Say it, and it's logged." },
         body: {
-          tr: "Gününü konuşarak ya da yazarak anlatırsın; LifeOS anlattığını ilgili alanlara kayıt olarak önerir, sen onaylarsın.",
-          en: "Describe your day by voice or text; LifeOS suggests entries for each area and you confirm them.",
+          tr: "Hayatını not etmenin kolay yolu: konuşur gibi anlat, sen onayla, LifeOS kaydetsin.",
+          en: "The easy way to note your life down: tell it the way you'd talk, you confirm, and LifeOS saves it.",
         },
-        roadmap: true,
       },
       {
         title: { tr: "Alanlar arası bağlantılar.", en: "Connections across areas." },
@@ -166,22 +165,24 @@ export const productShowcase: Record<string, ProductShowcase> = {
         },
       },
       {
-        title: { tr: "Masaüstü ve terminal.", en: "Desktop and terminal." },
+        title: { tr: "Terminal.", en: "Terminal." },
         body: {
-          tr: "macOS ve Windows uygulaması ile komut satırı aracı; kendi API anahtarlarınla çalışır.",
-          en: "Apps for macOS and Windows and a command-line tool, working with your own API keys.",
+          tr: "Komut satırı aracı Mac'te kendi API anahtarınla çalışır.",
+          en: "The command-line tool works on a Mac with your own API key.",
         },
-        // Built on main but not published yet; drop the label once desktop
-        // and CLI 1.1.0 ship (Yönetim, 2026-11-02).
+      },
+      {
+        title: { tr: "Masaüstü.", en: "Desktop." },
+        body: { tr: "macOS ve Windows uygulaması.", en: "Apps for macOS and Windows." },
+        // Drop the label once a desktop download is shown to be open to customers.
         soon: true,
       },
       {
         title: { tr: "Kodlama ajanı.", en: "A coding agent." },
         body: {
-          tr: "Proje klasöründe kod okuyan, yazan ve komut çalıştıran bir ajan; her adım onaylı ve izlenebilir.",
-          en: "An agent that reads and writes code and runs commands in your project folder, with every step approved and traceable.",
+          tr: "Proje klasöründe kod okuyan, yazan ve komut çalıştıran bir ajan; komut satırı aracıyla Mac'te çalışır.",
+          en: "An agent that reads and writes code and runs commands in your project folder, on a Mac through the command-line tool.",
         },
-        roadmap: true,
       },
       {
         title: { tr: "Yapı taşlarından otomasyon.", en: "Automations from building blocks." },
@@ -218,8 +219,8 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         question: { tr: "Hangi platformlarda var?", en: "Which platforms is it on?" },
         answer: {
-          tr: "Bugün web'de ve iOS'ta. Masaüstü, komut satırı ve Android yakında.",
-          en: "Today on the web and iOS. Desktop, command line and Android are coming soon.",
+          tr: "Bugün web'de, iOS'ta ve komut satırında (Mac). Masaüstü ve Android yakında.",
+          en: "Today on the web, iOS and the command line (Mac). Desktop and Android are coming soon.",
         },
       },
       {
@@ -233,10 +234,9 @@ export const productShowcase: Record<string, ProductShowcase> = {
     company: {
       title: { tr: "Şirket", en: "Company" },
       body: {
-        tr: "Bilgisayarında yerel çalışan, hazır ajanlardan oluşan bir AI şirketi. Her ajan şirketinin bağlamını paylaşır; org şeması ve her ajanın modeli, eforu ve durumu tek panelde görünür.",
-        en: "An AI company of ready-made agents running locally on your computer. Every agent shares your company's context; the org chart and each agent's model, effort and status sit in one panel.",
+        tr: "Bilgisayarında çalışan, hazır ajanlardan oluşan bir AI şirketi. Org şeması ve her ajanın modeli, eforu ve durumu tek panelde görünür. Mac'te komut satırı aracıyla kurulur; kendi API anahtarın ya da yerel bir model gerekir.",
+        en: "An AI company of ready-made agents running on your computer. The org chart and each agent's model, effort and status sit in one panel. It is set up on a Mac with the command-line tool; you need your own API key or a local model.",
       },
-      roadmap: true,
       head: {
         name: { tr: "Genel Müdür", en: "General Manager" },
         reports: [
@@ -302,8 +302,8 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         title: { tr: "Yazılı dersler, ücretsiz başlangıç.", en: "Written lessons, a free start." },
         body: {
-          tr: "Gitarın ilk seviyesi (39 ders) ücretsizdir ve hesap gerektirmez; mikrofonlu pratik isteğe bağlıdır.",
-          en: "The first level of guitar (39 lessons) is free and needs no account, and practising with the microphone is optional.",
+          tr: "Gitarın ilk seviyesi (39 ders) ücretsizdir ve hesap gerektirmez. Mikrofonsuz da pratik yapabilirsin; ama ölçülü dersler mikrofonla geçilir ve bazıları sonraki bölümü açar.",
+          en: "The first level of guitar (39 lessons) is free and needs no account. You can practise without the microphone, but measured lessons are passed with it, and some of them open the next part.",
         },
       },
       {

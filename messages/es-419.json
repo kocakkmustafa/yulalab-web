@@ -217,7 +217,7 @@
         "claim": "Cada ejecución de un flujo muestra qué agente llamó a qué herramienta, cuántos tokens gastó y a qué decisión correspondió el costo, a plena vista. El registro de costos te ayuda a seguir el uso; los cargos reales dependen de tu proveedor.",
         "proof": "→ Primitivas · proveedores · evidencia fechada en la página del producto",
         "detailLabel": "Registro de auditoría",
-        "detailBody": "Cada llamada a una herramienta y cada decisión es un registro separado; las acciones que involucran dinero requieren aprobación humana explícita. Exporta la ejecución completa como CSV / JSON y concíliala con tu propia contabilidad."
+        "detailBody": "Las llamadas a herramientas y las decisiones quedan registradas."
       },
       "lifeos": {
         "label": "Privacidad en el dispositivo",
@@ -383,8 +383,8 @@
       "pitch1Body": "Haz la misma pregunta a modelos de Anthropic, OpenAI, Google, Mistral y otros proveedores, y compara las respuestas. Trabajas con tus propias claves, en una interfaz disponible en 14 idiomas.",
       "pitch2Title": "Delega el trabajo, elige la hora.",
       "pitch2Body": "Crea flujos con bloques de una sola tarea para trabajos como «revisa los precios de la competencia cada mañana» y prográmalos. Los pasos, los tokens y el costo de cada ejecución quedan en el registro, y gestionas aprobaciones y ejecuciones desde la web y la aplicación para iOS.",
-      "pitch3Title": "Lo próximo: Empresa.",
-      "pitch3Body": "Una empresa de IA formada por agentes listos para usar que se encargan de mercado, contenido, voz del cliente, finanzas e ingeniería, bajo un gerente general. Está previsto que se ejecute en tu computadora, con el organigrama y el modelo y el estado de cada agente en un solo panel.",
+      "pitch3Title": "Una empresa en tu computadora.",
+      "pitch3Body": "Una empresa de IA formada por agentes listos para usar que se encargan de mercado, contenido, voz del cliente, finanzas e ingeniería, bajo un gerente general. Hoy funciona en una Mac mediante la herramienta de línea de comandos.",
       "s1Kicker": "01 — Qué hace",
       "a1Title": "Automatizaciones que siguen siendo legibles.",
       "a1Body": "Las automatizaciones se construyen con bloques que hacen una sola tarea cada uno, en lugar de plantillas prefabricadas; el flujo surge de cómo los organizas.",
@@ -392,7 +392,7 @@
       "a2Body": "El registro muestra cuántos tokens gastó cada ejecución con cada proveedor y a cuánto ascendió el costo. Cambiar de proveedor es una configuración, no una reescritura.",
       "s2Kicker": "02 — Cómo funciona",
       "r1k": "Ejecución",
-      "r1v": "Cada paso registrado · reproducible",
+      "r1v": "Cada paso registrado",
       "r2k": "Proveedor",
       "r2v": "Se puede elegir por paso",
       "r3k": "Registro de costos",
@@ -402,7 +402,7 @@
       "note": "",
       "interfaceNote": "Las capturas reales se toman de la versión beta.",
       "ctaTitle": "Empieza con Braavolabs.",
-      "ctaBody": "Regístrate en braavolabs.com; la aplicación para iOS está en App Store. Consulta por correo sobre la configuración y el uso.",
+      "ctaBody": "Regístrate en braavolabs.com; el plan se compra en la aplicación para iPhone. Consulta por correo sobre la configuración y el uso.",
       "ctaPrimary": "Abrir Braavolabs",
       "ctaSecondary": "Preguntar por correo",
       "disclaimer": ""
@@ -1053,7 +1053,7 @@
           "lines": {
             "lifeos": "Los registros se quedan en tu dispositivo y no se necesita cuenta; algunas funciones requieren una suscripción del App Store. Los datos de salud que permites se leen de Apple Health o Health Connect y se procesan en el dispositivo; no se envían a un servidor. Los datos de la cuenta, de las compras y de los informes de fallas siguen otras rutas, que la política de privacidad enumera.",
             "braavolabs": "En la app móvil de Braavolabs, los datos se manejan en servidores: los datos de la cuenta, los flujos de trabajo, los resultados de las ejecuciones y las decisiones de aprobación se guardan en tu espacio de trabajo, y las solicitudes de IA van a un proveedor de modelos que la política de privacidad nombra. El registro del producto también describe agentes que se ejecutan en tu computadora; esta política de privacidad cubre solo la app móvil, por lo que aquí no se describe ningún flujo de datos para esos agentes.",
-            "ostinato": "En el primer lanzamiento, el micrófono del curso de guitarra es opcional. Según la página de privacidad, el audio se procesa en la memoria del dispositivo y no se sube; solo si activas el ajuste opcional «Escuchar mi propia grabación» (desactivado de forma predeterminada) se guarda un archivo de audio temporal en el dispositivo, y nunca se sube.",
+            "ostinato": "Tú activas el micrófono; sin él, algunas lecciones no se dan por superadas. Según la página de privacidad, el audio se procesa en la memoria del dispositivo y no se sube; solo si activas el ajuste opcional «Escuchar mi propia grabación» (desactivado de forma predeterminada) se guarda un archivo de audio temporal en el dispositivo, y nunca se sube.",
             "others": "No se han lanzado y sus registros no describen ningún flujo de datos, así que aquí no se describe ninguno. La página de privacidad de Motion cubre a la familia."
           }
         },

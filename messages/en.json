@@ -217,7 +217,7 @@
         "claim": "Every pipeline run shows which agent called which tool, how many tokens it spent and which decision that went into — in plain view. The cost record helps you track usage; actual charges depend on your provider.",
         "proof": "→ Primitives · providers · dated evidence on the product page",
         "detailLabel": "Audit trail",
-        "detailBody": "Every tool call and decision is a separate row; money-touching actions require an explicit human approval. Export the full run as CSV / JSON and reconcile against your own accounting."
+        "detailBody": "Tool calls and decisions are recorded."
       },
       "lifeos": {
         "label": "On-device privacy",
@@ -383,8 +383,8 @@
       "pitch1Body": "Put the same question to models from Anthropic, OpenAI, Google, Mistral and other providers, and compare the answers. You work with your own keys, in an interface available in 14 languages.",
       "pitch2Title": "Hand off the work, pick the hour.",
       "pitch2Body": "Build flows from single-purpose blocks for jobs like \"check competitor prices every morning\", and put them on a schedule. Every run's steps, tokens and cost stay in the ledger, and you handle approvals and runs from the web and the iOS app.",
-      "pitch3Title": "Next up: Company.",
-      "pitch3Body": "An AI company of ready-made agents for market, content, customer voice, finance and engineering work, under a General Manager. It is planned to run on your computer, with the org chart and each agent's model and status in one panel.",
+      "pitch3Title": "A company on your computer.",
+      "pitch3Body": "An AI company of ready-made agents for market, content, customer voice, finance and engineering work, under a General Manager. It works today on a Mac through the command-line tool.",
       "s1Kicker": "01 — What it does",
       "a1Title": "Automations that stay readable.",
       "a1Body": "Automations are built from building blocks that each do one job, rather than canned templates; the flow comes from how you arrange them.",
@@ -392,7 +392,7 @@
       "a2Body": "How many tokens each run spent with which provider — and what that came to — sits in the ledger. Switching provider is a setting, not a rewrite.",
       "s2Kicker": "02 — How it runs",
       "r1k": "Run",
-      "r1v": "Every step recorded · replayable",
+      "r1v": "Every step recorded",
       "r2k": "Provider",
       "r2v": "Selectable per step",
       "r3k": "Cost ledger",
@@ -402,7 +402,7 @@
       "note": "",
       "interfaceNote": "Real screenshots are captured from the beta build.",
       "ctaTitle": "Start with Braavolabs.",
-      "ctaBody": "Sign up at braavolabs.com; the iOS app is on the App Store. Ask about setup and usage by email.",
+      "ctaBody": "Sign up at braavolabs.com; the plan is bought in the iPhone app. Ask about setup and usage by email.",
       "ctaPrimary": "Open Braavolabs",
       "ctaSecondary": "Ask by email",
       "disclaimer": ""
@@ -1053,7 +1053,7 @@
           "lines": {
             "lifeos": "Records stay on your device and no account is needed; some features need an App Store subscription. Health data you allow is read from Apple Health or Health Connect and processed on the device; it is not sent to a server. Account, purchase and crash-report data follow other paths, which the privacy policy lists.",
             "braavolabs": "In the Braavolabs mobile app, data is handled on servers: account details, workflows, run results and approval decisions are kept in your workspace, and AI requests go to a model provider that the privacy policy names. The product record also describes agents running on your computer; this privacy policy covers the mobile app only, so no data flow is described here for those agents.",
-            "ostinato": "In the first release, the microphone in the guitar course is optional. According to the privacy page, audio is processed in device memory and is not uploaded; only if you turn on the optional “Listen to my own recording” setting (off by default) is a temporary audio file kept on the device, and that file is not uploaded.",
+            "ostinato": "You start the microphone yourself; without it, some lessons do not count as passed. According to the privacy page, audio is processed in device memory and is not uploaded; only if you turn on the optional “Listen to my own recording” setting (off by default) is a temporary audio file kept on the device, and that file is not uploaded.",
             "others": "Not released, and their records describe no data flow, so none is described here. The Motion privacy page covers the family."
           }
         },
