@@ -102,9 +102,9 @@ const OWN_WORDS: PerLang<Record<string, string>> = {
 /** Start of a statement that is read from the published app, not from the source; proof in help-questions.md. */
 const PUBLISHED_ONLY: PerLang<string[]> = {
   audio: {
-    // The first two of each list are the agreed recording sentence; the released code does so, as the next privacy text says.
-    en: ["once a note has been assessed", "it is deleted when a new run starts", "any leftover after a crash is cleared", "details are in the Motion privacy policy"],
-    tr: ["Nota değerlendirildikten sonra", "yeni tur başlayınca", "çökmeden kalan artık", "ayrıntılar Motion gizlilik politikasında"],
+    // The first two of each list are the agreed recording sentence, which replaced the crash sentence here (the privacy page keeps it); the released code does so, as the next privacy text says.
+    en: ["once a note has been assessed", "it is deleted when a new run starts", "details are in the Motion privacy policy"],
+    tr: ["Nota değerlendirildikten sonra", "yeni tur başlayınca", "ayrıntılar Motion gizlilik politikasında"],
   },
   "delete-account": { en: ['Settings, account, "'], tr: ['Ayarlar, hesap, "'] },
 };
