@@ -12,8 +12,8 @@ export const ostinato: ProjectConfig = {
     en: "Instrument & Music Practice Coach",
   },
   tagline: {
-    tr: "Enstrüman pratiğini adım adım kur.",
-    en: "Build your instrument practice step by step.",
+    tr: "Seni dinleyen gitar ve kulak eğitimi uygulaması.",
+    en: "A guitar and ear-training app that listens to you.",
   },
   description: {
     tr: "Ostinato gitarı ilk sesten itibaren ölçülü pratikle öğretir; kulağını alıştırmalar ve alkışla eğitir. Gitar kursu dört seviyede {gtrLessons} dersle, kulak eğitimi iki seviyede {earLessons} dersle gelir; toplam {totalLessons} ders. Kulak eğitiminde ekran alıştırmaları, klikle alkış ve bölüm bölüm testler var; şarkı söyleme ölçülmez, onu kendin kontrol edersin. Her nota için doğru, farklı nota ya da duyamadım diye geri bildirim verir; akort aleti, metronom ve kurulum sihirbazı uygulamanın içindedir. Gitarın ilk seviyesi (39 ders) ve kulak eğitiminin ilk seviyesi (24 ders) ücretsizdir ve hesap gerektirmez; sonraki dersler Ostinato üyeliğiyle App Store üzerinden açılır. Uygulamanın kendi metni mikrofon sesinin cihazında işlendiğini ve yüklenmediğini söyler.",
