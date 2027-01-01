@@ -16,12 +16,13 @@ export const MENU_CLASSES = {
 export const MENU_READY = "data-menu-ready";
 
 const BUTTON = "button[data-menu-button]";
+const DRAWER = "dialog[data-site-mobile-drawer]";
 /** What closes the drawer by a press: its button and the shade beside it (Escape too). React would not hear an early one. */
-const OPEN_DRAWER = "dialog[data-site-mobile-drawer][open]";
+const OPEN_DRAWER = `${DRAWER}[open]`;
 const CLOSERS = `${OPEN_DRAWER} :is(.mm-close, .mm-overlay)`;
 /** Each of these, heard by React before it has the page, makes it take over at once; a focus is one too. */
 const EVENTS = ["pointerdown", "pointerup", "pointercancel", "mousedown", "mouseup", "touchstart", "touchend", "touchcancel", "click", "dblclick",
-  "contextmenu", "keydown", "keypress", "keyup", "focusin", "focusout"] as const;
+  "contextmenu", "keydown", "keypress", "keyup", "focusin", "focusout", "cancel"] as const;
 
 function draw(button: Element, dialog: HTMLDialogElement, open: boolean): void {
   const panel = dialog.querySelector("[data-site-mobile-panel]");
@@ -53,6 +54,12 @@ export function holdEarlyMenu(): void {
     const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>(BUTTON) : null;
     if (document.querySelector(`${BUTTON}[${MENU_READY}]`)) {
       for (const type of EVENTS) window.removeEventListener(type, hold, true);
+      return;
+    }
+    // The browser asks the drawer to close by itself, as a phone's back gesture does. React may have the drawer before the header is
+    // ready: it would refuse the request and then have nothing to close. Kept from it, the drawer closes.
+    if (event.type === "cancel") {
+      if (event.target instanceof Element && event.target.matches(DRAWER)) event.stopPropagation();
       return;
     }
     const closer = event.target instanceof Element ? event.target.closest(CLOSERS) : null;
