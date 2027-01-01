@@ -104,8 +104,8 @@ export const notes: Note[] = [
         en: "For the App Store listing, the basis in the record is the public Apple lookup of 2026-12-22: on that day the listing was found in Türkiye, the United States and Germany, showing LifeOS 1.6.1. This concerns listing availability alone; it is not a claim about any date after that, and the validity window of that check ends on 2027-02-20.",
       },
       {
-        tr: "Şifreleme iddiasının kayıttaki geçerlilik sonu 2027-02-28'dur; bu tarihten sonra yeniden doğrulanana kadar güncel sayılmamalıdır.",
-        en: "The encryption claim's expiry date in the record is 2027-02-28; after that date it should not be treated as current until it is verified again.",
+        tr: "Şifreleme iddiasının kayıttaki geçerlilik sonu 2027-02-19'dur; bu tarihten sonra yeniden doğrulanana kadar güncel sayılmamalıdır.",
+        en: "The encryption claim's expiry date in the record is 2027-02-19; after that date it should not be treated as current until it is verified again.",
       },
     ],
     sources: [
@@ -139,8 +139,8 @@ export const notes: Note[] = [
         en: "The combination space is open-ended and template-free, but runs have fixed caps: an ordinary run takes at most 50 steps (MAX_STEPS_PER_RUN=50), and each execution of a hierarchical run is capped by the number of delegations instead. The space is therefore not mathematically unlimited. This is a technical capacity ceiling; it is not a claim about the practical variety a user experiences.",
       },
       {
-        tr: "Üç kaydın da kayıttaki geçerlilik sonu 2027-02-28'dur; bu tarihten sonra yeniden doğrulanana kadar güncel sayılmamalıdır.",
-        en: "All three records expire on 2027-02-28 in the registry; after that date they should not be treated as current until verified again.",
+        tr: "Üç kaydın da kayıttaki geçerlilik sonu 2027-02-19'dur; bu tarihten sonra yeniden doğrulanana kadar güncel sayılmamalıdır.",
+        en: "All three records expire on 2027-02-19 in the registry; after that date they should not be treated as current until verified again.",
       },
     ],
     sources: [
