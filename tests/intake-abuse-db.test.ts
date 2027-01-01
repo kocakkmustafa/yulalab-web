@@ -38,10 +38,9 @@ async function proof(purpose: "lead" | "data_request" = "lead"): Promise<string>
   const challenge = (await createAltchaChallenge(purpose)) as never;
   return encodePayload(challenge, await solveChallenge(challenge));
 }
-/** A lead from a PLATFORM address (Netlify context), the only one the durable gate trusts there. */
+/** A lead from the address that the host's edge writes, the only one the durable gate trusts. */
 async function post(overrides: Record<string, unknown>, ip = "203.0.113.5") {
-  vi.stubGlobal("Netlify", { context: { ip } });
-  return send("leads", leadBody(overrides));
+  return send("leads", leadBody(overrides), { "cf-connecting-ip": ip });
 }
 const leads = async () => (await admin.query("SELECT 1 FROM leads")).rowCount;
 
@@ -81,6 +80,7 @@ beforeEach(async () => {
   vi.stubEnv("YULA_MAIL_DATABASE_URL", "postgres://mail-test@invalid.invalid/yula");
   vi.stubEnv("YULA_PURGE_DATABASE_URL", "postgres://purge-test@invalid.invalid/yula");
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", ORIGIN);
+  vi.stubEnv("YULA_PLATFORM", "cloudflare");
   vi.stubEnv("LEADS_ENABLED", "1");
   vi.stubEnv("REQUEST_GATE_ENABLED", "1");
   vi.stubEnv("ALTCHA_ENABLED", "1");
@@ -249,14 +249,11 @@ describe("what the check and the quota store: every field (YL-072)", () => {
     }
     const headers = {
       "user-agent": AGENT, "accept-language": "xx-SENTINEL", referer: `${ORIGIN}/sentinel-page`,
-      "x-forwarded-for": "198.51.100.88", "x-nf-client-connection-ip": "198.51.100.89",
+      "x-forwarded-for": "198.51.100.88", "x-real-ip": "198.51.100.89", "cf-ipcity": "SENTINEL-CITY", "cf-ipcountry": "ZZ-SENTINEL",
     };
-    const geo = { city: "SENTINEL-CITY", country: { code: "ZZ-SENTINEL" } };
     const proofs = [await proof("lead"), await proof("data_request")];
-    vi.stubGlobal("Netlify", { context: { ip: V4, geo } });
-    const lead = await send("leads", leadBody({ altcha: proofs[0] }), headers);
-    vi.stubGlobal("Netlify", { context: { ip: V6, geo } });
-    const request = await send("dsr", dsrBody({ altcha: proofs[1] }), headers);
+    const lead = await send("leads", leadBody({ altcha: proofs[0] }), { ...headers, "cf-connecting-ip": V4 });
+    const request = await send("dsr", dsrBody({ altcha: proofs[1] }), { ...headers, "cf-connecting-ip": V6 });
     expect([lead.status, request.status]).toEqual([201, 202]);
     for (const answer of [lead, request]) expect(answer.headers.get("set-cookie")).toBeNull();
 

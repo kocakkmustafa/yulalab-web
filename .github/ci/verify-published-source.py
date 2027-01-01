@@ -761,7 +761,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-090 (2026-12-25, night order, item brief YL-090): one name in corpFreeFiles, favicon.ico, the new icon file; no other header, redirect or option changed
     # (ae3be1dd… → 5d743875…, `shasum -a 256`); not a founder or legal approval.
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the former English addresses lead to the plain ones; the languages come from the one list (5d743875… → bc6b33c8…, `shasum -a 256`).
-    "next.config.mjs": "bc6b33c86f133b33f33292850a8374dbc4c721d34552bfc9e6dbffa8b7c9665c",
+    # ORD-WEBSITE-066 (2027-01-01): what only served the former host is gone: one build variable it set (buildShaAtBuild) and the exception that let it ignore the
+    # preview's noindex flag, so that rule is stricter; the rest is comments; no header, redirect or option changed (bc6b33c8… → 82d225b1…, `shasum -a 256`); not a founder or legal approval.
+    "next.config.mjs": "82d225b1b5b6b456f05c9297c43fac28e3d2b4bd367d99f6885e6fe8e0d66390",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
@@ -957,7 +959,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-027 (2026-12-22): English as last choice on linked pages (96364014… -> c359961f…, `shasum -a 256`); not a founder approval.
     # YL-041l (2026-12-23, order of 19:30): the language list in the `link` response header is gone; every page for search engines has the same list in its HTML (c359961f… -> 6b0dd629…, `shasum -a 256`); not a founder approval.
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the language comes from the address alone (6b0dd629… → 05ec3bd2…, `shasum -a 256`).
-    "src/middleware.ts": "05ec3bd2b2a3b301e66586cf9270b726a158c6bee53f910ed76bfcf08ad6996d",
+    # ORD-WEBSITE-066 (2027-01-01): two comments no longer name the former host; no rule changed (05ec3bd2… → 85664a05…, `shasum -a 256`); not a founder approval.
+    "src/middleware.ts": "85664a05966de2a36da657e7c8a95bbe464fdc728a1983396738f09c36ed288e",
     # YL-041 (2026-12-24): "Hanken Grotesk" no longer stands after the font list of the page's language; .font-hanken alone names it; no other rule changed
     # (786bf138… → d8ecf2d5…, `shasum -a 256`); not a founder approval.
     "tailwind.config.ts": "d8ecf2d54d7d3a6d28a3ba8f06e7ebd2ff5572d7c04838ce7f007cc56aabe929",

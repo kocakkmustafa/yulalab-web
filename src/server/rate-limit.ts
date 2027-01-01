@@ -36,31 +36,13 @@
  *      Cloudflare (WEB-175; platform.ts detectPlatform) -> `cf-connecting-ip`
  *                         only; never x-forwarded-for. Ignored on every other
  *                         provider, where a caller can send it.
- *      VERCEL env set  -> first x-forwarded-for hop, then x-real-ip.
- *                         x-nf-client-connection-ip is ignored. Vercel
+ *      VERCEL env set  -> first x-forwarded-for hop, then x-real-ip. Vercel
  *                         documents that it overwrites x-forwarded-for
  *                         (https://vercel.com/docs/headers/request-headers).
- *      otherwise       -> 1. the Netlify runtime context IP (`context.ip`,
- *                            see netlifyContextIp()): not a request header, so
- *                            a caller cannot forge it. Valid -> that IP.
- *                         2. else x-nf-client-connection-ip if present (valid
- *                            -> that IP; invalid -> null, no fallback);
- *                         3. else first x-forwarded-for hop, then x-real-ip.
+ *      otherwise       -> the same two headers. A caller can choose them there,
+ *                         so the limiter is best effort on an unknown host.
  *      nothing valid   -> null.
  *
- *    Netlify (the production host, netlify.toml) — WEB-P0-07c2, resolved
- *    locally (no preview deploy, founder decision 2026-11-13): docs.netlify.com
- *    documents `context.ip` ("A string containing the client IP address",
- *    /build/functions/api/) and says nothing about x-nf-client-connection-ip
- *    or x-forwarded-for; Netlify staff name x-nf-client-connection-ip as the
- *    one header they keep stable (answers.netlify.com). So the key is taken
- *    from the context when the runtime exposes it (tests/rate-limit-client-ip
- *    fakes that global; forged headers lose to it), and the header stays a
- *    fallback. UNVERIFIED LIVE: that `Netlify.context` reaches a Next route
- *    handler through @netlify/plugin-nextjs 5.16.2, and that the edge
- *    overwrites a client-sent x-nf-client-connection-ip. If neither holds,
- *    a caller can choose the key and rotate it; treat the limiter as best
- *    effort there. Confirm at the next normal publish (etag + readback).
  * 4. null means one shared bucket per route: `event:unknown`, `lead:unknown`,
  *    `dsr:unknown`. Junk headers cannot dodge it, but a flood with an
  *    unparseable header can exhaust it and 429 legitimate keyless callers.
@@ -124,7 +106,7 @@ export function resetRateLimit(): void {
 
 // Provider-aware address logic lives in platform.ts (WEB-175); re-exported so
 // existing imports keep working. Header comment limit 3 above describes it.
-export { clientIp, trustedClientIp, netlifyContextIp } from "@/server/platform";
+export { clientIp, trustedClientIp } from "@/server/platform";
 
 /**
  * The unit a counter is keyed on for an address: an IPv4 address itself, an

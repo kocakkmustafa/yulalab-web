@@ -553,11 +553,25 @@ describe("gateKey and the flag", () => {
 describe("which address the gate trusts", () => {
   const h = (init: Record<string, string>) => new Headers(init);
   const forged = { "x-forwarded-for": "198.51.100.1", "x-real-ip": "198.51.100.2", "x-nf-client-connection-ip": "198.51.100.3" };
+  const CF = { YULA_PLATFORM: "cloudflare" };
+  const from = (ip: string) => h({ ...forged, "cf-connecting-ip": ip });
 
-  it("trusts the Netlify runtime IP and nothing a caller sends", () => {
-    expect(trustedClientIp(h(forged), {}, "203.0.113.9")).toBe("203.0.113.9");
-    expect(trustedClientIp(h(forged), {}, null)).toBeNull();
-    expect(trustedClientIp(h({}), {}, null)).toBeNull();
+  it("trusts the address that Cloudflare's edge writes, and nothing a caller sends", () => {
+    expect(trustedClientIp(from("203.0.113.9"), CF)).toBe("203.0.113.9");
+    expect(trustedClientIp(h(forged), CF)).toBeNull();
+    expect(trustedClientIp(h({}), CF)).toBeNull();
+  });
+
+  it("trusts no address on an unknown host, whatever the request or the runtime says", () => {
+    vi.stubGlobal("Netlify", { context: { ip: "203.0.113.9" } });
+    try {
+      for (const env of [{}, { NETLIFY: "true" }]) {
+        expect(trustedClientIp(from("203.0.113.9"), env)).toBeNull();
+        expect(gateFor("lead", from("203.0.113.9"), env)).toMatchObject({ subject: "anonymous", trusted: false });
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("trusts Vercel's overwritten forwarding header only on Vercel", () => {
@@ -577,26 +591,14 @@ describe("which address the gate trusts", () => {
   });
 
   it("uses per-IP rules when the platform address is present", () => {
-    vi.stubGlobal("Netlify", { context: { ip: "203.0.113.9" } });
-    try {
-      const lead = gateFor("lead", h(forged), {});
-      expect(lead).toMatchObject({ subject: "203.0.113.9", trusted: true });
-      expect(lead.rules.map((r) => r.scope)).toEqual(["lead_ip_hour", "lead_ip_day"]);
-      expect(gateFor("dataRequest", h({}), {}).rules.map((r) => r.scope)).toEqual(["dsr_ip_hour", "dsr_ip_day"]);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    const lead = gateFor("lead", from("203.0.113.9"), CF);
+    expect(lead).toMatchObject({ subject: "203.0.113.9", trusted: true });
+    expect(lead.rules.map((r) => r.scope)).toEqual(["lead_ip_hour", "lead_ip_day"]);
+    expect(gateFor("dataRequest", from("203.0.113.9"), CF).rules.map((r) => r.scope)).toEqual(["dsr_ip_hour", "dsr_ip_day"]);
   });
 
   it("adds looser day counts for the /56 and the /48 around an IPv6 address, and only there (YL-072b)", () => {
-    const wider = (ip: string, kind: "lead" | "dataRequest" = "lead") => {
-      vi.stubGlobal("Netlify", { context: { ip } });
-      try {
-        return gateFor(kind, h({}), {}).wider;
-      } finally {
-        vi.unstubAllGlobals();
-      }
-    };
+    const wider = (ip: string, kind: "lead" | "dataRequest" = "lead") => gateFor(kind, from(ip), CF).wider;
     expect(wider("2001:db8:1:2::1")).toEqual([
       { subject: "v6/56:2001:db8:1:0", rules: [GATE_RULES.leadHomeDay] },
       { subject: "v6/48:2001:db8:1", rules: [GATE_RULES.leadSiteDay] },
@@ -651,20 +653,20 @@ describe("POST /api/leads with the durable gate", () => {
     website: "",
     ...overrides,
   });
-  /** `ip` is the PLATFORM address (Netlify context); `forged` is what the caller claims. */
+  /** `ip` is the address that the host's edge writes; `forged` is what the caller claims. */
   async function post(payload: unknown, ip: string | null, forged: Record<string, string> = {}) {
     const { POST } = await import("@/app/api/leads/route");
-    if (ip) vi.stubGlobal("Netlify", { context: { ip } });
+    if (ip) process.env.YULA_PLATFORM = "cloudflare";
     try {
       return await POST(
         new Request(`${ORIGIN}/api/leads`, {
           method: "POST",
-          headers: { "content-type": "application/json", origin: ORIGIN, ...forged },
+          headers: { "content-type": "application/json", origin: ORIGIN, ...forged, ...(ip ? { "cf-connecting-ip": ip } : {}) },
           body: JSON.stringify(payload),
         }),
       );
     } finally {
-      vi.unstubAllGlobals();
+      delete process.env.YULA_PLATFORM;
     }
   }
 

@@ -121,11 +121,11 @@ const securityHeaders = [
 ];
 
 // WEB-182: commit SHA of this build, inlined so the dynamic /api/health can report it at run time.
-// Workers Builds exposes WORKERS_CI_COMMIT_SHA (and Netlify COMMIT_REF) while building; the Worker does
-// not see it later. Same sources and order as buildSha() in src/server/platform.ts; "" unless a full SHA.
+// Workers Builds exposes WORKERS_CI_COMMIT_SHA while building; the Worker does not see it later.
+// Same sources and order as buildSha() in src/server/platform.ts; "" unless a full SHA.
 /** @param {Record<string, string | undefined>} [source] */
 export function buildShaAtBuild(source = process.env) {
-  const raw = source.YULA_BUILD_SHA || source.COMMIT_REF || source.VERCEL_GIT_COMMIT_SHA || source.WORKERS_CI_COMMIT_SHA || "";
+  const raw = source.YULA_BUILD_SHA || source.VERCEL_GIT_COMMIT_SHA || source.WORKERS_CI_COMMIT_SHA || "";
   return /^[0-9a-f]{40}$/i.test(raw) ? raw.toLowerCase() : "";
 }
 
@@ -135,9 +135,8 @@ const nextConfig = {
   // server. Same name and place as the `precompile` option of next-intl uses, for the browser files only.
   turbopack: { resolveAlias: { "use-intl/format-message": { browser: "./src/i18n/format-message.browser.ts" } } },
   reactStrictMode: true,
-  // WEB-P2-01b: inline the Lab demo flags at build. Pages revalidate (ISR) at
-  // runtime where Netlify's toml env is not present; without inlining a
-  // re-render would silently close the demos. Unset stays "" (closed).
+  // WEB-P2-01b: inline the Lab demo flags at build, so that a value the running
+  // server does not have cannot silently close the demos. Unset stays "" (closed).
   env: {
     // WEB-152: W8 build flag, always defined so the bundler can drop the dead branch.
     NEXT_PUBLIC_W8_EXPERIENCE: process.env.NEXT_PUBLIC_W8_EXPERIENCE === "1" ? "1" : "0",
@@ -252,9 +251,8 @@ const nextConfig = {
     return [
       // YENI-17: Cloudflare preview only. `pnpm cf:build` sets YULA_PREVIEW_NOINDEX=1 so pages the
       // Worker renders carry noindex (the `_headers` file reaches static assets, not these pages).
-      // Unset on Netlify and in `pnpm build`: no header, output unchanged. A Netlify build (NETLIFY is
-      // set by Netlify itself) ignores the flag, so a mistake in the Netlify panel cannot de-index the live site.
-      ...(process.env.YULA_PREVIEW_NOINDEX === "1" && !process.env.NETLIFY
+      // Unset in `pnpm build` and in the production profile: no header, output unchanged.
+      ...(process.env.YULA_PREVIEW_NOINDEX === "1"
         ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }]
         : []),
       {

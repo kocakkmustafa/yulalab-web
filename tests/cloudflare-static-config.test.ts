@@ -227,15 +227,12 @@ describe("WEB-236 / YENI-32: page variants and CORP on both Cloudflare layers", 
   beforeAll(async () => {
     const config = (await import("../next.config.mjs")).default;
     const before = process.env.YULA_PREVIEW_NOINDEX;
-    const netlify = process.env.NETLIFY;
     process.env.YULA_PREVIEW_NOINDEX = "1";
-    delete process.env.NETLIFY;
     try {
       previewEntries = await config.headers!();
     } finally {
       if (before === undefined) delete process.env.YULA_PREVIEW_NOINDEX;
       else process.env.YULA_PREVIEW_NOINDEX = before;
-      if (netlify !== undefined) process.env.NETLIFY = netlify;
     }
     // What `cf:build` writes: the generator runs without YULA_PREVIEW_NOINDEX (the variable is set
     // for the first command only) and `--preview` appends the noindex rule.

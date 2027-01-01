@@ -16,7 +16,7 @@ export const MOTION_CONSENT_ENDPOINT_PATTERN =
 
 /**
  * `YULA_MOTION_CONSENT_ENDPOINT` exists only so localhost E2E can point the page
- * at an intercepted fake project. It must stay unset on Netlify (REL-02a reads
+ * at an intercepted fake project. It must stay unset on the host (REL-02a reads
  * the provider env names). Any value outside the exact Supabase function shape
  * disables the page instead of falling back.
  */

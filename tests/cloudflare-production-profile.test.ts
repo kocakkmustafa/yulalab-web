@@ -741,9 +741,11 @@ describe("nothing deploys production by itself", () => {
 });
 
 describe("robots tag of a preview build", () => {
-  it("is noindex only for the exact preview switch, and never on Netlify", () => {
-    expect(previewRobots({ YULA_PREVIEW_NOINDEX: "1" })).toEqual({ index: false, follow: false });
-    for (const env of [{}, { YULA_PREVIEW_NOINDEX: "0" }, { YULA_PREVIEW_NOINDEX: "1", NETLIFY: "true" }]) {
+  it("is noindex only for the exact preview switch, and nothing else switches it off", () => {
+    for (const env of [{ YULA_PREVIEW_NOINDEX: "1" }, { YULA_PREVIEW_NOINDEX: "1", NETLIFY: "true" }]) {
+      expect(previewRobots(env)).toEqual({ index: false, follow: false });
+    }
+    for (const env of [{}, { YULA_PREVIEW_NOINDEX: "0" }, { YULA_PREVIEW_NOINDEX: "true" }]) {
       expect(previewRobots(env as Record<string, string>)).toBeUndefined();
     }
   });

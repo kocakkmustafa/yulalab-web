@@ -85,7 +85,7 @@ describe("the route while the flag is closed", () => {
     const response = await POST(
       new Request("https://yulalab.com/api/data-request", {
         method: "POST",
-        headers: { "content-type": "application/json", origin: "https://yulalab.com", "x-nf-client-connection-ip": "203.0.113.61" },
+        headers: { "content-type": "application/json", origin: "https://yulalab.com", "x-real-ip": "203.0.113.61" },
         body: JSON.stringify({ email: "ada@example.com", requestType: "delete", locale: "en" }),
       }),
     );

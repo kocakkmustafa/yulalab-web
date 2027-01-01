@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import openNextConfig from "../open-next.config";
 import { addPreviewNoindex, PREVIEW_ROBOTS_VALUE } from "../scripts/cloudflare-static-config.mjs";
 
@@ -182,13 +182,10 @@ describe("cf:* scripts", () => {
 });
 
 describe("next.config noindex for Worker-rendered pages", () => {
-  const robots = async (flag: string | undefined, netlify?: string) => {
+  const robots = async (flag: string | undefined) => {
     const before = process.env.YULA_PREVIEW_NOINDEX;
-    const beforeNetlify = process.env.NETLIFY;
     if (flag === undefined) delete process.env.YULA_PREVIEW_NOINDEX;
     else process.env.YULA_PREVIEW_NOINDEX = flag;
-    if (netlify === undefined) delete process.env.NETLIFY;
-    else process.env.NETLIFY = netlify;
     try {
       const config = (await import("../next.config.mjs")).default;
       const entries = ((await config.headers?.()) ?? []) as { source: string; headers: { key: string; value: string }[] }[];
@@ -196,8 +193,6 @@ describe("next.config noindex for Worker-rendered pages", () => {
     } finally {
       if (before === undefined) delete process.env.YULA_PREVIEW_NOINDEX;
       else process.env.YULA_PREVIEW_NOINDEX = before;
-      if (beforeNetlify === undefined) delete process.env.NETLIFY;
-      else process.env.NETLIFY = beforeNetlify;
     }
   };
 
@@ -205,11 +200,16 @@ describe("next.config noindex for Worker-rendered pages", () => {
     expect(await robots("1")).toEqual(["/:path* noindex, nofollow"]);
   });
 
-  it("a Netlify build ignores the flag, so a panel mistake cannot de-index the live site", async () => {
-    expect(await robots("1", "true")).toEqual([]);
+  it("no variable of another host switches it off again", async () => {
+    vi.stubEnv("NETLIFY", "true");
+    try {
+      expect(await robots("1")).toEqual(["/:path* noindex, nofollow"]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
-  it("flag unset or not exactly 1 adds nothing (Netlify and pnpm build)", async () => {
+  it("flag unset or not exactly 1 adds nothing (pnpm build)", async () => {
     expect(await robots(undefined)).toEqual([]);
     expect(await robots("0")).toEqual([]);
     expect(await robots("true")).toEqual([]);

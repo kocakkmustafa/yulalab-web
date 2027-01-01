@@ -1,49 +1,50 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clientIp, netlifyContextIp } from "@/server/rate-limit";
+import { clientIp } from "@/server/rate-limit";
 
 // Visibly made up, in the shape of a browser session token (32 hex characters).
 const SESSION = "deadbeef".repeat(4);
 
 const h = (init: Record<string, string>) => new Headers(init);
-const NETLIFY = {};
+const CF = { YULA_PLATFORM: "cloudflare" };
+const UNKNOWN = {};
 const VERCEL = { VERCEL: "1" };
 
 describe("clientIp", () => {
-  it("prefers the Netlify header over a forged x-forwarded-for", () => {
+  it("on Cloudflare prefers cf-connecting-ip over a forged x-forwarded-for", () => {
     const headers = h({
-      "x-nf-client-connection-ip": "203.0.113.7",
+      "cf-connecting-ip": "203.0.113.7",
       "x-forwarded-for": "1.1.1.1, 2.2.2.2",
       "x-real-ip": "3.3.3.3",
     });
-    expect(clientIp(headers, NETLIFY)).toBe("203.0.113.7");
+    expect(clientIp(headers, CF)).toBe("203.0.113.7");
     // Rotating the forged header changes nothing.
     const rotated = h({
-      "x-nf-client-connection-ip": "203.0.113.7",
+      "cf-connecting-ip": "203.0.113.7",
       "x-forwarded-for": "9.9.9.9",
     });
-    expect(clientIp(rotated, NETLIFY)).toBe("203.0.113.7");
+    expect(clientIp(rotated, CF)).toBe("203.0.113.7");
   });
 
-  it("does not return a forged x-forwarded-for when the Netlify header is invalid", () => {
+  it("does not return a forged x-forwarded-for when cf-connecting-ip is invalid", () => {
     expect(
-      clientIp(h({ "x-nf-client-connection-ip": "garbage", "x-forwarded-for": "1.1.1.1" }), NETLIFY),
+      clientIp(h({ "cf-connecting-ip": "garbage", "x-forwarded-for": "1.1.1.1" }), CF),
     ).toBeNull();
   });
 
-  it("on Vercel uses the first x-forwarded-for hop and ignores the Netlify header", () => {
+  it("on Vercel uses the first x-forwarded-for hop and ignores the header of another host", () => {
     const headers = h({
       "x-forwarded-for": "198.51.100.9, 10.0.0.1",
-      "x-nf-client-connection-ip": "6.6.6.6",
+      "cf-connecting-ip": "6.6.6.6",
     });
     expect(clientIp(headers, VERCEL)).toBe("198.51.100.9");
   });
 
-  it("without the Netlify header uses the first x-forwarded-for hop", () => {
-    expect(clientIp(h({ "x-forwarded-for": "198.51.100.9, 10.0.0.1" }), NETLIFY)).toBe("198.51.100.9");
+  it("on an unknown host uses the first x-forwarded-for hop", () => {
+    expect(clientIp(h({ "x-forwarded-for": "198.51.100.9, 10.0.0.1" }), UNKNOWN)).toBe("198.51.100.9");
   });
 
   it("falls back to x-real-ip and accepts IPv6", () => {
-    expect(clientIp(h({ "x-real-ip": "2001:DB8::1" }), NETLIFY)).toBe("2001:db8::1");
+    expect(clientIp(h({ "x-real-ip": "2001:DB8::1" }), UNKNOWN)).toBe("2001:db8::1");
     expect(clientIp(h({ "x-real-ip": "192.0.2.5" }), VERCEL)).toBe("192.0.2.5");
   });
 
@@ -55,33 +56,35 @@ describe("clientIp", () => {
     ["too long", "1".repeat(65)],
     ["too long ipv6", `${"0:".repeat(40)}1`],
   ])("rejects %s", (_l, value) => {
-    expect(clientIp(h({ "x-nf-client-connection-ip": value }), NETLIFY)).toBeNull();
+    expect(clientIp(h({ "cf-connecting-ip": value }), CF)).toBeNull();
+    expect(clientIp(h({ "x-forwarded-for": value }), UNKNOWN)).toBeNull();
     expect(clientIp(h({ "x-forwarded-for": value }), VERCEL)).toBeNull();
   });
 
   it("returns null when no header exists", () => {
-    expect(clientIp(h({}), NETLIFY)).toBeNull();
+    expect(clientIp(h({}), CF)).toBeNull();
+    expect(clientIp(h({}), UNKNOWN)).toBeNull();
     expect(clientIp(h({}), VERCEL)).toBeNull();
   });
 });
 
 describe("IPv6 canonicalisation", () => {
   it("maps equivalent spellings to one key", () => {
-    const a = clientIp(h({ "x-real-ip": "2001:db8::1" }), NETLIFY);
-    const b = clientIp(h({ "x-real-ip": "2001:0DB8:0:0:0:0:0:1" }), NETLIFY);
+    const a = clientIp(h({ "x-real-ip": "2001:db8::1" }), UNKNOWN);
+    const b = clientIp(h({ "x-real-ip": "2001:0DB8:0:0:0:0:0:1" }), UNKNOWN);
     expect(a).not.toBeNull();
     expect(a).toBe(b);
     expect(a).not.toContain("[");
   });
 
   it("rejects zone ids", () => {
-    expect(clientIp(h({ "x-real-ip": "fe80::1%eth0" }), NETLIFY)).toBeNull();
-    expect(clientIp(h({ "x-real-ip": "fe80::1%25eth0" }), NETLIFY)).toBeNull();
+    expect(clientIp(h({ "x-real-ip": "fe80::1%eth0" }), UNKNOWN)).toBeNull();
+    expect(clientIp(h({ "x-real-ip": "fe80::1%25eth0" }), UNKNOWN)).toBeNull();
   });
 
   it("canonicalises IPv4-mapped IPv6 deterministically", () => {
-    const a = clientIp(h({ "x-real-ip": "::ffff:1.2.3.4" }), NETLIFY);
-    const b = clientIp(h({ "x-real-ip": "::FFFF:0102:0304" }), NETLIFY);
+    const a = clientIp(h({ "x-real-ip": "::ffff:1.2.3.4" }), UNKNOWN);
+    const b = clientIp(h({ "x-real-ip": "::FFFF:0102:0304" }), UNKNOWN);
     expect(a).toBe("::ffff:102:304");
     expect(a).toBe(b);
   });
@@ -95,6 +98,7 @@ describe("routes key the limiter on clientIp", () => {
     keys.length = 0;
     vi.resetModules();
     vi.stubEnv("VERCEL", "");
+    vi.stubEnv("YULA_PLATFORM", "cloudflare");
     vi.stubEnv("LEADS_ENABLED", "1");
     vi.doMock("@/server/rate-limit", async (importOriginal) => ({
       ...(await importOriginal<typeof import("@/server/rate-limit")>()),
@@ -115,7 +119,7 @@ describe("routes key the limiter on clientIp", () => {
     origin: ORIGIN,
     cookie: "yula_count_visits=yes",
     "content-type": "application/json",
-    "x-nf-client-connection-ip": "203.0.113.7",
+    "cf-connecting-ip": "203.0.113.7",
     "x-forwarded-for": "6.6.6.6",
     ...extra,
   });
@@ -133,7 +137,7 @@ describe("routes key the limiter on clientIp", () => {
     session: SESSION,
   });
 
-  it("events: Netlify header wins over forged x-forwarded-for", async () => {
+  it("events: cf-connecting-ip wins over forged x-forwarded-for", async () => {
     const { POST } = await import("@/app/api/events/route");
     const res = await POST(
       new Request(`${ORIGIN}/api/events`, { method: "POST", headers: headers(), body: eventBody }),
@@ -147,14 +151,14 @@ describe("routes key the limiter on clientIp", () => {
     await POST(
       new Request(`${ORIGIN}/api/events`, {
         method: "POST",
-        headers: headers({ "x-nf-client-connection-ip": "junk" }),
+        headers: headers({ "cf-connecting-ip": "junk" }),
         body: eventBody,
       }),
     );
     expect(keys).toEqual(["event:unknown"]);
   });
 
-  it("leads: lead:<ip> from the Netlify header, lead:unknown without one", async () => {
+  it("leads: lead:<ip> from cf-connecting-ip, lead:unknown without one", async () => {
     const { POST } = await import("@/app/api/leads/route");
     const payload = JSON.stringify({
       name: "Kaan",
@@ -175,7 +179,7 @@ describe("routes key the limiter on clientIp", () => {
     expect(keys).toEqual(["lead:203.0.113.7", "lead:unknown"]);
   });
 
-  it("data-request: dsr:<ip> from the Netlify header, dsr:unknown without one", async () => {
+  it("data-request: dsr:<ip> from cf-connecting-ip, dsr:unknown without one", async () => {
     const { POST } = await import("@/app/api/data-request/route");
     const send = (hdrs: Record<string, string>) =>
       POST(
@@ -191,53 +195,13 @@ describe("routes key the limiter on clientIp", () => {
   });
 });
 
-describe("clientIp with the Netlify runtime context (WEB-P0-07c2)", () => {
-  type G = { Netlify?: unknown };
-  afterEach(() => {
-    delete (globalThis as G).Netlify;
-  });
-  const withContext = (ip: unknown) => {
-    (globalThis as G).Netlify = { context: { ip } };
-  };
+describe("what another host's runtime or header says is not read", () => {
+  afterEach(() => vi.unstubAllGlobals());
 
-  it("context.ip beats a forged x-nf-client-connection-ip and x-forwarded-for", () => {
-    withContext("203.0.113.7");
-    for (const forged of ["1.1.1.1", "2.2.2.2", "9.9.9.9"]) {
-      const headers = h({ "x-nf-client-connection-ip": forged, "x-forwarded-for": forged });
-      expect(clientIp(headers, NETLIFY)).toBe("203.0.113.7");
+  it("neither a runtime context nor x-nf-client-connection-ip gives an address, on any platform", () => {
+    vi.stubGlobal("Netlify", { context: { ip: "203.0.113.7" } });
+    for (const env of [CF, UNKNOWN, VERCEL, { NETLIFY: "true" }]) {
+      expect(clientIp(h({ "x-nf-client-connection-ip": "203.0.113.8" }), env)).toBeNull();
     }
-  });
-
-  it("canonicalises an IPv6 context.ip", () => {
-    withContext("2001:DB8::1");
-    expect(clientIp(h({}), NETLIFY)).toBe("2001:db8::1");
-  });
-
-  it("an invalid context.ip is ignored and the header order applies", () => {
-    withContext("garbage");
-    expect(clientIp(h({ "x-nf-client-connection-ip": "203.0.113.8" }), NETLIFY)).toBe("203.0.113.8");
-    withContext(42);
-    expect(clientIp(h({ "x-forwarded-for": "198.51.100.9" }), NETLIFY)).toBe("198.51.100.9");
-  });
-
-  it("no Netlify global (local dev, tests): header order is unchanged", () => {
-    expect(netlifyContextIp()).toBeNull();
-    expect(clientIp(h({ "x-nf-client-connection-ip": "203.0.113.9" }), NETLIFY)).toBe("203.0.113.9");
-  });
-
-  it("a throwing context accessor does not break the limiter", () => {
-    Object.defineProperty(globalThis, "Netlify", {
-      configurable: true,
-      get() {
-        throw new Error("outside a request");
-      },
-    });
-    expect(netlifyContextIp()).toBeNull();
-    Object.defineProperty(globalThis, "Netlify", { configurable: true, value: undefined });
-  });
-
-  it("on Vercel the Netlify context is never consulted", () => {
-    withContext("203.0.113.7");
-    expect(clientIp(h({ "x-forwarded-for": "198.51.100.9" }), VERCEL)).toBe("198.51.100.9");
   });
 });
