@@ -869,7 +869,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (a2755bd4… → 841d0ca7…, `shasum -a 256`); founder approval it is NOT.
     # YL-REST (2026-12-26, Yulalab item brief): home cards and the footer hold in German with letters twice as large; with normal letters nothing moves (841d0ca7… → 4b307f3f…, `shasum -a 256`); founder approval it is NOT.
     # Site repair (2026-12-27, founder's answer to question 64): no letter spacing on Arabic and Devanagari text outside the 3D opening; one rule and its comment (4b307f3f… → 51debb56…, `shasum -a 256`).
-    "src/app/globals.css": "51debb56a3cfac96b1a67027910061acb92b1ddf839ef33b6f7aab0c66b343a6",
+    # Large letters on phones (2026-12-30): a repair that changes no visitor text (51debb56… → 4db51992…, `shasum -a 256`); founder approval it is NOT.
+    "src/app/globals.css": "4db519920c4dc0ec609fe2b2cb35834e93f342d100f7e93d056bbd609e2f4cef",
     # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): scroll cue on the other side in Arabic, a low window gets the plain page, "Skip intro" brighter, focus ring by the ground, a way out seen only with the focus (33ef6aa3… → 2435ab30…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the emblem hint and the phone's product card take the theme's own text and ground, the Arabic copy ends before the scroll cue on a phone; the look waits for the founder (2435ab30… → c18be5e7…, `shasum -a 256`).
@@ -920,7 +921,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-085 (2026-12-24, Yulalab item brief): a door to a section of the page that is open works a second time; no new look; founder approval it is NOT (888afafa… → aa266355…, `shasum -a 256`).
     # YL-088: the menu button takes the focus when it is pressed, so that the closed menu gives it back in WebKit too.
     # YL-085 (2026-12-27, Yulalab item brief): the first look at the scroll place comes after the next frame, so that the browser does not lay the page out for it alone; no new look; founder approval it is NOT (3ca177d9… → b59d870e…, `shasum -a 256`).
-    "src/components/layout/Header.tsx": "b59d870e7fcce165ba01c4883e8e244fccf2687d82c98d799ffab77953765112",
+    # ORD-WEBSITE-007 (2026-12-31, Yulalab item brief): a press on the menu button while the page loads is answered; no visitor text changes (b59d870e… → b745a58b…, `shasum -a 256`); founder approval it is NOT.
+    "src/components/layout/Header.tsx": "b745a58b5009028da4e070e7566e524dff3da61357342121c06a3eb689e45311",
     # YL-029b (2026-12-22, Yulalab item brief): the stat value is formatted by formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat (same options, same output) (1f044347… → d387b216…, `shasum -a 256`); founder approval it is NOT.
     # YL-REST (2026-12-26, Yulalab item brief): in Arabic the date below a figure keeps its order; the other languages get the same bytes (d387b216… → 59e99037…, `shasum -a 256`); founder approval it is NOT.
     "src/components/projects/StatCards.tsx": "59e99037c3dae2e196914e94bae132035b50478f4cc95aa0394191a5c4b35f26",
