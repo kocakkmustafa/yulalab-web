@@ -1,5 +1,9 @@
 name: CI
 'on':
+  # Nightly test round by the clock; it touches nothing live.
+  schedule:
+    - cron: "23 1 * * *"
+  workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened]
   push:
