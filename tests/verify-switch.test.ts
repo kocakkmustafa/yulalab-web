@@ -742,6 +742,12 @@ describe("started as a program", () => {
     expect(old.out).toContain("NOT DECIDED");
   }, 30_000);
 
+  it("with --settle a red result ends with 1", async () => {
+    const got = await run(["BASE", "--settle", "--expect-sha", "a".repeat(40)]);
+    expect(got.code).toBe(1);
+    expect(got.out).toMatch(/^RED$/m);
+  }, 30_000);
+
   it("with --turkish-root says why the way back is red", async () => {
     const back = await run(["BASE", "--turkish-root"], { server: "Netlify" });
     expect(back.code).toBe(1);
