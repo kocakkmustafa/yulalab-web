@@ -136,7 +136,7 @@ export const notes: Note[] = [
       },
       {
         tr: "Birleşim uzayı geniştir ve şablonsuzdur. Hiçbir çalıştırma sonsuza kadar dönmez: adım ve devir sayısı sınırlıdır. Bu teknik bir kapasite tavanıdır; kullanıcının pratikte yaşayacağı çeşitlilik hakkında bir iddia değildir.",
-        en: "The combination space is open-ended and template-free. No run goes round for ever: the number of steps and of delegations is limited. This is a technical capacity ceiling; it is not a claim about the practical variety a user experiences.",
+        en: "The combination space is open-ended and template-free. No run goes on forever: the number of steps and of delegations is limited. This is a technical capacity ceiling; it is not a claim about the practical variety a user experiences.",
       },
       {
         tr: "Üç kaydın da kayıttaki geçerlilik sonu 2027-02-19'dur; bu tarihten sonra yeniden doğrulanana kadar güncel sayılmamalıdır.",

@@ -90,7 +90,7 @@ export const publicRegistry: ProductPublicRecord[] = [
         buildOrCommit: "braavolabs/platform@d23b607042c3 (main, temiz ağaç, 2026-12-29; v0.2.13 etiketinde de aynı)",
         publishableAsPresentTense: true,
         statementTr: "Hiçbir çalıştırma sonsuza kadar dönmez: adım ve devir sayısı sınırlıdır.",
-        statementEn: "No run goes round for ever: the number of steps and of delegations is limited.",
+        statementEn: "No run goes on forever: the number of steps and of delegations is limited.",
         evidenceKind: "source-code-verified",
         source: "ventures/braavolabs/platform/packages/api/src/modules/pipeline/runner.ts (MAX_STEPS_PER_RUN) + router.ts (maxDelegationDepth)",
         scopeTr: "Teknik kapasite tavanı; kullanıcı deneyimindeki pratik çeşitlilik iddiası değil.",

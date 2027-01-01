@@ -13,7 +13,7 @@ export const choreia: ProjectConfig = {
   },
   tagline: {
     tr: "Tek başına dans çalıştığın uygulama. Araştırmada.",
-    en: "The app where you practise dance on your own. In research.",
+    en: "The app where you practice dance on your own. In research.",
   },
   description: {
     tr: "Choreia araştırma aşamasında. Fikir: ilk adımdan başlayan solo dans pratiği. Henüz kullanılamıyor ve yayın tarihi yok.",
