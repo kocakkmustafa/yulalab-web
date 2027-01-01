@@ -329,7 +329,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (436ecddb… → bcd8392d…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (436ecddb… → b105f622…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (bcd8392d… → df462c7b…, `shasum -a 256`).
-    "messages/ar.json": "df462c7b230a4b5cc337c9fdddc3617ff8cfa8acd10b55b89315d982e15669ed",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (df462c7b… → 8fea0059…, `shasum -a 256`).
+    "messages/ar.json": "8fea005940d8d8895ce7e3bb39ee9ce42d31cf49ff8dec136d1239170ee3cd6c",
     # WEB-070 gozden gecirme (c): ar/hi/ko katalogunda tek ceviri ("ekran okuyucu turu henuz yapilmadi") "tam tur" cagrisimindan
     # "tur yapilmadi" anlamina cekildi (3 dosya, 1 satir her biri); baska satira dokunulmadi.
     # WEB-010 (2026-12-04, Yulalab Yonetim emri; Braavolabs hesap silme yonlendirmesi, main 7faf3003 sonrasi): next.config.mjs
@@ -407,7 +408,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (4cc85900… → 23f523b7…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (4cc85900… → 69e00c80…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (23f523b7… → 31343824…, `shasum -a 256`).
-    "messages/content-ar.json": "31343824b68ef8c9b6c3235090f121d6f55efef8e473c86d4ca39b3d4a64aa74",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (31343824… → 34c0455a…, `shasum -a 256`).
+    "messages/content-ar.json": "34c0455a446267644975a529513b246f1c8ebdd19b7b979d9bc201e58e6c9e41",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (e9ec702c… → 9706e2be…, `shasum -a 256`).
@@ -423,7 +425,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (4ee75266… → eb1a3333…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (4ee75266… → 62ba255a…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (eb1a3333… → 6b5fd754…, `shasum -a 256`).
-    "messages/content-de.json": "6b5fd754b207b06de95e9eae42a852535bd5f2097430ab007c25e3d8ec0e15e5",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (6b5fd754… → a75d6577…, `shasum -a 256`).
+    "messages/content-de.json": "a75d65776391a49b823a3748bbaa25fb766890099cbd48efa91a7d6d8fd5e118",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (174ea21a… → 4cd43677…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (4cd43677… → cca259f7…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (c647fb38… → cb4f7d98…, `shasum -a 256`).
@@ -437,7 +440,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (1e4ad8a7… → ea4cab93…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (1e4ad8a7… → 259915ff…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (ea4cab93… → 74c0693d…, `shasum -a 256`).
-    "messages/content-es-419.json": "74c0693d6598879cfab220e7d916561397b02e54545ef78b39abe46e75653c50",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (74c0693d… → 7880a8da…, `shasum -a 256`).
+    "messages/content-es-419.json": "7880a8da4c733d9ecff0b5ce46dbe1484850165b0b0f8e023565821ee02368e9",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (de59c24d… → 6a116e51…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (6a116e51… → 9f64fdcf…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (03ecaccd… → fbdab862…, `shasum -a 256`).
@@ -451,7 +455,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (d5eae48e… → 7f395eb5…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (d5eae48e… → 8a211fcd…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (7f395eb5… → e2b9490e…, `shasum -a 256`).
-    "messages/content-fr.json": "e2b9490e0aaa01195e886714242b0134601095c040b1f9dde3f21eec435fab5f",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (e2b9490e… → ccac5f8a…, `shasum -a 256`).
+    "messages/content-fr.json": "ccac5f8a7614bf8687339be18288744e674ef2912fa33ad90820ddbac1a233b7",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (c1eb7886… → 83c5d1a5…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (83c5d1a5… → 874cd34e…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (f665d6ed… → 6e42bd3d…, `shasum -a 256`).
@@ -467,7 +472,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (ba69cb6d… → 2c369ea6…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (ba69cb6d… → 4556cd76…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (2c369ea6… → 1ee50e93…, `shasum -a 256`).
-    "messages/content-hi.json": "1ee50e93ce7725813d8877133c8bb959e30d8df7e146b4e1f881e8a5db384fe5",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (1ee50e93… → 03b4dbd8…, `shasum -a 256`).
+    "messages/content-hi.json": "03b4dbd8461a78d32ba2d84680a7234e59061ddbf4164a78b2ffd86fdc83052f",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (d8ac25f5… → e8c94e33…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (e8c94e33… → 735faf01…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (7e5facf4… → ef4498ec…, `shasum -a 256`).
@@ -482,7 +488,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (83d60eae… → 4eb4e285…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (83d60eae… → 2b898321…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (4eb4e285… → 2c8af8ea…, `shasum -a 256`).
-    "messages/content-id.json": "2c8af8eaefc79a4ee441341d6515b1bf294f5e6021d6b95c26c8d30a7379c0d2",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (2c8af8ea… → 9fe8d39b…, `shasum -a 256`).
+    "messages/content-id.json": "9fe8d39b1e76d2d6f42a1625fa4a679c1d1bfd1e15d226b26f9a0c8ac8977769",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (3500d61b… → 8e9190f4…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (8e9190f4… → f42dd868…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (fbf0f594… → b3bf9858…, `shasum -a 256`).
@@ -497,7 +504,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (d800ce3e… → f4c7f8cc…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (d800ce3e… → 6875d490…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (f4c7f8cc… → 3655c6a5…, `shasum -a 256`).
-    "messages/content-it.json": "3655c6a526b9594d238172766cf12177355747fa607e7a06a5c32f94720bd770",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (3655c6a5… → 78276c8f…, `shasum -a 256`).
+    "messages/content-it.json": "78276c8fed2fed2e1371db5c3bcbbbedb140468c778e40f494e5bf77635daa68",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (d7656821… → bcad5a30…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (bcad5a30… → 01b7a180…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (316b2b56… → ce1844ed…, `shasum -a 256`).
@@ -511,7 +519,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (cd3ff45a… → ca8d7061…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (cd3ff45a… → 78891fec…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (ca8d7061… → 4e2bcdcd…, `shasum -a 256`).
-    "messages/content-ja.json": "4e2bcdcdb6481a9b8793cdb56fc9c060da3c5b418c507b3bf562d6891e372942",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (4e2bcdcd… → ace775e2…, `shasum -a 256`).
+    "messages/content-ja.json": "ace775e2ede94efb57e16af3d1addc0cb943f6b6a2cb00839944510a97c10280",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (b7d23c61… → c388ff44…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (c388ff44… → 1d78fe20…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (1a745a26… → e2d12b90…, `shasum -a 256`).
@@ -525,7 +534,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (964dce41… → d23fe8b5…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (964dce41… → 778ceb4b…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (d23fe8b5… → 25334033…, `shasum -a 256`).
-    "messages/content-ko.json": "25334033d5938f0756074f5f97a117b80c133fd29b9190cdc31a66290b4dc040",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (25334033… → e2d58175…, `shasum -a 256`).
+    "messages/content-ko.json": "e2d58175acb8eb01e88ce90cf68f8854f27c4f0463fef866a8acf0a07be28e16",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (5ed7948f… → 9cf00741…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (9cf00741… → 848221dd…, `shasum -a 256`).
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
@@ -541,7 +551,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (8196f1de… → 60cd9773…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (8196f1de… → 8bd0d622…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (60cd9773… → 81d44a09…, `shasum -a 256`).
-    "messages/content-pl.json": "81d44a092edad03ae36f992204cd2c80888f295efb958100d9d892361184ea80",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (81d44a09… → 53a1a5db…, `shasum -a 256`).
+    "messages/content-pl.json": "53a1a5db623d61ee04846df305e8de7eb946f981901a8b26621ec7e095b85d3b",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (1e01c96a… → 33a08f4a…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (33a08f4a… → 504d09bd…, `shasum -a 256`).
@@ -556,7 +567,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (45464938… → 12dc83b0…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (45464938… → cd6961e4…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (12dc83b0… → a65f24b4…, `shasum -a 256`).
-    "messages/content-pt-BR.json": "a65f24b4ca9952f8da13f429c0e7604703d9dc9bf95792dfb18db7c56f401dd5",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (a65f24b4… → 343adf83…, `shasum -a 256`).
+    "messages/content-pt-BR.json": "343adf836a5595aaafadcb8b019268b463be04c7303e33a6633d700e2458e53e",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (daf3c18f… → 6f1e35dd…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (6f1e35dd… → 8befaef8…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (4d3ea4ce… → e9da1561…, `shasum -a 256`).
@@ -570,7 +582,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (275ec530… → 2cf21cf8…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (275ec530… → c451cb66…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (2cf21cf8… → 36e8edae…, `shasum -a 256`).
-    "messages/content-zh-Hans.json": "36e8edae90f1d86a0661b80c64b687e004ca9ee40e11b6bfcf30cc8b1d6a3002",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (36e8edae… → 97b64e9d…, `shasum -a 256`).
+    "messages/content-zh-Hans.json": "97b64e9d2f377523c3a8f68a9e621c82d1cabfda84d4b77439f24a14462fa478",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (808a9da3… → ec18db07…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
@@ -595,7 +608,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (845cfdb9… → 9fd1cc58…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (845cfdb9… → e58b03c7…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (9fd1cc58… → e5ad8d01…, `shasum -a 256`).
-    "messages/de.json": "e5ad8d0117ee1be53770b5336b54c2584598659db69cf688ed7056a43eb394d5",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (e5ad8d01… → 7a085b89…, `shasum -a 256`).
+    "messages/de.json": "7a085b89cbec3c28635ee76a45285394212c2a9b02790fb3eb85d8271fc72325",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (0a544dc7… → 07dea3ce…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("lesson progress"), pitch1Body ve note "the app's own text says" duzeyine indirildi (1b67ffaa… → 1de06311…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (1de06311… → 68a78c90…, `shasum -a 256`).
@@ -616,7 +630,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (97ab09b0… → b52967cd…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (97ab09b0… → 0d00b6df…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (b52967cd… → cc256900…, `shasum -a 256`).
-    "messages/en.json": "cc256900c8311648583083652e2d3a00387259f277e053f0413bdfcabfe3eefc",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (cc256900… → 60392c0b…, `shasum -a 256`).
+    "messages/en.json": "60392c0bccd617ea75d50ac62e676b922ee2ec9be0e52463e240162243826961",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (fc1604c0… → 88a154fc…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (2446e2f5… → 098a57e6…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (098a57e6… → d786ae74…, `shasum -a 256`).
@@ -637,7 +652,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (a0ef018c… → fd5e6406…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (a0ef018c… → fdefc22f…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (fd5e6406… → 3498566d…, `shasum -a 256`).
-    "messages/es-419.json": "3498566dc6720ef234bfeb10eb58b50ea84ffcbd8670596e97cf99a61ef5ef1b",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (3498566d… → 586821ca…, `shasum -a 256`).
+    "messages/es-419.json": "586821ca0d26a6c78557f33fcb158c551e70d5de8d50f633ce8ae2ab06367498",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (81995d8b… → 71a939e9…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): urun notunda 'envoyé'; WEB-245 (2026-12-16): ana sayfa satirinda iki 'téléversé' -> 'envoyé'; bu ozet WEB-245 turuna aittir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (06b7cef8… → ef89184c…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (ef89184c… → f560a278…, `shasum -a 256`).
@@ -658,7 +674,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (80b087d1… → 13474c4d…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (80b087d1… → c5168a54…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (13474c4d… → 6e3c44e1…, `shasum -a 256`).
-    "messages/fr.json": "6e3c44e1a523bbed815dd9c8c7472dde1567564a996040a97ea832e4c8ca8686",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (6e3c44e1… → af9cc213…, `shasum -a 256`).
+    "messages/fr.json": "af9cc21334c1742fa5924e421dbbf006c2710c222d4779467d975de79bfcbf3e",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (b7b4c6d4… → 82086737…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (1e1d38fa… → 5f9a852f…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (5f9a852f… → 3d518bad…, `shasum -a 256`).
@@ -680,7 +697,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (71ba82e9… → 058e4367…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (71ba82e9… → 4cb71649…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (058e4367… → d76f3121…, `shasum -a 256`).
-    "messages/hi.json": "d76f31212b05eff8cc4e7ab6d6975d19015bb42392a5bfb43d1e1f10b488899d",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (d76f3121… → 91db48a3…, `shasum -a 256`).
+    "messages/hi.json": "91db48a3f2b5650eea47f117c05e7203f6ed53f423ea1f4179e759cbb90de3fe",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (2ec336c0… → 4d4f5879…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (dfc8b7af… → 5a00ad7f…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (5a00ad7f… → e8c0ef7d…, `shasum -a 256`).
@@ -702,7 +720,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (62a64ac2… → c9b6da92…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (62a64ac2… → 8c29c5cf…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (c9b6da92… → 158585cb…, `shasum -a 256`).
-    "messages/id.json": "158585cbe17a5831971c7fc0dc0e8ec541f13ecde0385301651f91044778714d",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (158585cb… → e20335f6…, `shasum -a 256`).
+    "messages/id.json": "e20335f6663cd9d50f3381a7a03c258dca600cb2653af256258ec7df08d29979",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (24932db7… → 2443f0c8…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (cc2e3ba9… → d5a9e5ad…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (d5a9e5ad… → 01755814…, `shasum -a 256`).
@@ -724,7 +743,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (b32f5c57… → b156fba9…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (b32f5c57… → ed33b232…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (b156fba9… → 32146483…, `shasum -a 256`).
-    "messages/it.json": "32146483b50163240777337f113a6c504b19783b9745b16ea53ad79b3de7f0c0",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (32146483… → 8616fa84…, `shasum -a 256`).
+    "messages/it.json": "8616fa846f55f66dbf2eed69213f795d816751c68441788030c7193962bf91be",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (176e323f… → a3427feb…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (ab447e00… → 61b0b263…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (61b0b263… → 78fa4657…, `shasum -a 256`).
@@ -745,7 +765,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (4c64e067… → 4223e292…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (4c64e067… → 401b94ef…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (4223e292… → fdf3a6a3…, `shasum -a 256`).
-    "messages/ja.json": "fdf3a6a3da946829bd5873b4b79253c8b659b5a88600a3afd51a19fafa712444",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (fdf3a6a3… → 191b4481…, `shasum -a 256`).
+    "messages/ja.json": "191b4481a7f7530fc7edda2b2d8b1cb481fd63409f3e277dd4be10e6bff0aee6",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (15b8e957… → 9f45ce87…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (69e06a8c… → e3128039…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (e3128039… → e26d4638…, `shasum -a 256`).
@@ -769,7 +790,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (13ff6ac5… → 3e182595…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (13ff6ac5… → c1d6424d…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (3e182595… → 6ee108f5…, `shasum -a 256`).
-    "messages/ko.json": "6ee108f547dc8d2de7c2fa8969c74dfbead09e9b3a27f3a8811e3deadabb1a59",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (6ee108f5… → 6be9dc95…, `shasum -a 256`).
+    "messages/ko.json": "6be9dc95916e6f2a26199d3cc46c351fde03c1e0e12335d4a150a37e1ca6160f",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (b7ff7bef… → ff79f929…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (69b8a4f9… → 45c28a81…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (45c28a81… → 9644481e…, `shasum -a 256`).
@@ -790,7 +812,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (b7b9544a… → 04e3a0dd…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (b7b9544a… → 0abb3364…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (04e3a0dd… → 766b1514…, `shasum -a 256`).
-    "messages/pl.json": "766b1514f90cf11639d76fb1f19845435a1a18daf9a94f6b5d37ff9b5f8b40f7",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (766b1514… → 16aa564b…, `shasum -a 256`).
+    "messages/pl.json": "16aa564b54256cebb4c746e7614c90f54334972a1877c8da90b9746a87e39785",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (8adddb60… → e21a5a80…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): ceviri ince ayari, urun notunda 'lição' -> 'aula'; bu ozet o turun notudur. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (91fe5732… → b9b91dc0…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (b9b91dc0… → 88d25ef0…, `shasum -a 256`).
@@ -811,7 +834,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (2745e0aa… → da976493…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (2745e0aa… → 899ebfc7…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (da976493… → 488fbe92…, `shasum -a 256`).
-    "messages/pt-BR.json": "488fbe92b6a781c1bcbb8d76844e06e1968c61f40289afa975d55678fb0dca74",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (488fbe92… → 38572fd3…, `shasum -a 256`).
+    "messages/pt-BR.json": "38572fd369835214a214baa3c55134dea9521b1494aa924adc09d0fe4992b36b",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (232a4a82… → 10b7b43e…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("Ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi (e86b7ab4… → 1a820283…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (1a820283… → d264cc51…, `shasum -a 256`).
@@ -833,7 +857,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (37eecaff… → 12041f63…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (37eecaff… → eba453fb…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (12041f63… → a0e95ee3…, `shasum -a 256`).
-    "messages/tr.json": "a0e95ee3e5b3159337417dece8b2d3f97c83c4b23abaee54d21d88f4b53ed3ed",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (a0e95ee3… → a8151bf8…, `shasum -a 256`).
+    "messages/tr.json": "a8151bf8f028f7df81d94b171ba7f1c202008f431a1d98b57428ca5b94b93b0b",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (45a8d530… → f55a37ce…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): urun notunda 课时; WEB-245 (2026-12-16): '课时时' -> '课时的时候' (cift 时 giderildi); bu ozet WEB-245 turuna aittir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (bcd945c9… → 0a1cb42b…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (0a1cb42b… → fb42af2b…, `shasum -a 256`).
@@ -854,7 +879,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-01 (ORD-WEBSITE-045): the Braavolabs home line and roles line are held; both are again as on main, whatever an older line above says (70037dcd… → 14597f8e…, `shasum -a 256`); not a founder or legal approval.
     # 2026-12-31: the founder's approved Braavolabs introduction, website-2.0 HANDOFF; only that sentence; no release approved (70037dcd… → 5cc8951d…, `shasum -a 256`).
     # 2027-01-01: both of the notes above together (the held home line and the approved introduction); no other text (14597f8e… → fc7bc626…, `shasum -a 256`).
-    "messages/zh-Hans.json": "fc7bc62626ad18c9ac433cc395cabd0e26f3f5609808defa6d1a64da144346fe",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (fc7bc626… → 799c187f…, `shasum -a 256`).
+    "messages/zh-Hans.json": "799c187f907661be0723d913fbcf1a5daf98d90c4d0cedc31d186aec914f81e5",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (29204f95… → a640bfd7…, `shasum -a 256`).
     # main eslemesi (2026-12-11, Yulalab Yonetim): WEB-150 (#220, a8bd968d…) + WEB-153 CSP yorumu birlikte → 9ae3f334… (`shasum -a 256`).
     # WEB-152 (2026-12-11, Orchestration bileti YENİ-12): W8 derleme bayragi. next.config.mjs `env` blogunda tek yeni satir
@@ -1091,7 +1117,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YENİ-32 dar (Yulalab Orchestration kararı, 2026-12-15): yalnız NEXT_LOCALE oturum çerezi cümlesi 14 dilde eklendi; kurucu ya da hukuk onayı DEĞİLDİR; 14 dilin anadil gözden geçirmesi yapılmadı (94c5753e… → 38cb9e0b…, `shasum -a 256`).
     # WEB-216 (Yulalab Orchestration, 2026-12-18): Arapça cümlede "ملف جلسة" → "ملف تعريف ارتباط للجلسة" (oturum çerezi); anlam aynı, tek terim (38cb9e0b… → 93e6518b…, `shasum -a 256`).
     # 2026-12-30 01:33, founder's approval of the text ("Bu metni onayla"): the NEXT_LOCALE sentence states at most 12 months, as the code does, in 14 languages; other 13 not read by a fluent reader; no release approved (93e6518b… → 7075c6bd…, `shasum -a 256`).
-    "src/data/privacy-copy.ts": "7075c6bd3785df09512810a4b1efb1cf6761bb859dc49eb4a0551e4cc1e7e82c",
+    # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (7075c6bd… → 5b9cfad6…, `shasum -a 256`).
+    "src/data/privacy-copy.ts": "5b9cfad680120924702e31b96e93cabdc228756458e4df008fc80290c4fc42c2",
     # YL-029 (2026-12-23, Yulalab item brief): the words of the page that checks an address follow the mail (docs/operations/process-mails.md) (c99d8956… → 13e9097f…, `shasum -a 256`).
     "src/data/verification-copy.ts": "13e9097f3424e19765b3da76c193ee76f0bb994616069a0b114289ca1d385a6c",
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): DEFAULT_LOCALE is English, localePath and localeAlternates follow it; the filter for Chinese browser languages went with its only caller (ac11fe3f… → df9ff99c…, `shasum -a 256`).
@@ -1160,7 +1187,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # NEXT_LOCALE cookie; "no maxAge or expires" stays (b6a0208e… -> 82bfe4ff…, `shasum -a 256`); not a founder approval.
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the same points with English at the plain address and Turkish at /tr (82bfe4ff… → f79d7a0d…, `shasum -a 256`).
     # 2026-12-30: follows the text the founder approved at 01:33: the published NEXT_LOCALE sentence states the year and ends as the next notice does (f79d7a0d… → 7d15547e…, `shasum -a 256`).
-    "tests/privacy-rights-copy.test.tsx": "7d15547efcc3ed473651e67e1be7214c0785266efee03c6107b9b5154a1b7ac2",
+    # 2027-01-02 (ORD-WEBSITE-086): the test follows the agreed words; no check removed or loosened (7d15547e… → 6e8ed47f…, `shasum -a 256`).
+    "tests/privacy-rights-copy.test.tsx": "6e8ed47fddc472aa1e9fcdc049a6109a7a8694c407037b8012fecc922eea1473",
     "tests/stat-cards.test.tsx": "21bb058cb60440a6f27fd452a522242c37ad3ad8d26acc15842f7f5ccbc3f228",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): burunfarki.ts silindi; test slug'i sabit dizeden alir, config.stats beklentisi projects aramasina cevrildi (792c437e… → dbc78a5a…, `shasum -a 256`).
     "tests/stat-number-locales.test.tsx": "dbc78a5a96ed26e02ad850c59f132e0b05457be2757c0cbe7a29a3d702de855a",
