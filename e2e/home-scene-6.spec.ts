@@ -72,7 +72,7 @@ for (const view of VIEWS) {
         "/tr/privacy/braavolabs",
       );
       await expect(scene.locator('[data-scene6-line="control.braavolabs"]')).toContainText(
-        "Ödeme, yayına alma ve kod birleştirme işlemleri her zaman bir insanın onayını bekler. Roller ve izinler.",
+        "Para harcayan adımlar açık bir insan onayını bekler",
       );
     });
 
