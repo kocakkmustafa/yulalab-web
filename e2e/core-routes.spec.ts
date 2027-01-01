@@ -486,7 +486,7 @@ test("production locale routing has bounded canonical redirects", async ({ reque
       ["/en/studio", "/studio"],
     ] as const) {
       const response = await request.get(`${origin}${prefixed}`, { maxRedirects: 0 });
-      expect(response.status()).toBe(307);
+      expect(response.status()).toBe(308);
       expect(new URL(response.headers().location!, origin).href).toBe(`${origin}${canonical}`);
       const location = new URL(response.headers().location!, origin);
       expect(location.origin).toBe(origin);
@@ -501,7 +501,7 @@ test("production locale routing has bounded canonical redirects", async ({ reque
       const response = await request.get(`${origin}${prefixed}`, {
         maxRedirects: 0,
       });
-      expect(response.status()).toBe(307);
+      expect(response.status()).toBe(308);
       expect(new URL(response.headers().location!, origin).href).toBe(`${origin}${canonical}?proof=1`);
       const location = new URL(response.headers().location!, origin);
       expect(location.origin).toBe(origin);
@@ -517,7 +517,7 @@ test("production locale routing has bounded canonical redirects", async ({ reque
         headers: { "x-next-intl-locale": "en" },
         maxRedirects: 0,
       });
-      expect(response.status()).toBe(307);
+      expect(response.status()).toBe(308);
       expect(new URL(response.headers().location!, origin).href).toBe(`${origin}${canonical}?proof=spoof`);
       const location = new URL(response.headers().location!, origin);
       expect(location.origin).toBe(origin);

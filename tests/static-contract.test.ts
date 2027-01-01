@@ -142,7 +142,7 @@ describe("redirects: matrix = next.config = generated Cloudflare _redirects", ()
     }
     const english = redirects.filter((r) => r.source.startsWith(`/${DEFAULT_LOCALE}/`));
     expect(english).toHaveLength(3);
-    for (const r of english) expect(r.permanent ? 308 : 307, r.source).toBe(ENGLISH_PREFIX_STATUS);
+    for (const r of english) expect(r.permanent ? 308 : 307, r.source).toBe(r.source.startsWith("/en/case-studies/") ? 307 : ENGLISH_PREFIX_STATUS);
     expect(redirects.filter((r) => /^\/tr(\/|$)/.test(r.source))).toEqual([]);
   });
 

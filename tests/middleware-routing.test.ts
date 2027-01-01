@@ -26,7 +26,7 @@ describe("middleware", () => {
 
   it("redirects the explicit English prefix to the root and saves nothing", () => {
     const res = call("/en/privacy?x=1");
-    expect(res.status).toBe(307);
+    expect(res.status).toBe(308);
     const location = new URL(res.headers.get("location")!);
     expect(location.pathname).toBe("/privacy");
     expect(location.search).toBe("?x=1");
@@ -41,6 +41,7 @@ describe("middleware", () => {
 
   it("canonicalizes the capability pages to their one address", () => {
     const en = call("/en/data-request/verify");
+    expect([en.status, call("/en/motion/consent").status, call("/data-request/verify/").status]).toEqual([308, 308, 307]);
     expect(new URL(en.headers.get("location")!).pathname).toBe("/data-request/verify");
     const de = call("/DE/motion/consent");
     expect(de.status).toBe(307);
