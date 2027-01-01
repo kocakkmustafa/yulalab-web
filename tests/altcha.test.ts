@@ -460,12 +460,12 @@ describe("POST /api/leads with ALTCHA", () => {
     website: "",
     ...overrides,
   });
-  async function post(payload: unknown) {
+  async function post(payload: unknown, headers: Record<string, string> = {}) {
     const { POST } = await import("@/app/api/leads/route");
     return POST(
       new Request(`${ORIGIN}/api/leads`, {
         method: "POST",
-        headers: { "content-type": "application/json", origin: ORIGIN },
+        headers: { "content-type": "application/json", origin: ORIGIN, ...headers },
         body: JSON.stringify(payload),
       }),
     );
@@ -496,6 +496,7 @@ describe("POST /api/leads with ALTCHA", () => {
       "YULA_DATABASE_SCHEMA",
       "LEADS_ENABLED",
       "ALTCHA_ENABLED",
+      "YULA_PLATFORM",
       "ALTCHA_HMAC_KEY",
       "REQUEST_GATE_ENABLED",
     ]) {
@@ -529,11 +530,13 @@ describe("POST /api/leads with ALTCHA", () => {
 
   it("spends no durable counter quota on a refused proof (proof first, counter second)", async () => {
     process.env.REQUEST_GATE_ENABLED = "1";
-    vi.stubGlobal("Netlify", { context: { ip: "203.0.113.61" } });
-    for (let i = 0; i < 8; i += 1) expect((await post(lead({ altcha: "garbage" }))).status).toBe(403);
+    process.env.YULA_PLATFORM = "cloudflare";
+    const from = { "cf-connecting-ip": "203.0.113.61" };
+    for (let i = 0; i < 8; i += 1) expect((await post(lead({ altcha: "garbage" }), from)).status).toBe(403);
     expect((await admin.query("SELECT count(*)::int AS n FROM request_gate_buckets")).rows[0].n).toBe(0);
     // A genuine proof then passes the same counter normally.
-    expect((await post(lead({ altcha: encode(await solved("lead")) }))).status).toBe(201);
+    expect((await post(lead({ altcha: encode(await solved("lead")) }), from)).status).toBe(201);
+    expect((await admin.query("SELECT scope FROM request_gate_buckets WHERE scope LIKE 'lead_%' ORDER BY scope")).rows.map((r) => r.scope)).toEqual(["lead_ip_day", "lead_ip_hour"]);
   });
 
   it("answers 503, not 403, when the ledger is unreachable (the visitor did nothing wrong)", async () => {

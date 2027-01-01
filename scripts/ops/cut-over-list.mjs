@@ -155,7 +155,7 @@ export const FIRST_MOVE_NOT_ASKED = Object.freeze([
 
 /** Set by the build, the test runner or the host itself. Nothing to decide on the day. */
 export const NOT_A_SETTING = Object.freeze([
-  "NODE_ENV", "NETLIFY", "VERCEL", "VERCEL_URL", "VERCEL_GIT_COMMIT_SHA", "URL", "NEXT_RUNTIME", "NEXT_PHASE", "COMMIT_REF", "WORKERS_CI_COMMIT_SHA", "WORKERS_CI",
+  "NODE_ENV", "VERCEL", "VERCEL_URL", "VERCEL_GIT_COMMIT_SHA", "URL", "NEXT_RUNTIME", "NEXT_PHASE", "WORKERS_CI_COMMIT_SHA", "WORKERS_CI",
   "GITHUB_REPOSITORY", "GITHUB_STEP_SUMMARY", "GITHUB_TOKEN", "GITHUB_EVENT_PATH", "GITHUB_REF", "GITHUB_SHA",
   // Fixed by productionBuildEnv or kept out by it (tests/cloudflare-production-profile.test.ts).
   "NEXT_PUBLIC_W8_EXPERIENCE", "NEXT_PUBLIC_SITE_URL", "YULA_BUILD_SHA", "YULA_IMG_VARIANTS", "YULA_PREVIEW_NOINDEX",

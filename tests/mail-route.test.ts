@@ -79,26 +79,19 @@ describe("with no database", () => {
 });
 
 describe("the schedule", () => {
-  it("is scheduled by the Netlify mail-drain function, because an unrun consumer is the defect", () => {
+  it("is scheduled by the mail timer Worker, because an unrun consumer is the defect", () => {
     // The whole point of this route. purgeExpiredLeads shipped with no
     // caller once already; a drain with no schedule repeats it exactly.
-    //
-    // WEB-091 p2: the site is hosted on Netlify, where vercel.json crons never
-    // run (the file was removed). The scheduler is netlify/functions/mail-drain.ts:
-    // it must exist, declare a cron `schedule`, and call this very route.
     //
     // Only that a schedule EXISTS. Asserting the current cadence would encode
     // it as the intended one, and it is not: the roadmap's target is a receipt
     // within 60 seconds, which a periodic drain only approximates. Nothing
     // published promises faster.
-    const source = readFileSync(
-      path.resolve(import.meta.dirname, "../netlify/functions/mail-drain.ts"),
-      "utf8",
-    );
-    const schedule = /export const config\s*=\s*\{\s*schedule:\s*"([^"]+)"\s*\}/.exec(source);
+    const read = (file: string) => readFileSync(path.resolve(import.meta.dirname, "..", file), "utf8");
+    const schedule = /"crons":\s*\["([^"]+)"\]/.exec(read("workers/mail-trigger/wrangler.jsonc"));
     expect(schedule).not.toBeNull();
     expect(schedule![1]).toMatch(/^[\d*/ ,-]+$/);
-    expect(source).toContain('callCronRoute("/api/mail")');
+    expect(read("workers/mail-trigger/src/index.ts")).toContain("`${site.origin}/api/mail`");
   });
 });
 

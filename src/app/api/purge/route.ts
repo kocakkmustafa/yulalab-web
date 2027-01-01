@@ -25,10 +25,10 @@ export const dynamic = "force-dynamic";
  * unconditional present tense while nothing deleted anything. A green test
  * for a job that never runs is the most convincing kind of nothing.
  *
- * Scheduled by the Netlify scheduled function `netlify/functions/purge-daily.ts`
- * (daily, 01:00 UTC = 04:00 Europe/Istanbul), which sends CRON_SECRET as a
- * bearer token. That schedule is what makes the "raw records are deleted
- * after 30 days" sentence on /privacy true; `tests/purge-route.test.ts`
+ * Run by the timer Worker `workers/purge` (daily, 01:00 UTC = 04:00
+ * Europe/Istanbul), which calls this handler in its own process with a bearer
+ * secret made for that one run. That schedule is what makes the "raw records are
+ * deleted after 30 days" sentence on /privacy true; `tests/purge-route.test.ts`
  * asserts the schedule exists and is daily, because the failure this route
  * was written for was a purge function nothing called.
  *

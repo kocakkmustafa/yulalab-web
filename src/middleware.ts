@@ -66,8 +66,7 @@ export default function middleware(req: NextRequest) {
     return new NextResponse(null, { status: 400 });
   }
 
-  // Netlify can forward next-intl's internal rewrite of the default language before evaluating
-  // Next config redirects. Resolve this external alias before locale routing
+  // Resolve this external alias here, before locale routing and not as a config redirect,
   // so /links cannot become an unknown localized page. Never forward query
   // values: the destination is the fixed public hub, not a caller's returnTo.
   const linksMatch = /^\/(?:([^/]+)\/)?links\/?$/.exec(decoded);
@@ -89,8 +88,8 @@ export default function middleware(req: NextRequest) {
     if (pathname !== canonical) return canonicalRedirect(req, canonical);
   }
 
-  // Canonicalize explicit locale aliases here only. A config redirect would run
-  // again after Netlify forwards next-intl's internal rewrite of the default language to Next.
+  // Canonicalize explicit locale aliases here only. A config redirect could run again on
+  // next-intl's internal rewrite of the default language.
   const firstSegment = decoded.split("/")[1];
   const normalizedLocale = normalizeLocale(firstSegment);
   if (normalizedLocale && (firstSegment !== normalizedLocale || normalizedLocale === DEFAULT_LOCALE)) {

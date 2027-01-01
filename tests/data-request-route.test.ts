@@ -874,16 +874,16 @@ describe("SEC-WEB-03 invalid input classes", () => {
 // WEB-059 P1: the durable counter in front of createDataRequest. Flag-gated;
 // submissions only (the verification arm is not counted).
 describe("durable request gate", () => {
-  // The gate trusts only the platform address (Netlify context), never a
-  // header a caller can send; `ip` here is what the platform would report.
+  // The gate trusts only the address that the host's edge writes, never a
+  // header a caller can send; `ip` here is what the host would report.
   const IP = "203.0.113.90";
   const valid = (i: number) => ({ email: `dsr-gate-${i}@example.com`, requestType: "access" });
   async function postFrom(ip: string | null, payload: unknown, headers: Record<string, string> = {}) {
-    if (ip) vi.stubGlobal("Netlify", { context: { ip } });
+    if (ip) process.env.YULA_PLATFORM = "cloudflare";
     try {
-      return await post(payload, headers);
+      return await post(payload, ip ? { ...headers, "cf-connecting-ip": ip } : headers);
     } finally {
-      vi.unstubAllGlobals();
+      delete process.env.YULA_PLATFORM;
     }
   }
 

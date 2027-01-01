@@ -1,22 +1,20 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildSha, clientIp, detectPlatform, env, trustedClientIp } from "@/server/platform";
 import { allowRequest, ipCounterSubject, resetRateLimit } from "@/server/rate-limit";
 import { gateFor } from "@/server/request-gate";
 
 const h = (init: Record<string, string>) => new Headers(init);
 const CF = { YULA_PLATFORM: "cloudflare" };
-const NETLIFY = { NETLIFY: "true" };
-type G = { Netlify?: unknown };
-afterEach(() => {
-  delete (globalThis as G).Netlify;
-});
+/** Variables that another host may set: none of them names a platform we know. */
+const OTHER = { NETLIFY: "true" };
+afterEach(() => vi.unstubAllGlobals());
 
 describe("detectPlatform", () => {
   it("decides from the environment only", () => {
     expect(detectPlatform({ VERCEL: "1" }, undefined)).toBe("vercel");
     expect(detectPlatform({ YULA_PLATFORM: "cloudflare" }, undefined)).toBe("cloudflare");
     expect(detectPlatform({}, "Cloudflare-Workers")).toBe("cloudflare");
-    expect(detectPlatform({ NETLIFY: "true" }, "Node.js/26")).toBe("netlify");
+    expect(detectPlatform(OTHER, "Node.js/26")).toBe("unknown");
     expect(detectPlatform({}, "Node.js/26")).toBe("unknown");
   });
   it("VERCEL keeps winning (legacy behaviour unchanged)", () => {
@@ -30,7 +28,7 @@ describe("detectPlatform", () => {
 
 describe("Cloudflare", () => {
   it("both IP functions use only cf-connecting-ip", () => {
-    const headers = h({ "cf-connecting-ip": "203.0.113.5", "x-forwarded-for": "1.1.1.1", "x-real-ip": "2.2.2.2", "x-nf-client-connection-ip": "3.3.3.3" });
+    const headers = h({ "cf-connecting-ip": "203.0.113.5", "x-forwarded-for": "1.1.1.1", "x-real-ip": "2.2.2.2" });
     expect(clientIp(headers, CF)).toBe("203.0.113.5");
     expect(trustedClientIp(headers, CF)).toBe("203.0.113.5");
   });
@@ -49,30 +47,34 @@ describe("Cloudflare", () => {
     expect(clientIp(headers, CF)).toBeNull();
     expect(trustedClientIp(headers, CF)).toBeNull();
   });
-  it("ignores the Netlify context", () => {
-    (globalThis as G).Netlify = { context: { ip: "198.51.100.9" } };
+  it("ignores an address that another host's runtime would offer", () => {
+    vi.stubGlobal("Netlify", { context: { ip: "198.51.100.9" } });
     expect(clientIp(h({}), CF)).toBeNull();
     expect(trustedClientIp(h({}), CF)).toBeNull();
   });
 });
 
-describe("Netlify is unchanged: cf-connecting-ip is NOT trusted there (negative)", () => {
+describe("anywhere else cf-connecting-ip is NOT trusted (negative)", () => {
   const forged = h({ "cf-connecting-ip": "6.6.6.6" });
-  it("trustedClientIp ignores it on Netlify, unknown and Vercel", () => {
-    for (const e of [NETLIFY, {}, { VERCEL: "1" }]) expect(trustedClientIp(forged, e, null)).toBeNull();
+  it("both IP functions ignore it on an unknown host and on Vercel", () => {
+    for (const e of [OTHER, {}, { VERCEL: "1" }]) {
+      expect(trustedClientIp(forged, e)).toBeNull();
+      expect(clientIp(forged, e)).toBeNull();
+    }
   });
-  it("clientIp ignores it on Netlify, unknown and Vercel", () => {
-    for (const e of [NETLIFY, {}, { VERCEL: "1" }]) expect(clientIp(forged, e, null)).toBeNull();
+  it("an unknown host gives no trusted address, whatever header or runtime value is there", () => {
+    vi.stubGlobal("Netlify", { context: { ip: "203.0.113.7" } });
+    const all = h({ "cf-connecting-ip": "6.6.6.6", "x-forwarded-for": "7.7.7.7", "x-real-ip": "9.9.9.9", "x-nf-client-connection-ip": "8.8.8.8" });
+    for (const e of [OTHER, {}]) {
+      expect(trustedClientIp(all, e)).toBeNull();
+      expect(gateFor("lead", all, e)).toMatchObject({ subject: "anonymous", trusted: false });
+    }
   });
-  it("context.ip still wins over every forged header", () => {
-    (globalThis as G).Netlify = { context: { ip: "203.0.113.7" } };
-    const all = h({ "cf-connecting-ip": "6.6.6.6", "x-forwarded-for": "7.7.7.7", "x-nf-client-connection-ip": "8.8.8.8" });
-    expect(clientIp(all, NETLIFY)).toBe("203.0.113.7");
-    expect(trustedClientIp(all, NETLIFY)).toBe("203.0.113.7");
-  });
-  it("trusted IP never comes from x-nf-client-connection-ip on Netlify", () => {
-    expect(trustedClientIp(h({ "x-nf-client-connection-ip": "8.8.8.8" }), NETLIFY, null)).toBeNull();
-    expect(clientIp(h({ "x-nf-client-connection-ip": "8.8.8.8" }), NETLIFY, null)).toBe("8.8.8.8");
+  it("the in-memory limiter keeps its best effort there: the forwarding headers, and no other", () => {
+    for (const e of [OTHER, {}]) {
+      expect(clientIp(h({ "x-forwarded-for": "7.7.7.7", "x-nf-client-connection-ip": "8.8.8.8" }), e)).toBe("7.7.7.7");
+      expect(clientIp(h({ "x-nf-client-connection-ip": "8.8.8.8" }), e)).toBeNull();
+    }
   });
 });
 
@@ -110,15 +112,15 @@ describe("env and buildSha", () => {
   });
   it("buildSha accepts only a full commit SHA", () => {
     const sha = "a".repeat(40);
-    expect(buildSha({ COMMIT_REF: sha })).toBe(sha);
     expect(buildSha({ WORKERS_CI_COMMIT_SHA: sha.toUpperCase() })).toBe(sha);
-    expect(buildSha({ COMMIT_REF: "abc" })).toBeNull();
+    expect(buildSha({ WORKERS_CI_COMMIT_SHA: "abc" })).toBeNull();
+    expect(buildSha({ COMMIT_REF: sha }), "a variable of another host").toBeNull();
     expect(buildSha({})).toBeNull();
   });
   it("buildSha: an empty inlined YULA_BUILD_SHA falls through to the runtime variables (WEB-182)", () => {
     const sha = "b".repeat(40);
-    expect(buildSha({ YULA_BUILD_SHA: "", COMMIT_REF: sha })).toBe(sha);
-    expect(buildSha({ YULA_BUILD_SHA: sha, COMMIT_REF: "c".repeat(40) })).toBe(sha);
+    expect(buildSha({ YULA_BUILD_SHA: "", WORKERS_CI_COMMIT_SHA: sha })).toBe(sha);
+    expect(buildSha({ YULA_BUILD_SHA: sha, WORKERS_CI_COMMIT_SHA: "c".repeat(40) })).toBe(sha);
   });
   it("buildSha with the default source reads process.env.YULA_BUILD_SHA (the literal next.config inlines)", () => {
     const sha = "d".repeat(40);
@@ -135,9 +137,10 @@ describe("env and buildSha", () => {
     const { buildShaAtBuild, default: config } = await import("../next.config.mjs");
     const sha = "e".repeat(40);
     expect(buildShaAtBuild({ WORKERS_CI_COMMIT_SHA: sha.toUpperCase() })).toBe(sha);
-    expect(buildShaAtBuild({ COMMIT_REF: sha, WORKERS_CI_COMMIT_SHA: "f".repeat(40) })).toBe(sha);
-    expect(buildShaAtBuild({ YULA_BUILD_SHA: "", COMMIT_REF: sha })).toBe(sha);
-    expect(buildShaAtBuild({ COMMIT_REF: "abc" })).toBe("");
+    expect(buildShaAtBuild({ VERCEL_GIT_COMMIT_SHA: sha, WORKERS_CI_COMMIT_SHA: "f".repeat(40) })).toBe(sha);
+    expect(buildShaAtBuild({ YULA_BUILD_SHA: "", WORKERS_CI_COMMIT_SHA: sha })).toBe(sha);
+    expect(buildShaAtBuild({ WORKERS_CI_COMMIT_SHA: "abc" })).toBe("");
+    expect(buildShaAtBuild({ COMMIT_REF: sha, WORKERS_CI_COMMIT_SHA: "f".repeat(40) }), "a variable of another host").toBe("f".repeat(40));
     expect(buildShaAtBuild({})).toBe("");
     expect(Object.keys(config.env ?? {})).toContain("YULA_BUILD_SHA");
     expect(typeof config.env?.YULA_BUILD_SHA).toBe("string");

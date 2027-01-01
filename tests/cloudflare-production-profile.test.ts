@@ -489,9 +489,7 @@ describe("the new look", () => {
 
   it("does not reach the live site: its build command and settings name no switch of the look", () => {
     const { scripts } = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
-    const netlify = readFileSync(path.join(root, "netlify.toml"), "utf8");
-    expect(netlify).toMatch(/^\[build\]\n {2}command = "pnpm build"$/m);
-    expect(netlify + scripts.build).not.toContain("JOURNEY");
+    expect(scripts.build).not.toContain("JOURNEY");
   });
 });
 
@@ -705,7 +703,7 @@ describe("settings of the candidate", () => {
 describe("nothing deploys production by itself", () => {
   it("no workflow, package script or Netlify file names the production profile or deploys a Worker", () => {
     const workflows = path.join(root, ".github/workflows");
-    const files = [...readdirSync(workflows).map((f) => path.join(workflows, f)), path.join(root, "package.json"), path.join(root, "netlify.toml")];
+    const files = [...readdirSync(workflows).map((f) => path.join(workflows, f)), path.join(root, "package.json")];
     for (const file of files) {
       expect(readFileSync(file, "utf8"), file).not.toMatch(/wrangler\.production|cloudflare-profile|(wrangler|opennextjs-cloudflare)\s+(deploy|upload|versions)/);
     }
@@ -743,9 +741,11 @@ describe("nothing deploys production by itself", () => {
 });
 
 describe("robots tag of a preview build", () => {
-  it("is noindex only for the exact preview switch, and never on Netlify", () => {
-    expect(previewRobots({ YULA_PREVIEW_NOINDEX: "1" })).toEqual({ index: false, follow: false });
-    for (const env of [{}, { YULA_PREVIEW_NOINDEX: "0" }, { YULA_PREVIEW_NOINDEX: "1", NETLIFY: "true" }]) {
+  it("is noindex only for the exact preview switch, and nothing else switches it off", () => {
+    for (const env of [{ YULA_PREVIEW_NOINDEX: "1" }, { YULA_PREVIEW_NOINDEX: "1", NETLIFY: "true" }]) {
+      expect(previewRobots(env)).toEqual({ index: false, follow: false });
+    }
+    for (const env of [{}, { YULA_PREVIEW_NOINDEX: "0" }, { YULA_PREVIEW_NOINDEX: "true" }]) {
       expect(previewRobots(env as Record<string, string>)).toBeUndefined();
     }
   });

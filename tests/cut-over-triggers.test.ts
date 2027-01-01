@@ -19,17 +19,15 @@ it("every row says what it does, how it is stopped, how that is seen and how it 
   }
 });
 
-it("both timers of the old host are off, and each has a successor", () => {
+it("the mail timer opens and the deletion timer keeps running", () => {
   const after = Object.fromEntries((TRIGGERS as unknown as Row[]).map((r) => [r.id, r.after]));
-  expect(after["netlify/functions/mail-drain.ts · timer 0 * * * *"]).toBe("off");
-  expect(after["netlify/functions/purge-daily.ts · timer 0 1 * * *"]).toBe("off");
   expect(after["workers/mail-trigger/wrangler.jsonc · timer */5 * * * *"]).toBe("opens");
   expect(after["workers/purge/wrangler.jsonc · timer 0 1 * * *"]).toBe("keeps");
 });
 
 it("the table names file and line", () => {
   const table = triggerTable(root) as string;
-  expect(table).toMatch(/`netlify\/functions\/purge-daily\.ts:\d+` timer 0 1 \* \* \*/);
+  expect(table).toMatch(/`workers\/purge\/wrangler\.jsonc:\d+` timer 0 1 \* \* \*/);
   expect(table.split("\n")).toHaveLength(2 + findTriggers(root).length + OUTSIDE.length);
 });
 
@@ -37,7 +35,7 @@ describe("a new trigger is red", () => {
   let dir: string;
   beforeEach(() => {
     dir = mkdtempSync(path.join(tmpdir(), "yl045-t-"));
-    for (const part of ["netlify", "netlify.toml", "workers", ".github/workflows", "wrangler.jsonc", "wrangler.production.jsonc"]) cpSync(path.join(root, part), path.join(dir, part), { recursive: true });
+    for (const part of ["workers", ".github/workflows", "wrangler.jsonc", "wrangler.production.jsonc"]) cpSync(path.join(root, part), path.join(dir, part), { recursive: true });
     expect(triggerProblems(dir)).toEqual([]);
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));

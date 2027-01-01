@@ -760,7 +760,7 @@ class ClosedByDefault(SandboxCase):
     def test_build_input_and_dotfiles_are_red(self):
         for rel in (".npmrc", ".nvmrc", ".babelrc", ".swcrc", "tsconfig.app.json", "tsconfig.build.json",
                     "jsconfig.json", ".env.local", "package-lock.json",
-                    "pnpm-workspace.yaml", ".vercelignore", "netlify/functions/zz.ts", "patches/zz.patch",
+                    "pnpm-workspace.yaml", ".vercelignore", "functions/zz.ts", "patches/zz.patch",
                     "public/zz.html", "db/migrations/9999_zz.sql", "styles/zz.css", "messages/zz.json"):
             self.sb.reset()
             self.add_file(rel)
@@ -797,53 +797,6 @@ class ClosedByDefault(SandboxCase):
             self.add_file(rel)
             self.assertGreen(self.sb.verifier(), rel)
 
-    NETLIFY_BUILD_FILES = (".github/netlify/ignore-build.sh", ".github/netlify/artifact-proof/index.js",
-                           ".github/netlify/artifact-proof/manifest.yml")
-
-    def test_netlify_build_files_carry_receipt_parts(self):
-        """K1: netlify.toml runs ignore-build.sh and the artifact-proof plugin inside the production build."""
-        for rel in self.NETLIFY_BUILD_FILES:
-            self.assertTrue(self.sb.path(PARTS_DIR + "/" + part_file_name(rel)).exists(), rel)
-
-    def test_a_new_file_next_to_the_netlify_build_files_is_red(self):
-        for rel in (".github/netlify/zz.sh", ".github/netlify/zz.js", ".github/netlify/evil.js",
-                    ".github/netlify/artifact-proof/zz.js", ".github/netlify/artifact-proof/sub/zz.js"):
-            self.sb.reset()
-            self.add_file(rel)
-            self.assertRed(self.sb.verifier(), rel, self.UNRECEIPTED)
-
-    def test_changing_a_netlify_build_file_is_red_until_its_part_is_refreshed(self):
-        for rel in self.NETLIFY_BUILD_FILES:
-            self.sb.reset()
-            target = self.sb.path(rel)
-            target.write_text(target.read_text() + "\n# changed after review\n")
-            self.sb.commit()
-            self.assertRed(self.sb.verifier(), rel, "added source hash mismatch")
-            # the reviewed way: the part is refreshed with a reason, and the change shows in the PR diff
-            self.assertRed(self.sb.refresh("--receipts"), rel, "needs --note")
-            self.assertGreen(self.sb.refresh("--receipts", "--note", "WEB-106 K1 test: reviewed change"))
-            self.sb.commit()
-            self.assertGreen(self.sb.verifier(), rel)
-
-    def test_what_netlify_toml_runs_is_never_in_not_shipped(self):
-        """Scan netlify.toml: the ignore script and every local plugin folder must stay out of NOT_SHIPPED, so a
-        future build hook added to netlify.toml cannot point into a path the closed-by-default gate trusts."""
-        import ast
-        toml = (ROOT / "netlify.toml").read_text()
-        referenced = set(re.findall(r'^\s*ignore\s*=\s*"(?:sh|bash|node)\s+\./?([^"\s]+)"', toml, re.M))
-        folders = set(re.findall(r'^\s*package\s*=\s*"\./([^"]+)"', toml, re.M))
-        self.assertTrue(referenced and folders, "netlify.toml no longer names a local script or plugin: update this test")
-        tree = ast.parse((ROOT / VERIFIER).read_text())
-        value = next(node.value for node in tree.body if isinstance(node, ast.Assign)
-                     and any(isinstance(t, ast.Name) and t.id == "NOT_SHIPPED" for t in node.targets))
-        patterns = [re.compile(pattern) for pattern, _reason in ast.literal_eval(value)]
-        tracked = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).splitlines()
-        hooked = [path for path in tracked
-                  if path in referenced or any(path.startswith(folder.rstrip("/") + "/") for folder in folders)]
-        self.assertTrue(hooked, "the paths netlify.toml names are not tracked")
-        for path in hooked:
-            self.assertFalse(any(pattern.fullmatch(path) for pattern in patterns), f"build hook file in NOT_SHIPPED: {path}")
-
     def test_a_reviewed_part_makes_any_other_path_green(self):
         self.sb.path("src/zz-added.ts").write_text("export {}\n")
         self.sb.path(PARTS_DIR + "/" + part_file_name("src/zz-added.ts")).write_bytes(
@@ -869,10 +822,6 @@ class ClosedByDefault(SandboxCase):
         os.chmod(self.sb.path("README.md"), 0o755)
         self.sb.commit()
         self.assertRed(self.sb.verifier(), "executable bit", "not a plain regular file")
-        self.sb.reset()
-        os.chmod(self.sb.path(".github/netlify/ignore-build.sh"), 0o644)
-        self.sb.commit()
-        self.assertRed(self.sb.verifier(), "ignore-build.sh must stay executable", "not a plain regular file")
 
     def test_not_shipped_is_a_pinned_snapshot_without_globs(self):
         """A new NOT_SHIPPED line must be edited here AND in the verifier (two reviewed places, line by line)."""

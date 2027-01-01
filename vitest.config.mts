@@ -25,16 +25,16 @@ export default defineConfig({
     fileParallelism: false,
     // Coverage floor (WEB-075). It applies only when `--coverage` is passed (CI
     // unit step); plain `pnpm test` is unchanged. All application source under
-    // src and the scheduled-job code under netlify count, so an untested file
+    // the files under src count, so an untested file
     // is counted as 0%.
     coverage: {
       provider: "v8",
       reporter: ["text-summary", "json-summary"],
-      include: ["src/**/*.{ts,tsx}", "netlify/**/*.ts"],
+      include: ["src/**/*.{ts,tsx}"],
       // Type declarations hold no runtime code.
       exclude: ["**/*.d.ts"],
       // Today's honest level minus 1 point margin, rounded down. Measured with
-      // the CI unit command and a local Postgres (src and netlify counted) on
+      // the CI unit command and a local Postgres (src counted) on
       // main a8bd934e plus WEB-075 slice 8: lines 73.14, branches 71.08
       // (before the slice: 72.56 / 70.67). A run without a database measures
       // lower. Target lines 79 / branches 70,

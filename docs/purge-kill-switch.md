@@ -1,17 +1,16 @@
 # Purge kill switch (WEB-162)
 
-Live deletion is off by default. `GET /api/purge` and the Netlify scheduled
-function `purge-daily` do nothing unless the server-side variable
+Live deletion is off by default. `GET /api/purge` and the deletion timer
+`workers/purge` do nothing unless the server-side variable
 `YULA_PURGE_ENABLED` is exactly `1`. Unset, empty, `true`, `0`, ` 1` and every
 other value mean off, regardless of `CRON_SECRET` or the database role URLs.
 
 - Off: `/api/purge` checks the bearer secret first (wrong or missing: 401, no
   hint about the switch), then answers 503 `{"purged":null,"reason":"purge_disabled"}`
   before any storage check, opens no database connection and deletes no row.
-  `purge-daily` logs `skipped: purge disabled` and never calls the route.
-- On: behaviour is unchanged, except that `purge-daily` with `CRON_SECRET` or `URL`
-  missing sends no request and answers 500 `misconfigured` (the log names only the
-  missing variable). While off, the answer stays 200 whatever is missing.
+  The timer logs that the purge is disabled and never runs the route.
+- On: with the switch on but no database address or schema, the timer's run fails
+  and shows as an error (`docs/operations/purge-timer.md`).
 - After the move to Cloudflare the daily caller is the Worker `workers/purge`, which reads the same switch from its own
   settings ([`operations/purge-timer.md`](operations/purge-timer.md)); it is prepared and closed.
 - Turning it on needs the founder's explicit word (irreversible deletion on live
@@ -19,7 +18,7 @@ other value mean off, regardless of `CRON_SECRET` or the database role URLs.
 
 ## Outside the switch
 
-`YULA_PURGE_ENABLED` guards only `GET /api/purge` and `purge-daily`. These
+`YULA_PURGE_ENABLED` guards only `GET /api/purge`, and with it the deletion timer. These
 paths delete data and do not read it (checked against the source on `main`):
 
 - `.github/workflows/purge-db.yml` (manual). Trigger is `workflow_dispatch`

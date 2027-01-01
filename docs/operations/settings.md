@@ -139,8 +139,6 @@ Of these the file holds only `NEXT_PUBLIC_JOURNEY_PAGES` yet, beside three demo 
 
 | File | Kind | When (UTC) | After the move | What it does |
 |---|---|---|---|---|
-| `netlify/functions/mail-drain.ts` | timer | `0 * * * *` | off | old mail timer, hourly; calls `/api/mail` at the main address of the old site, which is the new site after the move |
-| `netlify/functions/purge-daily.ts` | timer | `0 1 * * *` | off | old deletion timer, daily; calls `/api/purge` the same way |
 | `workers/mail-trigger/wrangler.jsonc` | timer | `*/5 * * * *` | opens | new mail timer, every 5 minutes; closed until its variables are set |
 | `workers/purge/wrangler.jsonc` | timer | `0 1 * * *` | keeps | new deletion timer, daily; deployed closed and deletes nothing until the founder's word |
 | `.github/workflows/mail-drain.yml` | timer | `17 */6 * * *` | opens | backup of the new mail timer, every 6 hours; does nothing until its three values exist |

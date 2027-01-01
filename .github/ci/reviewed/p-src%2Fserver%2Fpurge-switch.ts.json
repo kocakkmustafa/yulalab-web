@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/purge-switch.ts",
   "publishedSha256": null,
-  "candidateSha256": "470a77228bf264e0cd717b02e8c117be5163931a3a24b1707d8a9a97d841ba79",
+  "candidateSha256": "e99a53113c74f73ea22ede6230e5d2ba31def01f280bdf5513be343c0fcf3abc",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-163: purge kill switch YULA_PURGE_ENABLED, default off; purge route answers 503 purge_disabled and purge-daily does not call the route unless the value is exactly 1 YL-PROOFS: the switch of the clean-up takes the Worker's settings as they are typed; same question, same answer batch 121: joined on main 7bb568fe"
+  "reason": "WEB-163: purge kill switch YULA_PURGE_ENABLED, default off; purge route answers 503 purge_disabled and purge-daily does not call the route unless the value is exactly 1 YL-PROOFS: the switch of the clean-up takes the Worker's settings as they are typed; same question, same answer batch 121: joined on main 7bb568fe ORD-WEBSITE-066: code that only the former host needed removed; no visible text changed"
 }

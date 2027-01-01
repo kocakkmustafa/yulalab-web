@@ -277,7 +277,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-084b (2026-12-23): README.md says Next.js 16 in the badge, forms in 14 languages, what the build without the 3D scene is,
     # and that CI also runs on main (2f6f33b2... -> 752af913..., `shasum -a 256`). Only document text.
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the line about languages and addresses (752af913… → a690c81f…, `shasum -a 256`).
-    "README.md": "a690c81ffe8dfcf9e774c778efa2009893e193086ec02c64b041713fcc124beb",
+    # Files that only served the former host removed (2026-12-31): no text a visitor reads changes. Renewed as for a repair (a690c81f… → 1f9b301b…, `shasum -a 256`); founder approval of these bytes it is NOT.
+    "README.md": "1f9b301b3082ee9f03b9530f94fdfeaee74358b5f61c311f309aad7097add7cd",
     # WEB-070 birlesim (main a118b577 sonrasi alindi, 2026-12-03): messages/content-*.json (12) ozetleri bu dalin (WEB-070 katalog
     # eklemeleri + ar/hi/ko nuans duzeltmesi) baytlaridir; main bu dosyalara dokunmamisti. messages/<dil>.json (14) = main
     # (WEB-127 `altcha` ad alani + WEB-102 de.json Sie hitabi) + WEB-070 footer.navAccessibility (+1 satir/dil); ozetler
@@ -760,7 +761,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-090 (2026-12-25, night order, item brief YL-090): one name in corpFreeFiles, favicon.ico, the new icon file; no other header, redirect or option changed
     # (ae3be1dd… → 5d743875…, `shasum -a 256`); not a founder or legal approval.
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the former English addresses lead to the plain ones; the languages come from the one list (5d743875… → bc6b33c8…, `shasum -a 256`).
-    "next.config.mjs": "bc6b33c86f133b33f33292850a8374dbc4c721d34552bfc9e6dbffa8b7c9665c",
+    # ORD-WEBSITE-066 (2027-01-01): what only served the former host is gone: one build variable it set (buildShaAtBuild) and the exception that let it ignore the
+    # preview's noindex flag, so that rule is stricter; the rest is comments; no header, redirect or option changed (bc6b33c8… → 82d225b1…, `shasum -a 256`); not a founder or legal approval.
+    "next.config.mjs": "82d225b1b5b6b456f05c9297c43fac28e3d2b4bd367d99f6885e6fe8e0d66390",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
@@ -956,7 +959,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-027 (2026-12-22): English as last choice on linked pages (96364014… -> c359961f…, `shasum -a 256`); not a founder approval.
     # YL-041l (2026-12-23, order of 19:30): the language list in the `link` response header is gone; every page for search engines has the same list in its HTML (c359961f… -> 6b0dd629…, `shasum -a 256`); not a founder approval.
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): the language comes from the address alone (6b0dd629… → 05ec3bd2…, `shasum -a 256`).
-    "src/middleware.ts": "05ec3bd2b2a3b301e66586cf9270b726a158c6bee53f910ed76bfcf08ad6996d",
+    # ORD-WEBSITE-066 (2027-01-01): two comments no longer name the former host; no rule changed (05ec3bd2… → 85664a05…, `shasum -a 256`); not a founder approval.
+    "src/middleware.ts": "85664a05966de2a36da657e7c8a95bbe464fdc728a1983396738f09c36ed288e",
     # YL-041 (2026-12-24): "Hanken Grotesk" no longer stands after the font list of the page's language; .font-hanken alone names it; no other rule changed
     # (786bf138… → d8ecf2d5…, `shasum -a 256`); not a founder approval.
     "tailwind.config.ts": "d8ecf2d54d7d3a6d28a3ba8f06e7ebd2ff5572d7c04838ce7f007cc56aabe929",
@@ -1050,10 +1054,8 @@ PART_NAME = re.compile(r"p-[A-Za-z0-9._~%-]+\.json")
 # prefix, one fixed extension. Any change to a line (pattern OR reason) is a reviewed change of THIS file AND of the
 # snapshot in test-pins.py (the two must agree line by line, test_not_shipped_is_a_pinned_snapshot_without_globs), and
 # every PR that touches this file or NOT_SHIPPED needs its own security review (.github/ci/README.md). Gate files
-# (`.github/ci`, `.github/workflows`) run in CI, never in the Netlify build, and are NOT receipted: the compensation
-# is a separate reviewer on every change to them. `.github/netlify` is NOT listed: netlify.toml runs
-# `ignore-build.sh` and the `artifact-proof` plugin inside the production build, where they can change what is
-# published, so those three files carry receipt parts like any shipped file (WEB-106 K1).
+# (`.github/ci`, `.github/workflows`) run in CI, never in the site build, and are NOT receipted: the compensation
+# is a separate reviewer on every change to them.
 # Literal tuple only: refresh-pins.py reads it with ast.literal_eval.
 NOT_SHIPPED = (
     (r"tests/[A-Za-z0-9][A-Za-z0-9._-]*\.test\.tsx?", "vitest test file; Next never loads tests/"),
@@ -1070,7 +1072,7 @@ NOT_SHIPPED = (
     (r"\.github/ci/[A-Za-z0-9][A-Za-z0-9._-]*\.(py|json|txt|md|ts|mjs|cjs)", "CI gate file; separate reviewer"),
 )
 # Tracked files that may carry the executable bit (everything else must be a plain 100644 blob).
-EXECUTABLE_TRACKED = (".github/netlify/ignore-build.sh",)
+EXECUTABLE_TRACKED = ()
 NOT_SHIPPED_COMPILED = tuple((re.compile(pattern), reason) for pattern, reason in NOT_SHIPPED)
 
 

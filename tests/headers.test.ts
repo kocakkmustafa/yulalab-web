@@ -217,7 +217,7 @@ describe("YENI-32-B: COOP / CORP and exact remotePatterns", () => {
 
 // WEB-218: the same header rules reach a visitor over two serving paths, and each decides
 // "which path gets which header" with its own matcher. Both are asserted separately.
-//  - Next path (live today: Netlify + Next server): next.config.mjs headers() `source` patterns
+//  - Next path (pages that the Next server answers): next.config.mjs headers() `source` patterns
 //    matched by Next's own matcher. getPathMatch is the function Next's router uses for custom
 //    routes (next/dist/server/lib/router-utils/filesystem.js buildCustomRoute): it wraps the
 //    path-to-regexp copy vendored inside next@16.5.2 (next/dist/compiled/path-to-regexp; its

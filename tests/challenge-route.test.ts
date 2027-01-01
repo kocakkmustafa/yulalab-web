@@ -19,7 +19,6 @@ describe("GET /api/challenge (WEB-075)", () => {
     // or dev shell that sets one of these would change which header is trusted.
     vi.stubEnv("VERCEL", "");
     vi.stubEnv("YULA_PLATFORM", "");
-    vi.stubEnv("NETLIFY", "");
   });
   afterEach(() => {
     vi.unstubAllEnvs();

@@ -54,7 +54,7 @@ const security = found("public/.well-known/security.txt", /^Expires: (\d{4}-\d\d
 const altchaKey = num("src/server/altcha.ts", "MIN_KEY_BYTES");
 const period = (name) => [`privacy period ${name}`, field("src/data/privacy-facts.ts", name), [PEOPLE, new RegExp(`\\| \`${name}\` \\| (\\d+) `)]];
 const next = pinned("next");
-const node = found("netlify.toml", /NODE_VERSION\s*=\s*"([\d.]+)"/);
+const node = found(".github/workflows/ci.yml", /node-version: ([\d.]+)/);
 const pnpm = ({ read }) => JSON.parse(read("package.json")).packageManager.split("@")[1].split("+")[0];
 
 export const FACTS = [
@@ -62,14 +62,12 @@ export const FACTS = [
   fact("Next.js, main number", digits(next, 1), ["README.md", /\*\*Next\.js (\d+)\*\*/], ["CLAUDE.md", /Next\.js (\d+)\)/], ["AGENTS.md", /Next\.js (\d+) \(App/]),
   fact("Next.js", next, ["README.md", /lint preset are pinned to (\d+\.\d+\.\d+)/], [`${O}middleware-form.md`, /for Next (\d+\.\d+\.\d+)/], [`${O}middleware-form.md`, /\| Next (\d+\.\d+\.\d+) \|/]),
   fact("Cloudflare adapter", pinned("@opennextjs/cloudflare"), [`${O}middleware-form.md`, /`@opennextjs\/cloudflare` (\d+\.\d+\.\d+) \(with/], ["docs/cloudflare-preview.md", /`@opennextjs\/cloudflare`? ?@?(\d+\.\d+\.\d+)/]),
-  fact("Netlify adapter", pinned("@netlify/plugin-nextjs"), ["README.md", /Netlify adapter pinned\s+to (\d+\.\d+\.\d+)/]),
   fact("TypeScript, two numbers", found("pnpm-lock.yaml", /^ {2}typescript@(\d+\.\d+)/m), ["README.md", /TypeScript (\d+\.\d+)/]),
-  fact("hour of the old deletion timer", ({ read }) => `${must(/schedule: *["']0 (\d+) \* \* \*["']/.exec(read("netlify/functions/purge-daily.ts"))?.[1], "schedule of purge-daily.ts").padStart(2, "0")}:00`, ["README.md", /\((\d\d:\d\d) UTC, `GET \/api\/purge`/]),
   fact("covered lines, percent", found("vitest.config.mts", /thresholds: \{ lines: (\d+)/), [`${O}acceptance-2.0.md`, /floor lines (\d+) \//]),
   fact("covered branches, percent", found("vitest.config.mts", /thresholds: \{ lines: \d+, branches: (\d+)/), [`${O}acceptance-2.0.md`, /floor lines \d+ \/ branches (\d+)/]),
   fact("next-intl", pinned("next-intl"), [`${O}middleware-form.md`, /next-intl (\d+\.\d+\.\d+)/]),
   fact("Node", node, ["README.md", /Build Node is pinned to (\d+\.\d+\.\d+)/]),
-  fact("Node, two numbers", digits(node, 2), ["CLAUDE.md", /Node (\d+\.\d+) \(`netlify/]),
+  fact("Node, two numbers", digits(node, 2), ["CLAUDE.md", /Node (\d+\.\d+) \(`\.github/]),
   fact("pnpm", pnpm, ["README.md", /and pnpm to (\d+\.\d+\.\d+)/]),
   fact("pnpm, two numbers", digits(pnpm, 2), ["CLAUDE.md", /pnpm (\d+\.\d+);/]),
 
@@ -226,10 +224,7 @@ export const NOT_HERE = [
   rule("content/meta/lesson_counts.v1.json", "file of a product's own repository", `${O}ostinato-lesson-counts.md`),
   rule(/^(OPEN_NEXT_DEPLOY|passThroughOnException|maybeDelegateToOpenNextDeployCommand)$/, "a name inside an installed package", PREVIEW),
   rule(/^(CLOUDFLARE_ACCOUNT_ID|CLOUDFLARE_PREVIEW_API_TOKEN)$/, "read by wrangler or kept by the founder, not by our code"),
-  rule(/^(usage_exceeded)$/, "word of the old host", RUN),
   rule(/^(\.upptimerc\.yml|yulalab-status\/\.upptimerc\.yml|links\/README\.md)$/, "file of another repository of ours", RUN),
-  rule("cron-watch.yml", "a plan that was never built; the document says so", RUN),
-  rule("*/15 * * * *", "timer of the older published version, in a table of versions", RUN),
   rule(".github/ci/static-day-boundary.test.cjs", "file of the links repository", `${O}cloudflare-boundary.md`),
   rule(/^error\.tsx$/, "the document says that there is none"),
   rule("drafts/release-notes/<tarih>.md", "written by the tool, not kept", "drafts/README.md"),

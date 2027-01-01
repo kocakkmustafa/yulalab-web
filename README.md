@@ -48,7 +48,7 @@ Each project is configured in [`src/data/projects/<slug>.ts`](./src/data/project
 | Icons        | Lucide                                                                    |
 | i18n         | `next-intl` 4 — 14 languages, TR default (see above)                      |
 | SEO          | Dynamic [`sitemap.ts`](./src/app/sitemap.ts) + [`robots.ts`](./src/app/robots.ts) + OpenGraph + Twitter |
-| Hosting      | Netlify with the pinned Next.js adapter                                  |
+| Hosting      | Cloudflare Workers with the pinned OpenNext adapter                      |
 | Package mgr  | pnpm 10.33.0; Node.js 26.9.0 build, Node.js 24 function runtime            |
 
 ## Local development
@@ -176,7 +176,7 @@ messages/
 ├── <locale>.json                # UI copy, one file per language (14)
 └── content-<locale>.json        # Content copy (12 languages other than tr, en)
 db/                              # migrations and operations scripts
-netlify/functions/               # scheduled mail-drain and purge-daily
+workers/                         # mail timer and deletion timer Workers
 public/
 ├── brand/                       # Yula Lab logo / banner
 ├── projects/<slug>/             # Per-project brand assets
@@ -215,66 +215,34 @@ rows changes that accounting and must be considered before such maintenance.
 
 ## Deployment
 
-[yulalab.com](https://yulalab.com) uses the existing Netlify project
-`yulalab-web` (`65a77e28-286e-415c-a0d1-fab7370a3c57`). The 2026-10-08
-provider readback confirmed its Git connection to `kocakkmustafa/yulalab-web`:
-`main` automatically publishes production, and pull requests enable deploy
-previews. The last healthy deployment was
-`6abe74c20082f700082a053c` at source
-`66dd2ff9e048e71214cffabfc20b997aa0d8263c`; the retained preceding deployment
-`6ab6a95798c19600083d6a5e` is a rollback reference, not a rollback performed
-by this candidate.
+[yulalab.com](https://yulalab.com) runs on Cloudflare Workers, built with the
+OpenNext adapter ([`docs/operations/production-profile.md`](docs/operations/production-profile.md)).
+A merge to `main` publishes nothing: a release is made by hand, on the owner's
+decision only. While the pull request title gate asks for it
+(`.github/ci/deploy-title-gate.py`), titles and commit messages carry
+`[skip netlify]`, and no commit line begins with `release:`.
 
-The separately installed Netlify CLI, its lockfile, and local upload commands
-have been removed. Publication uses the existing connected Git build. Local
-verification uses the frozen product lock, `pnpm build`, and the existing
-localhost tests; it does not produce or accept Netlify packages.
-
-`netlify.toml` retains `pnpm build`, `.next`, the pinned Next.js adapter and
-registry headers. A small native Build Plugin runs the existing render-mode
-and artifact contracts after Netlify packages Functions and middleware. It
-accepts exactly one complete layout before or after the managed adapter's
-publish-directory swap. The contract receives the provider's
-absolute output directories, checks the same ZIP, ESZIP, middleware, build-ID,
-registry and explicit Node 24 runtime assertions, and fails the build before
-deployment if any assertion fails. Python 3.11 or later is required for its
-standard-library TOML parser. Provider execution of this plugin is unverified
-until a permitted build actually completes it.
-
-Next and its lint preset are pinned to 16.5.2, with the Netlify adapter pinned
-to 5.16.10. The version refresh retains all existing lint rules and artifact assertions;
-it does not remove the remaining lint and embedded-adapter braces paths.
-
-Build Node is pinned to 26.9.0 and pnpm to 10.33.0. Verify the effective provider
-versions in the build log. `AWS_LAMBDA_JS_RUNTIME=nodejs24.x` must be verified
-in the provider environment; Netlify does not support this runtime setting in
-`netlify.toml`. The artifact contract rejects a missing or different runtime.
-Local native image compatibility exercises Next's own Sharp consumer, rather
-than retaining the removed CLI's IPX server.
+Next and its lint preset are pinned to 16.5.2.
+Build Node is pinned to 26.9.0 and pnpm to 10.33.0; CI reads them from
+`.github/workflows/ci.yml` and `package.json`.
 
 Before any branch push or PR, inspect every connected provider and GitHub
-workflow trigger. The current repository runs GitHub Actions on pull requests
-and on every push to `main`, and has no Vercel commit status; a free Netlify preview does not establish that
-these other listeners are free or authorized. Do not publish production until
-the exact candidate, independent review, dependency gates, provider package
-proof and live TR/EN routes, API behavior, headers and CSP are accepted.
-Record the actual deployment ID and final source revision separately.
+workflow trigger. The repository runs GitHub Actions on pull requests and on
+every push to `main`. Do not publish production until the exact candidate,
+independent review, dependency gates and live TR/EN routes, API behavior,
+headers and CSP are accepted. Record the actual version and final source
+revision separately.
 
-The site renders no analytics script (the Vercel Web Analytics component was
-removed; the site is hosted on Netlify). Any replacement needs its
-own implementation and privacy review.
+The site renders no analytics script. Any replacement needs its own
+implementation and privacy review.
 
-The hosting policy is free tier only; keep deployments within the Free
-allowance and do not enable paid overage. Preserve API and verification CSP behavior.
-There is no `vercel.json`. The Netlify-side schedulers are `netlify/functions/mail-drain.ts`
-(hourly, `GET /api/mail`) and `netlify/functions/purge-daily.ts`
-(01:00 UTC, `GET /api/purge`). Each calls its route with a bearer secret:
-`MAIL_CRON_SECRET` for the mail run (`CRON_SECRET` while the first is not set),
-`CRON_SECRET` for the deletion. The first calls only while `LEADS_ENABLED` is `1`,
-the second only while `YULA_PURGE_ENABLED` is `1`. Their Cloudflare successors are
-`workers/mail-trigger` and `workers/purge` (`docs/operations/cut-over.md`).
-Proving delivery and retention is still a prerequisite for activating those
-server workflows there.
+The hosting policy is free tier only; do not enable paid overage. Preserve API
+and verification CSP behavior. The mail run and the deletion are started by
+their own Workers, `workers/mail-trigger` (`GET /api/mail` with
+`MAIL_CRON_SECRET`, only while `LEADS_ENABLED` is `1`) and `workers/purge`
+(01:00 UTC, the code of `GET /api/purge`, only while `YULA_PURGE_ENABLED` is
+`1`), described in `docs/operations/cut-over.md`. Proving delivery and
+retention is still a prerequisite for activating them.
 
 ## License
 

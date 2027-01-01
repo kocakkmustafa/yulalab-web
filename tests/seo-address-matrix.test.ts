@@ -48,7 +48,7 @@ const NOT_LISTED: Record<string, string> = {
 };
 
 const ORIGIN = "https://yulalab.com";
-const ENV_KEYS = ["NEXT_PUBLIC_SITE_URL", "YULA_PREVIEW_NOINDEX", "NETLIFY", "STUDIO_ENABLED"] as const;
+const ENV_KEYS = ["NEXT_PUBLIC_SITE_URL", "YULA_PREVIEW_NOINDEX", "STUDIO_ENABLED"] as const;
 const savedEnv = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
 function setEnv(env: Partial<Record<(typeof ENV_KEYS)[number], string>>) {
   for (const k of ENV_KEYS) delete process.env[k];
@@ -333,8 +333,8 @@ describe("sitemap lists exactly the indexable pages", () => {
 describe("robots.txt, sitemap and noindex agree", () => {
   const settings = {
     production: {} as Record<string, string | undefined>,
-    "production on Netlify with the preview flag set by mistake": { YULA_PREVIEW_NOINDEX: "1", NETLIFY: "true" },
-    preview: { YULA_PREVIEW_NOINDEX: "1", NETLIFY: undefined },
+    "production with another value than 1": { YULA_PREVIEW_NOINDEX: "true" },
+    preview: { YULA_PREVIEW_NOINDEX: "1" },
   };
 
   it.each(Object.entries(settings))("%s: crawlers may fetch every page; the sitemap is on robots.txt's host; noindex pages are not blocked", async (_name, env) => {
@@ -357,7 +357,7 @@ describe("robots.txt, sitemap and noindex agree", () => {
     const root = await generateMetadata({ params: Promise.resolve({ locale: "tr" }) });
     const metaOn = isNoindex(root.robots);
     expect(metaOn).toBe(headerOn);
-    expect(metaOn).toBe(env.YULA_PREVIEW_NOINDEX === "1" && !env.NETLIFY);
+    expect(metaOn).toBe(env.YULA_PREVIEW_NOINDEX === "1");
     // Every page, merged with all its layouts, is noindex under the preview switch.
     if (metaOn) for (const page of tree.pages) for (const locale of SUPPORTED_LOCALES) expect(isNoindex((await metaOf(page, locale)).effective.robots), `${locale}${page.route}`).toBe(true);
     // No page may switch indexing back on by itself.

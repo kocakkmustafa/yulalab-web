@@ -1,6 +1,6 @@
 # Cloudflare production profile (YL-031)
 
-Status 2026-12-22: defined, never deployed. The live site stays on Netlify. No secret value appears here; only names.
+Written 2026-12-22, before the first deploy; the site has run on Cloudflare since 2026-12-29. No secret value appears here; only names.
 
 ## What is defined
 
@@ -54,7 +54,7 @@ Adding a binding is a change of the list in `checkConfig`, with review. One is p
 a value the code knows; the preview file may not. `build-production` gives the switches among them to the build, so the
 pages and the Worker cannot disagree. Today the file holds one of them, the new look of the products list and the text pages
 (`NEXT_PUBLIC_JOURNEY_PAGES`, YL-104); every form is off. The closed preview gets the same look from `pnpm cf:build`. The guard reads
-the look out of the finished build and refuses another one, and the scroll scene in both; the Netlify site is built without it. It also reads the
+the look out of the finished build and refuses another one, and the scroll scene in both; the flag-off build is without it. It also reads the
 terms in every language and refuses new ones without their first day ([`data-recipients-and-periods.md`](data-recipients-and-periods.md)). Which state each must have on the day of
 the move, and the check for it: [`cut-over.md`](cut-over.md).
 
@@ -136,7 +136,7 @@ list is `SECRET_NAMES` in the script, and a test compares it with the code.
 
 ## Closed until "geç"
 
-The Worker, its token, its secrets, DNS, and every deploy. No workflow, package script or Netlify file names this
+The Worker, its token, its secrets, DNS, and every deploy. No workflow, or package script names this
 profile (`tests/cloudflare-production-profile.test.ts`).
 
 ## Gaps that need an account or a live read

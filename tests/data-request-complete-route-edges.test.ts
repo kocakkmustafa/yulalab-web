@@ -15,7 +15,7 @@ async function post(raw: string, ip = "198.51.100.7") {
   return POST(
     new Request("https://yulalab.com/api/data-request/complete", {
       method: "POST",
-      headers: { authorization: `Bearer ${SECRET}`, "x-nf-client-connection-ip": ip },
+      headers: { authorization: `Bearer ${SECRET}`, "x-real-ip": ip },
       body: raw,
     }),
   );

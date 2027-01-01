@@ -75,7 +75,7 @@ sd = sd.reshape(H, SS, W, SS).mean(axis=(1, 3)) / SS  # texels
 v = 0.5 - sd / (2 * SPREAD)                            # inside > 0.5
 data = np.clip(np.round(v * 255), 0, 255).astype(np.uint8)
 os.makedirs(OUT_DIR, exist_ok=True)
-# The name carries the content; the addresses in next.config.mjs and netlify.toml follow by hand (a test says so).
+# The name carries the content; the addresses in next.config.mjs follow by hand (a test says so).
 name = f"yula-wordmark-sdf-{hashlib.sha256(data.tobytes()).hexdigest()[:12]}.bin"
 for old in glob.glob(os.path.join(OUT_DIR, "yula-wordmark-sdf-*.bin")):
     os.remove(old)

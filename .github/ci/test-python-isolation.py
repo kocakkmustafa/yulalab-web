@@ -323,11 +323,10 @@ class StaticLint(unittest.TestCase):
         # The allow-listed local tool is exempt from the shebang rule only.
         self.assertEqual(lint("scripts/build-wordmark-sdf.py", "#!/usr/bin/env python3\nx = 1\n"), [])
 
-    def test_scan_scope_covers_ci_netlify_scripts_and_package_manifest(self):
+    def test_scan_scope_covers_ci_scripts_and_package_manifest(self):
         names = {path.relative_to(ROOT).as_posix() for path in scan_targets()}
         for required in (".github/workflows/ci.yml", ".github/workflows/store-readback.yml", ".github/ci/README.md",
-                         ".github/ci/verify-published-source.py", ".github/netlify/artifact-proof/index.js",
-                         ".github/netlify/ignore-build.sh", "netlify/functions/mail-drain.ts", "netlify.toml",
+                         ".github/ci/verify-published-source.py",
                          "package.json", "scripts/build-wordmark-sdf.py", "scripts/release/live-readback.py"):
             self.assertIn(required, names, f"{required} is not scanned")
         self.assertNotIn(".github/ci/test-python-isolation.py", names)  # it holds the bad samples on purpose
@@ -353,12 +352,6 @@ class StaticLint(unittest.TestCase):
                 continue
             problems += lint_text(path.relative_to(ROOT).as_posix(), text)
         self.assertEqual(problems, [], "Python calls without -I")
-
-    def test_artifact_proof_plugin_spawns_only_isolated_python(self):
-        text = (ROOT / ".github/netlify/artifact-proof/index.js").read_text(encoding="utf-8")
-        spawns = QUOTED_TOKEN.findall(text)
-        self.assertGreaterEqual(len(spawns), 1, "the plugin no longer spawns python: update this test deliberately")
-        self.assertEqual(non_isolated_argv(text), [])
 
 
 def imported_modules(statements) -> list:
