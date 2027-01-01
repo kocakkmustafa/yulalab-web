@@ -907,9 +907,7 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-DAY6 (2026-12-27, repair, question 64): one inline script more in the head: a page whose own files are gone loads itself again once. The theme script is written by <InlineScript>
     # as well: the same text at the same place, no second copy in the page data; the speed measurement, if switched on, stands right after it in a script of its own. No text, no metadata changed
     # (ddfbaeee… → c111ddc6…, `shasum -a 256`); not a founder or legal approval.
-    # ORD-WEBSITE-061 (2027-01-01): the question about counting gets the language, not its texts; they come with its code, so they are no longer in the page data. No visitor text changed
-    # (c111ddc6… → 41f83fd7…, `shasum -a 256`); not a founder or legal approval.
-    "src/app/[locale]/layout.tsx": "41f83fd7b44ee4f10b0d09aff8a89e4176d9cf04a5db771ea29668d353e2831f",
+    "src/app/[locale]/layout.tsx": "c111ddc6882cb481af00effe8bff002b804fb5c0c93123ddfd782464b83464bb",
     # WEB-180-F (2026-12-13, Orchestration bileti YENİ-16 F): ISR kaldirildi; `revalidate` export'u ve {lapsed} maddesi silindi (3ddace18… → c720713e…, `shasum -a 256`).
     # YL-029b (2026-12-22, Yulalab item brief): the two count formats now call formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat(locale) (same output) (c720713e… → 49cb197e…, `shasum -a 256`); founder approval it is NOT.
     # YL-038b (2026-12-23, Yulalab item brief): generateMetadata hands its title and description to withShareCard() (src/lib/share-card.ts), so a shared link shows them; text on the page unchanged (49cb197e… → 60cbaf6f…, `shasum -a 256`); founder approval it is NOT.
