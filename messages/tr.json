@@ -377,7 +377,7 @@
     },
     "braavolabs": {
       "eyebrow": "Ürün {n} · Kendi AI şirketin",
-      "lede": "Sohbet, zamanlanmış görevler ve her çalıştırmanın görünür maliyeti; web'den ve iOS uygulamasından yönetilir. Kodlama ajanı ve bilgisayarında çalışan hazır ajanlardan bir AI şirketi yol haritasında.",
+      "lede": "Yapay zekâ ajanların için kontrol merkezi: onlar çalışır, sen izler ve karar verirsin.",
       "pitchTitle": "Yapay zekâyı tek bir modelden bir ekibe dönüştür.",
       "pitch1Title": "Modellere aynı anda sor.",
       "pitch1Body": "Aynı soruyu Anthropic, OpenAI, Google, Mistral ve diğer sağlayıcıların modellerine birlikte sor, yanıtları karşılaştır. Kendi anahtarlarınla çalışırsın; arayüz 14 dilde.",
@@ -1053,7 +1053,7 @@
           "lines": {
             "lifeos": "Kayıtlar cihazında kalır ve hesap gerekmez; bazı özellikler App Store aboneliği gerektirir. İzin verirsen sağlık verisi Apple Health veya Health Connect'ten okunur ve cihazda işlenir; sunucuya gönderilmez. Hesap, satın alma ve çökme raporu verisi başka yollardan gider; bunları gizlilik politikası sıralar.",
             "braavolabs": "Braavolabs mobil uygulamasında veri sunucularda işlenir: hesap bilgileri, iş akışları, çalıştırma sonuçları ve onay kararları çalışma alanında tutulur, AI istekleri gizlilik politikasının adlandırdığı bir model sağlayıcısına gider. Ürün kaydı bilgisayarında çalışan ajanları da anlatır; bu gizlilik politikası yalnız mobil uygulamayı kapsar, o ajanlar için burada veri akışı anlatılmıyor.",
-            "ostinato": "İlk sürümde gitar kursunda mikrofon isteğe bağlıdır. Gizlilik sayfasına göre ses cihaz belleğinde işlenir ve yüklenmez; yalnız isteğe bağlı “Kendi kaydımı dinle” ayarı açılırsa (varsayılan kapalı) cihazda geçici bir ses dosyası tutulur ve bu dosya hiçbir zaman yüklenmez.",
+            "ostinato": "Mikrofonu sen başlatırsın; mikrofonsuz bazı dersler geçilmiş sayılmaz. Gizlilik sayfasına göre ses cihaz belleğinde işlenir ve yüklenmez; yalnız isteğe bağlı “Kendi kaydımı dinle” ayarı açılırsa (varsayılan kapalı) cihazda geçici bir ses dosyası tutulur ve bu dosya hiçbir zaman yüklenmez.",
             "others": "Henüz yayımlanmadı ve kayıtları bir veri akışı anlatmıyor; bu yüzden burada da anlatılmıyor. Motion gizlilik sayfası ailenin tamamını kapsar."
           }
         },

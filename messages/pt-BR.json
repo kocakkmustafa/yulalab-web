@@ -377,7 +377,7 @@
     },
     "braavolabs": {
       "eyebrow": "Produto {n} · Sua própria empresa de IA",
-      "lede": "Chat, tarefas agendadas e o custo de cada execução à vista, com gerenciamento pela web e pelo aplicativo para iOS. Um agente de programação e uma empresa de IA formada por agentes prontos que rodam no seu computador estão no roadmap.",
+      "lede": "Uma central de controle para seus agentes de IA: eles trabalham, você acompanha e decide.",
       "pitchTitle": "Transforme a IA de um único modelo em uma equipe.",
       "pitch1Title": "Pergunte aos modelos lado a lado.",
       "pitch1Body": "Faça a mesma pergunta a modelos da Anthropic, OpenAI, Google, Mistral e outros provedores e compare as respostas. Você usa suas próprias chaves, em uma interface disponível em 14 idiomas.",
@@ -1053,7 +1053,7 @@
           "lines": {
             "lifeos": "Os registros ficam no seu dispositivo e não é preciso ter conta; alguns recursos exigem uma assinatura da App Store. Os dados de saúde que você autoriza são lidos do Apple Health ou do Health Connect e processados no dispositivo; não são enviados a um servidor. Dados de conta, de compra e de relatórios de falhas seguem outros caminhos, que a política de privacidade lista.",
             "braavolabs": "No aplicativo móvel do Braavolabs, os dados são tratados em servidores: dados da conta, fluxos de trabalho, resultados de execução e decisões de aprovação ficam no seu espaço de trabalho, e as solicitações de IA vão a um provedor de modelo que a política de privacidade nomeia. A ficha do produto também descreve agentes que rodam no seu computador; esta política de privacidade cobre apenas o aplicativo móvel, então nenhum fluxo de dados é descrito aqui para esses agentes.",
-            "ostinato": "Na primeira versão, o microfone no curso de violão é opcional. Segundo a página de privacidade, o áudio é processado na memória do dispositivo e não é enviado; somente se você ativar a configuração opcional “Ouvir minha própria gravação” (desativada por padrão) um arquivo de áudio temporário fica no dispositivo, e ele nunca é enviado.",
+            "ostinato": "Você mesmo ativa o microfone; sem ele, algumas aulas não contam como aprovadas. Segundo a página de privacidade, o áudio é processado na memória do dispositivo e não é enviado; somente se você ativar a configuração opcional “Ouvir minha própria gravação” (desativada por padrão) um arquivo de áudio temporário fica no dispositivo, e ele nunca é enviado.",
             "others": "Não lançados, e suas fichas não descrevem nenhum fluxo de dados, então nenhum é descrito aqui. A página de privacidade do Motion cobre a família."
           }
         },

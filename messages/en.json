@@ -377,7 +377,7 @@
     },
     "braavolabs": {
       "eyebrow": "Product {n} · Your own AI company",
-      "lede": "Chat, scheduled tasks and the cost of every run in view, managed from the web and the iOS app. A coding agent and an AI company of ready-made agents running on your computer are on the roadmap.",
+      "lede": "A control centre for your AI agents: they work, you watch and decide.",
       "pitchTitle": "Turn AI from a single model into a team.",
       "pitch1Title": "Ask the models side by side.",
       "pitch1Body": "Put the same question to models from Anthropic, OpenAI, Google, Mistral and other providers, and compare the answers. You work with your own keys, in an interface available in 14 languages.",
@@ -1053,7 +1053,7 @@
           "lines": {
             "lifeos": "Records stay on your device and no account is needed; some features need an App Store subscription. Health data you allow is read from Apple Health or Health Connect and processed on the device; it is not sent to a server. Account, purchase and crash-report data follow other paths, which the privacy policy lists.",
             "braavolabs": "In the Braavolabs mobile app, data is handled on servers: account details, workflows, run results and approval decisions are kept in your workspace, and AI requests go to a model provider that the privacy policy names. The product record also describes agents running on your computer; this privacy policy covers the mobile app only, so no data flow is described here for those agents.",
-            "ostinato": "In the first release, the microphone in the guitar course is optional. According to the privacy page, audio is processed in device memory and is not uploaded; only if you turn on the optional “Listen to my own recording” setting (off by default) is a temporary audio file kept on the device, and that file is not uploaded.",
+            "ostinato": "You start the microphone yourself; without it, some lessons do not count as passed. According to the privacy page, audio is processed in device memory and is not uploaded; only if you turn on the optional “Listen to my own recording” setting (off by default) is a temporary audio file kept on the device, and that file is not uploaded.",
             "others": "Not released, and their records describe no data flow, so none is described here. The Motion privacy page covers the family."
           }
         },
