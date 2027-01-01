@@ -217,7 +217,7 @@
         "claim": "Jeder Pipeline-Durchlauf zeigt offen, welcher Agent welches Werkzeug aufgerufen, wie viele Tokens er verbraucht und was die jeweilige Entscheidung gekostet hat. Die Kostenaufzeichnung hilft Ihnen, den Verbrauch nachzuverfolgen. Die tatsächlichen Gebühren hängen von Ihrem Anbieter ab.",
         "proof": "→ Primitive · Anbieter · datierte Belege auf der Produktseite",
         "detailLabel": "Prüfprotokoll",
-        "detailBody": "Jeder Werkzeugaufruf und jede Entscheidung erhalten eine eigene Zeile. Aktionen mit finanziellen Auswirkungen benötigen die ausdrückliche Freigabe eines Menschen. Der vollständige Durchlauf lässt sich als CSV / JSON exportieren und mit der eigenen Buchhaltung abgleichen."
+        "detailBody": "Werkzeugaufrufe und Entscheidungen werden protokolliert."
       },
       "lifeos": {
         "label": "Datenschutz auf dem Gerät",
@@ -383,8 +383,8 @@
       "pitch1Body": "Stellen Sie dieselbe Frage Modellen von Anthropic, OpenAI, Google, Mistral und weiteren Anbietern und vergleichen Sie die Antworten. Sie arbeiten mit Ihren eigenen Schlüsseln, in einer Oberfläche, die in 14 Sprachen verfügbar ist.",
       "pitch2Title": "Arbeit abgeben, Uhrzeit wählen.",
       "pitch2Body": "Bauen Sie aus Bausteinen, die jeweils eine Aufgabe erledigen, Abläufe für Jobs wie „Jeden Morgen die Preise der Konkurrenz prüfen“, und planen Sie sie zeitlich ein. Schritte, Tokens und Kosten jeder Ausführung stehen im Kostenverzeichnis, und Freigaben und Ausführungen verwalten Sie über das Web und die iOS-App.",
-      "pitch3Title": "Als Nächstes: Unternehmen.",
-      "pitch3Body": "Ein KI-Unternehmen aus fertigen Agenten für Markt, Content, Kundenstimme, Finanzen und Technik, unter einem Geschäftsführer. Geplant ist, dass es auf Ihrem Computer läuft und Organigramm sowie Modell und Status jedes Agenten in einem Panel zeigt.",
+      "pitch3Title": "Ein Unternehmen auf Ihrem Computer.",
+      "pitch3Body": "Ein KI-Unternehmen aus fertigen Agenten für Markt, Content, Kundenstimme, Finanzen und Technik, unter einem Geschäftsführer. Es läuft heute auf einem Mac über das Befehlszeilentool.",
       "s1Kicker": "01 — Was es kann",
       "a1Title": "Automatisierungen, die lesbar bleiben.",
       "a1Body": "Automatisierungen entstehen aus Bausteinen, die jeweils eine Aufgabe übernehmen, statt aus starren Vorlagen; der Ablauf ergibt sich aus ihrer Anordnung.",
@@ -392,7 +392,7 @@
       "a2Body": "Wie viele Tokens ein Durchlauf bei welchem Anbieter verbraucht hat und was das gekostet hat, steht im Kostenverzeichnis. Der Anbieterwechsel ist eine Einstellung, kein Neuaufbau.",
       "s2Kicker": "02 — So läuft es",
       "r1k": "Ausführung",
-      "r1v": "Jeder Schritt protokolliert · wiederholbar",
+      "r1v": "Jeder Schritt protokolliert",
       "r2k": "Anbieter",
       "r2v": "Je Schritt wählbar",
       "r3k": "Kostenverzeichnis",
@@ -402,7 +402,7 @@
       "note": "",
       "interfaceNote": "Echte Screenshots werden aus dem Beta-Build aufgenommen.",
       "ctaTitle": "Starten Sie mit Braavolabs.",
-      "ctaBody": "Registrieren Sie sich auf braavolabs.com; die iOS-App ist im App Store erhältlich. Fragen zu Einrichtung und Nutzung stellen Sie gern per E-Mail.",
+      "ctaBody": "Registrieren Sie sich auf braavolabs.com; der Tarif wird in der iPhone-App gekauft. Fragen zu Einrichtung und Nutzung stellen Sie gern per E-Mail.",
       "ctaPrimary": "Braavolabs öffnen",
       "ctaSecondary": "Per E-Mail fragen",
       "disclaimer": ""

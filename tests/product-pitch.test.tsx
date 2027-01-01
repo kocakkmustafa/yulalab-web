@@ -69,8 +69,8 @@ describe("product pitch copy", () => {
   });
 
   // The same scope product-showcase.test.tsx keeps on the roadmap: the pitch
-  // must not present any of it as shipped. Braavolabs' Company is introduced
-  // as "Next up", matching its roadmap label further down the page.
+  // must not present any of it as shipped. Braavolabs' Company runs on a Mac
+  // through the command-line tool, and its part says so.
   it("claims nothing the showcase keeps on the roadmap", () => {
     const legalScope = /camera (coaching|follows)|suggests entries|mentor|coding agent|MIDI|placement test|progress sync|not recorded/i;
     for (const slug of PITCHED) {
@@ -79,8 +79,8 @@ describe("product pitch copy", () => {
         expect(`${copy[`pitch${n}Title`]} ${copy[`pitch${n}Body`]}`, `${slug}: part ${n}`).not.toMatch(legalScope);
       }
     }
-    expect(catalogues.en.product.braavolabs.pitch3Title).toMatch(/^Next up/);
-    expect(catalogues.tr.product.braavolabs.pitch3Title).toMatch(/^Sırada/);
+    expect(catalogues.en.product.braavolabs.pitch3Body).toContain("on a Mac through the command-line tool");
+    expect(catalogues.tr.product.braavolabs.pitch3Body).toContain("Mac'te komut satırı aracıyla");
   });
 
   it("uses the same part count in every language", () => {

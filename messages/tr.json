@@ -217,7 +217,7 @@
         "claim": "Her iş akışı çalıştırması; hangi ajanın hangi aracı çağırdığını, kaç token harcadığını ve bunları hangi karar için harcadığını açık panelde gösterir. Maliyet kaydı kullanımı izlemenize yardımcı olur; gerçek ücretler sağlayıcınıza bağlıdır.",
         "proof": "→ Primitifler · sağlayıcılar · ürün sayfasında tarihli kanıtlar",
         "detailLabel": "Denetim izi",
-        "detailBody": "Her araç çağrısı ve her karar ayrı satır olarak kaydedilir; parayla ilgili işlemler açık insan onayı gerektirir. Çalıştırmanın tamamını CSV / JSON olarak indirip kendi muhasebenizle eşleştirebilirsiniz."
+        "detailBody": "Araç çağrıları ve kararlar kayda geçer."
       },
       "lifeos": {
         "label": "Cihaz üstü gizlilik",
@@ -383,8 +383,8 @@
       "pitch1Body": "Aynı soruyu Anthropic, OpenAI, Google, Mistral ve diğer sağlayıcıların modellerine birlikte sor, yanıtları karşılaştır. Kendi anahtarlarınla çalışırsın; arayüz 14 dilde.",
       "pitch2Title": "İşi devret, saatini sen seç.",
       "pitch2Body": "\"Her sabah rakip fiyatlarını kontrol et\" gibi işleri, tek iş yapan yapı taşlarından kurduğun akışlara bağla ve zamanla. Her çalıştırmanın adımları, token'ları ve tutarı defterde durur; onayları ve çalıştırmaları web'den ve iOS uygulamasından yönetirsin.",
-      "pitch3Title": "Sırada Şirket var.",
-      "pitch3Body": "Genel Müdür'ün altında pazar, içerik, müşteri sesi, finans ve teknik işleri yürüten hazır ajanlardan bir AI şirketi. Bilgisayarında çalışması ve org şemasını, her ajanın modelini ve durumunu tek panelde göstermesi planlanıyor.",
+      "pitch3Title": "Bilgisayarında bir şirket.",
+      "pitch3Body": "Genel Müdür'ün altında pazar, içerik, müşteri sesi, finans ve teknik işleri yürüten hazır ajanlardan bir AI şirketi. Mac'te komut satırı aracıyla bugün çalışır.",
       "s1Kicker": "01 — Ne yapar",
       "a1Title": "Okunur kalan otomasyonlar.",
       "a1Body": "Otomasyonlar hazır şablonlardan değil, her biri tek iş yapan yapı taşlarından kurulur; akış, onları nasıl dizdiğinden doğar.",
@@ -392,7 +392,7 @@
       "a2Body": "Her çalıştırmanın hangi sağlayıcıda kaç token harcadığı ve karşılığındaki tutar defterde durur. Sağlayıcı değiştirmek bir ayar; yeniden yazım gerekmez.",
       "s2Kicker": "02 — Çalışma biçimi",
       "r1k": "Çalıştırma",
-      "r1v": "Her adım kaydedilir · yeniden oynatılır",
+      "r1v": "Her adım kaydedilir",
       "r2k": "Sağlayıcı",
       "r2v": "Adım başına seçilebilir",
       "r3k": "Maliyet defteri",
@@ -402,7 +402,7 @@
       "note": "",
       "interfaceNote": "Gerçek ekran görüntüsü beta yapısından alınır.",
       "ctaTitle": "Braavolabs ile başla.",
-      "ctaBody": "Kayıt braavolabs.com üzerinden; iOS uygulaması App Store'da. Kurulum ve kullanım için e-postayla sorabilirsin.",
+      "ctaBody": "Kayıt braavolabs.com üzerinden; plan iPhone uygulamasından alınır. Kurulum ve kullanım için e-postayla sorabilirsin.",
       "ctaPrimary": "Braavolabs’ı aç",
       "ctaSecondary": "E-posta ile sor",
       "disclaimer": ""

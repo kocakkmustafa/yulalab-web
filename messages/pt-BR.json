@@ -217,7 +217,7 @@
         "claim": "Cada execução de um fluxo mostra qual agente chamou qual ferramenta, quantos tokens gastou e a qual decisão correspondeu o custo, de forma visível. O registro de custos ajuda você a acompanhar o uso; as cobranças reais dependem do seu provedor.",
         "proof": "→ Primitivas · provedores · evidências datadas na página do produto",
         "detailLabel": "Trilha de auditoria",
-        "detailBody": "Cada chamada de ferramenta e decisão é um registro separado; ações que envolvem dinheiro exigem aprovação humana explícita. Exporte a execução completa em CSV / JSON e confira com sua própria contabilidade."
+        "detailBody": "Chamadas de ferramentas e decisões ficam registradas."
       },
       "lifeos": {
         "label": "Privacidade no dispositivo",
@@ -383,8 +383,8 @@
       "pitch1Body": "Faça a mesma pergunta a modelos da Anthropic, OpenAI, Google, Mistral e outros provedores e compare as respostas. Você usa suas próprias chaves, em uma interface disponível em 14 idiomas.",
       "pitch2Title": "Delegue o trabalho, escolha o horário.",
       "pitch2Body": "Monte fluxos com blocos de função única para tarefas como “verificar os preços da concorrência toda manhã” e agende-os. As etapas, os tokens e o custo de cada execução ficam no registro, e você gerencia aprovações e execuções pela web e pelo aplicativo para iOS.",
-      "pitch3Title": "A seguir: Empresa.",
-      "pitch3Body": "Uma empresa de IA formada por agentes prontos para mercado, conteúdo, voz do cliente, finanças e engenharia, sob um gerente-geral. A ideia é que ela rode no seu computador, com o organograma e o modelo e o status de cada agente em um único painel.",
+      "pitch3Title": "Uma empresa no seu computador.",
+      "pitch3Body": "Uma empresa de IA formada por agentes prontos para mercado, conteúdo, voz do cliente, finanças e engenharia, sob um gerente-geral. Hoje funciona em um Mac pela ferramenta de linha de comando.",
       "s1Kicker": "01 — O que faz",
       "a1Title": "Automações que continuam legíveis.",
       "a1Body": "As automações são montadas com blocos que fazem uma única tarefa cada, em vez de modelos prontos; o fluxo surge da forma como você os organiza.",
@@ -392,7 +392,7 @@
       "a2Body": "O registro mostra quantos tokens cada execução gastou com cada provedor — e o valor correspondente. Trocar de provedor é uma configuração, não uma reescrita.",
       "s2Kicker": "02 — Como funciona",
       "r1k": "Execução",
-      "r1v": "Cada etapa registrada · pode ser reproduzida",
+      "r1v": "Cada etapa registrada",
       "r2k": "Provedor",
       "r2v": "Selecionável por etapa",
       "r3k": "Registro de custos",
@@ -402,7 +402,7 @@
       "note": "",
       "interfaceNote": "As capturas reais são feitas na versão beta.",
       "ctaTitle": "Comece com o Braavolabs.",
-      "ctaBody": "Cadastre-se em braavolabs.com; o aplicativo para iOS está na App Store. Pergunte por e-mail sobre configuração e uso.",
+      "ctaBody": "Cadastre-se em braavolabs.com; o plano é comprado no aplicativo para iPhone. Pergunte por e-mail sobre configuração e uso.",
       "ctaPrimary": "Abrir Braavolabs",
       "ctaSecondary": "Perguntar por e-mail",
       "disclaimer": ""

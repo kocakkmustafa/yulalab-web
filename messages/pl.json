@@ -217,7 +217,7 @@
         "claim": "Każde uruchomienie procesu jawnie pokazuje, który agent wywołał jakie narzędzie, ile zużył tokenów i jaki był koszt decyzji. Rejestr kosztów pomaga śledzić użycie; rzeczywiste opłaty zależą od dostawcy.",
         "proof": "→ Elementy składowe · dostawcy · datowane dowody na stronie produktu",
         "detailLabel": "Ścieżka audytu",
-        "detailBody": "Każde wywołanie narzędzia i każda decyzja to osobny wiersz; działania finansowe wymagają wyraźnej zgody człowieka. Wyeksportuj cały przebieg jako CSV / JSON i uzgodnij go z własną księgowością."
+        "detailBody": "Wywołania narzędzi i decyzje są zapisywane."
       },
       "lifeos": {
         "label": "Prywatność na urządzeniu",
@@ -383,8 +383,8 @@
       "pitch1Body": "Zadaj to samo pytanie modelom Anthropic, OpenAI, Google, Mistral i innych dostawców, a potem porównaj odpowiedzi. Pracujesz z własnymi kluczami, w interfejsie dostępnym w 14 językach.",
       "pitch2Title": "Przekaż pracę, wybierz godzinę.",
       "pitch2Body": "Buduj z jednozadaniowych elementów przepływy do zadań takich jak „każdego ranka sprawdzaj ceny konkurencji” i ustaw im harmonogram. Kroki, tokeny i koszt każdego uruchomienia zostają w rejestrze, a zatwierdzeniami i uruchomieniami zarządzasz z przeglądarki i z aplikacji na iOS.",
-      "pitch3Title": "Następna w kolejce: Firma.",
-      "pitch3Body": "Firma AI złożona z gotowych agentów do pracy nad rynkiem, treściami, głosem klienta, finansami i techniką, podlegających dyrektorowi generalnemu. Ma działać na Twoim komputerze, a schemat organizacyjny oraz model i status każdego agenta mają być w jednym panelu.",
+      "pitch3Title": "Firma na Twoim komputerze.",
+      "pitch3Body": "Firma AI złożona z gotowych agentów do pracy nad rynkiem, treściami, głosem klienta, finansami i techniką, podlegających dyrektorowi generalnemu. Działa już dziś na Macu przez narzędzie wiersza poleceń.",
       "s1Kicker": "01 — Co robi",
       "a1Title": "Automatyzacje, które pozostają czytelne.",
       "a1Body": "Automatyzacje powstają z elementów, z których każdy wykonuje jedno zadanie, zamiast z gotowych szablonów; przepływ wynika ze sposobu, w jaki je ułożysz.",
@@ -392,7 +392,7 @@
       "a2Body": "Rejestr pokazuje, ile tokenów zużyto u danego dostawcy i ile to kosztowało. Zmiana dostawcy to ustawienie, nie przepisywanie kodu.",
       "s2Kicker": "02 — Jak działa",
       "r1k": "Uruchomienie",
-      "r1v": "Każdy krok zapisany · możliwość odtworzenia",
+      "r1v": "Każdy krok zapisany",
       "r2k": "Dostawca",
       "r2v": "Wybór na poziomie kroku",
       "r3k": "Rejestr kosztów",
@@ -402,7 +402,7 @@
       "note": "",
       "interfaceNote": "Prawdziwe zrzuty pochodzą z wersji beta.",
       "ctaTitle": "Zacznij z Braavolabs.",
-      "ctaBody": "Zarejestruj się na braavolabs.com; aplikacja na iOS jest w App Store. O konfigurację i użytkowanie zapytaj e-mailem.",
+      "ctaBody": "Zarejestruj się na braavolabs.com; plan kupuje się w aplikacji na iPhone'a. O konfigurację i użytkowanie zapytaj e-mailem.",
       "ctaPrimary": "Otwórz Braavolabs",
       "ctaSecondary": "Zapytaj e-mailem",
       "disclaimer": ""
