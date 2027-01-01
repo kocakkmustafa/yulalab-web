@@ -1,7 +1,7 @@
 {
   "site": {
     "title": "Yula Lab — Hoy diseñamos los productos del mañana.",
-    "description": "Yula Lab desarrolla sus propios productos y ofrece consultoría en IA: desde la evaluación de flujos de trabajo hasta prototipos, integraciones y evaluación de resultados."
+    "description": "Yula Lab crea aplicaciones para la vida diaria, para desarrollar habilidades y para trabajar con IA."
   },
   "header": {
     "home": "Inicio",
@@ -96,10 +96,10 @@
       "seffaflik": "Transparencia",
       "birlesme": "Yula Lab"
     },
-    "heroEyebrow": "Un laboratorio de productos de IA de una sola persona · Türkiye",
+    "heroEyebrow": "Laboratorio de productos de IA · Turquía",
     "heroTitleA": "Pocos productos.",
     "heroTitleB": "Pensados durante mucho tiempo.",
-    "heroLede": "Yula Lab desarrolla sus propios productos y ofrece consultoría en IA: desde la evaluación de flujos de trabajo hasta prototipos, integraciones y evaluación de resultados.",
+    "heroLede": "Yula Lab crea aplicaciones para la vida diaria, para desarrollar habilidades y para trabajar con IA.",
     "heroCta": "Ver el portafolio",
     "scrollHint": "Desplázate para continuar",
     "visionKicker": "01 — Visión y misión",
@@ -217,7 +217,7 @@
         "claim": "Cada ejecución de un flujo muestra qué agente llamó a qué herramienta, cuántos tokens gastó y a qué decisión correspondió el costo, a plena vista. El registro de costos te ayuda a seguir el uso; los cargos reales dependen de tu proveedor.",
         "proof": "→ Primitivas · proveedores · evidencia fechada en la página del producto",
         "detailLabel": "Registro de auditoría",
-        "detailBody": "Cada llamada a una herramienta y cada decisión es un registro separado; las acciones que involucran dinero requieren aprobación humana explícita. Exporta la ejecución completa como CSV / JSON y concíliala con tu propia contabilidad."
+        "detailBody": "Las llamadas a herramientas y las decisiones quedan registradas. Exporta la ejecución completa como CSV / JSON y concíliala con tu propia contabilidad."
       },
       "lifeos": {
         "label": "Privacidad en el dispositivo",
@@ -377,22 +377,22 @@
     },
     "braavolabs": {
       "eyebrow": "Producto {n} · Tu propia empresa de IA",
-      "lede": "Chat, tareas programadas y el costo de cada ejecución a la vista, todo gestionado desde la web y la aplicación para iOS. Un agente de código y una empresa de IA formada por agentes listos para usar que se ejecutan en tu computadora están en la hoja de ruta.",
+      "lede": "El lugar donde creas y diriges tus agentes: en la web, en iPhone y en la línea de comandos de Mac.",
       "pitchTitle": "Convierte la IA de un solo modelo en un equipo.",
       "pitch1Title": "Pregunta a los modelos en paralelo.",
       "pitch1Body": "Haz la misma pregunta a modelos de Anthropic, OpenAI, Google, Mistral y otros proveedores, y compara las respuestas. Trabajas con tus propias claves, en una interfaz disponible en 14 idiomas.",
       "pitch2Title": "Delega el trabajo, elige la hora.",
-      "pitch2Body": "Crea flujos con bloques de una sola tarea para trabajos como «revisa los precios de la competencia cada mañana» y prográmalos. Los pasos, los tokens y el costo de cada ejecución quedan en el registro, y gestionas aprobaciones y ejecuciones desde la web y la aplicación para iOS.",
-      "pitch3Title": "Lo próximo: Empresa.",
-      "pitch3Body": "Una empresa de IA formada por agentes listos para usar que se encargan de mercado, contenido, voz del cliente, finanzas e ingeniería, bajo un gerente general. Está previsto que se ejecute en tu computadora, con el organigrama y el modelo y el estado de cada agente en un solo panel.",
+      "pitch2Body": "Crea flujos con bloques de una sola tarea para trabajos como «revisa los precios de la competencia cada mañana» y prográmalos.  Sigues los pasos de una ejecución, y gestionas aprobaciones y ejecuciones desde la web y la aplicación para iOS.",
+      "pitch3Title": "Una empresa en tu computadora.",
+      "pitch3Body": "Una empresa de IA formada por agentes listos para usar que, bajo un Gerente General, se ocupan de mercado, contenido, voz del cliente, finanzas y tareas técnicas. Hoy funciona en Mac con la herramienta de línea de comandos.",
       "s1Kicker": "01 — Qué hace",
       "a1Title": "Automatizaciones que siguen siendo legibles.",
       "a1Body": "Las automatizaciones se construyen con bloques que hacen una sola tarea cada uno, en lugar de plantillas prefabricadas; el flujo surge de cómo los organizas.",
       "a2Title": "Haz seguimiento de los costos de ejecución.",
-      "a2Body": "El registro muestra cuántos tokens gastó cada ejecución con cada proveedor y a cuánto ascendió el costo. Cambiar de proveedor es una configuración, no una reescritura.",
+      "a2Body": "Con los modelos en la nube ves el costo estimado de una ejecución. Cambiar de proveedor es una configuración, no una reescritura.",
       "s2Kicker": "02 — Cómo funciona",
       "r1k": "Ejecución",
-      "r1v": "Cada paso registrado · reproducible",
+      "r1v": "Las llamadas a herramientas y las decisiones quedan registradas.",
       "r2k": "Proveedor",
       "r2v": "Se puede elegir por paso",
       "r3k": "Registro de costos",
@@ -402,7 +402,7 @@
       "note": "",
       "interfaceNote": "Las capturas reales se toman de la versión beta.",
       "ctaTitle": "Empieza con Braavolabs.",
-      "ctaBody": "Regístrate en braavolabs.com; la aplicación para iOS está en App Store. Consulta por correo sobre la configuración y el uso.",
+      "ctaBody": "El registro es en braavolabs.com; la aplicación para iOS y la suscripción están en App Store. Consulta por correo sobre la configuración y el uso.",
       "ctaPrimary": "Abrir Braavolabs",
       "ctaSecondary": "Preguntar por correo",
       "disclaimer": ""
@@ -511,7 +511,7 @@
         "s1": "Leer el brief y enumerar las ideas de publicaciones.",
         "s2": "Redactar cada publicación con tu tono.",
         "s3": "Reunir los borradores para tu revisión.",
-        "a1": "Un paso que gasta dinero espera tu aprobación.",
+        "a1": "Cuando tu agente pide aprobación, la última palabra es tuya.",
         "a2": "Ejemplo: tú lees los borradores y decides.",
         "riskNote": "El resultado es un borrador que tú revisas.",
         "output": "Un conjunto de borradores de publicaciones, listos para tu revisión."
@@ -522,7 +522,7 @@
         "s1": "Reunir el material que indiques.",
         "s2": "Agrupar los hallazgos por tema.",
         "s3": "Escribir un resumen breve.",
-        "a1": "Un paso que gasta dinero espera tu aprobación.",
+        "a1": "Cuando tu agente pide aprobación, la última palabra es tuya.",
         "a2": "Ejemplo: tú eliges qué material se usa.",
         "riskNote": "Lee tu propio material, así que tú decides qué puede leer.",
         "output": "Un borrador de informe breve con los puntos que requieren una decisión."
@@ -533,9 +533,9 @@
         "s1": "Leer el código y encontrar la causa probable.",
         "s2": "Proponer un cambio y una prueba para él.",
         "s3": "Presentar el cambio propuesto.",
-        "a1": "Un paso que gasta dinero espera tu aprobación.",
+        "a1": "Cuando tu agente pide aprobación, la última palabra es tuya.",
         "a2": "Ejemplo: tú revisas cada cambio propuesto.",
-        "riskNote": "Toca el código detrás de tu producto, así que cada cambio espera por ti.",
+        "riskNote": "Toca el código de tu producto; revisa los cambios con cuidado.",
         "output": "Un cambio de código propuesto con su prueba, para que lo revises."
       }
     }
@@ -625,7 +625,7 @@
     "hero": {
       "eyebrow": "YULA LAB · LABORATORIO INDEPENDIENTE DE PRODUCTOS",
       "title": "Pocos productos. Pensados durante mucho tiempo.",
-      "lede": "Yula Lab desarrolla sus propios productos y ofrece consultoría en IA: desde la evaluación de flujos de trabajo hasta prototipos, integraciones y evaluación de resultados.",
+      "lede": "Yula Lab crea aplicaciones para la vida diaria, para desarrollar habilidades y para trabajar con IA.",
       "notice": "Los registros y las fuentes están en la página de transparencia.",
       "scroll": "Desplázate para continuar"
     },
@@ -788,7 +788,7 @@
       "intakeLanguageNotice": "El formulario en línea aún no está disponible en este idioma. Puedes escribir al correo que aparece abajo; el idioma de la interfaz no garantiza el idioma de la respuesta ni un plazo de entrega."
     },
     "intro": "La disciplina que exigimos a nuestros propios productos, aplicada al tuyo: cada afirmación con su fuente, cada cifra con su fecha y todo lo desactualizado claramente identificado.",
-    "noPromiseBody": "No garantizamos un resultado: publicamos lo que indica la medición, incluso cuando no nos gusta. No aportamos capital ni inversión. Todavía no hemos completado un trabajo para un cliente externo y preferimos decirlo aquí a omitirlo.",
+    "noPromiseBody": "No prometemos resultados; medimos y contamos lo que salga. No ofrecemos inversión.",
     "noPromiseTitle": "Lo que no prometemos",
     "notForTitle": "Para quién no es",
     "notFor": [
@@ -826,7 +826,7 @@
   "consulting": {
     "eyebrow": "CONSULTORÍA EN IA · Yula Lab",
     "title": "Haz que la IA sea útil para tu negocio.",
-    "intro": "De un problema concreto de negocio a un prototipo que se pueda probar y una integración que se pueda mantener. Ayudamos a los equipos a decidir dónde aporta valor la IA, construir el flujo adecuado y medir sus límites.",
+    "intro": "Descubramos juntos dónde la IA puede servirle a tu trabajo.",
     "servicesTitle": "En qué podemos trabajar",
     "services": [
       {
@@ -989,7 +989,7 @@
           "planned": "Aplicar el mismo principio en los demás productos a medida que se lancen. Aún no lo presentamos como una capacidad de ellos."
         },
         "p2": {
-          "name": "Permiso y comprobante para los pasos que gastan",
+          "name": "Aprobación humana",
           "planned": "Buscar un lenguaje similar de permiso y comprobante entre productos. Hoy no existe un componente ni un sistema compartido para ello."
         },
         "p3": {
@@ -1053,7 +1053,7 @@
           "lines": {
             "lifeos": "Los registros se quedan en tu dispositivo y no se necesita cuenta; algunas funciones requieren una suscripción del App Store. Los datos de salud que permites se leen de Apple Health o Health Connect y se procesan en el dispositivo; no se envían a un servidor. Los datos de la cuenta, de las compras y de los informes de fallas siguen otras rutas, que la política de privacidad enumera.",
             "braavolabs": "En la app móvil de Braavolabs, los datos se manejan en servidores: los datos de la cuenta, los flujos de trabajo, los resultados de las ejecuciones y las decisiones de aprobación se guardan en tu espacio de trabajo, y las solicitudes de IA van a un proveedor de modelos que la política de privacidad nombra. El registro del producto también describe agentes que se ejecutan en tu computadora; esta política de privacidad cubre solo la app móvil, por lo que aquí no se describe ningún flujo de datos para esos agentes.",
-            "ostinato": "En el primer lanzamiento, el micrófono del curso de guitarra es opcional. Según la página de privacidad, el audio se procesa en la memoria del dispositivo y no se sube; solo si activas el ajuste opcional «Escuchar mi propia grabación» (desactivado de forma predeterminada) se guarda un archivo de audio temporal en el dispositivo, y nunca se sube.",
+            "ostinato": "La app solo escucha cuando tú la inicias. Tu sonido se queda en tu dispositivo.",
             "others": "No se han lanzado y sus registros no describen ningún flujo de datos, así que aquí no se describe ninguno. La página de privacidad de Motion cubre a la familia."
           }
         },
@@ -1061,7 +1061,7 @@
           "title": "Control y aprobación",
           "lead": "Lo que dicen los registros sobre quién decide.",
           "lines": {
-            "braavolabs": "Los pasos que gastan dinero esperan una aprobación humana explícita, y cada paso aparece en el registro de auditoría. Roles, permisos y topes de presupuesto estrictos.",
+            "braavolabs": "Cuando tu agente pide aprobación, la última palabra es tuya. Roles y permisos.",
             "lifeos": "Los datos de salud se leen solo con tu permiso. La IA en línea es opcional: cuando la app la ofrece y tú eliges usarla, el texto que aparece en pantalla y que tú apruebas se envía para su procesamiento, como describe la política de privacidad."
           }
         },

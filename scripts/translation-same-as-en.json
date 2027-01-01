@@ -90,7 +90,9 @@
       "Support",
       "Beta",
       "Tech Lead",
-      "Forge"
+      "Forge",
+      "Terminal.",
+      "Desktop."
     ]
   },
   "es-419": {
@@ -126,7 +128,8 @@
       "Cookies",
       "HealthKit / Health Connect",
       "Beta",
-      "Forge"
+      "Forge",
+      "Terminal."
     ]
   },
   "fr": {
@@ -203,7 +206,8 @@
       "Primitives",
       "14. Contact",
       "Notes",
-      "Forge"
+      "Forge",
+      "Terminal."
     ]
   },
   "hi": {
@@ -458,7 +462,9 @@
       "Cookies",
       "HealthKit / Health Connect",
       "Beta",
-      "Forge"
+      "Forge",
+      "Terminal.",
+      "Desktop."
     ]
   },
   "zh-Hans": {
