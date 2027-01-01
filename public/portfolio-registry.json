@@ -127,9 +127,9 @@
           "kind": "android",
           "url": "",
           "status": "coming-soon",
-          "source": "https://play.google.com/store/apps/details?id=com.mustafakaankocak.lifeos&hl=tr (public readback on 2026-11-18: HTTP 404, no public Play listing; consistent with coming-soon) + ventures/yulalab-com/site/src/data/projects/lifeos.ts links array code comment (Play link hidden until production track is live)",
-          "verifiedAt": "2026-11-18",
-          "expiresAt": "2027-01-17"
+          "source": "https://play.google.com/store/apps/details?id=com.mustafakaankocak.lifeos&hl=tr (public readback on 2027-01-02: not found in TR and US, no public Play listing; Play Console read 2026-12-22: closed test 1.6.1 (30), no production release; consistent with coming-soon) + ventures/yulalab-com/site/src/data/projects/lifeos.ts links array code comment (Play link hidden until production track is live)",
+          "verifiedAt": "2027-01-02",
+          "expiresAt": "2027-03-03"
         }
       ],
       "primaryCta": {
