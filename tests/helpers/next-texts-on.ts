@@ -18,7 +18,7 @@ export function nextTextsOn(dated: readonly string[] = []): void {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${FIRST}T12:00:00Z`) });
   vi.doMock("@/data/privacy-notice-switch", () => ({ PRIVACY_NOTICE_LIVE: true, NEXT_NOTICE_VERSION: FIRST }));
   vi.doMock("@/data/legal-recipients", () => ({
-    LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, LEGAL_COMPANIES: { mailSender: "usa", mailbox: "ireland" }, LEGAL_RECIPIENT_NAMES, LEGAL_RECIPIENTS: every(LEGAL_RECIPIENT_NAMES, FIRST),
+    LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, LEGAL_COMPANIES: { mailSender: "ireland", mailbox: "ireland" }, LEGAL_RECIPIENT_NAMES, LEGAL_RECIPIENTS: every(LEGAL_RECIPIENT_NAMES, FIRST),
   }));
   vi.doMock("@/data/legal-places", () => ({ LEGAL_PLACES: { line1: Object.fromEntries(SUPPORTED_LOCALES.map((locale) => [locale, `Made-up place ${locale.replace(/[^A-Za-z]/g, "")}`])) } }));
   const steps = { ...every(LEGAL_STEP_NAMES, null), ...every(dated, FIRST) };
