@@ -51,24 +51,31 @@ test("the browser does not say how files were answered: styles gone, loaded agai
   await expect(line(page)).toHaveCount(0);
 });
 
-test("one single file gone: whichever it is, the page is whole at the end", async ({ page }) => {
+test("one single file gone: whichever it is, the page is whole at the end", async ({ page, context }) => {
   const names: string[] = [];
   page.on("request", (request) => { if (FILES.test(request.url()) && request.resourceType() === "script") names.push(new URL(request.url()).pathname); });
   const html = await (await page.goto("/privacy"))!.text();
   await quiet(page);
   const all = [...new Set(names)];
   expect(all.length).toBeGreaterThan(3);
-  for (const name of all) {
+  const without = async (tab: Page, name: string) => {
     let refused = false;
     const only = (url: URL) => url.pathname === name;
-    await page.route(only, (route) => (refused ? route.fallback() : ((refused = true), route.fulfill({ status: 404, body: "Not Found" }))));
-    await page.goto("/privacy");
+    await tab.route(only, (route) => (refused ? route.fallback() : ((refused = true), route.fulfill({ status: 404, body: "Not Found" }))));
+    await tab.goto("/privacy");
     // A file the page does not name comes later, for something extra: without it the page stays as it is and works.
-    if (html.includes(name)) await expect.poll(() => page.evaluate(() => performance.getEntriesByType("navigation").map((entry) => (entry as PerformanceNavigationTiming).type)[0]).catch(() => "leaving"), name).toBe("reload");
-    else { await quiet(page); expect(await page.evaluate(() => document.documentElement.id), name).not.toBe("__next_error__"); await expect(line(page), name).toHaveCount(0); }
-    await expect(page.locator("header select:has(option[value=system])").first(), name).toBeEnabled(); // React has the page
-    await page.unroute(only);
-  }
+    if (html.includes(name)) await expect.poll(() => tab.evaluate(() => performance.getEntriesByType("navigation").map((entry) => (entry as PerformanceNavigationTiming).type)[0]).catch(() => "leaving"), name).toBe("reload");
+    else { await quiet(tab); expect(await tab.evaluate(() => document.documentElement.id), name).not.toBe("__next_error__"); await expect(line(tab), name).toHaveCount(0); }
+    await expect(tab.locator("header select:has(option[value=system])").first(), name).toBeEnabled(); // React has the page
+    await tab.unroute(only);
+  };
+  for (const name of all.filter((file) => html.includes(file))) await without(page, name);
+  // Each of these waits to see that nothing happens: side by side, a tab each, or the waits alone fill the time of the test.
+  await Promise.all(all.filter((file) => !html.includes(file)).map(async (name) => {
+    const tab = await context.newPage();
+    await without(tab, name);
+    await tab.close();
+  }));
 });
 
 test("still gone after that: no third time, one button in the language of the page, and it loads the page again", async ({ page }) => {

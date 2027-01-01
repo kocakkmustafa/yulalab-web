@@ -111,6 +111,7 @@ describe("product cards and pages: status, buttons and text in all 14 languages"
     }
     // the hero line is the approved introduction; it names no feature
     if (locale === "en") expect(m.product.braavolabs.lede).toBe(NEW_CARD_EN.tagline);
+    if (locale === "tr") expect(m.product.braavolabs.lede).toBe(INTRO.tr);
     expect(m.product.braavolabs.lede).not.toMatch(/^Chat, a coding agent|^Sohbet, kodlama ajanı/);
     // the in-store products promise a store button; their wording names it
     expect(m.product.lifeos.ctaPrimary).toContain("App Store");
