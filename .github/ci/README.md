@@ -412,6 +412,9 @@ Overrides added for six of the eight OSV advisories (the two `semver` entries, G
 | `minimatch@11.0.13` to `11.0.25` | GHSA-p9q2-3w37-w9wr | patch release on the 11 line; the lock file held 11.0.13 |
 | `postcss-selector-parser@6.0.10` to `6.1.6` | GHSA-rj75-hqrm-r3gf, GHSA-67xj-gfww-g738 | `@tailwindcss/typography` declares a range that includes 6.1.6 |
 | `terser@5.46.0` to `5.51.3` | GHSA-6jpm-p5cq-9q44 | `@node-minify/terser` declares a range that includes 5.51.3 |
+| `glob@14.0.9` to `15.0.14` (added 2026-12-31) | GHSA-ph72-6qx5-m2gq, GHSA-w4g8-mp59-hhc3 (no fix on the 14 line); development tools only | `@opennextjs/cloudflare` declares a range that includes 15.0.14 or later (1.21.1 declares `^14.0.6`) |
+| `js-yaml@4.1.1` to `4.3.3` (raised 2026-12-31) | GHSA-2xrw-5p2q-h55j; development tools only | `@eslint/eslintrc` declares `^4.1.1`, which includes the fix: when the lock file holds 4.3.3 or later without this entry |
+| `ws@8.23.1` to `8.23.4` (added 2026-12-31) | GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-25qv-j4h4-x525, GHSA-8862-65x6-997w; development tools only | `miniflare` (through `wrangler`) declares 8.23.4 or later (5.20261208.1 declares exactly `8.23.1`) |
 
 The older entry `minimatch@10.1.1` matched no dependent and was removed.
 
