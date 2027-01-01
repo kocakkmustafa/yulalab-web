@@ -315,9 +315,13 @@ function formsMissing(root, pages) {
   });
 }
 
+/** The notice version of words written after the move of this day (`src/lib/consent.ts`), or undefined where none is listed. */
+const newWordsDay = (root, day) => constant(read(root, "src/lib/consent.ts"), "NEW_WORDS_AFTER_MOVE", String(day));
+
 /** The first move: no page takes anything in, the places of the forms show our mail address, and the pages of that day say what the day brings, each in its language. */
 function firstMovePages(root, pages, day) {
   const out = [];
+  const words = newWordsDay(root, day);
   const holding = pages.filter(([page, text]) => page !== NEXT_OWN && (HOLDS_FORM.test(text ?? "") || (!DEMO_PAGE.test(page) && TAKES_IN.test(mainOf(text ?? ""))))).map(([page]) => page);
   if (holding.length) out.push(`build: ${holding.length} page(s) hold a form, first ${holding.slice(0, 3).join(", ")}`);
   const texts = hostTexts(root);
@@ -345,7 +349,9 @@ function firstMovePages(root, pages, day) {
     const says = (name) => Boolean(texts[name]?.[locale]) && lines.some((line) => line.includes(texts[name][locale]));
     if (UNSEEN.test(main)) out.push(`build: page ${page} holds words nobody sees`);
     if (HOST_PAGES[about] && !says(HOST_PAGES[about])) out.push(`build: page ${page} does not say which company hosts the site`);
-    if (!lines.some((line) => line.includes(String(day)))) out.push(`build: page ${page} does not show the day of the move`);
+    // /privacy dates its words by the notice version: the day of the move, or of the words written after it.
+    const dated = about === "privacy" && words !== undefined ? words : day;
+    if (!lines.some((line) => line.includes(String(dated)))) out.push(`build: page ${page} does not show ${dated === day ? "the day of the move" : "the notice version"}`);
     if (!MOVED_PAGES[about].every(says)) out.push(`build: page ${page} does not list what changed on that day`);
   }
   return out;
@@ -567,6 +573,8 @@ export function checkCandidate(root, sheetText, { build = true, commit, kind = "
   if (first && moved && day !== (moveDay ?? siteToday())) red.push(`code: the day of the move is ${day}, not ${moveDay ?? "today"}; a version built after the move names its day with --move-day`);
   if (first) red.push(...firstMoveCode(root, notice, profile));
   else red.push(...fullCode(root, notice, live));
+  const words = moved ? newWordsDay(root, day) : undefined;
+  if (first && words !== undefined && !(noticeDay(words) && words > day)) red.push(`code: the notice version ${words} is not a day, still to come or not after the day of the move`);
   const old = oldHostNamed(root, Boolean(live), moved);
   if (old.length) red.push(`text: ${old.length} public text(s) name the old host, first ${old.slice(0, 3).join(", ")}`);
   red.push(...triggerProblems(root), ...mailTimer(root), ...deletionTimer(root));

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/layout/MeasurementChoicePanel.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "6cdf9cd8e68224ed2ce940dda66c0ea25b77deae37d3b5a870116fb3e990a674",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "ORD-WEBSITE-061: the question about counting loads its code after the page, so two pages stay under their script limits with the counts on; the panel moved unchanged into its own file"
+}
