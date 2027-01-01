@@ -5,5 +5,5 @@
   "publishedSha256": null,
   "candidateSha256": "582ed6b00b671abd1652efc8bb94a9d2be4d89314bb96d4c1ae3e067ac2e7db1",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-041 (2026-12-23): what the home page carries only once, message parser off the browser files, lower script limits ORD-WEBSITE-079: speed script and counting question texts are written into the page once; long class lists named in globals.css; no visitor text changed; not a founder or legal approval"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-041 (2026-12-23): what the home page carries only once, message parser off the browser files, lower script limits ORD-WEBSITE-079: speed script is written into the page once; long class lists named in globals.css; no visitor text changed; not a founder or legal approval"
 }
