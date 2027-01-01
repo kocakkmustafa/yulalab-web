@@ -12,7 +12,7 @@ import { afterPaint } from "@/lib/after-paint";
  * the next frame; then React takes over the opening and gets the click, once, so that the link does all it does later; to
  * another page the browser goes itself, as before React is there. When
  * React draws the opening anew while a mouse button is down on a link, the browser makes no click of it: the link that stands
- * in its place gets one. A click with a modifier key or the middle button is the browser's (a new tab, at once); what counts
+ * in its place gets one; so does a finger where the browser makes no click of it (a swipe or a long press is none). A click with a modifier key or the middle button is the browser's (a new tab, at once); what counts
  * the clicks hears of it afterwards. Enter on a link is such a click too: taken over inside the key, the link would be gone
  * before the browser follows it. Buttons, fields and lists keep everything they had, and so do all other keys, a link that
  * always opens elsewhere and every press outside the opening (one beside the open menu closes it).
@@ -100,6 +100,62 @@ function release(link: HTMLAnchorElement, up: MouseEvent): void {
   }, { capture: true, once: true });
 }
 
+/** A finger that moved further than this has swiped, not pressed. */
+const SLOP = 10;
+/** How long the browser's own click of a released finger is waited for. */
+const OWN_CLICK_MS = 300;
+
+/**
+ * A finger went down on a link. When React has drawn the opening anew by the time it is lifted, some browsers make no click
+ * of it. The release is then heard on the link itself, which gets its events also when it is gone, and on the window. The
+ * browser's own click is waited for; only without one the link that stands in its place gets one. Returns what forgets the press.
+ */
+function tap(link: HTMLAnchorElement, down: PointerEvent): () => void {
+  const listeners = new AbortController();
+  let timer: number | undefined;
+  const forget = () => {
+    listeners.abort();
+    window.clearTimeout(timer);
+  };
+  const lifted = (event: Event) => {
+    if (timer !== undefined || (event instanceof PointerEvent && event.pointerId !== down.pointerId)) return;
+    if (event.type === "pointercancel" || event.type === "touchcancel" || event.type === "contextmenu") { forget(); return; }
+    // The link still stands: the press is the browser's, and nothing is done here.
+    if (link.isConnected) { forget(); return; }
+    const at = window.TouchEvent && event instanceof TouchEvent ? event.changedTouches[0] : (event as PointerEvent);
+    const now = standing(link);
+    if (!now || Math.hypot(at.clientX - down.clientX, at.clientY - down.clientY) > SLOP) { forget(); return; }
+    // The release went to the link that is gone, or to what is under the finger now.
+    const under = event.target === link ? document.elementFromPoint(at.clientX, at.clientY) : event.target;
+    if (!(under instanceof Node) || !now.contains(under)) { forget(); return; }
+    const { clientX, clientY, screenX, screenY } = at;
+    timer = window.setTimeout(() => {
+      forget();
+      const last = standing(now);
+      if (!last) return;
+      click(last, new MouseEvent("click", { view: window, clientX, clientY, screenX, screenY }), 1);
+      // Should the browser's click come after all, it would be the second.
+      const late = (event: Event) => {
+        if (!event.isTrusted || !(event.target instanceof Node) || !last.contains(event.target)) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      };
+      window.addEventListener("click", late, true);
+      window.setTimeout(() => window.removeEventListener("click", late, true), OWN_CLICK_MS);
+    }, OWN_CLICK_MS);
+  };
+  const options = { capture: true, passive: true, signal: listeners.signal } as const;
+  for (const type of ["pointerup", "touchend", "pointercancel", "touchcancel", "contextmenu"]) {
+    link.addEventListener(type, lifted, options);
+    window.addEventListener(type, lifted, options);
+  }
+  // The browser's own click of this press: there is nothing left to do.
+  window.addEventListener("click", (event) => {
+    if (event.isTrusted) forget();
+  }, options);
+  return forget;
+}
+
 export function holdEarlyTaps(): void {
   const waiting = () => document.querySelector('[data-yula-experience][data-experience-mounted="false"]');
   // The scripts can be there before the opening is: then it is still coming.
@@ -107,10 +163,14 @@ export function holdEarlyTaps(): void {
   if (!waiting() && !coming()) return;
   let delivering = false;
   let pressed: HTMLAnchorElement | undefined;
+  let forget: (() => void) | undefined;
   const hold = (event: Event) => {
     // Our own events: the held click, and what the window is told below.
     if (delivering || !(event.target instanceof Node)) return;
-    if (event.type === "pointerdown") pressed = undefined;
+    if (event.type === "pointerdown") {
+      pressed = undefined;
+      forget?.();
+    }
     const opening = waiting();
     if (!opening) {
       if (coming() && !document.querySelector("[data-yula-experience]")) return;
@@ -125,7 +185,10 @@ export function holdEarlyTaps(): void {
     if (event instanceof KeyboardEvent && event.repeat) event.preventDefault();
     if (!control || control.matches(BY_BROWSER)) {
       const link = control instanceof HTMLAnchorElement && event instanceof MouseEvent;
-      if (link && event.type === "pointerdown" && (event as PointerEvent).pointerType === "mouse") pressed = control;
+      if (link && event.type === "pointerdown") {
+        if ((event as PointerEvent).pointerType === "mouse") pressed = control;
+        else forget = tap(control, event as PointerEvent);
+      }
       if (link && (event.type === "click" || (event.type === "auxclick" && event.button === 1))) {
         if (!elsewhere(event)) event.preventDefault();
         afterPaint(() => {

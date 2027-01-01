@@ -2,9 +2,9 @@ import { devices, expect, test, type Page } from "@playwright/test";
 
 // The home page with the 3D opening on, narrow window. While it loads, the card shows two links of the server's page. When React
 // takes the opening over it draws them anew: same place, other elements. A press that goes down before and comes up after is
-// read here. Chromium itself makes a click for a finger in that case, and src/lib/early-taps.ts makes one for a mouse button.
-// Where a browser makes none for a finger, nothing does: the last test stands for that browser and fails as long as it is so.
-// It is therefore part of no required run: its name ends in .probe.ts, which the site's own config does not take. On request:
+// read here. Chromium itself makes a click for a finger in that case; for a mouse button, and for a finger where a
+// browser makes none, src/lib/early-taps.ts makes one. What a finger needs stands in experience-early-tap.spec.ts too.
+// It is part of no required run: its name ends in .probe.ts, which the site's own config does not take. On request:
 //   NEXT_PUBLIC_W8_EXPERIENCE=1 pnpm build && pnpm exec playwright test -c e2e/held-press.config.ts
 
 const { viewport, userAgent, deviceScaleFactor } = devices["iPhone 13"];
