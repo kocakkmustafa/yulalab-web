@@ -1,4 +1,4 @@
-import { KeptNames } from "@/components/common/KeptNames";
+import { TurkishKeptNames } from "@/components/common/KeptNames";
 import type { getTranslations } from "next-intl/server";
 import { localePath } from "@/i18n/locales";
 import { projects } from "@/data/projects";
@@ -89,7 +89,7 @@ function LineItem({ t, row, line, locale }: { t: Translate; row: string; line: L
         {t("scene6.sourceLabel")}:{" "}
         {label ? (
           <span data-scene6-source={line.record ? `projects/${line.record.slug}` : "projects"}>
-            <KeptNames>{label}</KeptNames>
+            {label ? <TurkishKeptNames locale={locale}>{label}</TurkishKeptNames> : null}
           </span>
         ) : null}
         {label && line.privacy ? <span aria-hidden="true">{" · "}</span> : null}
@@ -99,7 +99,7 @@ function LineItem({ t, row, line, locale }: { t: Translate; row: string; line: L
             data-scene6-privacy={line.privacy.href}
             className="focusable underline underline-offset-4 hover:text-ink-50"
           >
-            <KeptNames>{t("scene6.srcPrivacy", { product: line.privacy.product })}</KeptNames>
+            <TurkishKeptNames locale={locale}>{t("scene6.srcPrivacy", { product: line.privacy.product })}</TurkishKeptNames>
           </a>
         ) : null}
       </p>
