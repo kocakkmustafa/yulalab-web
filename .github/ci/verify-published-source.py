@@ -806,7 +806,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (32146483… → 8616fa84…, `shasum -a 256`).
     # ORD-WEBSITE-096 (2027-01-02): the reply-time sentence and the language notice without its last clause, both switched off; the founder decided the Turkish sentence on 2027-01-01 and approved the shorter notice on 2027-01-02, the other languages follow the words. (8616fa84… → 5519672f…, `shasum -a 256`)
     # 2027-01-02 (ORD-WEBSITE-104): founder-approved wording, cards of 2027-01-02 (website-2.0 HANDOFF); other languages not read by a fluent reader; no release approved (8616fa84… → 6ee822f6…, `shasum -a 256`).
-    "messages/it.json": "5327dd715e903576b48ca0045f53566e128a46d06716ce43e6ba5e5eae510271",
+    # 2027-01-02 (ORD-WEBSITE-100): one corrected sentence of a closed form page, words approved on 2027-01-02, website-2.0 HANDOFF; no other text; no native reading; no release approved (8616fa84… → e0bff4c0…, `shasum -a 256`).
+    # ORD-WEBSITE-103 (2027-01-02): both changes above in one file, joined; no other text; no release approved (5327dd71… → 183cf07c…, `shasum -a 256`).
+    "messages/it.json": "183cf07cd4702009d3eb5cd20f40656d4770c4fae2fd8c186ce7e66d1b9d243e",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (176e323f… → a3427feb…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (ab447e00… → 61b0b263…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (61b0b263… → 78fa4657…, `shasum -a 256`).
@@ -830,7 +832,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-02 (ORD-WEBSITE-086): the founder's decided words of the text release, website-2.0 HANDOFF; no other text; no release approved (fdf3a6a3… → 191b4481…, `shasum -a 256`).
     # ORD-WEBSITE-096 (2027-01-02): the reply-time sentence and the language notice without its last clause, both switched off; the founder decided the Turkish sentence on 2027-01-01 and approved the shorter notice on 2027-01-02, the other languages follow the words. (191b4481… → 2f2b6d74…, `shasum -a 256`)
     # 2027-01-02 (ORD-WEBSITE-104): founder-approved wording, cards of 2027-01-02 (website-2.0 HANDOFF); other languages not read by a fluent reader; no release approved (191b4481… → 49e323b6…, `shasum -a 256`).
-    "messages/ja.json": "016bace5ba2367a0a9d3d76b100099432354e03b9ead621d21d5eef67d69848e",
+    # 2027-01-02 (ORD-WEBSITE-100): one corrected sentence of a closed form page, words approved on 2027-01-02, website-2.0 HANDOFF; no other text; no native reading; no release approved (191b4481… → 0a02cf00…, `shasum -a 256`).
+    # ORD-WEBSITE-103 (2027-01-02): both changes above in one file, joined; no other text; no release approved (016bace5… → 41aa099b…, `shasum -a 256`).
+    "messages/ja.json": "41aa099b16ca7b66028682cdb301d98345941b38ef0f17faa058319ed832e963",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (15b8e957… → 9f45ce87…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (69e06a8c… → e3128039…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (e3128039… → e26d4638…, `shasum -a 256`).
@@ -955,7 +959,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2027-01-02 (ORD-WEBSITE-086): fuller translation of the founder's decided Braavolabs introduction, so that the search description is long enough; same meaning, no new claim; the translation is not a founder approval; no release approved (799c187f… → d8a31ef6…, `shasum -a 256`).
     # ORD-WEBSITE-096 (2027-01-02): the reply-time sentence and the language notice without its last clause, both switched off; the founder decided the Turkish sentence on 2027-01-01 and approved the shorter notice on 2027-01-02, the other languages follow the words. (d8a31ef6… → 8213579f…, `shasum -a 256`)
     # 2027-01-02 (ORD-WEBSITE-104): founder-approved wording, cards of 2027-01-02 (website-2.0 HANDOFF); other languages not read by a fluent reader; no release approved (d8a31ef6… → df24fd37…, `shasum -a 256`).
-    "messages/zh-Hans.json": "ba706386cff5e3f517ad0b5f23ea2e2b1aa22cd431d40dd5e1a9b0be6632de2f",
+    # 2027-01-02 (ORD-WEBSITE-100): one corrected sentence of a closed form page, words approved on 2027-01-02, website-2.0 HANDOFF; no other text; no native reading; no release approved (d8a31ef6… → 37a44f61…, `shasum -a 256`).
+    # ORD-WEBSITE-103 (2027-01-02): both changes above in one file, joined; no other text; no release approved (ba706386… → 98f45133…, `shasum -a 256`).
+    "messages/zh-Hans.json": "98f45133eca4a77e4a28b714701261f0cdc9b7de188e13988acf034b8a448358",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (29204f95… → a640bfd7…, `shasum -a 256`).
     # main eslemesi (2026-12-11, Yulalab Yonetim): WEB-150 (#220, a8bd968d…) + WEB-153 CSP yorumu birlikte → 9ae3f334… (`shasum -a 256`).
     # WEB-152 (2026-12-11, Orchestration bileti YENİ-12): W8 derleme bayragi. next.config.mjs `env` blogunda tek yeni satir
