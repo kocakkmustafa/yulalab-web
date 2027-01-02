@@ -10,10 +10,11 @@ import { AccountDeletionRequestForm } from "@/components/legal/AccountDeletionRe
 import { LEGAL_STEPS } from "@/data/legal-steps";
 import type { LegalCompanies, LegalCompanyChoice } from "@/data/legal-recipients";
 import type { MailProvider } from "@/data/mail-provider-switch";
+import google from "@/data/mail-sender-google.json";
 import ses from "@/data/mail-sender-ses.json";
 import { MAIL_SENDER_NAMES, NEXT_RECIPIENTS, PUBLISHED_RECIPIENTS } from "@/data/privacy-facts";
 import { noticeFor, PRIVACY_NOTICE } from "@/data/privacy-notice";
-import { SUPPORTED_LOCALES } from "@/i18n/locales";
+import { type Locale, SUPPORTED_LOCALES } from "@/i18n/locales";
 import { companyValue } from "@/lib/legal-companies";
 import { LEGAL_TEXT, legalDayProblems, legalTextFor, legalTextProblems } from "@/lib/legal-text";
 import { noticeText, privacyNoticeProblems } from "@/lib/privacy-notice";
@@ -23,6 +24,25 @@ import { SES_REGION } from "@/server/mail-ses-auth";
 const VERSION = "2099-01-01";
 const SET: LegalCompanies = { mailSender: "luxembourg", mailbox: "ireland" };
 const sending = PRIVACY_NOTICE!.sections.flatMap(({ paragraphs }) => paragraphs).filter(({ text }) => text.tr.includes("{mailSender}"));
+/** From Google's entry: what the service receives (true of both), and the copy in the mailbox (of Google only). */
+const RECEIVES_AND_COPY: Record<Locale, [string, string]> = {
+  tr: ["e-postanın içeriğini ve e-posta adresinizi alır.", "Bu e-postanın bir kopyası"],
+  en: ["it receives your email address and the content of the email.", "A copy of this email"],
+  "es-419": ["este servicio recibe tu dirección de correo y el contenido del correo.", "Una copia de ese correo"],
+  "pt-BR": ["este serviço recebe seu endereço de e-mail e o conteúdo do e-mail.", "Uma cópia desse e-mail"],
+  de: ["erhält dieser Dienst Ihre E-Mail-Adresse und den Inhalt der E-Mail.", "Eine Kopie dieser E-Mail"],
+  fr: ["ce service reçoit votre adresse e-mail et le contenu de l'e-mail.", "Une copie de cet e-mail"],
+  ja: ["メールアドレスとメールの内容を受け取ります。", "このメールの写し"],
+  ar: ["تتلقى هذه الخدمة عنوان بريدك الإلكتروني ومحتوى الرسالة", "نسخة من هذه الرسالة"],
+  it: ["questo servizio riceve il tuo indirizzo email e il contenuto dell'email.", "Una copia di questa email"],
+  ko: ["이 서비스가 이메일 주소와 이메일 내용을 받습니다.", "이 이메일의 사본"],
+  id: ["layanan ini menerima alamat email Anda dan isi email.", "Salinan email itu"],
+  pl: ["usługa otrzymuje Twój adres e-mail i treść wiadomości.", "Kopia tego e-maila"],
+  hi: ["आपका ईमेल पता और ईमेल की सामग्री मिलती है।", "इस ईमेल की एक प्रति"],
+  "zh-Hans": ["该服务会接收您的电子邮件地址和邮件内容。", "该邮件的副本"],
+};
+/** Where a language says one sentence of the English text in two: Japanese the returned mail and the list, Korean the list. */
+const SENTENCES: Partial<Record<Locale, number>> = { ja: 13, ko: 12 };
 const allOf = (provider: MailProvider) => JSON.stringify([noticeFor(provider), legalTextFor(provider)]);
 
 describe("the sender in the public texts is the sender of the switch", () => {
@@ -51,6 +71,17 @@ describe("the sender in the public texts is the sender of the switch", () => {
     expect(ses.webForm[locale]).not.toMatch(/Google/);
   });
 
+  it.each([...SUPPORTED_LOCALES])("says what the service receives and nothing of a copy that only Google keeps: %s", (locale) => {
+    const [receives, copy] = RECEIVES_AND_COPY[locale];
+    expect(google.sending[locale]).toContain(receives);
+    expect(google.sending[locale]).toContain(copy);
+    expect(ses.sending[locale].split(receives)).toHaveLength(2);
+    expect(ses.sending[locale]).not.toContain(copy);
+    // As many sentences as the English text: none left over from a broken join, none gone.
+    const clauses = (text: string) => text.replace(/EE\. UU\./g, "").split(/[.。।](?:\s|$|(?=[^\s\d]))/u).filter((one) => one.trim()).length;
+    expect(clauses(ses.sending[locale])).toBe(SENTENCES[locale] ?? clauses(ses.sending.en));
+  });
+
   it("everything else is the text of the other sender", () => {
     const other = noticeFor("sendgrid");
     const changed = PRIVACY_NOTICE!.sections.flatMap((section, s) => section.paragraphs.filter((paragraph, p) => JSON.stringify(paragraph) !== JSON.stringify(other.sections[s].paragraphs[p])));
@@ -62,6 +93,12 @@ describe("the sender in the public texts is the sender of the switch", () => {
 
   it.each(["sendgrid", "google"] as const)("with %s as the sender no text says Amazon", (provider) => {
     expect(allOf(provider)).not.toMatch(/Amazon|AWS/);
+  });
+
+  it("the steps for the account name every permission that a mail needs", () => {
+    const read = (file: string) => readFileSync(path.resolve(import.meta.dirname, "..", file), "utf8");
+    expect(read("src/server/mail-ses.ts")).toContain("ConfigurationOverrides: { Tracking:");
+    for (const permission of ["ses:SendEmail", "ses:SendRawEmail", "ses:ApplyTrackingConfigurationOverrides"]) expect(read("docs/operations/mail-ses.md")).toContain(`\`${permission}\``);
   });
 
   it("a switch that names nobody builds no text", () => {

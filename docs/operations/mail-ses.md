@@ -44,7 +44,10 @@ The owner of the account does this; the key goes from there to the host and to n
    "Email feedback forwarding" stays on: a mail that comes back then goes to the sender address.
 4. SES > Account dashboard: request **production access** (transactional mails, a few a day, only to people who asked). Before that the account is in
    the "sandbox": mails to confirmed addresses only, 200 in 24 hours. It can take days and can be refused. **Without it the reserve is none.**
-5. IAM: a user without sign-in and with one permission only, for that domain: `ses:SendEmail` and `ses:SendRawEmail`. One access key for it.
+5. IAM: a user without sign-in and with these permissions only, and one access key for it:
+   - `ses:SendEmail` and `ses:SendRawEmail`, for the domain from step 3;
+   - `ses:ApplyTrackingConfigurationOverrides`, for `"Resource": "*"` (it cannot be narrowed to a domain). Every mail says that it must not be tracked, and
+     Amazon asks for this permission of its own for that. **Without it every mail is refused** (403, "our account" in the table below).
 6. Enter both settings at the host. They change nothing while the switch names somebody else.
 7. SES > Account dashboard > Suppression list: read "An address that Amazon no longer writes to" below.
 
@@ -75,7 +78,7 @@ The version that runs before the change is a safe way back only if its own sende
 |---|---|
 | accepted | the row is done |
 | 429, or 400 with a limit as its name (`LimitExceeded`, `Throttling`) | limit reached or too fast: the run stops, no attempt is spent, the next run tries again |
-| 401, 403, 404; 400 `AccountSuspended`, `SendingPaused`, `MailFromDomainNotVerified`, a wrong signature; `MessageRejected` with "Email address is not verified" | our account: the run stops, no attempt is spent, a line in the log. The last one is a domain that is not set up, or the sandbox |
+| 401, 403, 404; 400 `AccountSuspended`, `SendingPaused`, `MailFromDomainNotVerified`, a wrong signature; `MessageRejected` with "Email address is not verified" | our account: the run stops, no attempt is spent, a line in the log. 403 is also a permission of step 5 that is missing. The last one is a domain that is not set up, or the sandbox |
 | any other 400 | this mail is refused: one attempt |
 | no answer, 408, 5xx | unknown, because Amazon may have taken the mail: the run stops. A note to ourselves is held for an operator; a verification mail is sent again, at most five times in all ([`mail-recovery.md`](mail-recovery.md)) |
 
@@ -95,5 +98,5 @@ that no mail arrives: look there, and remove the address when it is a right one.
 The site sends at most `MAIL_RUN_LIMIT` mails in 24 hours by itself, far below Amazon's limits outside the sandbox and below 200 in it. Amazon counts bounces and
 complaints, and pauses an account with too many.
 
-Sources: Amazon SES Developer Guide, "Service quotas errors", "Request production access", "Using the account-level suppression list", "Receiving Amazon SES
+Sources: Amazon SES Developer Guide, "Service quotas errors", "Request production access", "Using the account-level suppression list", "Using configuration overrides", "Receiving Amazon SES
 notifications by email"; SES API v2 Reference, "SendEmail".
