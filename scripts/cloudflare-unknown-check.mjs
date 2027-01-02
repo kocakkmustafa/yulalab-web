@@ -30,6 +30,12 @@ const head = (html) => ["<html[^>]*lang=\"[^\"]*\"", "<title>[^<]*</title>", "<m
  * the shorter tag, and both have the header.
  */
 const seen = (html) => html.replace(/<script[\s\S]*?<\/script>|<link rel="(?:preload|modulepreload)"[^>]*>|<template[^>]*>|<\/template>|<!--[\s\S]*?-->|<meta name="robots" content="noindex, nofollow"\/>/g, "");
+/**
+ * A name nobody knows below a real page: Next makes that page for the request, so it has the headers and the style sheets of a
+ * page that is no file. What the ready page must equal is the old answer to an address without such a route.
+ */
+const BELOW_A_PAGE = / · (\/de)?\/(?:projects|notes)\/[^/]+$/;
+const besides = (name) => name.replace(BELOW_A_PAGE, " · $1/yok-boyle");
 /** The asset layer makes the ETag of a file from the copy it serves, and Next says "identity" for a page it streams. */
 const headers = (r) => JSON.stringify(Object.entries(r.headers).filter(([k, v]) => !(k === "content-encoding" && v === "identity") && !(k === "etag" && "cf-cache-status" in r.headers)).sort());
 const plain = (r) => JSON.stringify([r.status, headers(r), r.body]).replace(/nonce(-|=\\+")[\w+/=-]+/g, "nonce").replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "time");
@@ -56,13 +62,18 @@ export async function askAll(ask, pages) {
 export function compareUnknown(before, now, file, check) {
   const files = new Map(SUPPORTED_LOCALES.map((l) => [file(l), l]));
   let fromFile = 0;
-  for (const [name, old] of before) {
+  for (const [name, own] of before) {
     const r = now.get(name);
+    let old = own;
     if (name.startsWith("stays")) {
       check(plain(r) === plain(old), `${name}: was ${old.status}, is ${r.status}, or another header or text`);
       // Next itself has the page of this one address ready, with the same text.
       check(!files.has(r.body) || name.includes(SOURCE_PAGE), `${name}: answered from the not-found file`);
       continue;
+    }
+    if (BELOW_A_PAGE.test(name)) {
+      old = before.get(besides(name));
+      check(r.status === own.status && head(own.body).join() === head(old.body).join() && seen(own.body) === seen(old.body), `${name}: a visitor saw another page here than at ${besides(name)}`);
     }
     check(r.status === old.status && headers(r) === headers(old), `${name}: status or a header changed: ${old.status} ${JSON.stringify(old.headers)} -> ${r.status} ${JSON.stringify(r.headers)}`);
     check(!files.has(old.body) || old.body === "", `${name}: the old way was not the old way`);
