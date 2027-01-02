@@ -198,3 +198,49 @@ for (const how of ["its button", "Escape", "a press beside it"] as const) {
     await expect(drawer).toBeVisible();
   });
 }
+
+// A phone's back gesture asks the dialog to close (here: requestClose). The header becomes ready in a few pieces of React's work, and
+// React can have the drawer before that: one visit for each piece, the request made after it.
+test("opening off: a close request closes the menu at every step before the header is ready", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.addInitScript(() => {
+    const send = MessagePort.prototype.postMessage;
+    let kept: (() => void)[] = [];
+    let free = false;
+    MessagePort.prototype.postMessage = function (this: MessagePort, ...message: unknown[]) {
+      const go = () => Reflect.apply(send, this, message);
+      if (!free && Object.keys(document).some((key) => key.startsWith("_reactListening"))) kept.push(go);
+      else go();
+    };
+    Object.assign(window, {
+      __next: () => kept.shift()?.(),
+      __letGo: () => { free = true; for (const go of kept.splice(0)) go(); },
+    });
+  });
+  const button = page.locator(BUTTON);
+  const next = () => page.evaluate(() => (window as unknown as { __next: () => void }).__next());
+  let reactHadDrawer = false;
+  let ready = false;
+  for (let pieces = 0; !ready; pieces += 1) {
+    expect(pieces, "the header gets ready").toBeLessThan(40);
+    await page.goto("/", { waitUntil: "commit" });
+    await page.waitForFunction((selector) => Boolean(document.querySelector(selector)) && document.readyState === "complete"
+      && Object.keys(document).some((key) => key.startsWith("_reactListening")), BUTTON, { polling: 10 });
+    await button.tap({ noWaitAfter: true });
+    await expect(page.locator(`${DRAWER}[open]`)).toBeVisible();
+    for (let piece = 0; piece < pieces; piece += 1) {
+      await next();
+      await page.waitForTimeout(50);
+    }
+    ready = (await button.getAttribute("data-menu-ready")) !== null;
+    if (ready) break;
+    reactHadDrawer ||= await page.evaluate((selector) => Object.keys(document.querySelector(selector)!).some((key) => key.startsWith("__reactProps$")), DRAWER);
+    await page.evaluate((selector) => (document.querySelector(selector) as HTMLDialogElement & { requestClose: () => void }).requestClose(), DRAWER);
+    await expect(page.locator(DRAWER), `closed after ${pieces} pieces`).toBeHidden({ timeout: 2_000 });
+    await page.evaluate(() => (window as unknown as { __letGo: () => void }).__letGo());
+    await expect(button).toHaveAttribute("data-menu-ready", "");
+    await expect(page.locator(DRAWER), `stays closed after ${pieces} pieces`).toBeHidden();
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+  }
+  expect(reactHadDrawer, "a request came while React had the drawer and the header was not ready").toBe(true);
+});
