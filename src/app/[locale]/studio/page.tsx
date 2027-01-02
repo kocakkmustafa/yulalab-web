@@ -113,7 +113,7 @@ function Studio({ open, intakeLanguageUnavailable }: { open: boolean; intakeLang
         </div>
       </section>
 
-      <section className="mx-auto max-w-3xl px-6 pb-14 lg:px-10">
+      <section className="narrow-check mx-auto max-w-3xl px-6 pb-14 lg:px-10">
         <h2 className="font-display text-2xl font-semibold tracking-tight text-ink-50">
           {t("stagesTitle")}
         </h2>
@@ -124,7 +124,7 @@ function Studio({ open, intakeLanguageUnavailable }: { open: boolean; intakeLang
               className="flex gap-5 rounded-2xl border border-hairline bg-surface p-5"
             >
               <span className="font-mono text-[11px] text-ink-300">0{i + 1}</span>
-              <div>
+              <div className="min-w-0">
                 <div className="font-display text-base font-semibold text-ink-50">{stage.title}</div>
                 <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink-300">{stage.body}</p>
                 {/* Roadmap §5.5 asks for exact deliverables, not just activity.

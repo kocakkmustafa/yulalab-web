@@ -68,7 +68,7 @@ export function ResponsiveDetails({
       onToggle={(e) => {
         if (!wide) setPickedOpen(e.currentTarget.open);
       }}
-      className={`group ${className}`}
+      className={`group narrow-check ${className}`}
     >
       <summary
         // Always open on a wide screen: nothing to do here, so no stop for the keyboard.

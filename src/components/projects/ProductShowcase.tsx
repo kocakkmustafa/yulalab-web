@@ -171,7 +171,7 @@ export function ProductPrice({
   if (!price) return null;
 
   return (
-    <section className="pb-24" aria-labelledby="product-price-heading">
+    <section className="pb-24 narrow-check" aria-labelledby="product-price-heading">
       <Reveal>
         <div className="mb-8 flex flex-wrap items-center gap-3">
           <h2 id="product-price-heading" className={KICKER}>
@@ -191,7 +191,7 @@ export function ProductPrice({
             [price.monthly, SHOWCASE_LABELS.perMonth],
             ...(price.yearly ? [[price.yearly, SHOWCASE_LABELS.perYear] as const] : []),
           ] as const).map(([amount, period]) => (
-            <p key={period.en} className="flex items-baseline gap-3">
+            <p key={period.en} className="flex flex-wrap items-baseline gap-x-3">
               <span className="font-grotesk font-semibold text-[clamp(32px,4vw,56px)] tracking-tight text-ink-50" dir="ltr">
                 {formatPrice(amount, locale)}
               </span>

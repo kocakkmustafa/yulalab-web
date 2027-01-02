@@ -14,7 +14,7 @@ export async function GatesPage({ locale }: { locale: Locale }) {
   const t = await getTranslations({ locale, namespace: "home" });
   const ts = await getTranslations({ locale, namespace: "start" });
   return (
-    <div className="page-enter max-w-6xl mx-auto px-6 lg:px-10 pt-32 pb-16" data-gates-page="true">
+    <div className="page-enter max-w-6xl mx-auto px-6 lg:px-10 pt-32 pb-16 narrow-check" data-gates-page="true">
       <section aria-labelledby="gates-title" className="max-w-3xl">
         <h1 id="gates-title" className="font-display text-4xl sm:text-6xl font-semibold tracking-tight leading-tight">
           {t("doors.label")}

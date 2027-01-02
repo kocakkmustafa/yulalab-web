@@ -1116,6 +1116,23 @@ html:is([lang="ar"], [lang="hi"]) :is(h1[class], h2[class*="leading-[1.0"]) { li
   transform: translateY(-100%);
 }
 
+/* Only where a block is narrower than 11 of its own letters (a narrow phone with large text, never normal text): a long word
+   breaks, and a label with its value stands in one column instead of squeezing each other to single letters. */
+.narrow-check { container-type: inline-size; }
+@container (width < 11em) {
+  .narrow-check :is(h1, h2, h3, h4, p, li, span, a, div) { overflow-wrap: anywhere; }
+  .narrow-check .narrow-stack { flex-direction: column; align-items: flex-start; }
+  .narrow-check .narrow-stack > * { text-align: start; }
+  .narrow-check .narrow-row { flex-wrap: wrap; }
+  .narrow-check .narrow-one { grid-template-columns: minmax(0, 1fr); }
+  .narrow-check :is(.glass, .narrow-pad) { padding-inline: 0.5rem; }
+}
+
+/* A button label wider than a narrow window wraps; with room it stays on one line. */
+.slot-wraps .slot > span,
+.slot-wraps .slot::after { white-space: normal; }
+.slot-wraps .slot::after { inset-inline-end: 0; }
+
 /* Mobile menu: links arrive one after another, a dash marks
    the current page and grows under the finger/pointer. */
 [data-site-mobile-panel="true"] {

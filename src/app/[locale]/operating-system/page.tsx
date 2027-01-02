@@ -72,7 +72,7 @@ function OperatingSystem() {
       <GlassSheen />
       <div className="ambient" aria-hidden />
 
-      <section className="mx-auto max-w-3xl px-6 pb-12 pt-32 lg:px-10 lg:pt-40">
+      <section className="narrow-check mx-auto max-w-3xl px-6 pb-12 pt-32 lg:px-10 lg:pt-40">
         <EyebrowChip>{text(locale, "İşletim biçimi", "Operating system")}</EyebrowChip>
         <h1 className="mt-7 font-display text-[40px] font-extrabold leading-[0.96] tracking-tightest text-ink-50 sm:text-[56px] md:text-[68px]">
           <StaggerWords text={text(locale, "Nasıl çalışıyoruz.", "How we work.")} />
@@ -80,7 +80,7 @@ function OperatingSystem() {
         <p className="mt-7 max-w-[58ch] text-[16.5px] leading-[1.65] text-ink-300">
           {text(locale, "Bu sayfa, kaynakta tanımlı mekanizmaları ve kapsamlarını anlatır. Ürün, iddia, kanıt seviyesi, durum ve süresi dolmuş yüzey sayıları kayıtlı veriden hesaplanır; canlı işlerin çalışması ayrıca çalışma kayıtlarıyla doğrulanır.", "This page describes the mechanisms defined in the source and their scope. Product, claim, evidence-level, lifecycle and expired-surface counts are computed from recorded data; live jobs require separate execution evidence.")}
         </p>
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <div className="narrow-one mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3">
           {[
             [totals.products, text(locale, "ürün", "products")],
             [totals.claims, text(locale, "kayıtlı iddia", "recorded claims")],
@@ -110,7 +110,7 @@ function OperatingSystem() {
               className="flex flex-col gap-2 rounded-2xl border border-hairline bg-surface p-5 sm:flex-row sm:items-baseline sm:gap-5"
             >
               <div className="flex shrink-0 items-baseline gap-3 sm:w-40">
-                <span className="font-mono text-sm font-medium text-ink-100">{lvl.level}</span>
+                <span className="whitespace-nowrap font-mono text-sm font-medium text-ink-100">{lvl.level}</span>
                 <span className="text-[14px] text-ink-200">
                   {text(locale, lvl.labelTr, lvl.labelEn)}
                 </span>
@@ -138,7 +138,7 @@ function OperatingSystem() {
         <div className="space-y-3">
           {lifecycles.map((row) => (
             <div key={row.key} className="rounded-2xl border border-hairline bg-surface p-5">
-              <div className="flex items-baseline justify-between gap-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <span className="font-display text-lg font-semibold text-ink-50">
                   {text(locale, row.labelTr, row.labelEn)}
                 </span>
@@ -230,7 +230,7 @@ function Block({
   children: React.ReactNode;
 }) {
   return (
-    <section className="mx-auto max-w-3xl px-6 pb-14 lg:px-10">
+    <section className="narrow-check mx-auto max-w-3xl px-6 pb-14 lg:px-10">
       <h2 className="font-display text-2xl font-semibold tracking-tight text-ink-50">{title}</h2>
       <p className="mt-3 max-w-[58ch] text-[15px] leading-[1.65] text-ink-300">{intro}</p>
       <div className="mt-6">{children}</div>

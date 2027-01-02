@@ -148,7 +148,7 @@ function Transparency() {
       {/* STATUS SUMMARY — every figure derives from the registry; hidden when it is empty */}
       {records.length > 0 ? (
         <section
-          className="relative max-w-3xl mx-auto px-6 lg:px-10 pt-4 pb-4"
+          className="narrow-check relative max-w-3xl mx-auto px-6 lg:px-10 pt-4 pb-4"
           aria-labelledby="status-summary-heading"
           data-testid="status-summary"
         >
@@ -158,7 +158,7 @@ function Transparency() {
           >
             {text(locale, "Durum özeti", "Status summary")}
           </h2>
-          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <dl className="narrow-one grid grid-cols-2 sm:grid-cols-4 gap-4">
             {lifecycle
               .filter((row) => row.count > 0)
               .map((row) => (
@@ -357,9 +357,9 @@ function Transparency() {
       </section>
 
       {/* CTA */}
-      <section className="relative max-w-3xl mx-auto px-6 lg:px-10 pt-20 pb-32">
+      <section className="narrow-check relative max-w-3xl mx-auto px-6 lg:px-10 pt-20 pb-32">
         <div className="glass p-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
-          <div>
+          <div className="min-w-0">
             <div className="font-mono text-[11px] tracking-widest uppercase text-ink-400 mb-2">
               {t("ctaEyebrow")}
             </div>
@@ -372,7 +372,7 @@ function Transparency() {
           </div>
           <Link
             href="/manifesto"
-            className="self-start sm:self-auto inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-2.5 text-[13.5px] hover:border-white/30 hover:bg-white/[0.04] transition-colors focusable"
+            className="narrow-pad self-start sm:self-auto inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-2.5 text-[13.5px] hover:border-white/30 hover:bg-white/[0.04] transition-colors focusable"
           >
             {tc("readManifesto")}{" "}
             <ArrowUpRight size={14} strokeWidth={2} className="arrow-nudge" />
