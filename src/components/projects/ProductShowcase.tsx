@@ -1,5 +1,6 @@
 import { localized } from "@/lib/localized";
 import { Reveal } from "@/components/common/Reveal";
+import { BILLING_NOTES_LIVE, CANCEL_AND_REFUNDS, OWN_KEY_MODEL_COST } from "@/data/billing-notes";
 import { productShowcase, SHOWCASE_LABELS } from "@/data/product-showcase";
 import type { Locale } from "@/lib/types";
 import { formatMoney } from "@/lib/locale-format";
@@ -200,6 +201,11 @@ export function ProductPrice({
               </span>
             </p>
           ))}
+          {BILLING_NOTES_LIVE && slug === "braavolabs" ? (
+            <p data-testid="own-key-model-cost" className="w-full max-w-[66ch] text-[13px] leading-[1.7] text-ink-300">
+              {localized(OWN_KEY_MODEL_COST, locale)}
+            </p>
+          ) : null}
           {price.store || price.note ? (
             <p className="w-full max-w-[66ch] text-[13px] leading-[1.7] text-ink-400">
               {localized(price.note ?? SHOWCASE_LABELS.storePriceNote, locale)}
@@ -207,6 +213,16 @@ export function ProductPrice({
           ) : null}
         </div>
       </Reveal>
+      {BILLING_NOTES_LIVE ? (
+        <Reveal>
+          <div className="mt-4 glass p-7 lg:p-11" data-testid="cancel-and-refunds">
+            <h2 className={`${KICKER} mb-4`}>{localized(CANCEL_AND_REFUNDS.title, locale)}</h2>
+            <p className="max-w-[66ch] text-[14.5px] leading-[1.7] text-ink-300 text-pretty">
+              {localized(CANCEL_AND_REFUNDS.body, locale)}
+            </p>
+          </div>
+        </Reveal>
+      ) : null}
     </section>
   );
 }
