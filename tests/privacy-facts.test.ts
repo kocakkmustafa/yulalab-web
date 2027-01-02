@@ -84,7 +84,7 @@ describe("the periods a notice names are the periods of the code", () => {
 
 describe("the recipients a notice names are the recipients of the code", () => {
   it("the sender of mail", () => {
-    for (const recipients of [PUBLISHED_RECIPIENTS, NEXT_RECIPIENTS]) expect(recipients.mailSender).toBe({ sendgrid: "Twilio SendGrid", google: "Google Workspace" }[MAIL_PROVIDER]);
+    for (const recipients of [PUBLISHED_RECIPIENTS, NEXT_RECIPIENTS]) expect(recipients.mailSender).toBe({ sendgrid: "Twilio SendGrid", google: "Google Workspace", ses: "Amazon SES" }[MAIL_PROVIDER]);
     const hosts = [...read("src/server/mail-sendgrid.ts").matchAll(/fetchImpl\("https:\/\/([^/"]+)/g)].map((match) => match[1]);
     expect(hosts).toEqual(["api.sendgrid.com"]);
     // The addresses of the other sender: mail-google-texts.test.tsx.

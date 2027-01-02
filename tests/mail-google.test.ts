@@ -5,9 +5,10 @@ import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { mailTransport, type MailMessage } from "@/server/mail";
 import { MIN_SEND_MS } from "@/server/mail-budget";
 import { ownText } from "@/server/mail-content";
-import { googleTransport, headerWords, plainTextMail } from "@/server/mail-google";
+import { googleTransport } from "@/server/mail-google";
 import { forgetGoogleToken, GOOGLE_MAIL_ENV, googleMailSetup, type GoogleMailSettings } from "@/server/mail-google-auth";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV, type MailIdentity } from "@/server/mail-identity";
+import { headerWords, plainTextMail } from "@/server/mail-plain-text";
 import { MailNotSentError, MailProviderRejectionError } from "@/server/mail-provider";
 
 /**

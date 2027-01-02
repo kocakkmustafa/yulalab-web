@@ -82,8 +82,8 @@ export function AccountDeletionRequestForm({
 }) {
   const t = useTranslations("accountDeletion");
   // SendGrid sends its stored text, in the process language: a page in another language gets the notice. With Google
-  // the text is ours, in the language of the page (`mail-content.ts`).
-  const showLangNotice = MAIL_PROVIDER !== "google" && processLocaleFor(locale) !== locale;
+  // and Amazon the text is ours, in the language of the page (`mail-content.ts`).
+  const showLangNotice = MAIL_PROVIDER === "sendgrid" && processLocaleFor(locale) !== locale;
   const altcha = useAltchaProof("data_request");
   const id = useId();
   const hydrated = useHydrated();

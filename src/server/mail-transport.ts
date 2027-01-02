@@ -4,6 +4,8 @@ import { googleMailSetup } from "@/server/mail-google-auth";
 import { resolveMailIdentity } from "@/server/mail-identity";
 import { mailProviderKey, unconfiguredTransport } from "@/server/mail-provider";
 import { sendgridTransport } from "@/server/mail-sendgrid";
+import { sesTransport } from "@/server/mail-ses";
+import { sesMailSetup } from "@/server/mail-ses-auth";
 import type { MailTransport } from "@/server/mail-types";
 
 /**
@@ -21,6 +23,10 @@ export function mailTransport(fetchImpl: typeof fetch = fetch, provider: MailPro
   if (provider === "google") {
     const setup = googleMailSetup();
     return setup.ready ? googleTransport(setup.value, identity.value, fetchImpl) : unconfiguredTransport();
+  }
+  if (provider === "ses") {
+    const setup = sesMailSetup();
+    return setup.ready ? sesTransport(setup.value, identity.value, fetchImpl) : unconfiguredTransport();
   }
   const apiKey = mailProviderKey();
   // Templates are NOT checked here. They gate one event type at a time via

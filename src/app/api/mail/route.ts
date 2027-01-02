@@ -23,8 +23,8 @@ export const dynamic = "force-dynamic";
  * mail credentials were never configured, and a queue quietly filling up
  * looks identical to a healthy one from the outside.
  *
- * `delivered` counts mails the provider ACCEPTED. With Google there is no later
- * report: a mail that comes back lands in the mailbox (docs/operations/mail-google.md).
+ * `delivered` counts mails the provider ACCEPTED. With Google and Amazon there is no later
+ * report: a mail that comes back lands in the mailbox (docs/operations/mail-google.md, mail-ses.md).
  */
 export const GET = withDatabase(async (request: Request): Promise<Response> => {
   if (!authorisedForMail(request)) {

@@ -48,8 +48,13 @@ export async function counted(day: Day, into: Notes, at: string, options?: { mov
 export const STAND_IN = /mail run after a verified data request could not start/;
 /** After every act: nothing tried to leave, only its own sender was asked, and the site reported no error of its own beyond the ones the act makes. */
 export function quiet(day: Day, into: Notes, expected: RegExp = STAND_IN, { oneSender = true } = {}) {
-  if (oneSender) into.checks.push(check(`the other sender (${day.otherBox.sender}) was never asked`, day.otherBox.asked() === 0, day.otherBox.asked()));
-  into.checks.push(check("the pretended senders could read everything they got", day.box.unread() + day.otherBox.unread() === 0, `${day.box.unread() + day.otherBox.unread()} not`));
+  const boxes = Object.values(day.boxes);
+  for (const one of boxes) {
+    if (one === day.box || (one === day.otherBox && !oneSender)) continue;
+    into.checks.push(check(`another sender (${one.sender}) was never asked`, one.asked() === 0, one.asked()));
+  }
+  const unread = boxes.reduce((sum, one) => sum + one.unread(), 0);
+  into.checks.push(check("the pretended senders could read everything they got", unread === 0, `${unread} not`));
   const open = day.log().filter((line) => line.endsWith(HIDDEN)).length;
   into.checks.push(check("no key, address or word of the sender in the log of the site", open === 0, `${open} lines`));
   into.checks.push(check("nothing tried to leave this computer", day.blocked() === 0, day.blocked()));
@@ -117,14 +122,14 @@ async function walkDeletion(day: Day, browser: Browser, row: PathRow): Promise<v
     const mail = await day.waitForMail(({ to }) => to === email);
     if (!mail) throw new Error("no proof mail");
     // Google gets plain text, which names no language: it is read from the words.
-    const mailLocale = day.sender === "google" ? SUPPORTED_LOCALES.filter((one) => inWordsOf(mail, one)).join(" or ") || "no language of ours"
+    const mailLocale = day.sender !== "sendgrid" ? SUPPORTED_LOCALES.filter((one) => inWordsOf(mail, one)).join(" or ") || "no language of ours"
       : /<html[^>]* lang="([^"]+)"/.exec(mail.html)?.[1] ?? `template ${mail.template}`;
     row.mail = `${mail.to}, ${mailLocale}: ${mail.subject}`;
     want(mailLocale === locale && mail.subject === VERIFICATION_COPY[locale].title, "the proof mail is in another language");
     const link = linkIn(mail);
     row.link = link.replace(/#token=[0-9a-f]{104}$/, "#token");
     want(link.startsWith(`${SITE}/${locale}/data-request/verify#token=`), "the link leads elsewhere");
-    if (day.sender === "google") want(!mail.html && mail.text.split("#token=").length === 2, "the plain mail does not hold one link");
+    if (day.sender !== "sendgrid") want(!mail.html && mail.text.split("#token=").length === 2, "the plain mail does not hold one link");
     else want(mail.html.includes(link), "the two parts of the mail hold different links");
 
     await person.go(link);
@@ -613,7 +618,7 @@ export async function actHalfSets(day: Day): Promise<Notes> {
     const [mail] = day.mailTo(key);
     const link = mail ? linkIn(mail) : "";
     // Google keeps no texts for us: the setting is not read, and what takes the place of the stored mail is our own text.
-    if (day.sender === "google") say(`own mail text off: Google has no stored mails, a ${locale} page gets our own ${locale} text`, !!mail && inWordsOf(mail, locale) && link.startsWith(`${SITE}/${locale}/data-request/verify#token=`), link.split("#")[0] || "no mail");
+    if (day.sender !== "sendgrid") say(`own mail text off: ${day.sender} has no stored mails, a ${locale} page gets our own ${locale} text`, !!mail && inWordsOf(mail, locale) && link.startsWith(`${SITE}/${locale}/data-request/verify#token=`), link.split("#")[0] || "no mail");
     else say(`own mail text off: a ${locale} page gets the stored ${stored} mail`, mail?.template === day.on[`SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_${stored}`] && link.startsWith(`${SITE}/${stored.toLowerCase()}/data-request/verify#token=`), link.split("#")[0] || "no mail");
   }
   await start({ DATA_REQUEST_COMPLETION_SECRET: undefined });

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/rehearsal/mailbox.ts",
   "publishedSha256": null,
-  "candidateSha256": "0a2d9d1e88b34a3aecace0011dd8ca5651bca4c90f8baa0a7b55debfcc4a33f6",
+  "candidateSha256": "ea605ec308be3b5a37d7c96c658818fddc90d10e63feca0ace49f12eed83becb",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-110: the opening rehearsal walks the sender of the build (Google or SendGrid), its faults and the change between them; tools and tests only, pretended providers on the loopback YL-110: load scenarios with either mail sender, two new scenarios; no limit changed"
+  "reason": "YL-110: the opening rehearsal walks the sender of the build (Google or SendGrid), its faults and the change between them; tools and tests only, pretended providers on the loopback YL-110: load scenarios with either mail sender, two new scenarios; no limit changed A reserve sender for the mails of the forms, switched off, with its texts"
 }

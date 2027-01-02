@@ -1,7 +1,7 @@
-import { NOTICE_CONDITIONS, PRIVACY_NOTICE, type NoticeCondition, type NoticeParagraph, type PrivacyNotice } from "@/data/privacy-notice";
+import { companyChoices, NOTICE_CONDITIONS, PRIVACY_NOTICE, type NoticeCondition, type NoticeParagraph, type PrivacyNotice } from "@/data/privacy-notice";
 import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { NEXT_RECIPIENTS, PRIVACY_PERIODS } from "@/data/privacy-facts";
-import { LEGAL_COMPANIES, LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, type LegalCompanies } from "@/data/legal-recipients";
+import { LEGAL_COMPANIES, LEGAL_COMPANY_NAMES, type LegalCompanies } from "@/data/legal-recipients";
 import { LEGAL_STEPS, type LegalSteps } from "@/data/legal-steps";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { joinSentences, languageProblems, TOKEN, tokens } from "@/lib/all-languages";
@@ -29,7 +29,7 @@ export function privacyNoticeProblems(notice: PrivacyNotice, version: string | n
   for (const name of Object.keys(values)) if (!(name in facts)) problems.push(`${name}: unknown value`);
 
   for (const name of LEGAL_COMPANY_NAMES) {
-    for (const choice of LEGAL_COMPANY_CHOICES) problems.push(...languageProblems(`${name} ${choice}`, notice.companies[name][choice]));
+    for (const choice of companyChoices(notice, name)) problems.push(...languageProblems(`${name} ${choice}`, notice.companies[name][choice]));
   }
 
   const known = new Set([...Object.keys(facts), ...COMPANY_TOKENS]);

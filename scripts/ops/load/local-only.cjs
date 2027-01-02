@@ -27,8 +27,8 @@ net.Socket.prototype.connect = function (...args) {
   return connect.apply(this, args);
 };
 
-const { LOAD_PROVIDER_URL: sendgrid, LOAD_GOOGLE_URL: google } = process.env;
-const PRETENDED = new Map([["api.sendgrid.com", sendgrid], ["gmail.googleapis.com", google], ["oauth2.googleapis.com", google]]);
+const { LOAD_PROVIDER_URL: sendgrid, LOAD_GOOGLE_URL: google, LOAD_SES_URL: ses } = process.env;
+const PRETENDED = new Map([["api.sendgrid.com", sendgrid], ["gmail.googleapis.com", google], ["oauth2.googleapis.com", google], ["email.eu-central-1.amazonaws.com", ses]]);
 const realFetch = globalThis.fetch;
 globalThis.fetch = (input, init) => {
   const address = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
