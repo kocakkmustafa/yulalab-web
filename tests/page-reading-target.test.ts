@@ -2,8 +2,9 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { outsideRepository, readArguments } from "../scripts/ops/page-reading/run";
+import { outsideRepository, readArguments, shorten } from "../scripts/ops/page-reading/run";
 import { createRun } from "../scripts/ops/page-reading/sender";
+import { STEPS } from "../scripts/ops/page-reading/limits";
 import { localTarget, PUBLIC_ORIGIN, publicTarget, RefusedError, SENTENCE, type Target } from "../scripts/ops/page-reading/target";
 
 /** Where the reading run may send. No test here sends anything to a public address. */
@@ -54,6 +55,12 @@ describe("target of the page reading", () => {
 
   it("only shortens a run and keeps the report outside the repository", () => {
     for (const scale of ["0", "1.01", "2", "-1", "x"]) expect(() => readArguments(["--out", "x", "--scale", scale])).toThrow();
+    for (const scale of [0.1, 1, 5]) {
+      STEPS.forEach((one) => {
+        const cut = shorten(one, scale);
+        expect([cut.seconds ?? cut.pages, cut.visitors]).toEqual([(one.seconds ?? one.pages) * Math.min(scale, 1), one.visitors]);
+      });
+    }
     const root = path.resolve(import.meta.dirname, "..");
     for (const out of [root, path.join(root, "reports"), path.join(root, "docs", "..", "x")]) expect(() => outsideRepository(out)).toThrow(RefusedError);
     expect(outsideRepository(path.join(tmpdir(), "yl-page-reading"))).toContain("yl-page-reading");

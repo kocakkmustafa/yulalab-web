@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { ALL_PAGES } from "../scripts/ops/load/scenarios";
 import { judge, narrowPlaces, percentile, type Sample, type Sender, stopReason } from "../scripts/ops/page-reading/judge";
-import { CEILING, HEALTH_EVERY_MS, STEPS, STOP, THINK_MS, TIMEOUT_MS } from "../scripts/ops/page-reading/limits";
+import { ALONE_THINK_MS, CEILING, GOOD, HEALTH_EVERY_MS, RAMP_SECONDS, STEPS, STOP, THINK_MS, TIMEOUT_MS } from "../scripts/ops/page-reading/limits";
 import { createRun, filesOf, madeOnDemand, type Options, refusalOf, wordsOf } from "../scripts/ops/page-reading/sender";
 import { localTarget } from "../scripts/ops/page-reading/target";
 
@@ -107,6 +107,15 @@ describe("the run", () => {
     expect(result.steps[0].visitors).toBe(CEILING.visitors);
   }, 30_000);
 
+  it("reads the pages of somebody alone one after the other, alone", async () => {
+    const { target } = await site();
+    const result = await createRun(target, { ...quick, steps: [{ name: "a", visitors: 1, pages: 5 }, { name: "b", visitors: 3, seconds: 2 }, { name: "c", visitors: 1, pages: 5 }] }).run();
+    expect(result.steps.map((one) => [one.visitors, one.pages >= 5])).toEqual([[1, true], [3, true], [1, true]]);
+    expect([result.steps[0].pages, result.steps[2].pages]).toEqual([5, 5]);
+    const between = result.samples.filter((one) => one.step === 2 && one.kind === "page");
+    for (let i = 1; i < between.length; i += 1) expect(between[i].at - between[i].ms).toBeGreaterThanOrEqual(between[i - 1].at - 1);
+  });
+
   it("stops at once by hand, with requests on their way, and does not start again", async () => {
     const { target } = await site((url, count) => (later(url, count) ? { ...usual(url), delayMs: 8_000 } : usual(url)));
     const run = createRun(target, { ...quick, steps: [{ name: "a", visitors: 3, seconds: 60 }, { name: "b", visitors: 3, seconds: 60 }] });
@@ -124,7 +133,9 @@ describe("the run", () => {
 describe("figures", () => {
   it("are those of the plan", () => {
     expect(CEILING).toEqual({ visitors: 150, pagesPerSecond: 25, pages: 7_500 });
-    expect(STEPS.map((one) => [one.visitors, one.seconds])).toEqual([[1, 60], [50, 120], [150, 300], [1, 60]]);
+    expect(STEPS.map((one) => [one.visitors, one.seconds ?? `${one.pages} pages`])).toEqual([[1, "100 pages"], [50, 120], [150, 300], [1, "100 pages"]]);
+    expect([STEPS[0].think, STEPS[1].think, STEPS[2].think, STEPS[3].think]).toEqual([ALONE_THINK_MS, undefined, undefined, ALONE_THINK_MS]);
+    expect([ALONE_THINK_MS.min, ALONE_THINK_MS.max, RAMP_SECONDS, GOOD.aloneAfterTimes, GOOD.aloneAfterMs]).toEqual([1_000, 2_000, 30, 1.5, 50]);
     expect([THINK_MS.min, THINK_MS.max, TIMEOUT_MS, HEALTH_EVERY_MS]).toEqual([5_000, 15_000, 10_000, 15_000]);
     expect(STOP).toEqual({ windowMs: 30_000, unwanted: 5, slowMs: 2_000, slowAtLeast: 3, healthInARow: 2 });
   });
@@ -174,7 +185,13 @@ describe("figures", () => {
     expect(verdictOf([...good, ...many(100, { ms: 900, step: 1 })]).checks[1].state).toBe("red");
     expect(verdictOf([...good, one({ legal: true, outcome: "legal" })]).checks[2].state).toBe("red");
     expect(verdictOf([...good, one({ madeOnDemand: true })]).checks[3].state).toBe("red");
-    expect(verdictOf([...many(20, { step: 0 }), ...many(20, { step: 3, ms: 151 }), one({ legal: true })]).checks[4].state).toBe("red");
+    const alone = (before: number, after: number) => verdictOf([...many(100, { step: 0, ms: before }), ...many(100, { step: 3, ms: after }), one({ legal: true })]).checks[4].state;
+    // Red only when over 1.5 times and more than 50 ms slower, by the median.
+    expect(alone(200, 301)).toBe("red");
+    expect(alone(200, 299)).toBe("holds");
+    expect(alone(10, 60)).toBe("holds");
+    expect(alone(10, 61)).toBe("red");
+    expect(verdictOf([...many(100, { step: 0 }), ...many(94, { step: 3 }), ...many(6, { step: 3, ms: 400 }), one({ legal: true })]).checks[4].state).toBe("holds");
     expect(verdictOf(good, { stopped: "by hand" }).verdict).toBe("failed");
     expect(verdictOf(good, { shortened: true }).verdict).toBe("not proven");
     expect(verdictOf(many(10)).verdict).toBe("not proven");

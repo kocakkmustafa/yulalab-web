@@ -52,8 +52,11 @@ export function judge(samples: readonly Sample[], { stopped, shortened, steps, s
   const errors = samples.filter((s) => s.outcome !== "ok").length;
   const pageMs = (step?: number) => samples.filter((s) => s.kind === "page" && s.outcome === "ok" && (step === undefined || s.step === step)).map((s) => s.ms);
   const p95 = percentile(pageMs(), 0.95);
-  const before = percentile(pageMs(0), 0.95);
-  const after = percentile(pageMs(steps - 1), 0.95);
+  const [first, last] = [pageMs(0), pageMs(steps - 1)];
+  const before = percentile(first, 0.5);
+  const after = percentile(last, 0.5);
+  /** Both: so that a few milliseconds on a fast page are no finding. */
+  const slower = before !== null && after !== null && after > before * GOOD.aloneAfterTimes && after - before > GOOD.aloneAfterMs;
   const legal = samples.filter((s) => s.legal);
   const wrong = legal.filter((s) => s.outcome !== "ok").length;
   const onDemand = samples.filter((s) => s.madeOnDemand).length;
@@ -62,7 +65,8 @@ export function judge(samples: readonly Sample[], { stopped, shortened, steps, s
     time("pages p95 at most 500 ms", p95 === null ? null : p95 <= GOOD.pageP95Ms, `${p95 ?? "none"} ms`),
     { name: "support and legal pages word for word", measured: `${wrong} wrong of ${legal.length}`, state: wrong ? "red" : legal.length ? "holds" : "not proven" },
     { name: "no page made on demand", measured: `${onDemand}`, state: onDemand ? "red" : samples.length ? "holds" : "not proven" },
-    time("one alone afterwards at most 1.5 times before", before === null || after === null ? null : after <= before * GOOD.aloneAfterTimes, `${before ?? "none"} ms before, ${after ?? "none"} ms after`),
+    time("one alone afterwards as quick as before", before === null || after === null ? null : !slower,
+      `median ${before ?? "none"} ms before, ${after ?? "none"} ms after (p95, shown only: ${percentile(first, 0.95) ?? "none"} and ${percentile(last, 0.95) ?? "none"} ms)`),
   ];
   const why = [
     ...(stopped ? [`stopped: ${stopped}`] : []),

@@ -9,7 +9,7 @@ import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { judge, type Verdict } from "./judge";
-import { RAMP_SECONDS, STEPS } from "./limits";
+import { RAMP_SECONDS, type Step, STEPS } from "./limits";
 import { createRun, type Run } from "./sender";
 import { localTarget, publicTarget, RefusedError, type Target } from "./target";
 
@@ -39,6 +39,9 @@ export function outsideRepository(out: string, root = ROOT): string {
   if (!from.startsWith(`..${path.sep}`) && from !== ".." && !path.isAbsolute(from)) throw new RefusedError("the report goes outside the repository");
   return folder;
 }
+
+export const shorten = (one: Step, scale: number): Step =>
+  one.seconds === undefined ? { ...one, pages: Math.ceil(one.pages * Math.min(scale, 1)) } : { ...one, seconds: one.seconds * Math.min(scale, 1) };
 
 export function text(target: Target, result: Run, verdict: Verdict): string {
   const { sender } = result;
@@ -70,7 +73,7 @@ async function main() {
     : localTarget(args.port);
   mkdirSync(out, { recursive: true });
   const { run, stop } = createRun(target, {
-    steps: STEPS.map((one) => ({ ...one, seconds: one.seconds * args.scale })), rampSeconds: RAMP_SECONDS * args.scale, lineMbit: args.line,
+    steps: STEPS.map((one) => shorten(one, args.scale)), rampSeconds: RAMP_SECONDS * args.scale, lineMbit: args.line,
   });
   process.on("SIGINT", () => stop("stopped by hand")).on("SIGTERM", () => stop("stopped by hand"));
   const startedAt = new Date().toISOString();

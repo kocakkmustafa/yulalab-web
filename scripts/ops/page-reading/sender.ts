@@ -55,7 +55,10 @@ export function createRun(target: Target, options: Options = {}) {
   const steps = options.steps ?? STEPS;
   const rampMs = (options.rampSeconds ?? RAMP_SECONDS) * 1_000;
   const random = options.random ?? Math.random;
-  const thinkMs = options.thinkMs ?? (() => THINK_MS.min + random() * (THINK_MS.max - THINK_MS.min));
+  const thinkMs = options.thinkMs ?? (() => {
+    const { min, max } = steps[step]?.think ?? THINK_MS;
+    return min + random() * (max - min);
+  });
   const maxPages = Math.min(options.maxPages ?? CEILING.pages, CEILING.pages);
   const perSecond = Math.min(options.pagesPerSecond ?? CEILING.pagesPerSecond, CEILING.pagesPerSecond);
   const timeoutMs = Math.min(options.timeoutMs ?? TIMEOUT_MS, TIMEOUT_MS);
@@ -67,7 +70,8 @@ export function createRun(target: Target, options: Options = {}) {
   const stopping = () => abort.signal.aborted;
   let stopped: string | null = null;
   let started = performance.now();
-  let step = 0;
+  /** -1: the first read of the legal pages, which belongs to no step. */
+  let step = -1;
   let pagesSent = 0;
   let bytes = 0;
   let open = 0;
@@ -196,16 +200,17 @@ export function createRun(target: Target, options: Options = {}) {
     }
   }
 
-  async function visitor(n: number, leaving: () => boolean): Promise<void> {
+  async function visitor(n: number, leaving: () => boolean, pages = Number.POSITIVE_INFINITY): Promise<void> {
     const locale = pickLocale((n * 0.618_034) % 1);
     let files = true;
-    while (!leaving() && !stopping()) {
+    for (let read = 1; !leaving() && !stopping(); read += 1) {
       const answer = await page(pickPage(locale, random()), false);
       if (!answer) return;
       if (files && answer.status === 200) {
         files = false;
         await Promise.all(filesOf(answer.body).map((file) => ask("file", file, (a) => serverOr(a, a.status === 200))));
       }
+      if (read >= pages) return;
       // Who waits leaves at once when the step needs fewer visitors.
       for (let left = thinkMs(); left > 0 && !leaving() && !stopping(); left -= 100) await wait(Math.min(left, 100));
     }
@@ -247,17 +252,20 @@ export function createRun(target: Target, options: Options = {}) {
         step = index;
         const from = performance.now();
         const goal = Math.min(plan.visitors, CEILING.visitors);
-        for (const gone of visitors.splice(goal)) { gone.leave = true; leftBehind.push(gone.done); }
+        // Somebody alone is really alone: everybody before has left and a new visitor comes.
+        for (const gone of visitors.splice(plan.pages === undefined ? goal : 0)) { gone.leave = true; leftBehind.push(gone.done); }
+        if (plan.pages !== undefined) await Promise.all(leftBehind);
         const arriving = goal - visitors.length;
         for (let i = 0; i < arriving && !stopping(); i += 1) {
           const one = { leave: false, done: Promise.resolve() };
           present += 1;
           mostVisitors = Math.max(mostVisitors, present);
-          one.done = visitor(count += 1, () => one.leave).finally(() => { present -= 1; });
+          one.done = visitor(count += 1, () => one.leave, plan.pages).finally(() => { present -= 1; });
           visitors.push(one);
-          if (i + 1 < arriving) await wait(Math.min(rampMs, plan.seconds * 500) / arriving);
+          if (plan.seconds !== undefined && i + 1 < arriving) await wait(Math.min(rampMs, plan.seconds * 1_000) / arriving);
         }
-        await wait(from + plan.seconds * 1_000 - performance.now());
+        if (plan.seconds === undefined) await Promise.all(visitors.map((one) => one.done));
+        else await wait(from + plan.seconds * 1_000 - performance.now());
         const mine = samples.filter((s) => s.step === index);
         const pages = mine.filter((s) => s.kind === "page");
         const times = pages.filter((s) => s.outcome === "ok").map((s) => s.ms);
