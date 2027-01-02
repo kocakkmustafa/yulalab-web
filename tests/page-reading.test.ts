@@ -78,6 +78,8 @@ describe("the run", () => {
     const { target, seen } = await site(reply);
     const result = await createRun(target, { ...quick, steps: [{ name: "a", visitors: 3, seconds: 20 }] }).run();
     expect(result.stopped).toMatch(reason);
+    // What was already on the way when it stopped may still arrive.
+    await new Promise((resolve) => setTimeout(resolve, 100));
     const after = seen.length;
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(seen.length).toBe(after);
