@@ -13,7 +13,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { MAIL_PROVIDER } from "../../../src/data/mail-provider-switch";
 import { copyBuild } from "../../cloudflare-local.mjs";
-import { startBoxes } from "../rehearsal/mailbox";
+import { startBoxes, stopBoxes } from "../rehearsal/mailbox";
 import { siteSettings } from "./stand";
 import { TRIAL_WORKER } from "./target";
 import { HEALTH_SECRET } from "./trial";
@@ -24,7 +24,7 @@ export type TrialPlace = { hyperdrive: string; database: string; schema: string;
 /** What the build itself was made with, and the demo pages. Every other line of the committed profile belongs to the real site. */
 const OF_THE_BUILD = /^(NEXT_PUBLIC_[A-Z0-9_]+|[A-Z]+_DEMO_ENABLED)$/;
 /** The settings of the stand that a trial takes over. */
-const FROM_THE_STAND = /^(DATA_REQUEST_TOKEN_CURRENT_(KEY_ID|SECRET)|SENDGRID_(API_KEY|TEMPLATE_[A-Z_]+)|MAIL_GOOGLE_(KEY|USER)|YULA_(MAIL_FROM|FROM_NAME|REPLY_TO|LEADS_INTERNAL_ADDRESS))$/;
+const FROM_THE_STAND = /^(DATA_REQUEST_TOKEN_CURRENT_(KEY_ID|SECRET)|SENDGRID_(API_KEY|TEMPLATE_[A-Z_]+)|MAIL_GOOGLE_(KEY|USER)|MAIL_SES_(KEY_ID|SECRET_KEY)|YULA_(MAIL_FROM|FROM_NAME|REPLY_TO|LEADS_INTERNAL_ADDRESS))$/;
 
 export function trialConfig(committed: Config, place: TrialPlace, mail: Record<string, string>): Config {
   const { hyperdrive, database, schema, intakeRole, region } = place;
@@ -58,7 +58,7 @@ async function main() {
   if (baked.replace(/export const \w+ = \{\};?/g, "").trim()) throw new Error("the build holds settings of an .env file; build again without it");
   const boxes = await startBoxes(() => {}); // Only for the made-up settings in the form the build's sender asks for.
   const mail = boxes[MAIL_PROVIDER].settings;
-  await Promise.all([boxes.google.stop(), boxes.sendgrid.stop()]);
+  await stopBoxes(boxes);
   copyBuild(folder, { profile: "production" });
   const file = path.join(folder, "wrangler.json");
   writeFileSync(file, JSON.stringify(trialConfig(JSON.parse(readFileSync(file, "utf8")) as Config, { hyperdrive, database, schema, intakeRole, region }, mail), null, 2));

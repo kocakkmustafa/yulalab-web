@@ -13,7 +13,7 @@ import { monitorEventLoopDelay } from "node:perf_hooks";
 import { parseArgs } from "node:util";
 import { MAIL_PROVIDER, type MailProvider } from "../../../src/data/mail-provider-switch";
 import { openRoleDatabase } from "../../../tests/helpers/role-database";
-import { type Mail, otherThan, startBoxes } from "../rehearsal/mailbox";
+import { type Mail, settingsOf, startBoxes, stopBoxes } from "../rehearsal/mailbox";
 import { createDriver, wait } from "./driver";
 import { evaluate, figuresOf, type Machine, type RawReport, reconcile, type RequestClass, type Verdict } from "./evaluate";
 import { SCENARIOS, type Scenario } from "./scenarios";
@@ -58,13 +58,13 @@ export async function runScenario(scenario: Scenario, { scale = 1, read = machin
     closers.push(database.close);
     const mails: Mail[] = [];
     const boxes = await startBoxes((mail) => mails.push(mail));
-    closers.push(boxes.google.stop, boxes.sendgrid.stop);
-    const [box, otherBox] = [boxes[sender], boxes[otherThan(sender)]];
+    closers.push(() => stopBoxes(boxes));
+    const box = boxes[sender];
     const wire = await startWire(Number(new URL(postgres.url).port));
     closers.push(wire.stop);
     const settings = siteSettings({ url: `postgres://127.0.0.1:${wire.port}/t_load_db`, schema: "t_load", role: database.role as Record<"intake" | "mail" | "purge" | "tally", string> }, "");
     const site = await startSite({
-      ...settings.base, ...boxes.google.settings, ...boxes.sendgrid.settings, // Both senders are set up; only the one of the build may be asked.
+      ...settings.base, ...settingsOf(boxes), // Every sender is set up; only the one of the build may be asked.
       ...(scenario.quotaUsedUp ? settings.quotaUsedUp : scenario.quotaOfDay ? settings.quotaOfDay : {}),
     }, command);
     closers.push(site.stop);
@@ -144,7 +144,7 @@ export async function runScenario(scenario: Scenario, { scale = 1, read = machin
     lag.disable();
     const emptyQueue = async () => { for (let i = 0; i < 20 && (await readQueue(database.admin)).waiting > 0; i += 1) await driver.send("mail-run", "/api/mail", MAIL_RUN); };
     if (scenario.writes && !site.ended() && !scenario.quotaUsedUp) await emptyQueue();
-    if (scenario.fault === "mail-503" && sender === "google" && !site.ended()) {
+    if (scenario.fault === "mail-503" && sender !== "sendgrid" && !site.ended()) {
       // An open outcome after the fault would be a finding, not to be settled away.
       const later = (await openMails(database.admin)).filter((id) => !openInFault.includes(id));
       if (later.length) stop(`${later.length} mails were left open after the fault was over`);
@@ -156,7 +156,8 @@ export async function runScenario(scenario: Scenario, { scale = 1, read = machin
       await emptyQueue();
     }
     if (site.seen.blocked) stop(`the site tried ${site.seen.blocked} times to leave this computer; the wall refused it`);
-    if (otherBox.asked()) stop(`the site asked the other mail sender ${otherBox.asked()} times`);
+    const askedOthers = Object.values(boxes).reduce((sum, one) => sum + (one === box ? 0 : one.asked()), 0);
+    if (askedOthers) stop(`the site asked the other mail sender ${askedOthers} times`);
     if (box.unread()) stop(`${box.unread()} mails or requests nobody could read`);
 
     if (visited) raw.sessions = { peak: visited.peak, heldSeconds: visited.heldSeconds, quietSeconds, perSecond: visited.perSecond, locales: visited.locales };

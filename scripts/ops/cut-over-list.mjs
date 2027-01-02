@@ -60,6 +60,8 @@ export const SETTINGS = Object.freeze([
   row("site", "secret", "SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR", "there", "stored text of the note to ourselves", { group: MAIL, provider: "sendgrid" }),
   row("site", "secret", "MAIL_GOOGLE_KEY", "either", "sends the mail while the switch says Google: the key file of the service account", { group: MAIL, provider: "google", soon: "YL-094" }),
   row("site", "secret", "MAIL_GOOGLE_USER", "either", "the user in whose name Google sends", { group: MAIL, provider: "google", soon: "YL-094" }),
+  row("site", "secret", "MAIL_SES_KEY_ID", "either", "sends the mail while the switch says Amazon, the reserve: the name of the access key", { group: MAIL, provider: "ses", soon: "WEBSITE-M52" }),
+  row("site", "secret", "MAIL_SES_SECRET_KEY", "either", "the secret key to that name", { group: MAIL, provider: "ses", soon: "WEBSITE-M52" }),
   row("site", "secret", "YULA_TALLY_DATABASE_URL", "either", "counting visits and speeds writes with this access; only needed once a count is on, the forms never use it"),
   row("site", "secret", "ATTRIBUTION_SECRET", "either", "only needed once the visit count is on"),
   ...["HOUR", "DAY", "MONTH", "OTHER_PRODUCTS_PERCENT", "RECIPIENT_DAY", "TIME_ZONE"].map((k) =>

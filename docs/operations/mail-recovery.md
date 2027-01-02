@@ -38,7 +38,7 @@ Every trigger of `GET /api/mail` drains `event_outbox` through `drainWithLease` 
 that broke before the provider read it looks the same) waits for a person instead of being retried. It is never lost silently.
 A verification mail makes the opposite choice: the same person may get it up to five times, all with the same link.
 Asking the provider (`MailTransport.reconcile`) would settle it by machine but is **not active in production**:
-the sender for the present provider (SendGrid) has no lookup (it needs a paid add-on), and the key for Google ([`mail-google.md`](mail-google.md)) may not read, so only tests use it.
+the sender for the present provider (SendGrid) has no lookup (it needs a paid add-on), and the key for Google ([`mail-google.md`](mail-google.md)) may not read, so only tests use it. Amazon's ([`mail-ses.md`](mail-ses.md)) may only send as well.
 
 **Transaction poolers (Cloudflare Hyperdrive).** The lease keeps nothing in the session, so it holds there too;
 the tests run it with a new connection per transaction. Not run against a real Hyperdrive. Before the mail role
@@ -107,7 +107,7 @@ run them **as the mail role**: row security is forced, so the table owner can se
    Do not wait: behind it is a legal request with a deadline.
    **`word_may_come` is `true`:** it matters only while SendGrid sends, the notice is switched on and `MAIL_EVENTS_PUBLIC_KEY`
    is set. Then the provider still has the rest of its two hours to report the delivery, and no run counts the row as held:
-   leave it. In every other case, so always with Google, nobody will report anything: settle it like the others.
+   leave it. In every other case, so always with Google or Amazon, nobody will report anything: settle it like the others.
 
    ```sql
    UPDATE yulalab_private.event_outbox SET delivered_at = now(), purge_at = GREATEST(purge_at, now() + interval '24 hours')

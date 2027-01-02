@@ -8,7 +8,7 @@ Everything is in `scripts/ops/rehearsal/`. The live walks (YL-086, YL-087) follo
 
 On GitHub: **Actions > Opening rehearsal of one commit**, with the full commit. A change of the tool itself starts it too.
 `sender` names who sends the mails: `commit` (what `src/data/mail-provider-switch.ts` of that commit says), `google` or
-`sendgrid`. The first lines of the report say who sent, and what the commit says.
+`sendgrid`; Amazon (`ses`) only on a computer (`run.ts sender ses` before the build). The first lines of the report say who sent, and what the commit says.
 It walks twice, side by side: under Node (`next start`) and as the Worker in the Workers runtime (see below).
 The last two jobs, `Opening rehearsal (node)` and `(worker)`, are the answer: each summary shows the whole report; the artifact
 `opening-rehearsal-<runtime>` holds `rehearsal.md`, `paths.csv` and `rehearsal.json` for 90 days.
@@ -89,11 +89,15 @@ texts and the error reports off at first. Here they are on, because the question
 ## Who sends the mails
 
 The sender is a constant of the build ([`mail-google.md`](mail-google.md)), so the walk follows the build it is given. Each
-kind walks every act. Both senders are set up at the site each time, and the one that is not named must never be asked.
+kind walks every act. All three senders are set up at the site each time, and those that are not named must never be asked.
+In `other-sender` Google hands over to Amazon ([`mail-ses.md`](mail-ses.md)), the other two to Google.
 
 The pretended Google (`mailbox.ts`) has its token address and its send address, reached instead of the real ones. Its key
 is made for the run and never printed. It checks the signed statement, the user, the permission and the access token, reads the
 finished mail, and answers in the form of Google's documentation. Nothing in it was compared with the real service.
+
+The pretended Amazon works the signature of every request out again by itself, refuses tracking that is not switched off, reads the finished
+mail and answers in the form of Amazon's documentation. What the table says of Google holds for it as well.
 
 | With SendGrid | With Google, what is checked in its place |
 |---|---|
@@ -113,7 +117,7 @@ Each has a database and a day of its own, because the site has daily mail limits
 | `forms` | from the opening page to a sent form, once with "no" to counting and once with "yes"; then seven topics in Turkish, English and Arabic | no number, another number in the note, a visit counted after a "no", nothing counted after a "yes" |
 | `staff` | the mail provider is away and comes back; a request is closed; the mail timer stands still for 40 minutes | a note missing or sent twice, a request closed twice or under another product, no alarm or more than one |
 | `closing` | 20 people send (16 have done the check against robots before, 4 do it on the spot) while the version with closed forms takes over, first by switch, then by the resting version; forms filled in before are sent after; the forms open again | an answer that is neither a number nor the honest closed text with a mail address, entries gone from the form, a request from before not finished, a mail repeated. The report names the request that got neither answer: what it got, and when before or after the change |
-| `half-sets` | twelve starts (with Google fourteen) with one switch or setting missing or misspelled, then everything on | the site takes something it cannot finish, or closes although it need not |
+| `half-sets` | twelve starts (with Google fourteen, with Amazon thirteen) with one switch or setting missing or misspelled, then everything on | the site takes something it cannot finish, or closes although it need not |
 | `mail-faults` | the sender has every fault once while both forms are sent: key or token refused, silent, limit reached, account refused, one mail refused, slow, answer too late, connection cut after the mail was taken, 503 | a form that does not answer honestly, a green timer over a mail that did not leave, a mail sent again that must not be, a queue that does not go on. A fault a sender does not have is named in the report |
 | `other-sender` | the sender reaches its limit with one note held, one proof mail open and two mails waiting; the other sender takes over in the middle of traffic, and later hands back | a mail lost or sent through both, the old sender asked after the change, a request from before that cannot be finished |
 | `one-back` | 48 people send while an earlier commit takes over, serves alone and hands back; at each change both answer in turn. Then, in both directions: a mail one version left waiting is sent by the other, a link one mailed is opened in the other, both timers are called at once, a note and a proof mail with an open outcome change over, somebody sends the same again to the other version | a mail lost or sent twice, two runners at once, a link that does not confirm in the other version, a held note sent again, a second record for the same message, a build of another commit than the two asked for |
@@ -172,7 +176,7 @@ mails and closing are walked twice: before and after the second step of `0023` (
 
 ## What it does not prove
 
-- The real senders: whether Google or SendGrid takes our key, how it words an answer, its real limits.
+- The real senders: whether Google, Amazon or SendGrid takes our key, how it words an answer, its real limits.
 - The host: its own way of going one version back (here a front of ours changes over), how long a version change takes there, its limits, its timer. That is the walk on the preview and the live site.
 - A real inbox: whether a mail arrives, and how it looks in a mail program.
 - The deletion on the Braavolabs site, and deletion inside the apps.

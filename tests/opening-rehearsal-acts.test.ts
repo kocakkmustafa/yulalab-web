@@ -13,6 +13,8 @@ import { requireTestDatabaseUrl } from "./helpers/attribution-db";
  * back. Every act with SendGrid from the start is walked by opening-rehearsal.yml, `sender` = `sendgrid`: twice the whole
  * set was four minutes of every pull request.
  *
+ * The reserve, Amazon SES: it takes over from Google and hands back, and walks the acts that depend on the sender by itself.
+ *
  * YL-092: the version before is this same commit here, because the test gate has no other one at hand. This holds the act and
  * its count; whether an EARLIER commit passes is asked by opening-rehearsal.yml, which builds one.
  */
@@ -20,7 +22,7 @@ const standIn = (sender: string) => ["--import", "tsx", "tests/helpers/rehearsal
 const ACTS = ["staff", "closing", "half-sets", "mail-faults", "other-sender", "one-back"];
 let acts: Act[];
 beforeAll(async () => {
-  ({ acts } = await walk({ postgres: requireTestDatabaseUrl(), sender: "google", browser: null, resting: standIn("google"), other: standIn("sendgrid"), before: standIn("google"), command: standIn("google"), only: ACTS }));
+  ({ acts } = await walk({ postgres: requireTestDatabaseUrl(), sender: "google", browser: null, resting: standIn("google"), other: standIn("sendgrid"), otherSender: "sendgrid", before: standIn("google"), command: standIn("google"), only: ACTS }));
 }, 600_000);
 
 describe("acts without a page, mails through google", () => {
@@ -29,6 +31,21 @@ describe("acts without a page, mails through google", () => {
     expect(act?.checks.length).toBeGreaterThan(0);
     expect(act?.checks.filter(({ ok }) => !ok).map(({ name, says }) => `${name}: ${says}`).join("\n")).toBe("");
   });
+});
+
+describe("Amazon SES, the reserve", () => {
+  const red = (walked: Act[]) => walked.flatMap(({ id, checks }) => checks.filter(({ ok }) => !ok).map(({ name, says }) => `${id}: ${name}: ${says}`)).join("\n");
+  const all = { postgres: requireTestDatabaseUrl(), browser: null, resting: null, before: null } as const;
+  it("takes over from Google in the middle of traffic and hands back", async () => {
+    const { acts: walked } = await walk({ ...all, sender: "google", command: standIn("google"), other: standIn("ses"), otherSender: "ses", only: ["other-sender"] });
+    expect(walked[0].checks.some(({ name }) => name.startsWith("ses takes over in the middle of traffic"))).toBe(true);
+    expect(red(walked)).toBe("");
+  }, 300_000);
+  it("walks half of the switches and every fault of a sender", async () => {
+    const { acts: walked } = await walk({ ...all, sender: "ses", command: standIn("ses"), other: null, only: ["half-sets", "mail-faults"] });
+    expect(walked.map(({ id, checks }) => [id, checks.length > 10])).toEqual([["half-sets", true], ["mail-faults", true]]);
+    expect(red(walked)).toBe("");
+  }, 600_000);
 });
 
 describe("YL-092: a site that stands still", () => {

@@ -41,7 +41,7 @@ load tests), a text that begins with `LOAD TEST`.
 | `submit-timeout` | Arıza | the database keeps the row, the answer never comes | see below |
 | `counter-away` | Arıza | the request counter cannot be read | see below; the forms must close |
 | `mail-slow`, `mail-503` | Arıza | the provider answers after 3 seconds, or with 503 | see below |
-| `mail-limit` | Arıza | the provider says that its limit of the day is reached: Google 403, SendGrid 429 | a mail leaves during the fault, or a waiting one loses an attempt; then as below |
+| `mail-limit` | Arıza | the provider says that its limit of the day is reached: Google 403, SendGrid and Amazon 429 | a mail leaves during the fault, or a waiting one loses an attempt; then as below |
 | `quota-day` | Arıza | our own quota of the day is on (YL-062, 20 mails) and 50 people write | somebody is refused; a mail over the quota; a place unused; no summary, or two; more single notes than their 40 %; a mail gone from the queue unsent; a red mail run |
 | `quota-used-up` | Arıza | the month's mails are used up | a data request is accepted although its mail cannot leave; any mail leaves |
 | `one-address` | Arıza | 40 messages from one address in 4 seconds | another number than 3 accepted |
@@ -52,14 +52,14 @@ without an answer at the end, a mail lost, sent twice or still waiting, one wron
 fault did not show: no receipt may be given while the database or the counter is away, `submit-timeout` must have lost
 answers of both forms, a mail fault must not close the forms.
 
-**A 503 is not the same from both senders.** SendGrid's says "not taken", so the mail waits. Google's leaves it open: a proof
-mail goes again by itself after a quarter of an hour, a note is held until a person has looked. In `mail-503` with Google the
+**A 503 is not the same from every sender.** SendGrid's says "not taken", so the mail waits. Google's and Amazon's leave it open: a proof
+mail goes again by itself after a quarter of an hour, a note is held until a person has looked. In `mail-503` with Google or Amazon the
 tool therefore lets the quarter of an hour pass and releases a held note, if there is one, with the statement of
 [`mail-recovery.md`](mail-recovery.md) (proof mails go first, so here often none is held; the opening rehearsal always has one); then the same limits count, no mail lost, twice, waiting or open. It is red when no mail
 was left open. A mail left open after the fault is red, and so is one in every other scenario.
 
 **`quota-day` counts a day in UTC** and does not start in its last hour. It is one of the last: start `all` before 20:00 UTC.
-In `capacity` one person sends two data requests; a mail of Google names only the person, so the report of that scenario can
+In `capacity` one person sends two data requests; a mail of Google or Amazon names only the person, so the report of that scenario can
 show one of the two as twice and the other as lost. Its verdict does not use the mails.
 
 Every scenario stops when the free memory falls below 45 %, when the site's process ends, or when more than 5 % of the
@@ -141,12 +141,12 @@ wrangler, the inspector of the runtime, the port, a good answer) and shows the l
 ## Running it
 
 By hand on GitHub: **Actions > Load and failure scenarios of one commit** (`load-scenarios.yml`), with the full commit,
-`all`, and the `sender`: `commit` (what that commit says), `google` or `sendgrid`. The job builds that commit and runs the scenarios in a network namespace that has nothing but loopback. It never
+`all`, and the `sender`: `commit` (what that commit says), `google` or `sendgrid` (Amazon, `ses`, only on a computer, below). The job builds that commit and runs the scenarios in a network namespace that has nothing but loopback. It never
 starts by itself. `runtime` says where the site runs: `node` (`next start`) or `worker` (the Worker build in the Workers runtime,
 `--worker` of the command below; how: ["As the Worker"](opening-rehearsal.md#as-the-worker)).
 
 On a computer with PostgreSQL's `initdb` and `pg_ctl` in the path, after `NEXT_PUBLIC_W8_EXPERIENCE=1 pnpm build`
-(another sender: `pnpm exec tsx scripts/ops/rehearsal/run.ts sender google` before the build, `sender sendgrid` puts it back):
+(another sender: `pnpm exec tsx scripts/ops/rehearsal/run.ts sender google` before the build, `sender ses` for Amazon, `sender sendgrid` puts it back):
 
 ```bash
 pnpm exec tsx scripts/ops/load/run.ts list
@@ -156,8 +156,8 @@ pnpm exec tsx scripts/ops/load/run.ts mixed --out <directory outside the reposit
 
 One at a time, on a quiet computer. macOS holds only 128 waiting connections: many visitors who arrive in the same second
 can get `connection` errors there that are the computer's, not the site's. `tests/load-dry-run.test.ts` runs a handful of requests through the same parts on every
-change, and `tests/load-walk.test.ts` walks `mail-503` with both senders and `quota-day` with Google from start to verdict: faster,
-with four visitors, on made-up pages. The other scenarios, `mail-limit` with either sender and `quota-day` with SendGrid
+change, and `tests/load-walk.test.ts` walks `mail-503` with every sender and `quota-day` with Google from start to verdict: faster,
+with four visitors, on made-up pages. The other scenarios, `mail-limit` with any sender and `quota-day` with SendGrid
 among them, run as a whole only by hand.
 
 ## What this cannot say

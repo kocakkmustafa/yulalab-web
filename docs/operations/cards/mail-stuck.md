@@ -73,6 +73,7 @@ timer must not be 401. Then start the workflow "Mail drain (backup, inert until 
 |---|---|
 | `storage_unavailable`, `drain_failed`, `aborted` | the database: card [Database away](database-away.md). `connectFailed` is `true`: no connection in time (at most 5 s), or it was refused |
 | the switch says Google ([`mail-google.md`](../mail-google.md)) | read its table of answers first. `skipped`: `MAIL_GOOGLE_KEY` or `MAIL_GOOGLE_USER`. `failed`: `https://www.google.com/appsstatus`, then whether the key and its permission are still there. `delivered` only means that Google took the mail: look for returned mails in the mailbox |
+| the switch says Amazon ([`mail-ses.md`](../mail-ses.md)) | read its table of answers first. `skipped`: `MAIL_SES_KEY_ID` or `MAIL_SES_SECRET_KEY`. `failed`: `https://health.aws.amazon.com/health/status` (Frankfurt), then in SES whether the account may send and the domain is "Verified". One person gets nothing: the suppression list there |
 | `skipped` above 0 | the site has no `SENDGRID_API_KEY` or no valid sender (`missingConfig` names it) |
 | `blocked` above 0 | a mail text or an address is missing: `missingConfig` names it. The founder enters it |
 | `failed` above 0 | SendGrid refuses. `https://status.sendgrid.com`, then its panel: Settings > API Keys (is ours there?), Settings > Sender Authentication (is `yulalab.com`, or the sender `YULA_MAIL_FROM`, verified? If not: verify it there), and the plan (quota left?) |
@@ -120,7 +121,7 @@ Make two lists out of it, ids to release and ids to mark:
   It is not there, or nobody can look: release it. At worst it arrives twice.
 
 `word_may_come` is `true`: leave that row alone only if SendGrid sends, the notice is switched on and `MAIL_EVENTS_PUBLIC_KEY` is set;
-the provider may still report it, and the site does not count it as held yet. Otherwise, so always with Google, settle it like the others.
+the provider may still report it, and the site does not count it as held yet. Otherwise, so always with Google or Amazon, settle it like the others.
 
 Several ids: `'{<id>,<id>}'`, without quotes inside. Release:
 

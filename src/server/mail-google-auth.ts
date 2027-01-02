@@ -1,3 +1,4 @@
+import { base64, base64url } from "@/server/mail-plain-text";
 import { fetchFailure, MailNotSentError } from "@/server/mail-provider";
 
 /**
@@ -55,15 +56,6 @@ export function googleMailSetup(env: Readonly<Record<string, string | undefined>
 }
 
 const utf8 = new TextEncoder();
-
-export function base64(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
-}
-
-export const base64url = (text: string) =>
-  base64(utf8.encode(text)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 
 async function signedStatement({ account, keyId, privateKey, user }: GoogleMailSettings, now: number): Promise<string> {
   const issued = Math.floor(now / 1000);

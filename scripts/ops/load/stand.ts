@@ -344,7 +344,7 @@ export async function setFault(fault: Fault, on: boolean, { wire, box, admin }: 
     case "submit-timeout": return wire.set(on ? "lost-commit" : "clear");
     case "mail-slow": return box.delay(on ? 3_000 : 0);
     case "mail-503": return box.fault(on ? "broken" : null);
-    case "mail-limit": return box.fault(on ? (box.sender === "google" ? "limit" : "too-fast") : null);
+    case "mail-limit": return box.fault(on ? (box.sender === "sendgrid" ? "too-fast" : "limit") : null);
     // Not the table of the counts: the proof of work keeps its used ones there and would close the form first. The site
     // keeps the day's value once it has read it, so this fault must come before the first submission.
     case "counter-away":
