@@ -29,7 +29,8 @@ env $(pnpm exec tsx scripts/ops/rehearsal/run.ts build resting) pnpm build
 pnpm exec tsx scripts/ops/rehearsal/run.ts sender other
 env $(pnpm exec tsx scripts/ops/rehearsal/run.ts build) pnpm build
 # In a checkout of the oldest commit that may go back in place (`run.ts before` names it), after its own
-# `pnpm install --frozen-lockfile` and with the `src/data/mail-provider-switch.ts` of the first:
+# `pnpm install --frozen-lockfile` and with the sender of the first, written by its own tool
+# (`run.ts sender <name>`); the switch file of the first is not copied over, its names may differ:
 env $(pnpm exec tsx scripts/ops/rehearsal/run.ts build) YULA_BUILD_SHA="$(git rev-parse HEAD)" pnpm build
 # Back in the first:
 pnpm exec tsx scripts/ops/rehearsal/run.ts walk --out <directory> --resting <second checkout> --other <third checkout> --before <fourth checkout>

@@ -101,11 +101,12 @@ jobs:
           # Its own code, packages, settings and commit name; only who sends the mails is as in the commit walked.
           sha="$(tool before)"
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::no commit for the version before"; exit 1; }
+          name="$(sed -nE 's/^export const MAIL_PROVIDER: MailProvider = "([a-z]+)";$/\1/p' src/data/mail-provider-switch.ts)"
           git fetch --no-tags --depth 1 origin "$sha"
           git worktree add --detach "$RUNNER_TEMP/before" "$sha"
-          cp src/data/mail-provider-switch.ts "$RUNNER_TEMP/before/src/data/"
           cd "$RUNNER_TEMP/before"
           pnpm install --frozen-lockfile
+          tool sender "$name"
           wanted="$(tool build)"
           [ -n "$wanted" ] || { echo "::error::no settings for the version before"; exit 1; }
           export YULA_BUILD_SHA="$sha"
@@ -195,10 +196,10 @@ jobs:
         if [ "$PART" = one-back ]; then
           sha="$(tool before)"
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::no commit for the version before"; exit 1; }
+          name="$(sed -nE 's/^export const MAIL_PROVIDER: MailProvider = "([a-z]+)";$/\1/p' src/data/mail-provider-switch.ts)"
           git fetch --no-tags --depth 1 origin "$sha"
           git worktree add --detach "$RUNNER_TEMP/before" "$sha"
-          cp src/data/mail-provider-switch.ts "$RUNNER_TEMP/before/src/data/"
-          ( cd "$RUNNER_TEMP/before"; pnpm install --frozen-lockfile )
+          ( cd "$RUNNER_TEMP/before"; pnpm install --frozen-lockfile; tool sender "$name" )
           place before "$RUNNER_TEMP/before"
         fi
     - name: Walk the opening day without a way out
