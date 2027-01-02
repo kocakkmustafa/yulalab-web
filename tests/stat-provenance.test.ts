@@ -73,7 +73,7 @@ describe("stats that restate a registry claim must be linked to it", () => {
     // nothing without its label; the pair is the claim.
     const EXPECTED = [
       ["braavolabs", "Primitives", "9", "braavolabs-primitive-count"],
-      ["braavolabs", "LLM Providers", "14", "braavolabs-provider-count"],
+      ["braavolabs", "LLM Providers", "10", "braavolabs-provider-count"],
       ["lifeos", "On-device encryption", "AES-256", "lifeos-on-device-encryption"],
     ] as const;
 
@@ -197,10 +197,10 @@ describe("a linked stat must be a figure its claim declares", () => {
     const statement = "14 LLM providers (BYOK) — as of 2026-08-19.";
     expect(/(?<![0-9])19(?![0-9])/.test(statement)).toBe(true); // the raw text WOULD match "19"
     expect(/(?<![0-9])19(?![0-9])/.test(searchable(statement))).toBe(false); // the normalisation prevents it
-    // And the live claim still asserts 14 through the statement, not through its date.
+    // And the live claim still asserts 10 through the statement, not through its date.
     const br = publicRegistry.find((r) => r.slug === "braavolabs")!;
     const claim = br.claims.find((c) => c.id === "braavolabs-provider-count")!;
-    expect(/(?<![0-9])14(?![0-9])/.test(searchable(claim.statementEn))).toBe(true);
+    expect(/(?<![0-9])10(?![0-9])/.test(searchable(claim.statementEn))).toBe(true);
   });
 
   it("the matcher itself behaves", () => {

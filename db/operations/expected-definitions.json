@@ -99,8 +99,13 @@
     "18 purge_due_schedule": "de6fbe4c3b4cce2f0e9200e0d06cefdf",
     "18 purge_pending_counts": "e880a44b9f3714fbe88b2e990a8fb894",
     "18 field_speed_report": "590f9bcd30656f8d92e834ab30bf8846",
-    "18 purge_due_ages": "4c1f134a90567d0ad171b9c83c584bf7",
-    "18 visit_full_days": "a9cd48f0d85204633fc1a6539a5fdb7a"
+    "18 purge_due_ages": "f6498504bb3c3e347a316d86c560b0c8",
+    "18 visit_full_days": "a9cd48f0d85204633fc1a6539a5fdb7a",
+    "17 field_speed_report": "590f9bcd30656f8d92e834ab30bf8846",
+    "17 purge_due_ages": "f6498504bb3c3e347a316d86c560b0c8",
+    "17 purge_due_schedule": "de6fbe4c3b4cce2f0e9200e0d06cefdf",
+    "17 purge_pending_counts": "e880a44b9f3714fbe88b2e990a8fb894",
+    "17 visit_full_days": "a9cd48f0d85204633fc1a6539a5fdb7a"
   },
   "view reads": {
     "field_speed_report": "field_speed_counts.device field_speed_counts.hits field_speed_counts.metric field_speed_counts.page field_speed_counts.value field_speed_counts.week",

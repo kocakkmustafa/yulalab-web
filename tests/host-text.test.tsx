@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { HOST_MOVE_DAY } from "@/data/host-move";
 import texts from "@/data/host-text.json";
-import { LEGAL_VERSIONS, type LegalDocKey } from "@/data/legal-versions";
+import { LEGAL_VERSIONS, type LegalDoc, type LegalDocKey } from "@/data/legal-versions";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { languageProblems } from "@/lib/all-languages";
 import { hostDayProblems, withHostMove } from "@/lib/host-text";
@@ -27,9 +27,35 @@ vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
  *  no day          the pages are the published ones;
  *  the day         /privacy and the Motion page name the next host, nobody names the one before, nothing else changes;
  *  the next texts  they name the host themselves, so with them on the sentences of the day are gone: nothing stands twice.
- * The day is made up, so the result does not change when the real one is written down.
+ *  a newer version    it stays on top with its own day, and the version of the move takes its place in the list by date.
+ * The day and the versions before it are made up, so the result does not change when a real one is written down.
  */
 const DAY = "2026-12-18";
+const change = (en: string) => ({ tr: `TR ${en}`, en, all: Object.fromEntries(SUPPORTED_LOCALES.map((locale) => [locale, `${locale} ${en}`])) as Record<Locale, string> });
+const earlier = (...dates: string[]) => dates.map((date) => ({ date, changes: [[`TR ${date}`, `EN ${date}`] as const] }));
+/** The three pages as the move found them. */
+const BEFORE = {
+  "privacy-motion": { current: { date: "2026-12-17", changes: [change("Before, Motion.")] }, archive: earlier("2026-12-11", "2026-12-02", "2026-10-30") },
+  "delete-motion": { current: { date: "2026-12-11", changes: [change("Before, deletion.")] }, archive: earlier("2026-12-02", "2026-10-30") },
+  "privacy-lifeos": { current: { date: "2026-12-02", changes: [change("Before, LifeOS.")] }, archive: earlier("2026-10-30") },
+} satisfies Partial<Record<LegalDocKey, LegalDoc>>;
+type Moved = keyof typeof BEFORE;
+const MOVED = Object.keys(BEFORE) as Moved[];
+const NEWER = "2026-12-20";
+const NEWER_CHANGE = change("A newer version.");
+const newer = (doc: LegalDoc, date = NEWER): LegalDoc => ({
+  current: { date, changes: [NEWER_CHANGE] },
+  archive: [{ date: doc.current.date, changes: doc.current.changes.map(({ tr, en }) => [tr, en] as const) }, ...doc.archive],
+});
+/** The newest real version of a page that is not later than the move. */
+const realBefore = (doc: LegalDocKey): string => [LEGAL_VERSIONS[doc].current, ...LEGAL_VERSIONS[doc].archive].find(({ date }) => date <= (HOST_MOVE_DAY ?? "9999"))!.date;
+function useVersions(docs: Partial<Record<LegalDocKey, LegalDoc>>) {
+  vi.doMock("@/data/legal-versions", async (original) => ({
+    ...(await original<typeof import("@/data/legal-versions")>()),
+    LEGAL_VERSIONS: { ...LEGAL_VERSIONS, ...docs },
+  }));
+}
+
 const root = path.resolve(import.meta.dirname, "..");
 const json = (rel: string) => JSON.parse(readFileSync(path.join(root, rel), "utf8"));
 const MESSAGES = Object.fromEntries(SUPPORTED_LOCALES.map((locale) => [locale, json(`messages/${locale}.json`)]));
@@ -48,13 +74,14 @@ type Name = keyof typeof PAGES;
 const OTHERS: Name[] = ["braavolabs", "lifeosDeletion", "terms"];
 
 /** One page in every language, with this day of the move and with or without the next texts. */
-async function render(name: Name, day: string | null, notice = false): Promise<Record<Locale, string>> {
+async function render(name: Name, day: string | null, notice = false, versions: Partial<Record<LegalDocKey, LegalDoc>> = BEFORE): Promise<Record<Locale, string>> {
   if (notice) nextTextsOn();
   else {
     vi.resetModules();
     vi.doMock("@/data/privacy-notice-switch", () => ({ PRIVACY_NOTICE_LIVE: false, NEXT_NOTICE_VERSION: null }));
   }
   vi.doMock("@/data/host-move", () => ({ HOST_MOVE_DAY: day }));
+  useVersions(versions);
   const page = (await PAGES[name]()) as unknown as PageModule;
   const out = {} as Record<Locale, string>;
   for (const locale of SUPPORTED_LOCALES) {
@@ -66,6 +93,7 @@ async function render(name: Name, day: string | null, notice = false): Promise<R
 }
 afterEach(() => {
   vi.doUnmock("@/data/host-move");
+  vi.doUnmock("@/data/legal-versions");
   nextTextsReset();
 });
 
@@ -125,11 +153,11 @@ describe("the texts", () => {
 });
 
 describe("the day", () => {
-  const published = LEGAL_VERSIONS["privacy-motion"];
+  const published = BEFORE["privacy-motion"];
 
   it("of the repository is none, or a right one", () => {
-    if (HOST_MOVE_DAY !== null) expect(hostDayProblems(HOST_MOVE_DAY, published.current.date)).toEqual([]);
-    else expect(withHostMove("privacy-motion", published)).toBe(published);
+    if (HOST_MOVE_DAY !== null) expect(hostDayProblems(HOST_MOVE_DAY, realBefore("privacy-motion"))).toEqual([]);
+    else expect(withHostMove("privacy-motion", LEGAL_VERSIONS["privacy-motion"])).toBe(LEGAL_VERSIONS["privacy-motion"]);
   });
 
   it.each([
@@ -155,7 +183,7 @@ describe("the day", () => {
 
   it("changes the versions of three pages only, and comes after the newest version of each", () => {
     for (const doc of Object.keys(LEGAL_VERSIONS) as LegalDocKey[]) {
-      if (["privacy-motion", "delete-motion", "privacy-lifeos"].includes(doc)) expect(LEGAL_VERSIONS[doc].current.date <= published.current.date, doc).toBe(true);
+      if ((MOVED as LegalDocKey[]).includes(doc)) expect(realBefore(doc) <= realBefore("privacy-motion"), doc).toBe(true);
       else expect(withHostMove(doc, LEGAL_VERSIONS[doc], DAY)).toBe(LEGAL_VERSIONS[doc]);
     }
   });
@@ -266,7 +294,54 @@ describe("the next texts on after the day", () => {
   it("the next texts cannot begin on the day of the move or before it", async () => {
     vi.resetModules();
     vi.doMock("@/data/host-move", () => ({ HOST_MOVE_DAY: DAY }));
+    useVersions(BEFORE);
     const { legalDayProblems } = await import("@/lib/legal-text");
     expect(legalDayProblems(DAY, undefined, {}, FIRST, [], DAY)).toContain(`first day: not after ${DAY}, the version of privacy-motion`);
+  });
+});
+
+describe("a version newer than the move", () => {
+  const PAGE_OF: Record<Moved, Name> = { "privacy-motion": "motion", "delete-motion": "deletion", "privacy-lifeos": "lifeos" };
+  const ENTRIES_OF: Record<Moved, readonly (typeof texts.change)[]> = { "privacy-motion": [texts.change, periods, ofChanges], "delete-motion": [deletionPeriods], "privacy-lifeos": [supportPeriods] };
+  const days = (doc: LegalDoc) => [doc.current.date, ...doc.archive.map(({ date }) => date)];
+
+  it.each(MOVED)("%s: stays on top, the move and the older ones follow in order", async (doc) => {
+    vi.resetModules();
+    useVersions(BEFORE);
+    const { withHostMove: moved } = await import("@/lib/host-text");
+    const published = newer(newer(BEFORE[doc], "2026-12-19"));
+    const result = moved(doc, published, DAY);
+    expect(result.current).toEqual(published.current);
+    expect(days(result)).toEqual([NEWER, "2026-12-19", DAY, ...days(BEFORE[doc])]);
+    expect(result.archive[1].changes).toEqual(ENTRIES_OF[doc].map(({ tr, en }) => [tr, en]));
+  });
+
+  it.each(MOVED)("%s: the page shows its own day, and the move in the list of earlier versions", async (doc) => {
+    const versions = { ...BEFORE, [doc]: newer(BEFORE[doc]) };
+    const [before, on] = [await render(PAGE_OF[doc], DAY), await render(PAGE_OF[doc], DAY, false, versions)];
+    for (const locale of SUPPORTED_LOCALES) {
+      const [box] = BOX.exec(on[locale])!;
+      const [now, list] = box.split("<details");
+      expect([...now.matchAll(/dateTime="([^"]+)"/g)].map(([, day]) => day), locale).toEqual([NEWER]);
+      expect(listed(now, NEWER_CHANGE.all[locale]), locale).toBe(1);
+      expect([...list.matchAll(/dateTime="([^"]+)"/g)].map(([, day]) => day), locale).toEqual([DAY, ...days(BEFORE[doc])]);
+      // In the language of the page, as the check of the candidate looks for them (`MOVED_PAGES`), and not marked "English".
+      for (const text of ENTRIES_OF[doc]) expect(listed(list, text[locale]), locale).toBe(1);
+      const [ofMove, older] = list.split(/(?=<time )/).slice(1);
+      expect(ofMove, locale).toContain(DAY);
+      expect(ofMove, locale).not.toContain('lang="en"');
+      expect(older.includes('lang="en"'), locale).toBe(locale !== "tr" && locale !== "en");
+      expect(on[locale].replace(BOX, "").replaceAll(NEWER, DAY), locale).toBe(before[locale].replace(BOX, ""));
+    }
+  }, 60_000);
+
+  it("the Motion privacy page: the day of the move is still compared with the version before it", async () => {
+    vi.resetModules();
+    useVersions({ "privacy-motion": newer(BEFORE["privacy-motion"]) });
+    const { withHostMove: moved } = await import("@/lib/host-text");
+    const published = newer(BEFORE["privacy-motion"]);
+    expect(() => moved("privacy-motion", published, DAY)).not.toThrow();
+    expect(() => moved("privacy-motion", published, "2026-12-17")).toThrow("not after 2026-12-17, the version of privacy-motion");
+    expect(() => moved("privacy-motion", published, "2026-10-29")).toThrow("not after 2026-12-20, the version of privacy-motion");
   });
 });

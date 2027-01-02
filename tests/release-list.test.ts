@@ -68,7 +68,7 @@ beforeEach(() => {
   writePrivatePages(path.join(dir, ".open-next"), path.join(dir, ".open-next/assets"), PRIVATE, SUPPORTED_LOCALES);
   write(".open-next/site-worker.js", "export default {};\n");
   writeSampleServer(dir);
-  writeUnknownBuild(path.join(dir, ".open-next"), "<html><head><title>x</title></head><body></body></html>");
+  writeUnknownBuild(path.join(dir, ".open-next"), "<html><head><title>x</title></head><body></body></html>", rootAddresses().map((url) => `/en${url}`));
   write(".open-next/answer-rules.mjs", readFileSync(path.join(root, "scripts/cloudflare-answer-rules.mjs"), "utf8"));
   write(".open-next/cloudflare/next-env.mjs", "export const production = {};\n");
   symlinkSync("worker.js", path.join(dir, ".open-next/link"));

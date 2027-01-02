@@ -30,7 +30,7 @@ describe("fourteen-language routing and public discovery", () => {
   it.each(SUPPORTED_LOCALES)("%s page reaches the locale middleware", (locale) => {
     const response = middleware(new NextRequest(`https://yulalab.com/${locale}/privacy`, {headers:{host:"yulalab.com"}}));
     // English is canonicalized first; all other approved prefixes are delegated.
-    expect(response.status).toBe(locale === "en" ? 307 : 209);
+    expect(response.status).toBe(locale === "en" ? 308 : 209);
     if (locale === "en") expect(response.headers.get("location")).toBe("https://yulalab.com/privacy");
   });
   it.each(["xx", "es-MX", "pt-PT", "zh", "zh-Hant", "zh-TW", "zh-HK", "zh-MO", "zh-Hant-CN", "zh-Hant-TW"])("unsupported %s prefixes remain 404", (locale) => {
@@ -65,14 +65,14 @@ describe("fourteen-language routing and public discovery", () => {
     ["PT-br", "pt-BR"], ["ZH-HANS", "zh-Hans"], ["zh-CN", "zh-Hans"], ["zh-SG", "zh-Hans"], ["TR", "tr"], ["EN", ""],
   ])("canonicalizes the explicit alias %s without losing query or setting an unrelated language", (alias, canonical) => {
     const response = middleware(new NextRequest(`https://yulalab.com/${alias}/privacy?view=fixture`));
-    expect(response.status).toBe(307);
+    expect(response.status).toBe(canonical ? 307 : 308);
     expect(response.headers.get("location")).toBe(`https://yulalab.com${canonical && `/${canonical}`}/privacy?view=fixture`);
     expect(response.headers.get("set-cookie")).toBeNull();
   });
   it.each(SUPPORTED_LOCALES)("canonicalizes encoded %s capability aliases before their response policy", (locale) => {
     const encoded = `%${locale.charCodeAt(0).toString(16)}${locale.slice(1)}`;
     const response = middleware(new NextRequest(`https://yulalab.com/${encoded}/data-request/%76erify`));
-    expect(response.status).toBe(307);
+    expect(response.status).toBe(locale === "en" ? 308 : 307);
     expect(response.headers.get("location")).toBe(`https://yulalab.com${locale === "en" ? "" : "/" + locale}/data-request/verify`);
   });
   it("lists each translated page once, with x-default and only real modification dates (WEB-025)", () => {

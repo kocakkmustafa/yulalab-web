@@ -46,7 +46,8 @@ describe("StudioApplicationForm refusals (WEB-075 slice 8)", () => {
     expect(Array.from(form.querySelectorAll("[data-field-error]"), (e) => e.textContent)).toEqual(all.map((name) => errors[name]));
     expect(document.activeElement?.getAttribute("name")).toBe("name");
     const sum = within(form).getByRole("alert");
-    expect(Array.from(sum.children, (e) => e.textContent).sort()).toEqual(all.map((name) => errors[name]).sort());
+    // Each sentence is an item of a list, and no role is on the list: a role there leaves the items without one.
+    expect(Array.from(sum.querySelectorAll(":scope > ul:not([role]) > li"), (e) => e.textContent).sort()).toEqual(all.map((name) => errors[name]).sort());
     expect(sum.className).toBe("sr-only");
 
     // Consent given but nothing filled in: every missing answer is named, the box is not.

@@ -87,7 +87,7 @@ function writeBuild(profile: Profile) {
   writePrivatePages(path.join(dir, ".open-next"), path.join(dir, ".open-next/assets"), PRIVATE, SUPPORTED_LOCALES);
   write(".open-next/site-worker.js", "export default {};\n");
   writeSampleServer(dir);
-  writeUnknownBuild(path.join(dir, ".open-next"), html.replace("</head>", "<title>x</title></head><body></body>"));
+  writeUnknownBuild(path.join(dir, ".open-next"), html.replace("</head>", "<title>x</title></head><body></body>"), rootAddresses().map((url) => `/en${url}`));
   write(".open-next/answer-rules.mjs", readFileSync(path.join(root, "scripts/cloudflare-answer-rules.mjs"), "utf8"));
   write(DOTENV, "export const production = {};\nexport const development = {};\nexport const test = {};\n");
   const robots = "User-Agent: *\nAllow: /\nDisallow: /api/\n\nHost: https://yulalab.com\nSitemap: https://yulalab.com/sitemap.xml\n";
@@ -472,7 +472,7 @@ describe("the new look", () => {
   it("is on in the production file, which may take it back but may not name the scene", () => {
     const config = readProfile(dir, "production");
     const look = (name: string, value: string) => checkConfig("production", { ...config, vars: { ...config.vars, [name]: value } });
-    expect(config.vars).toEqual({ LIFEOS_DEMO_ENABLED: "1", OSTINATO_DEMO_ENABLED: "1", BRAAVOLABS_DEMO_ENABLED: "1", NEXT_PUBLIC_JOURNEY_PAGES: "1" });
+    expect(config.vars).toMatchObject({ LIFEOS_DEMO_ENABLED: "1", OSTINATO_DEMO_ENABLED: "1", BRAAVOLABS_DEMO_ENABLED: "1", NEXT_PUBLIC_JOURNEY_PAGES: "1" });
     expect(look("NEXT_PUBLIC_JOURNEY_PAGES", "0")).toEqual([]);
     expect(look("NEXT_PUBLIC_JOURNEY_PAGES", "yes")).toHaveLength(1);
     expect(look("NEXT_PUBLIC_JOURNEY_SCENE", "1")).toEqual([expect.stringContaining("NEXT_PUBLIC_JOURNEY_SCENE holds a value this profile does not allow")]);

@@ -4,9 +4,9 @@
  * Needs YULA_COUNT_DATABASE_URL (the read-only count login: it may call visit_totals() of migration 0024 and read four views, no
  * table) and YULA_DATABASE_SCHEMA. Prints no address, no session value and no error text.
  */
-import { Client } from "pg";
 import type { VisitLine } from "../../src/server/attribution";
 import { errorName, sqlState } from "../../src/server/error-report";
+import { countClient, openCounts } from "./count-client";
 
 const HINTS: Record<string, string> = {
   "42501": "this login may not ask for the totals, or the database would show only a part of the rows",
@@ -16,14 +16,9 @@ const HINTS: Record<string, string> = {
 };
 
 async function main() {
-  const connectionString = process.env.YULA_COUNT_DATABASE_URL;
-  const schema = process.env.YULA_DATABASE_SCHEMA;
-  if (!connectionString || !schema || !/^[a-z_][a-z0-9_]{0,62}$/.test(schema)) throw new TypeError("address or schema missing");
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(new URL(connectionString).hostname);
-  const client = new Client({ connectionString, connectionTimeoutMillis: 10_000, options: `-c search_path=${schema}`, ssl: local ? undefined : { rejectUnauthorized: true } });
-  client.on("error", () => {}); // a lost connection fails the query below, which is reported there
+  const client = countClient();
   try {
-    await client.connect();
+    await openCounts(client);
     const { rows: lines } = await client.query<VisitLine>(
       `SELECT day::text, event, product, visits::int, messages::int FROM visit_totals(30)
         ORDER BY visit_totals.day, event IS NOT NULL, event, product NULLS FIRST`,

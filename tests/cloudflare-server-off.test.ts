@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LINE_ID as PAGE_LINE_ID } from "@/i18n/language-line";
-import { DEFAULT_LOCALE, localePath } from "@/i18n/locales";
+import { DEFAULT_LOCALE, ENGLISH_PREFIX_STATUS, localePath } from "@/i18n/locales";
 import { checkServerOff, LINE_ID, oldAddresses } from "../scripts/cloudflare-server-off.mjs";
 import { addEnglishPrefixRules, generate } from "../scripts/cloudflare-static-config.mjs";
 import { heldBack, OTHER_LOCALES, rootAddresses } from "../scripts/cloudflare-root-address.mjs";
@@ -28,7 +28,7 @@ const good: Ask = async (url): Promise<Answer> => {
   if (moved) return { status: moved.status, headers: { location: moved.to }, body: "" };
   if (own.includes(pathname)) return { status: 200, headers: FILE, body: page(pathname) };
   const former = /^\/en(\/.*?)?\/?$/.exec(pathname);
-  if (former && own.includes(former[1] ?? "/")) return { status: 307, headers: { location: former[1] ?? "/" }, body: "" };
+  if (former && own.includes(former[1] ?? "/")) return { status: ENGLISH_PREFIX_STATUS, headers: { location: former[1] ?? "/" }, body: "" };
   if (own.includes(pathname.replace(/\/$/, ""))) return { status: 307, headers: { location: pathname.replace(/\/$/, "") }, body: "" };
   const [, locale, rest = "/"] = /^\/([^/]+)(\/.+)?$/.exec(pathname) ?? [];
   if (OTHER_LOCALES.some((l) => l === locale) && own.includes(rest)) return { status: 200, headers: FILE, body: `<html lang="${locale}">` };
@@ -81,7 +81,7 @@ describe("the pages that open while the Worker is dead", () => {
     ["the line is missing", but((u) => u.split("?")[0] === "/terms", (a) => ({ body: a.body.replace(LINE_ID, "x") })), /\/terms lacks a way/],
     ["the home page asks the Worker", but((u) => u.split("?")[0] === "/", () => ({ status: 500 })), /^server off: .*(\/ answers 500|\/\?utm_source=x&lang=en answers 500)/],
     ["a former English address fails", but((u) => u === "/en/terms", () => ({ status: 500, headers: {} })), /\/en\/terms answers 500/],
-    ["a former English address leads elsewhere", but((u) => u === "/en/", () => ({ headers: { location: "/en" } })), /\/en\/ answers 307 \/en$/],
+    ["a former English address leads elsewhere", but((u) => u === "/en/", () => ({ headers: { location: "/en" } })), /\/en\/ answers 308 \/en$/],
     ["an address only the Worker can answer is a file as well", but((u) => u === "/studio", () => ({ status: 200, headers: FILE })), /\/studio answers 200; it should still ask the Worker/],
     ["a closed page is a file as well", but((u) => u === "/press", () => ({ status: 200, headers: FILE })), /\/press answers 200; it should still ask the Worker/],
   ])("names it when %s", async (_name, ask, text) => {

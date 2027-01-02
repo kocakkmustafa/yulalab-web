@@ -66,7 +66,7 @@ describe("pages that apps, stores and mails open without a language in the addre
       expect(open(`/${locale}/terms`, "nl-NL", "de"), locale).toMatchObject({ status: 200, to: null });
     }
     const english = open("/en/terms", "nl-NL", "tr");
-    expect(english).toMatchObject({ status: 307, to: "/terms" });
+    expect(english).toMatchObject({ status: 308, to: "/terms" });
     expect(english.res.headers.get("set-cookie")).toBeNull();
     expect(open(english.to!, "nl-NL", "tr")).toMatchObject({ status: 200, to: null });
   });

@@ -51,25 +51,31 @@ test("the browser does not say how files were answered: styles gone, loaded agai
   await expect(line(page)).toHaveCount(0);
 });
 
-test("one single file gone: whichever it is, the page is whole at the end", async ({ page }) => {
-  const names: string[] = [];
-  page.on("request", (request) => { if (FILES.test(request.url()) && request.resourceType() === "script") names.push(new URL(request.url()).pathname); });
-  const html = await (await page.goto("/privacy"))!.text();
-  await quiet(page);
-  const all = [...new Set(names)];
-  expect(all.length).toBeGreaterThan(3);
-  for (const name of all) {
-    let refused = false;
-    const only = (url: URL) => url.pathname === name;
-    await page.route(only, (route) => (refused ? route.fallback() : ((refused = true), route.fulfill({ status: 404, body: "Not Found" }))));
-    await page.goto("/privacy");
-    // A file the page does not name comes later, for something extra: without it the page stays as it is and works.
-    if (html.includes(name)) await expect.poll(() => page.evaluate(() => performance.getEntriesByType("navigation").map((entry) => (entry as PerformanceNavigationTiming).type)[0]).catch(() => "leaving"), name).toBe("reload");
-    else { await quiet(page); expect(await page.evaluate(() => document.documentElement.id), name).not.toBe("__next_error__"); await expect(line(page), name).toHaveCount(0); }
-    await expect(page.locator("header select:has(option[value=system])").first(), name).toBeEnabled(); // React has the page
-    await page.unroute(only);
-  }
-});
+// Every file is refused once and alone. That takes one opening per file, and three seconds more for a file the page does not
+// name, so the files are dealt out over several tests: each kind in turn, so that no test gets all the slow ones.
+const PARTS = 3;
+for (let part = 0; part < PARTS; part += 1) {
+  test(`one single file gone: whichever it is, the page is whole at the end (part ${part + 1} of ${PARTS})`, async ({ page }) => {
+    const names: string[] = [];
+    page.on("request", (request) => { if (FILES.test(request.url()) && request.resourceType() === "script") names.push(new URL(request.url()).pathname); });
+    const html = await (await page.goto("/privacy"))!.text();
+    await quiet(page);
+    const all = [...new Set(names)].sort();
+    expect(all.length).toBeGreaterThan(3);
+    const mine = [true, false].flatMap((named) => all.filter((name) => html.includes(name) === named).filter((_, index) => index % PARTS === part));
+    for (const name of mine) {
+      let refused = false;
+      const only = (url: URL) => url.pathname === name;
+      await page.route(only, (route) => (refused ? route.fallback() : ((refused = true), route.fulfill({ status: 404, body: "Not Found" }))));
+      await page.goto("/privacy");
+      // A file the page does not name comes later, for something extra: without it the page stays as it is and works.
+      if (html.includes(name)) await expect.poll(() => page.evaluate(() => performance.getEntriesByType("navigation").map((entry) => (entry as PerformanceNavigationTiming).type)[0]).catch(() => "leaving"), name).toBe("reload");
+      else { await quiet(page); expect(await page.evaluate(() => document.documentElement.id), name).not.toBe("__next_error__"); await expect(line(page), name).toHaveCount(0); }
+      await expect(page.locator("header select:has(option[value=system])").first(), name).toBeEnabled(); // React has the page
+      await page.unroute(only);
+    }
+  });
+}
 
 test("still gone after that: no third time, one button in the language of the page, and it loads the page again", async ({ page }) => {
   const opened = await gone(page, "script", 2);

@@ -54,7 +54,7 @@ export async function walk({ postgres, sender, browser, resting, other, before, 
     stopped?.addEventListener("abort", end);
     try {
       done(await steps.act(limitMs ?? LIMITS[id] * 1_000, async () => {
-        day = await openDay({ name: id.replace("-", "_"), postgres, sender, command, traces, steps });
+        day = await openDay({ name: id.replace("-", "_"), postgres, sender, worker: files, command, traces, steps });
         return play(day);
       }));
     } catch (error) {

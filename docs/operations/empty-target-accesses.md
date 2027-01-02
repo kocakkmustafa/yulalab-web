@@ -87,9 +87,9 @@ change of a role or a migration (after the second step of `0023` also with `--se
 
 `info` lines are for reading, not for passing over. A database at a provider usually has roles or extensions of the provider: they are red at first. Find out what each one
 can do; only then put the text of its `actual` column, word for word, into `--set=known='<a>;<b>'`. It then stays visible as `info`, and is red again
-as soon as it can do more.
+as soon as it can do more. The admin's own line leaves out the site's roles (section 5 of the table judges those), so one more access later does not change it.
 
-The bodies of the views are recorded per major version of PostgreSQL. On a version without a record they are `info`: run the same table on a
+The bodies of the views are recorded per major version of PostgreSQL (17 and 18), as printed in UTC. On a version without a record they are `info`: run the same table on a
 throwaway database of that version, fresh from section 1, and give its values with `--set=view_bodies='{"<major> <view>": "<actual>", ...}'`; a difference is then red.
 
 ## 3. The narrow accesses

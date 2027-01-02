@@ -71,10 +71,10 @@
           "buildOrCommit": "braavolabs/platform@d23b607042c3 (main, temiz ağaç, 2026-12-29; v0.2.13 etiketinde de aynı)",
           "publishableAsPresentTense": true,
           "figures": [
-            "14"
+            "10"
           ],
-          "statementTr": "14 LLM sağlayıcısı (BYOK) — 2026-12-29 itibarıyla.",
-          "statementEn": "14 LLM providers (BYOK) — as of 2026-12-29.",
+          "statementTr": "10 LLM sağlayıcısı (BYOK) — 2026-12-29 itibarıyla.",
+          "statementEn": "10 LLM providers (BYOK) — as of 2026-12-29.",
           "evidenceKind": "source-code-verified",
           "source": "ventures/braavolabs/platform/packages/api/src/services/ai-client.ts (AIProviderType, PROVIDER_DEFAULT_MODELS)",
           "scopeTr": "Desteklenen sağlayıcı sayısı; her sağlayıcının her modelinin aynı kalitede test edildiği iddiası değil.",
@@ -91,8 +91,8 @@
           "verificationMethod": "source_review",
           "buildOrCommit": "braavolabs/platform@d23b607042c3 (main, temiz ağaç, 2026-12-29; v0.2.13 etiketinde de aynı)",
           "publishableAsPresentTense": true,
-          "statementTr": "Geniş (şablonsuz) birleşim uzayı — sistemde sabit bir adım/derinlik tavanı var (MAX_STEPS_PER_RUN=50), matematiksel olarak sınırsız değil.",
-          "statementEn": "An open-ended (template-free) combination space — the system has a fixed step/depth cap (MAX_STEPS_PER_RUN=50), not mathematically unlimited.",
+          "statementTr": "Hiçbir çalıştırma sonsuza kadar dönmez: adım ve devir sayısı sınırlıdır — 2026-12-29 itibarıyla.",
+          "statementEn": "No run goes on forever: the number of steps and of delegations is limited — as of 2026-12-29.",
           "evidenceKind": "source-code-verified",
           "source": "ventures/braavolabs/platform/packages/api/src/modules/pipeline/runner.ts (MAX_STEPS_PER_RUN) + router.ts (maxDelegationDepth)",
           "scopeTr": "Teknik kapasite tavanı; kullanıcı deneyimindeki pratik çeşitlilik iddiası değil.",
@@ -127,9 +127,9 @@
           "kind": "android",
           "url": "",
           "status": "coming-soon",
-          "source": "https://play.google.com/store/apps/details?id=com.mustafakaankocak.lifeos&hl=tr (public readback on 2026-11-18: HTTP 404, no public Play listing; consistent with coming-soon) + ventures/yulalab-com/site/src/data/projects/lifeos.ts links array code comment (Play link hidden until production track is live)",
-          "verifiedAt": "2026-11-18",
-          "expiresAt": "2027-01-17"
+          "source": "https://play.google.com/store/apps/details?id=com.mustafakaankocak.lifeos&hl=tr (public readback on 2027-01-02: not found in TR and US, no public Play listing; Play Console read 2026-12-22: closed test 1.6.1 (30), no production release; consistent with coming-soon) + ventures/yulalab-com/site/src/data/projects/lifeos.ts links array code comment (Play link hidden until production track is live)",
+          "verifiedAt": "2027-01-02",
+          "expiresAt": "2027-03-03"
         }
       ],
       "primaryCta": {
@@ -165,7 +165,7 @@
       "supportUrl": "/support",
       "deleteAccountUrl": "/delete-account/lifeos",
       "deleteAccountSource": "src/app/[locale]/delete-account/lifeos/page.tsx (own-site route in this repository)",
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "gravita",

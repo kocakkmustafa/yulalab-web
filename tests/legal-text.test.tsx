@@ -19,6 +19,7 @@ import { localeAlternates, localePath, SUPPORTED_LOCALES, type Locale } from "@/
 import { SESSION_STORAGE_KEY, UTM_STORAGE_KEY } from "@/lib/analytics/client";
 import { joinSentences } from "@/lib/all-languages";
 import { LEGAL_TEXT, LEGAL_WORDING, legalDayProblems, legalTextProblems, reworded, type LegalPage, type LegalText, type ParagraphId } from "@/lib/legal-text";
+import { keepDates } from "@/lib/locale-format";
 import { text as publishedText } from "@/lib/localized";
 import { CHOICE_COOKIES, CHOICE_PATH, CHOICE_SECONDS, PURPOSES } from "@/lib/measurement-choice";
 import { noticeParagraph, noticeText, OPENING_KEYS } from "@/lib/privacy-notice";
@@ -441,7 +442,7 @@ describe("the day", () => {
 /** The terms that are in force until the new ones apply, at the end of the page. */
 const EARLIER = /<details[^>]*data-earlier-terms[\s\S]*<\/details>/;
 const words = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-const start = (name: "applies" | "earlier", locale: Locale, from: string) => escaped(LEGAL_TEXT.termsStart[name][locale].replace("{from}", from));
+const start = (name: "applies" | "earlier", locale: Locale, from: string) => escaped(keepDates(LEGAL_TEXT.termsStart[name][locale].replace("{from}", from), locale));
 
 describe("the terms until the new ones apply", () => {
   it("the page says from when they apply, and holds the published terms word for word", async () => {

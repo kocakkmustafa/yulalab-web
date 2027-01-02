@@ -12,16 +12,16 @@ export const braavolabs: ProjectConfig = {
     en: "Your Own AI Company",
   },
   tagline: {
-    tr: "Sohbet, zamanlanmış görevler ve her çalıştırmanın maliyeti.",
-    en: "Chat, scheduled tasks and the cost of every run.",
+    tr: "Ajanlarını kurup yönettiğin yer: web'de, iPhone'da ve Mac'in komut satırında.",
+    en: "The place where you set up and run your agents: on the web, on iPhone and on the Mac command line.",
   },
   description: {
-    tr: "Braavolabs, küçük ekiplerin AI ajanlarını ve otomasyonlarını tek panelden kurup yönetmesini sağlayan bir işletim sistemi.",
-    en: "Braavolabs is an operating system for small teams to build and manage AI agents and automations from a single panel.",
+    tr: "Ajanlarını kurup yönettiğin yer: web'de, iPhone'da ve Mac'in komut satırında.",
+    en: "The place where you set up and run your agents: on the web, on iPhone and on the Mac command line.",
   },
   short: {
-    tr: "Sohbet ajanı, zamanlanmış görevler ve her çalıştırmanın görünür maliyeti. Kodlama ajanı ve hazır ajanlardan bir AI şirketi yol haritasında.",
-    en: "A chat agent, scheduled tasks and the cost of every run in view. A coding agent and an AI company of ready-made agents are on the roadmap.",
+    tr: "Ajanlarını kurup yönettiğin yer: web'de, iPhone'da ve Mac'in komut satırında.",
+    en: "The place where you set up and run your agents: on the web, on iPhone and on the Mac command line.",
   },
   brand: {
     primary: "#00D1FF",
@@ -56,8 +56,8 @@ export const braavolabs: ProjectConfig = {
     {
       title: { tr: "Çoklu sağlayıcı", en: "Multi-provider" },
       description: {
-        tr: "OpenAI, Anthropic, Mistral, Gemini ve 10 sağlayıcı daha; kendi anahtarlarınla tek arayüzden bağlanırsın.",
-        en: "OpenAI, Anthropic, Mistral, Gemini and 10 more providers, connected with your own keys in one interface.",
+        tr: "Sağlayıcını sen seç: kendi anahtarınla 10 seçenek, kendi bilgisayarındaki model de dahil.",
+        en: "Choose your provider: 10 options with your own key, including a model on your own computer.",
       },
       icon: "KeyRound",
     },
@@ -70,18 +70,18 @@ export const braavolabs: ProjectConfig = {
       icon: "FileSearch",
     },
     {
-      title: { tr: "Harcama onayı", en: "Spend approval" },
+      title: { tr: "İnsan onayı", en: "Human approval" },
       description: {
-        tr: "Para harcayan adımlar açık bir insan onayını bekler; her adım denetim izinde görünür.",
-        en: "Steps that spend money wait for an explicit human approval; every step shows in the audit trail.",
+        tr: "Ajanın onay istediğinde son söz senin.",
+        en: "When your agent asks for approval, you have the last word.",
       },
       icon: "ShieldCheck",
     },
     {
       title: { tr: "Politika motoru", en: "Policy engine" },
       description: {
-        tr: "Roller, izinler ve kesin bütçe durdurmaları.",
-        en: "Roles, permissions and hard budget stops.",
+        tr: "Roller ve izinler.",
+        en: "Roles and permissions.",
       },
       icon: "Network",
     },
@@ -101,7 +101,7 @@ export const braavolabs: ProjectConfig = {
       claimId: "braavolabs-primitive-count",
     },
     {
-      value: "14",
+      value: "10",
       label: { tr: "LLM Sağlayıcı", en: "LLM Providers" },
       claimId: "braavolabs-provider-count",
     },

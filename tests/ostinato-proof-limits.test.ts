@@ -49,7 +49,7 @@ const RETIRED_CAMERA: Record<Locale, string> = {
   "zh-Hans": "相机视频不会录制或上传至 Motion 服务器。在",
 };
 
-const PRIVACY_START_EN = "Camera coaching is disabled in this release; the courses do not require camera permission. In Ostinato's";
+const PRIVACY_START_EN = "Camera coaching is disabled in this release; the courses do not require camera permission. In Ostinato ";
 
 const ostinato = productShowcase.ostinato;
 const answer = (question: string) => {
@@ -61,7 +61,7 @@ const answer = (question: string) => {
 describe("Motion privacy: the camera stays at what the release proves", () => {
   it("tr and en: the page keeps 'disabled in this release' and drops the camera-video sentence", () => {
     const page = read("src/app/[locale]/privacy/motion/page.tsx");
-    expect(page).toContain("Bu sürümde kamera koçluğu kapalıdır; kurslar kamera izni gerektirmez. Ostinato'nun");
+    expect(page).toContain("Bu sürümde kamera koçluğu kapalıdır; kurslar kamera izni gerektirmez. Ostinato'da");
     expect(page).toContain(PRIVACY_START_EN);
     expect(page).not.toContain(RETIRED_CAMERA.tr);
     expect(page).not.toContain(RETIRED_CAMERA.en);
@@ -77,9 +77,10 @@ describe("Motion privacy: the camera stays at what the release proves", () => {
   });
 
   it("the privacy version of 2026-12-17 names the removal", () => {
-    const current = LEGAL_VERSIONS["privacy-motion"].current;
-    expect(current.date).toBe("2026-12-17");
-    expect(current.changes.map((change) => change.en).join(" ")).toContain("camera video is not recorded or uploaded to Motion servers was removed");
+    // The newest earlier version since the wording on the measured lessons came on top.
+    const [version] = LEGAL_VERSIONS["privacy-motion"].archive;
+    expect(version.date).toBe("2026-12-17");
+    expect(version.changes.map(([, en]) => en).join(" ")).toContain("camera video is not recorded or uploaded to Motion servers was removed");
   });
 });
 
@@ -95,9 +96,10 @@ describe("Ostinato FAQ answers stay inside the proof", () => {
     expect(audio.en.startsWith("The app's own text says audio is processed on your device and is not uploaded.")).toBe(true);
   });
 
-  it("the audio answer lists the deletion points of the store build, with the crash sweep, and not the main-only ones", () => {
-    expect(audio.en).toContain("deleted when you start the next run, when a run fails or is abandoned, and when you leave the lesson; any leftover after a crash is cleared the next time you open a lesson");
-    expect(audio.tr).toContain("sonraki tur başlayınca, tur başarısız olur ya da terk edilirse ve dersten çıkınca silinir; çökmeden kalan artık bir sonraki ders açılışında temizlenir");
+  it("the audio answer says when the recording is deleted in the decided words, and not the main-only points", () => {
+    // Decided by the founder on 2027-01-01; the crash leftover stays on the privacy page, not in this answer.
+    expect(audio.en).toContain("Once a note has been assessed, you can listen to the recording of a run you stop; it is deleted when a new run starts or when you leave the lesson.");
+    expect(audio.tr).toContain("Nota değerlendirildikten sonra durdurduğun turun kaydını dinleyebilirsin; yeni tur başlayınca ya da dersten çıkınca silinir.");
     // WEB-167: these two wait for the next Ostinato release.
     expect(audio.en).not.toMatch(/background|the app opens/i);
     expect(audio.tr).not.toMatch(/arka plan|uygulama açıl/i);
@@ -125,7 +127,7 @@ describe("Ostinato FAQ answers stay inside the proof", () => {
 describe("the rest of the Ostinato copy quotes the app for 'not uploaded' (round 2)", () => {
   type Pair = { tr: string; en: string };
   const card = ostinato.features.find((feature) => feature.body.en.startsWith("You start the microphone yourself."));
-  const highlight = project.features.find((feature) => feature.description.en.startsWith("Live camera practice is off in this release."));
+  const highlight = project.features.find((feature) => feature.description.en.startsWith("Live camera practice is off. In measured lessons"));
   const audio = answer("Is my audio sent anywhere?");
   /** Copy read through text(): its twelve other languages live in messages/content-<locale>.json. */
   const viaCatalogue: Record<string, Pair> = {
@@ -182,7 +184,11 @@ describe("the rest of the Ostinato copy quotes the app for 'not uploaded' (round
       expect(count(value, "uploaded"), value).toBe(count(value.toLowerCase(), "the app's own text says"));
       expect(value).not.toMatch(/never uploaded|Your practice stays|Audio stays/);
     }
-    for (const value of turkish) {
+    // The founder decided this one sentence of the highlight on 2027-01-01; anywhere else it stays forbidden.
+    const DECIDED = "Ses cihazında kalır. ";
+    expect(highlight!.description.tr).toContain(DECIDED);
+    for (const whole of turkish) {
+      const value = whole === highlight!.description.tr ? whole.replace(DECIDED, "") : whole;
       expect(count(value, "yüklen"), value).toBe(count(value.toLocaleLowerCase("tr"), "uygulamanın kendi metni"));
       expect(value).not.toMatch(/hiçbir zaman yüklenmez|hiçbir yere yüklenmez|Ses cihazında kalır|Pratiğin cihazında/);
     }

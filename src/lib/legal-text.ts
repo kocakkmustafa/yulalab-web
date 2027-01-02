@@ -13,6 +13,7 @@ import type { Locale } from "@/i18n/locales";
 import { withHostMove } from "@/lib/host-text";
 import { joinSentences, languageProblems, TOKEN, tokens } from "@/lib/all-languages";
 import { COMPANY_TOKENS, companyValue } from "@/lib/legal-companies";
+import { keepDates } from "@/lib/locale-format";
 import { text as publishedText } from "@/lib/localized";
 import { siteDate } from "@/lib/public-registry";
 
@@ -212,7 +213,7 @@ export function termsStart(): TermsStart | null {
 }
 
 export function termsStartText(name: keyof LegalText["termsStart"], locale: string, { from }: TermsStart): string {
-  return LEGAL_TEXT.termsStart[name][locale as Locale].replace("{from}", from);
+  return keepDates(LEGAL_TEXT.termsStart[name][locale as Locale].replace("{from}", from), locale);
 }
 
 /** The name of the shared account in a text that is shown today. */
