@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/page-reading/judge.ts",
   "publishedSha256": null,
-  "candidateSha256": "bf2fd98fb1e90d01cdddff0f3e6a9d4d0c315cdcf84b17f13ab071ba6da56b29",
+  "candidateSha256": "eb6ea13d710e4ab239d5b8ee4810791d7b1246bfea7ff796aadfb732597eca54",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "read-only sender for the pages and its verdict; sends GET only, not shipped to visitors a failed first read keeps no digest; a step counts only its own pages"
+  "reason": "read-only sender for the pages and its verdict; sends GET only, not shipped to visitors a failed first read keeps no digest; a step counts only its own pages a failed first read is tried again, the steps begin only when all are read; late answers count in their own step"
 }
