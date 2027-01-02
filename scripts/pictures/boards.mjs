@@ -164,12 +164,12 @@ function autonomy(assets) {
     Autonomous: "Runs freely — only money and the five risk-stops can pause it.",
   };
   const agent = (name, role, tools, level) => `<div class="card ag"><div class="top"><span class="av">${icon("person", 19)}</span><div><p class="t">${name}</p><p class="cap">${role} · <span class="num">${tools} tools</span></p></div><span class="pill blue">Active</span></div>
-<p class="lab">Autonomy</p><div class="seg">${LEVELS.map(([i, l]) => `<span class="${l === level ? "on" : ""}">${icon(i, 17)}${l}</span>`).join("")}</div><p class="cap">${WORDS[level]}</p><p class="cap money">${icon("lock", 13)}Money always needs your approval</p></div>`;
+<p class="lab">Autonomy</p><div class="seg">${LEVELS.map(([i, l]) => `<span class="${l === level ? "on" : ""}">${icon(i, 17)}${l}</span>`).join("")}</div><p class="cap">${WORDS[level]}</p></div>`;
   return page({
     ...assets,
     active: "Workspaces",
     css: `.gr{display:grid;grid-template-columns:1fr 1fr;gap:16px}.ag{padding:18px 20px}.top{display:flex;gap:13px;align-items:center;margin-bottom:15px}.top div{flex:1}.t{font-size:16px;font-weight:600;line-height:1.3}.top .cap{margin:0}.av{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,#3B82F6,#2563EB);color:#fff}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);border-radius:12px;margin:7px 0 9px}.seg span{display:grid;justify-items:center;gap:4px;padding:9px 4px;border-radius:9px;border:1px solid transparent;color:#9AA3B2;font-size:13px}.seg .on{color:#60A5FA;background:rgba(59,130,246,.14);border-color:rgba(59,130,246,.4);font-weight:600}.money{display:flex;gap:6px;align-items:center}.money .i{color:#60A5FA}`,
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);border-radius:12px;margin:7px 0 9px}.seg span{display:grid;justify-items:center;gap:4px;padding:9px 4px;border-radius:9px;border:1px solid transparent;color:#9AA3B2;font-size:13px}.seg .on{color:#60A5FA;background:rgba(59,130,246,.14);border-color:rgba(59,130,246,.4);font-weight:600}`,
     body: `<main><div class="head"><div><h1>Paper Lantern Studio</h1><p class="cap">4 agents configured</p></div></div>
 <div class="tabs"><span>Overview</span><span class="on">Agents</span><span>Pipelines</span><span>Runs</span><span>Memory</span></div>
 <div class="gr">${agent("Writer", "Drafts pages and letters", 3, "Balanced")}${agent("Researcher", "Finds and compares sources", 4, "Autonomous")}${agent("Reviewer", "Checks facts and tone", 2, "Balanced")}${agent("Buyer", "Prepares orders", 3, "Supervised")}</div></main>`,

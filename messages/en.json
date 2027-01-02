@@ -217,7 +217,7 @@
         "claim": "Every pipeline run shows which agent called which tool, how many tokens it spent and which decision that went into — in plain view. The cost record helps you track usage; actual charges depend on your provider.",
         "proof": "→ Primitives · providers · dated evidence on the product page",
         "detailLabel": "Audit trail",
-        "detailBody": "Tool calls and decisions are recorded. Export the full run as CSV / JSON and reconcile against your own accounting."
+        "detailBody": "Tool calls and decisions are recorded."
       },
       "lifeos": {
         "label": "On-device privacy",
@@ -389,7 +389,7 @@
       "a1Title": "Automations that stay readable.",
       "a1Body": "Automations are built from building blocks that each do one job, rather than canned templates; the flow comes from how you arrange them.",
       "a2Title": "Track run costs.",
-      "a2Body": "With cloud models you see the estimated cost of a run. Switching provider is a setting, not a rewrite.",
+      "a2Body": "With known cloud providers you see the estimated cost of a run. Switching provider is a setting, not a rewrite.",
       "s2Kicker": "02 — How it runs",
       "r1k": "Run",
       "r1v": "Tool calls and decisions are recorded.",
@@ -402,7 +402,7 @@
       "note": "",
       "interfaceNote": "Real screenshots are captured from the beta build.",
       "ctaTitle": "Start with Braavolabs.",
-      "ctaBody": "Sign up at braavolabs.com; the iOS app and the subscription are on the App Store. Ask about setup and usage by email.",
+      "ctaBody": "Sign up at braavolabs.com or in the iOS app; the subscription is on the App Store. Ask about setup and usage by email.",
       "ctaPrimary": "Open Braavolabs",
       "ctaSecondary": "Ask by email",
       "disclaimer": ""
@@ -903,7 +903,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Describe a task.",
-          "result": "A chat agent takes it on; you see the cost of every run."
+          "result": "A chat agent takes it on; with known cloud providers you see the estimated cost."
         },
         "s2": {
           "product": "LifeOS",

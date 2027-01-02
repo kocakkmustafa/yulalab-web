@@ -217,7 +217,7 @@
         "claim": "Cada ejecución de un flujo muestra qué agente llamó a qué herramienta, cuántos tokens gastó y a qué decisión correspondió el costo, a plena vista. El registro de costos te ayuda a seguir el uso; los cargos reales dependen de tu proveedor.",
         "proof": "→ Primitivas · proveedores · evidencia fechada en la página del producto",
         "detailLabel": "Registro de auditoría",
-        "detailBody": "Las llamadas a herramientas y las decisiones quedan registradas. Exporta la ejecución completa como CSV / JSON y concíliala con tu propia contabilidad."
+        "detailBody": "Las llamadas a herramientas y las decisiones quedan registradas."
       },
       "lifeos": {
         "label": "Privacidad en el dispositivo",
@@ -389,7 +389,7 @@
       "a1Title": "Automatizaciones que siguen siendo legibles.",
       "a1Body": "Las automatizaciones se construyen con bloques que hacen una sola tarea cada uno, en lugar de plantillas prefabricadas; el flujo surge de cómo los organizas.",
       "a2Title": "Haz seguimiento de los costos de ejecución.",
-      "a2Body": "Con los modelos en la nube ves el costo estimado de una ejecución. Cambiar de proveedor es una configuración, no una reescritura.",
+      "a2Body": "Con proveedores de nube conocidos ves el costo estimado de una ejecución. Cambiar de proveedor es una configuración, no una reescritura.",
       "s2Kicker": "02 — Cómo funciona",
       "r1k": "Ejecución",
       "r1v": "Las llamadas a herramientas y las decisiones quedan registradas.",
@@ -402,7 +402,7 @@
       "note": "",
       "interfaceNote": "Las capturas reales se toman de la versión beta.",
       "ctaTitle": "Empieza con Braavolabs.",
-      "ctaBody": "El registro se hace en braavolabs.com; la aplicación para iOS y la suscripción están en App Store. Consulta por correo sobre la configuración y el uso.",
+      "ctaBody": "Regístrate en braavolabs.com o en la aplicación para iOS; la suscripción está en App Store. Consulta por correo sobre la configuración y el uso.",
       "ctaPrimary": "Abrir Braavolabs",
       "ctaSecondary": "Preguntar por correo",
       "disclaimer": ""
@@ -903,7 +903,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Describe una tarea.",
-          "result": "Un agente de chat la asume; ves el costo de cada ejecución."
+          "result": "Un agente de chat la asume; con proveedores de nube conocidos ves el costo estimado."
         },
         "s2": {
           "product": "LifeOS",
