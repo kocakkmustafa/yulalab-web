@@ -94,6 +94,7 @@ describe("trial-candidate.mjs", () => {
   afterEach(() => rmSync(root, { recursive: true, force: true }));
 
   it("fills in every fact of the day, commits it and calls it main; a second time over filled-in facts too", async () => {
+    const moveDay = (await load("src/data/host-move.ts", 0)).HOST_MOVE_DAY;
     for (const [n, now, day, from] of [[1, "2027-01-10T12:00:00Z", "2027-01-10", "2027-02-19"], [2, "2027-03-01T12:00:00Z", "2027-03-01", "2027-04-10"]] as const) {
       const head = await fill(root, new Date(now));
       expect(git("rev-parse", "refs/remotes/origin/main")).toBe(head);
@@ -113,6 +114,7 @@ describe("trial-candidate.mjs", () => {
       expect((await load("src/data/legal-places.ts", n)).LEGAL_PLACES.line1).toEqual(Object.fromEntries(SUPPORTED_LOCALES.map((l: string) => [l, "Example"])));
       expect((await load("src/data/terms-starts.ts", n)).TERMS_STARTS).toEqual([{ day, told: day, from }]);
       expect((await load("src/data/mail-provider-switch.ts", n)).MAIL_PROVIDER).toBe("google");
+      expect((await load("src/data/host-move.ts", n)).HOST_MOVE_DAY).toBe(moveDay);
     }
   });
 
@@ -126,8 +128,9 @@ describe("trial-candidate.mjs", () => {
     expect(Object.keys(profile.vars).filter((name) => !name.endsWith("_DEMO_ENABLED"))).toEqual(["NEXT_PUBLIC_JOURNEY_PAGES"]);
     expect(await load("src/data/privacy-notice-switch.ts", 3)).toMatchObject({ PRIVACY_NOTICE_LIVE: false, NEXT_NOTICE_VERSION: null });
     expect((await load("src/data/host-move.ts", 3)).HOST_MOVE_DAY).toBe("2027-01-11");
+    // The full version keeps the day it finds.
     await fill(root, new Date("2027-01-12T12:00:00Z"));
-    expect((await load("src/data/host-move.ts", 4)).HOST_MOVE_DAY).toBeNull();
+    expect((await load("src/data/host-move.ts", 4)).HOST_MOVE_DAY).toBe("2027-01-11");
   });
 
   it("stops when a place is not found or the checkout is not clean", async () => {
