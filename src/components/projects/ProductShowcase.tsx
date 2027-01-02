@@ -171,58 +171,68 @@ export function ProductPrice({
   const price = productShowcase[slug]?.price;
   if (!price) return null;
 
-  return (
-    <section className="pb-24" aria-labelledby="product-price-heading">
-      <Reveal>
-        <div className="mb-8 flex flex-wrap items-center gap-3">
-          <h2 id="product-price-heading" className={KICKER}>
-            {localized(SHOWCASE_LABELS.pricing, locale)}
-          </h2>
-          {comingSoon ? (
-            <p className="inline-flex rounded-full border border-white/15 px-2.5 py-1 font-mono text-[10px] tracking-[0.16em] uppercase text-ink-300">
-              {comingSoon}
-            </p>
-          ) : null}
-        </div>
-        <div className="glass p-7 lg:p-11 flex flex-wrap items-baseline gap-x-12 gap-y-6">
-          {price.plan ? (
-            <p className="w-full font-mono text-[11px] tracking-[0.16em] uppercase text-ink-300">{price.plan}</p>
-          ) : null}
-          {([
-            [price.monthly, SHOWCASE_LABELS.perMonth],
-            ...(price.yearly ? [[price.yearly, SHOWCASE_LABELS.perYear] as const] : []),
-          ] as const).map(([amount, period]) => (
-            <p key={period.en} className="flex flex-wrap items-baseline gap-x-3 wrap-long">
-              <span className="font-grotesk font-semibold text-[clamp(32px,4vw,56px)] tracking-tight text-ink-50" dir="ltr">
-                {formatPrice(amount, locale)}
-              </span>
-              <span className="font-mono text-[11px] tracking-[0.16em] uppercase text-ink-300">
-                {localized(period, locale)}
-              </span>
-            </p>
-          ))}
-          {BILLING_NOTES_LIVE && slug === "braavolabs" ? (
+  const priceNote = price.store || price.note ? (
+    <p className="w-full max-w-[66ch] text-[13px] leading-[1.7] text-ink-400">
+      {localized(price.note ?? SHOWCASE_LABELS.storePriceNote, locale)}
+    </p>
+  ) : null;
+  // While the switch is off the section holds the card alone, so that the built page stays as it was.
+  const card = (
+    <Reveal>
+      <div className="mb-8 flex flex-wrap items-center gap-3">
+        <h2 id="product-price-heading" className={KICKER}>
+          {localized(SHOWCASE_LABELS.pricing, locale)}
+        </h2>
+        {comingSoon ? (
+          <p className="inline-flex rounded-full border border-white/15 px-2.5 py-1 font-mono text-[10px] tracking-[0.16em] uppercase text-ink-300">
+            {comingSoon}
+          </p>
+        ) : null}
+      </div>
+      <div className="glass p-7 lg:p-11 flex flex-wrap items-baseline gap-x-12 gap-y-6">
+        {price.plan ? (
+          <p className="w-full font-mono text-[11px] tracking-[0.16em] uppercase text-ink-300">{price.plan}</p>
+        ) : null}
+        {([
+          [price.monthly, SHOWCASE_LABELS.perMonth],
+          ...(price.yearly ? [[price.yearly, SHOWCASE_LABELS.perYear] as const] : []),
+        ] as const).map(([amount, period]) => (
+          <p key={period.en} className="flex flex-wrap items-baseline gap-x-3 wrap-long">
+            <span className="font-grotesk font-semibold text-[clamp(32px,4vw,56px)] tracking-tight text-ink-50" dir="ltr">
+              {formatPrice(amount, locale)}
+            </span>
+            <span className="font-mono text-[11px] tracking-[0.16em] uppercase text-ink-300">
+              {localized(period, locale)}
+            </span>
+          </p>
+        ))}
+        {BILLING_NOTES_LIVE && slug === "braavolabs" ? (
+          <>
             <p data-testid="own-key-model-cost" className="w-full max-w-[66ch] text-[13px] leading-[1.7] text-ink-300">
               {localized(OWN_KEY_MODEL_COST, locale)}
             </p>
-          ) : null}
-          {price.store || price.note ? (
-            <p className="w-full max-w-[66ch] text-[13px] leading-[1.7] text-ink-400">
-              {localized(price.note ?? SHOWCASE_LABELS.storePriceNote, locale)}
-            </p>
-          ) : null}
-        </div>
-      </Reveal>
+            {priceNote}
+          </>
+        ) : priceNote}
+      </div>
+    </Reveal>
+  );
+
+  return (
+    <section className="pb-24" aria-labelledby="product-price-heading">
       {BILLING_NOTES_LIVE ? (
-        <Reveal>
-          <div className="mt-4 glass p-7 lg:p-11" data-testid="cancel-and-refunds">
-            <h2 className={`${KICKER} mb-4`}>{localized(CANCEL_AND_REFUNDS.title, locale)}</h2>
-            <p className="max-w-[66ch] text-[14.5px] leading-[1.7] text-ink-300 text-pretty">
-              {localized(CANCEL_AND_REFUNDS.body, locale)}
-            </p>
-          </div>
-        </Reveal>
-      ) : null}
+        <>
+          {card}
+          <Reveal>
+            <div className="mt-4 glass p-7 lg:p-11" data-testid="cancel-and-refunds">
+              <h2 className={`${KICKER} mb-4`}>{localized(CANCEL_AND_REFUNDS.title, locale)}</h2>
+              <p className="max-w-[66ch] text-[14.5px] leading-[1.7] text-ink-300 text-pretty">
+                {localized(CANCEL_AND_REFUNDS.body, locale)}
+              </p>
+            </div>
+          </Reveal>
+        </>
+      ) : card}
     </section>
   );
 }
