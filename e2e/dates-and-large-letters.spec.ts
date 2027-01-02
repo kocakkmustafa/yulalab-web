@@ -98,8 +98,9 @@ for (const path of NARROW) {
     for (const locale of SUPPORTED_LOCALES) {
       await page.setViewportSize({ width: 320, height: 800 });
       await page.goto(localePath(locale, path));
-      // A build with the studio off sends this address to /contact: nothing of the studio is there to look at.
-      test.skip(!new URL(page.url()).pathname.endsWith(path), `${path} is switched off in this build`);
+      // A build with the studio off sends /studio to /contact; the page a visitor gets there is looked at. No other address moves.
+      const shown = new URL(page.url()).pathname;
+      expect(shown, `${locale} ${path}`).toBe(localePath(locale, path === "/studio" && !shown.endsWith(path) ? "/contact" : path));
       await page.evaluate(() => document.fonts.ready);
       for (const [width, size] of [[320, ""], [390, ""], [768, ""], [1280, ""], [320, "200%"], [390, "200%"], ...(path === "/consulting" ? [[768, "200%"] as const] : [])] as const) {
         await page.setViewportSize({ width, height: 800 });
