@@ -19,7 +19,8 @@ a shortened run proves nothing.
 
 GET only: the pages, languages and shares of `../load/scenarios.ts`, each visitor the scripts and styles of the first page
 once, and `/api/health` every 15 seconds. No redirect is followed. Before the steps every support and legal page is read
-once and kept as a digest of its words.
+once and kept as a digest of its words. A read that gets no good answer is tried three times in all; if a page still
+cannot be read, the steps do not start and the report names it.
 
 | Step | Visitors | Ends after | Between two pages |
 |---|---|---|---|
@@ -41,7 +42,7 @@ as before, no page made on demand, and one alone afterwards not slower by the me
 
 5 unwanted answers in 30 s (5xx, broken, no answer in 10 s, wrong page) · one 429, 1015, 1102 or 1103 · one wrong support
 or legal page · health not `ok` twice in a row · p95 of the pages over 2 s for 30 s · 7,500 pages. Ctrl-C stops at once.
-After a stop nobody starts it again that day; look at the site from a second network.
+It does not start again by itself.
 
 The report is a `.txt` and a `.json` in the folder given. It holds no network address of the sender.
 

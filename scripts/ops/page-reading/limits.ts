@@ -16,6 +16,8 @@ export const STEPS: readonly Step[] = [
 /** New visitors of a step arrive evenly over its first seconds, which count as part of it. */
 export const RAMP_SECONDS = 30;
 
+/** A support or legal page that cannot be read before the steps is tried this often, then the run does not start. */
+export const FIRST_READ = { tries: 3, pauseMs: 2_000 } as const;
 export const STOP = { windowMs: 30_000, unwanted: 5, slowMs: 2_000, slowAtLeast: 3, healthInARow: 2 } as const;
 export const GOOD = { errorShareBelow: 0.005, pageP95Ms: 500, aloneAfterTimes: 1.5, aloneAfterMs: 50 } as const;
 /** From here on the sender itself was the narrow place, and a slow time says nothing about the site. */

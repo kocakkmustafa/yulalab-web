@@ -3,7 +3,7 @@ import { GOOD, NARROW, STOP } from "./limits";
 
 export type Kind = "page" | "file" | "health";
 export type Outcome = "ok" | "server" | "broken" | "timeout" | "wrong" | "legal" | "429" | "1015" | "1102" | "1103";
-export type Sample = { step: number; kind: Kind; /** Of the answer, since the start. */ at: number; ms: number; outcome: Outcome; legal?: boolean; madeOnDemand?: boolean };
+export type Sample = { step: number; kind: Kind; /** Of the answer, since the start. */ at: number; ms: number; outcome: Outcome; legal?: boolean; path?: string; madeOnDemand?: boolean };
 
 export function percentile(values: readonly number[], share: number): number | null {
   if (!values.length) return null;
@@ -16,7 +16,8 @@ const REFUSALS = new Set<Outcome>(["429", "1015", "1102", "1103"]);
 export function stopReason(samples: readonly Sample[], now: number, pages: number, maxPages: number): string | null {
   const refused = samples.find((s) => REFUSALS.has(s.outcome));
   if (refused) return `the host answered ${refused.outcome}`;
-  if (samples.some((s) => s.outcome === "legal")) return "a support or legal page was wrong";
+  const wrong = samples.find((s) => s.outcome === "legal");
+  if (wrong) return `a support or legal page was wrong${wrong.path ? `: ${wrong.path}` : ""}`;
   const recent = samples.filter((s) => s.at > now - STOP.windowMs);
   const unwanted = recent.filter((s) => s.outcome !== "ok").length;
   if (unwanted >= STOP.unwanted) return `${unwanted} unwanted answers within 30 s`;
@@ -44,7 +45,8 @@ export type State = "holds" | "red" | "not proven";
 export type Check = { name: string; state: State; measured: string };
 export type Verdict = { verdict: "passed" | "failed" | "not proven"; why: string[]; checks: Check[] };
 
-export function judge(samples: readonly Sample[], { stopped, shortened, steps, sender }: { stopped: string | null; shortened: boolean; steps: number; sender: Sender }): Verdict {
+type About = { stopped: string | null; shortened: boolean; steps: number; sender: Sender; /** Support and legal pages never read well. */ unread: number };
+export function judge(samples: readonly Sample[], { stopped, shortened, steps, sender, unread }: About): Verdict {
   const narrow = narrowPlaces(sender);
   /** A slow time is the site's only when the sender had room and its line is known. */
   const slowState: State = narrow.length || sender.lineMbit === null ? "not proven" : "red";
@@ -64,7 +66,10 @@ export function judge(samples: readonly Sample[], { stopped, shortened, steps, s
   const checks: Check[] = [
     { name: "unwanted errors under 0.5 %", measured: `${errors} of ${samples.length}`, state: !samples.length ? "not proven" : errors / samples.length < GOOD.errorShareBelow ? "holds" : "red" },
     time("pages p95 at most 500 ms", p95 === null ? null : p95 <= GOOD.pageP95Ms, `${p95 ?? "none"} ms`),
-    { name: "support and legal pages word for word", measured: `${wrong} wrong of ${legal.length}`, state: wrong ? "red" : legal.length ? "holds" : "not proven" },
+    {
+      name: "support and legal pages word for word", measured: `${wrong} wrong of ${legal.length}${unread ? `, ${unread} pages never read` : ""}`,
+      state: wrong ? "red" : legal.length && !unread ? "holds" : "not proven",
+    },
     { name: "no page made on demand", measured: `${onDemand}`, state: onDemand ? "red" : samples.length ? "holds" : "not proven" },
     time("one alone afterwards as quick as before", before === null || after === null ? null : !slower,
       `median ${before ?? "none"} ms before, ${after ?? "none"} ms after (p95, shown only: ${percentile(first, 0.95) ?? "none"} and ${percentile(last, 0.95) ?? "none"} ms)`),

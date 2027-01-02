@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { ALL_PAGES } from "../scripts/ops/load/scenarios";
 import { judge, narrowPlaces, percentile, type Sample, type Sender, stopReason } from "../scripts/ops/page-reading/judge";
-import { ALONE_THINK_MS, CEILING, GOOD, HEALTH_EVERY_MS, RAMP_SECONDS, STEPS, STOP, THINK_MS, TIMEOUT_MS } from "../scripts/ops/page-reading/limits";
+import { ALONE_THINK_MS, CEILING, FIRST_READ, GOOD, HEALTH_EVERY_MS, RAMP_SECONDS, STEPS, STOP, THINK_MS, TIMEOUT_MS } from "../scripts/ops/page-reading/limits";
 import { createRun, filesOf, madeOnDemand, type Options, refusalOf, wordsOf } from "../scripts/ops/page-reading/sender";
 import { localTarget } from "../scripts/ops/page-reading/target";
 
@@ -37,7 +37,7 @@ async function site(reply: (url: string, count: number) => Reply = usual) {
   closers.push(() => new Promise((resolve) => { server.closeAllConnections(); server.close(() => resolve()); }));
   return { seen, target: localTarget((server.address() as AddressInfo).port) };
 }
-const quick: Options = { steps: [{ name: "a", visitors: 3, seconds: 1 }], rampSeconds: 0.01, thinkMs: () => 20, healthEveryMs: 50 };
+const quick: Options = { firstReadPauseMs: 10, steps: [{ name: "a", visitors: 3, seconds: 1 }], rampSeconds: 0.01, thinkMs: () => 20, healthEveryMs: 50 };
 const pagePaths = new Set(ALL_PAGES.map((one) => one.path));
 const isLegal = (url: string) => ALL_PAGES.some((one) => one.legal && one.path === url);
 /** After the digest of the 70 legal and support pages is taken. */
@@ -95,9 +95,33 @@ describe("the run", () => {
     expect(result.stopped).toBeNull();
     expect(result.samples.filter((one) => one.outcome !== "ok")).toHaveLength(1);
     expect(result.samples.filter((one) => one.legal && one.step === 0).length).toBeGreaterThan(0);
-    const verdict = judge(result.samples, { stopped: null, shortened: false, steps: 1, sender: result.sender });
+    const verdict = judge(result.samples, { stopped: null, shortened: false, steps: 1, sender: result.sender, unread: result.legalPagesUnread });
     expect(verdict.checks[2]).toMatchObject({ state: "holds" });
   });
+
+  it.each([
+    ["answers with an error", { status: 500, body: "oops" }, /\/ar\/terms could not be read before the steps/, 3],
+    ["is another page", { body: "<html lang=\"ar\">oops</html>" }, /legal page was wrong: \/ar\/terms/, 1],
+  ])("does not start when a legal page always %s, and names it", async (_name, reply, reason, asked) => {
+    const { target, seen } = await site((url) => (url === "/ar/terms" ? reply : usual(url)));
+    const result = await createRun(target, { ...quick, steps: [{ name: "a", visitors: 1, pages: 3 }] }).run();
+    expect(result.stopped).toMatch(reason);
+    expect(seen.filter((one) => one.url === "/ar/terms")).toHaveLength(asked);
+    expect(result.steps).toEqual([]);
+    expect(result.samples.some((one) => one.step >= 0)).toBe(false);
+    expect(result.legalPagesUnread).toBeGreaterThan(0);
+    expect(judge(result.samples, { stopped: result.stopped, shortened: false, steps: 1, sender: result.sender, unread: result.legalPagesUnread }).verdict).toBe("failed");
+  });
+
+  it("counts what was still open at the end of a step in that step, not in the next one", async () => {
+    // Slow pages: when somebody is to read alone, the three before are still waiting for theirs.
+    const { target } = await site((url, count) => (later(url, count) ? { ...usual(url), delayMs: 300 } : usual(url)));
+    const result = await createRun(target, { ...quick, steps: [{ name: "a", visitors: 3, seconds: 1 }, { name: "b", visitors: 1, pages: 3 }] }).run();
+    expect(result.stopped).toBeNull();
+    expect(result.steps[1].pages).toBe(3);
+    const pages = result.samples.filter((one) => one.kind === "page" && one.step >= 0);
+    expect(result.steps[0].pages + result.steps[1].pages).toBe(pages.length);
+  }, 15_000);
 
   it("still sees a change of a legal page whose first read failed", async () => {
     const { target } = await site((url, count) => {
@@ -164,6 +188,7 @@ describe("figures", () => {
     expect(STEPS.map((one) => [one.visitors, one.seconds ?? `${one.pages} pages`])).toEqual([[1, "100 pages"], [50, 120], [150, 300], [1, "100 pages"]]);
     expect([STEPS[0].think, STEPS[1].think, STEPS[2].think, STEPS[3].think]).toEqual([ALONE_THINK_MS, undefined, undefined, ALONE_THINK_MS]);
     expect([ALONE_THINK_MS.min, ALONE_THINK_MS.max, RAMP_SECONDS, GOOD.aloneAfterTimes, GOOD.aloneAfterMs]).toEqual([1_000, 2_000, 30, 1.5, 50]);
+    expect(FIRST_READ).toEqual({ tries: 3, pauseMs: 2_000 });
     expect([THINK_MS.min, THINK_MS.max, TIMEOUT_MS, HEALTH_EVERY_MS]).toEqual([5_000, 15_000, 10_000, 15_000]);
     expect(STOP).toEqual({ windowMs: 30_000, unwanted: 5, slowMs: 2_000, slowAtLeast: 3, healthInARow: 2 });
   });
@@ -203,7 +228,7 @@ describe("figures", () => {
 
   const calm: Sender = { processorShare: 0.1, standstillP99Ms: 12, standstillMaxMs: 20, peakMbit: 5, lineMbit: 100, loadAtStart: 0.5 };
   const good = [...many(200, { step: 0 }), ...many(200, { step: 3, ms: 110 }), one({ legal: true })];
-  const verdictOf = (samples: Sample[], over: Partial<Parameters<typeof judge>[1]> = {}) => judge(samples, { stopped: null, shortened: false, steps: 4, sender: calm, ...over });
+  const verdictOf = (samples: Sample[], over: Partial<Parameters<typeof judge>[1]> = {}) => judge(samples, { stopped: null, shortened: false, steps: 4, sender: calm, unread: 0, ...over });
 
   it("give a verdict from the five limits", () => {
     expect(percentile([5, 1, 4, 2, 3], 0.95)).toBe(5);
@@ -223,6 +248,7 @@ describe("figures", () => {
     expect(verdictOf(good, { stopped: "by hand" }).verdict).toBe("failed");
     expect(verdictOf(good, { shortened: true }).verdict).toBe("not proven");
     expect(verdictOf(many(10)).verdict).toBe("not proven");
+    expect(verdictOf(good, { unread: 1 })).toMatchObject({ verdict: "not proven" });
   });
 
   it("call a slow time not proven where the sender was the narrow place or its line is unknown", () => {

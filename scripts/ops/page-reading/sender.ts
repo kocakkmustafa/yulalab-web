@@ -11,7 +11,7 @@ import { monitorEventLoopDelay } from "node:perf_hooks";
 import { gunzipSync } from "node:zlib";
 import { ALL_PAGES, type Page, pickLocale, pickPage } from "../load/scenarios";
 import { type Kind, type Outcome, percentile, type Sample, type Sender, stopReason } from "./judge";
-import { CEILING, HEALTH_EVERY_MS, RAMP_SECONDS, type Step, STEPS, THINK_MS, TIMEOUT_MS } from "./limits";
+import { CEILING, FIRST_READ, HEALTH_EVERY_MS, RAMP_SECONDS, type Step, STEPS, THINK_MS, TIMEOUT_MS } from "./limits";
 import { checked, PUBLIC_ORIGIN, type Target } from "./target";
 
 const AGENT = "yulalab-page-reading/1";
@@ -43,10 +43,10 @@ type Answer = { status: number; body: string; headers: Headers; error?: "timeout
 export type Options = {
   steps?: readonly Step[]; rampSeconds?: number; thinkMs?: () => number; healthEveryMs?: number; timeoutMs?: number;
   /** Below the ceiling, never above it. */
-  maxPages?: number; pagesPerSecond?: number; lineMbit?: number | null; random?: () => number;
+  maxPages?: number; pagesPerSecond?: number; lineMbit?: number | null; random?: () => number; firstReadPauseMs?: number;
 };
 export type StepReport = { name: string; visitors: number; seconds: number; requests: number; pages: number; errors: Partial<Record<Outcome, number>>; p50: number | null; p95: number | null; p99: number | null };
-export type Run = { stopped: string | null; samples: Sample[]; pagesSent: number; legalPagesKept: number; steps: StepReport[]; visitorsAtOnce: number; requestsAtOnce: number; sender: Sender };
+export type Run = { stopped: string | null; samples: Sample[]; pagesSent: number; legalPagesKept: number; legalPagesUnread: number; steps: StepReport[]; visitorsAtOnce: number; requestsAtOnce: number; sender: Sender };
 
 export function createRun(target: Target, options: Options = {}) {
   const origin = checked(target);
@@ -182,10 +182,10 @@ export function createRun(target: Target, options: Options = {}) {
       // A legal page names itself, so that no error page is ever kept as the right one.
       const right = fine && answer.body.includes(`<link rel="canonical" href="${PUBLIC_ORIGIN}${wanted.path}"`)
         && (before === undefined || before === digest(answer.body));
-      // Only a right answer is kept: where the first read failed, the first right one after it.
+      // Only a right answer is kept; the steps begin only when every such page has one.
       if (right && before === undefined) kept.set(wanted.path, digest(answer.body));
       return serverOr(answer, right, "legal");
-    }, (answer) => ({ legal: wanted.legal, madeOnDemand: answer.status === 200 && madeOnDemand(answer.headers) }));
+    }, (answer) => ({ legal: wanted.legal, ...(wanted.legal ? { path: wanted.path } : {}), madeOnDemand: answer.status === 200 && madeOnDemand(answer.headers) }));
   }
 
   const health = () => ask("health", HEALTH, (answer) => {
@@ -194,10 +194,17 @@ export function createRun(target: Target, options: Options = {}) {
     return serverOr(answer, answer.status === 200 && ok);
   });
 
-  /** Before the steps: every support and legal page once, kept as a digest. */
+  const legalPages = ALL_PAGES.filter((one) => one.legal);
+  /** Before the steps: every support and legal page is read and kept as a digest, or the run does not start. */
   async function keepLegalPages(): Promise<void> {
-    for (const wanted of ALL_PAGES.filter((one) => one.legal)) {
-      if (!(await page(wanted)) || stopping()) return;
+    for (const wanted of legalPages) {
+      for (let tries = 1; !kept.has(wanted.path) && !stopping(); tries += 1) {
+        if (!(await page(wanted))) return;
+        if (kept.has(wanted.path)) break;
+        if (tries >= FIRST_READ.tries) stop(`${wanted.path} could not be read before the steps`);
+        else await wait(options.firstReadPauseMs ?? FIRST_READ.pauseMs);
+      }
+      if (stopping()) return;
     }
   }
 
@@ -238,7 +245,7 @@ export function createRun(target: Target, options: Options = {}) {
     };
     const ticker = setInterval(() => { measure(); check(); }, 1_000);
     let healthTimer: ReturnType<typeof setInterval> | undefined;
-    const reports: StepReport[] = [];
+    const begun: { name: string; visitors: number; seconds: number }[] = [];
     const visitors: { leave: boolean; done: Promise<void> }[] = [];
     const leftBehind: Promise<void>[] = [];
     let mostVisitors = 0;
@@ -270,15 +277,7 @@ export function createRun(target: Target, options: Options = {}) {
         // Who has read their pages is gone, and no longer one of the visitors of the next step.
         if (plan.seconds === undefined) await Promise.all(visitors.splice(0).map((one) => one.done));
         else await wait(from + plan.seconds * 1_000 - performance.now());
-        const mine = samples.filter((s) => s.step === index);
-        const pages = mine.filter((s) => s.kind === "page");
-        const times = pages.filter((s) => s.outcome === "ok").map((s) => s.ms);
-        const errors: StepReport["errors"] = {};
-        for (const s of mine) if (s.outcome !== "ok") errors[s.outcome] = (errors[s.outcome] ?? 0) + 1;
-        reports.push({
-          name: plan.name, visitors: goal, seconds: Math.round((performance.now() - from) / 1_000), requests: mine.length, pages: pages.length, errors,
-          p50: percentile(times, 0.5), p95: percentile(times, 0.95), p99: percentile(times, 0.99),
-        });
+        begun.push({ name: plan.name, visitors: goal, seconds: Math.round((performance.now() - from) / 1_000) });
       }
     } finally {
       for (const one of visitors) one.leave = true;
@@ -288,8 +287,17 @@ export function createRun(target: Target, options: Options = {}) {
       lag.disable();
       agent.destroy();
     }
+    // Counted at the end: an answer that came after its step was over still belongs to it.
+    const reports = begun.map((one, index): StepReport => {
+      const mine = samples.filter((s) => s.step === index);
+      const pages = mine.filter((s) => s.kind === "page");
+      const times = pages.filter((s) => s.outcome === "ok").map((s) => s.ms);
+      const errors: StepReport["errors"] = {};
+      for (const s of mine) if (s.outcome !== "ok") errors[s.outcome] = (errors[s.outcome] ?? 0) + 1;
+      return { ...one, requests: mine.length, pages: pages.length, errors, p50: percentile(times, 0.5), p95: percentile(times, 0.95), p99: percentile(times, 0.99) };
+    });
     return {
-      stopped, samples, pagesSent, legalPagesKept: kept.size, steps: reports, visitorsAtOnce: mostVisitors, requestsAtOnce: mostOpen,
+      stopped, samples, pagesSent, legalPagesKept: kept.size, legalPagesUnread: legalPages.length - kept.size, steps: reports, visitorsAtOnce: mostVisitors, requestsAtOnce: mostOpen,
       sender: {
         processorShare: Math.round(processorShare * 100) / 100, standstillP99Ms: Math.round(lag.percentile(99) / 1e6) || 0,
         standstillMaxMs: Math.round(lag.max / 1e6), peakMbit: Math.round(peakMbit * 10) / 10,

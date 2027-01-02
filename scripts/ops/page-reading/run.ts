@@ -78,7 +78,7 @@ async function main() {
   process.on("SIGINT", () => stop("stopped by hand")).on("SIGTERM", () => stop("stopped by hand"));
   const startedAt = new Date().toISOString();
   const result = await run();
-  const verdict = judge(result.samples, { stopped: result.stopped, shortened: args.scale < 1, steps: STEPS.length, sender: result.sender });
+  const verdict = judge(result.samples, { stopped: result.stopped, shortened: args.scale < 1, steps: STEPS.length, sender: result.sender, unread: result.legalPagesUnread });
   const file = path.join(out, `page-reading-${startedAt.replaceAll(":", "")}`);
   const report = text(target, result, verdict);
   writeFileSync(`${file}.json`, JSON.stringify({ startedAt, node: process.version, public: target.public, scale: args.scale, verdict, ...result }, null, 2));
