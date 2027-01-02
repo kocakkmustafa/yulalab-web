@@ -47,7 +47,7 @@ function page(locale: Locale, request: Request): string {
 <h1>${t.settings}</h1>
 ${body}
 </main>
-<p><a href="${localePath(locale)}">Yula Lab</a></p>
+<footer><p><a href="${localePath(locale)}">Yula Lab</a></p></footer>
 </body>
 </html>
 `;

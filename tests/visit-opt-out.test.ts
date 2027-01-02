@@ -54,6 +54,8 @@ describe("/api/events/opt-out", () => {
         ["speed", "no", `${t.speed}: ${t.no}`, t.no], ["speed", "yes", `${t.speed}: ${t.yes}`, t.yes],
       ]);
       expect(new Set(buttons.map((b) => b[0])).size).toBe(1);
+      // Nothing of the page lies outside a landmark.
+      expect(html).toMatch(/<\/main>\n<footer>.*<\/footer>\n<\/body>/);
     }
   });
 

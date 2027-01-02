@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/data/reply-time-switch.ts",
+  "publishedSha256": null,
+  "candidateSha256": "ec7c26d1be1e8600bc643c7d2485f13418b7426a3e94dac75a6a2f1de97949a7",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "ORD-WEBSITE-096: the reply-time sentence in 14 languages and the shorter language notice of the contact and studio pages, both behind one switch that is off; tests of both states."
+}

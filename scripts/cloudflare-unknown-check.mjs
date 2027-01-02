@@ -13,9 +13,9 @@ const german = (url) => `/de${url}`;
 /** Beside the two private pages (YL-092), which have files of their own. */
 const BESIDE_PRIVATE = ["/data-request", "/data-request/none", "/data-request/verifyx", "/motion/none", "/motion/consent/x"];
 /** Addresses that belong to no page. */
-export const UNKNOWN = ["/yok-boyle", "/yok-boyle?x=1&token=made-up", "/yok%20boyle", "/%C3%A7ay", "/constructor", "/privacy/none", "/projects/x/y", "/consulting/x", ...BESIDE_PRIVATE, "/tr/yok-boyle", ...[...BESIDE_PRIVATE, "/yok-boyle", "/yok/boyle", "/x.txt", "/privacy/none/x", "/projects/x/y", "/manifestox", "/prototype"].map(german)];
-/** Addresses that must stay as they were: hidden pages, names nobody knows below a real page, odd spellings, the service addresses. */
-const STAYS = ["/en/yok-boyle", "/yok/boyle", "/yok/boyle/yok", "/press", "/de/press", "/projects/yok-boyle", "/de/projects/yok-boyle", "/notes/yok-boyle", "/prototype/contact", "/prototype/projects/lifeos", `/${SOURCE_PAGE}`, `/de/${SOURCE_PAGE}`, "/yok-boyle/", "/de/yok-boyle/",
+export const UNKNOWN = ["/yok-boyle", "/yok-boyle?x=1&token=made-up", "/yok%20boyle", "/%C3%A7ay", "/constructor", "/privacy/none", "/projects/yok-boyle", "/projects/LifeOS", "/projects/constructor", "/notes/yok-boyle", "/projects/x/y", "/consulting/x", ...BESIDE_PRIVATE, "/tr/yok-boyle", ...[...BESIDE_PRIVATE, "/yok-boyle", "/yok/boyle", "/x.txt", "/privacy/none/x", "/projects/yok-boyle", "/projects/x.txt", "/notes/yok%20boyle", "/projects/x/y", "/manifestox", "/prototype"].map(german)];
+/** Addresses that must stay as they were: hidden pages, odd spellings, the service addresses. */
+const STAYS = ["/en/yok-boyle", "/yok/boyle", "/yok/boyle/yok", "/press", "/de/press", "/projects/burunfarki", "/de/projects/%6Cifeos", "/de/projects/yok-boyle/", "/prototype/contact", "/prototype/projects/lifeos", `/${SOURCE_PAGE}`, `/de/${SOURCE_PAGE}`, "/yok-boyle/", "/de/yok-boyle/",
   "/TR/yok-boyle", "/DE/yok-boyle", "/sv/yok-boyle", "/wp/x.php", "/x.php", "/yok.php", "//yok", "/de//yok", "/%ff", "/_next/data/x/index.json", "/_next/static/none.js", "/links", "/de/links", "/studio", "/de/studio", "/data-request/verify", "/motion/consent",
   ...["/data-request/verify", "/motion/consent"].flatMap((p) => [`${p}/`, `/en${p}`, `/TR${p}`, `/de${p}/`, `/${p}`, `/de/${p}`, `/${p.slice(1).replace("/", "%2F")}`]),
   "/api/none", "/api/health", "/api/health/deep", "/api/leads", "/api/events", "/api/events/opt-out", "/api/mail", "/api/purge", "/api/data-request", "/api/challenge?purpose=lead"];
@@ -30,6 +30,12 @@ const head = (html) => ["<html[^>]*lang=\"[^\"]*\"", "<title>[^<]*</title>", "<m
  * the shorter tag, and both have the header.
  */
 const seen = (html) => html.replace(/<script[\s\S]*?<\/script>|<link rel="(?:preload|modulepreload)"[^>]*>|<template[^>]*>|<\/template>|<!--[\s\S]*?-->|<meta name="robots" content="noindex, nofollow"\/>/g, "");
+/**
+ * A name nobody knows below a real page: Next makes that page for the request, so it has the headers and the style sheets of a
+ * page that is no file. What the ready page must equal is the old answer to an address without such a route.
+ */
+const BELOW_A_PAGE = / · (\/de)?\/(?:projects|notes)\/[^/]+$/;
+const besides = (name) => name.replace(BELOW_A_PAGE, " · $1/yok-boyle");
 /** The asset layer makes the ETag of a file from the copy it serves, and Next says "identity" for a page it streams. */
 const headers = (r) => JSON.stringify(Object.entries(r.headers).filter(([k, v]) => !(k === "content-encoding" && v === "identity") && !(k === "etag" && "cf-cache-status" in r.headers)).sort());
 const plain = (r) => JSON.stringify([r.status, headers(r), r.body]).replace(/nonce(-|=\\+")[\w+/=-]+/g, "nonce").replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "time");
@@ -56,13 +62,18 @@ export async function askAll(ask, pages) {
 export function compareUnknown(before, now, file, check) {
   const files = new Map(SUPPORTED_LOCALES.map((l) => [file(l), l]));
   let fromFile = 0;
-  for (const [name, old] of before) {
+  for (const [name, own] of before) {
     const r = now.get(name);
+    let old = own;
     if (name.startsWith("stays")) {
       check(plain(r) === plain(old), `${name}: was ${old.status}, is ${r.status}, or another header or text`);
       // Next itself has the page of this one address ready, with the same text.
       check(!files.has(r.body) || name.includes(SOURCE_PAGE), `${name}: answered from the not-found file`);
       continue;
+    }
+    if (BELOW_A_PAGE.test(name)) {
+      old = before.get(besides(name));
+      check(r.status === own.status && head(own.body).join() === head(old.body).join() && seen(own.body) === seen(old.body), `${name}: a visitor saw another page here than at ${besides(name)}`);
     }
     check(r.status === old.status && headers(r) === headers(old), `${name}: status or a header changed: ${old.status} ${JSON.stringify(old.headers)} -> ${r.status} ${JSON.stringify(r.headers)}`);
     check(!files.has(old.body) || old.body === "", `${name}: the old way was not the old way`);

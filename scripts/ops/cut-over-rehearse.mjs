@@ -17,7 +17,7 @@ import { STATIC_ANSWERS } from "../cloudflare-static-answers.mjs";
 import { buildRecord, PROFILES, readProfile, RECORD } from "../cloudflare-profile.mjs";
 import { LOCALE_LABELS, SUPPORTED_LOCALES } from "../../src/i18n/locales.ts";
 import { copyStaticPages, listRootPages, plainPrerender, writeReadyFiles } from "../cloudflare-static-config.mjs";
-import { SOURCE_PAGE, writeUnknownPages } from "../cloudflare-unknown-address.mjs";
+import { namesWithPage, SOURCE_PAGE, writeUnknownPages } from "../cloudflare-unknown-address.mjs";
 import { listRootAddresses, OTHER_LOCALES, rootAddresses } from "../cloudflare-root-address.mjs";
 import { CONTACT_PAGE, DELETION_FORMS, EMPTY_CONTACT_FORM, ROOT_STATIC_PAGES } from "../cloudflare-root-pages.mjs";
 import { checkCandidate, FORM_PAGES, languages, namesRead, rowsFor } from "./cut-over-check.mjs";
@@ -42,7 +42,7 @@ const PARTS = ["src", "messages", "public/manifest.webmanifest", "public/portfol
 /**
  * A copy of this checkout as it has to be on the day. The privacy text itself is not written: only its switch. What the checkout
  * already holds of the day is written over, so the rehearsal is the same before and on it.
- * @param {"sendgrid" | "google"} [sender] the faults below are those of a candidate with the first
+ * @param {"sendgrid" | "google" | "ses"} [sender] the faults below are those of a candidate with the first
  * @param {"full" | "first move"} [kind]
  */
 export function makeCandidate(sender = "sendgrid", kind = "full") {
@@ -56,6 +56,8 @@ export function makeCandidate(sender = "sendgrid", kind = "full") {
   // In the first move the file names only what is on: what it does not name is off.
   const lines = SETTINGS.filter((r) => r.place === "file" && (!first || r.name === "NEXT_PUBLIC_JOURNEY_PAGES")).map((r) => `    "${r.name}": "${r.day}",\n`).join("");
   edit(FILE, (s) => s.replace(/("vars": \{\n)[\s\S]*?(\s*"LIFEOS_DEMO_ENABLED")/, (_, open, rest) => `${open}${lines}${rest}`));
+  // A first move has no database yet.
+  if (first) edit(FILE, (s) => s.replace(/ *"hyperdrive": \[[^\]]*\],\n/, ""));
   write(SWITCH, first ? "export const PRIVACY_NOTICE_LIVE: boolean = false;\nexport const NEXT_NOTICE_VERSION: string | null = null;\n"
     : 'export const PRIVACY_NOTICE_LIVE: boolean = true;\nexport const NEXT_NOTICE_VERSION: string | null = "2000-01-01";\n');
   const set = (f, pattern, to) => edit(f, (s) => {
@@ -166,7 +168,7 @@ function writeBuild(root, write, head, first) {
     write(`${file}.html`, html);
     return { locale, source: path.join(root, `${file}.html`) };
   });
-  writeUnknownPages(path.join(root, ".open-next"), path.join(root, ".open-next/assets"), unknown);
+  writeUnknownPages(path.join(root, ".open-next"), path.join(root, ".open-next/assets"), unknown, namesWithPage(english.map((page) => `/en${page.url}`)));
   const robots = "User-Agent: *\nAllow: /\nSitemap: https://yulalab.com/sitemap.xml\n";
   write(`${cache}/APP_ROUTE/h1/$/robots.txt.cache`, JSON.stringify({ type: "route", body: robots }));
   for (const url of STATIC_ANSWERS) write(`.open-next/assets${url}`, url === "/robots.txt" ? robots : "x");
@@ -255,6 +257,7 @@ export const FAULTS = {
   "studio on, the other forms off": setting("LEADS_ENABLED", "0", /studio form on while/),
   "forms on without mail": onSheet("site", "SENDGRID_API_KEY", "missing", /forms on without mail/),
   "mail sent by Google, its key not entered": { ...onSheet("site", "MAIL_GOOGLE_KEY", "missing", /forms on without mail/), file: SENDER, change: swap('MailProvider = "sendgrid";', 'MailProvider = "google";') },
+  "mail sent by Amazon, its secret key not entered": { ...onSheet("site", "MAIL_SES_SECRET_KEY", "missing", /forms on without mail/), file: SENDER, change: swap('MailProvider = "sendgrid";', 'MailProvider = "ses";') },
   "mail sender nobody knows": inFile(SENDER, swap('MailProvider = "sendgrid";', 'MailProvider = "pigeon";'), /switch of the mail sender names none/),
   "visit count on": setting("NEXT_PUBLIC_ATTRIBUTION_ENABLED", "1"),
   "speed measurement on": setting("NEXT_PUBLIC_FIELD_SPEED_ENABLED", "1"),
@@ -406,12 +409,14 @@ function main() {
       const { red } = checkCandidate(root, JSON.stringify(goodSheet(root, moment)), { commit: headOf(root) });
       say(!red.length, `complete candidate, ${moment} the move: ${red.length ? "RED" : "GREEN"}`, red);
     }
-    const google = makeCandidate("google");
-    try {
-      const { red } = checkCandidate(google, JSON.stringify(goodSheet(google)), { commit: headOf(google) });
-      say(!red.length, `complete candidate, mail sent by Google: ${red.length ? "RED" : "GREEN"}`, red);
-    } finally {
-      rmSync(google, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    for (const [sender, name] of [["google", "Google"], ["ses", "Amazon"]]) {
+      const other = makeCandidate(sender);
+      try {
+        const { red } = checkCandidate(other, JSON.stringify(goodSheet(other)), { commit: headOf(other) });
+        say(!red.length, `complete candidate, mail sent by ${name}: ${red.length ? "RED" : "GREEN"}`, red);
+      } finally {
+        rmSync(other, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      }
     }
     const faults = (at, list, kind) => {
       for (const [name, fault] of Object.entries(list)) {

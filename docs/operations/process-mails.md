@@ -94,7 +94,7 @@ Tests from the stored row to the request body, switch on and off, with and witho
 
 `accountDeletion.langNotice` (`messages/*.json`) says the mail comes only in Turkish and English. It becomes false in all
 14 languages when the switch is on: then no language needs
-such a notice. Remove it then, not before. With Google as the sender ([`mail-google.md`](mail-google.md)) our own texts always go, and the form leaves the notice out by itself.
+such a notice. Remove it then, not before. With Google or Amazon as the sender ([`mail-google.md`](mail-google.md)) our own texts always go, and the form leaves the notice out by itself.
 
 The only number in the text is the lifetime of the link; a test compares it with `src/lib/locale-format.ts` (spaces aside)
 and refuses every other digit.

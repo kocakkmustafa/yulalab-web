@@ -10,7 +10,7 @@ export const TEST_TARGETS: readonly string[] = [];
 /** Our public addresses and every provider: refused also when somebody writes one of them into TEST_TARGETS. */
 const NEVER = [
   "yulalab.com", "netlify.app", "netlify.com", "sendgrid.com", "sendgrid.net", "supabase.co", "supabase.com", "neon.tech",
-  "cloudflare.com", "github.com", "githubusercontent.com", "apple.com", "google.com", "googleapis.com",
+  "cloudflare.com", "github.com", "githubusercontent.com", "apple.com", "google.com", "googleapis.com", "amazonaws.com",
 ] as const;
 
 /**

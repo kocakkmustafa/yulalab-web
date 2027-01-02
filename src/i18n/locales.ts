@@ -34,8 +34,8 @@ export const DEFAULT_LOCALE = "en" satisfies Locale;
  * until the browser is closed. The two go out together: scripts/ops/cut-over-check.mjs refuses a candidate whose next notice is off. */
 export const SAVED_LANGUAGE_SECONDS: number | null = 31_536_000;
 
-/** `/en/x` leads to `/x`. One value for every place that writes this redirect; temporary, a browser keeps a permanent one. */
-export const ENGLISH_PREFIX_STATUS: 307 | 308 = 307;
+/** `/en/x` leads to `/x`. One value for every place that writes this redirect; permanent, a browser keeps it. */
+export const ENGLISH_PREFIX_STATUS: 307 | 308 = 308;
 
 export function localePath(locale: string, path = "/"): string {
   const canonical = normalizeLocale(locale) ?? DEFAULT_LOCALE;

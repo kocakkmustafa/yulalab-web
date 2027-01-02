@@ -15,12 +15,27 @@ const HANDED_OVER = ["x-middleware-response-", "x-opennext-next-config-response-
 const NOT_A_VISIT = ["rsc", "next-action", "next-router-state-tree", "next-router-prefetch", "next-router-segment-prefetch", "x-nextjs-data"];
 
 /**
+ * Whether a route that makes one page per name has no page of this name. `names`: route -> every name the build made a
+ * page for. Compared decoded; what cannot be read counts as known, so the site answers.
+ */
+function nobodyKnows(route, names, pathname) {
+  const [, , folder, name, ...more] = pathname.split("/");
+  if (!Object.hasOwn(names, route) || route !== `/[locale]/${folder}/[slug]` || !name || more.length) return false;
+  try {
+    return !names[route].includes(decodeURIComponent(name));
+  } catch {
+    return false;
+  }
+}
+
+/**
  * The language of the not-found page this request must get, or null: then the site answers, as without this file.
- * Not null only when the catch-all is the one and only route of the build that matches.
+ * Not null only when no route of the build matches but the catch-all and those that have no page of this name.
  * @param {Request} request as the language step hands it over
  * @param {readonly string[]} locales
+ * @param {Readonly<Record<string, readonly string[]>>} [names]
  */
-export function unknownLanguage(request, locales) {
+export function unknownLanguage(request, locales, names = {}) {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   if (NOT_A_VISIT.some((name) => request.headers.has(name))) return null;
   let routes;
@@ -29,8 +44,9 @@ export function unknownLanguage(request, locales) {
   } catch {
     return null;
   }
-  if (!Array.isArray(routes) || !routes.length || routes.some((r) => r?.route !== CATCH_ALL)) return null;
-  const locale = new URL(request.url).pathname.split("/")[1];
+  const { pathname } = new URL(request.url);
+  if (!Array.isArray(routes) || !routes.length || routes.some((r) => r?.route !== CATCH_ALL && !nobodyKnows(r?.route, names, pathname))) return null;
+  const locale = pathname.split("/")[1];
   return locales.includes(locale) ? locale : null;
 }
 
@@ -39,9 +55,10 @@ export function unknownLanguage(request, locales) {
  * @param {Request} request
  * @param {any} env
  * @param {Record<string, string>} links the languages, each with the `Link` header of its page
+ * @param {Readonly<Record<string, readonly string[]>>} [names] the names that have a page, see `unknownLanguage`
  */
-export async function unknownAnswer(request, env, links) {
-  const locale = unknownLanguage(request, Object.keys(links));
+export async function unknownAnswer(request, env, links, names = {}) {
+  const locale = unknownLanguage(request, Object.keys(links), names);
   if (!locale) return null;
   // A new request: nothing of the visitor's reaches the file lookup.
   const file = await env.ASSETS?.fetch(new Request(new URL(`/${UNKNOWN_DIR}/${locale}`, request.url)), { redirect: "manual" })?.catch(() => null);

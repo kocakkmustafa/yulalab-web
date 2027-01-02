@@ -14,7 +14,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
-  default: ({ alt, src, className }: ComponentProps<"img"> & { fill?: boolean }) => <img alt={alt} src={src} className={className} />,
+  default: ({ alt, src, className, sizes, unoptimized }: ComponentProps<"img"> & { fill?: boolean; unoptimized?: boolean }) => <img alt={alt} src={src} className={className} sizes={sizes} data-unoptimized={unoptimized ? "" : undefined} />,
 }));
 vi.mock("@/components/common/Reveal", () => ({
   Reveal: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -132,6 +132,16 @@ describe.each(["tr", "en"] as const)("%s product detail template (WEB-UX-05c)", 
     expect(cards).toEqual(projects.map((p) => p.slug));
     expect(cards).not.toContain("burunfarki");
     expect(document.querySelector('[data-strip-card="lifeos"]')?.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("asks for strip icons in the width the screen needs, not the 512 px master alone", () => {
+    renderPage("lissom", locale);
+    const icons = Array.from(document.querySelectorAll("[data-strip-card] img"));
+    expect(icons).toHaveLength(projects.length);
+    for (const icon of icons) {
+      expect(icon.getAttribute("sizes")).toBe("(min-width: 1024px) 200px, 120px");
+      expect(icon.getAttribute("data-unoptimized")).toBeNull();
+    }
   });
 
   it("hides the vision item when the product has no registered roadmap material", () => {

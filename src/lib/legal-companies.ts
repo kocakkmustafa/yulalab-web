@@ -1,5 +1,5 @@
 import { LEGAL_COMPANIES, LEGAL_COMPANY_NAMES, type LegalCompanies, type LegalCompanyName } from "@/data/legal-recipients";
-import { PRIVACY_NOTICE, type PrivacyNotice } from "@/data/privacy-notice";
+import { companyChoices, PRIVACY_NOTICE, type PrivacyNotice } from "@/data/privacy-notice";
 import type { Locale } from "@/i18n/locales";
 
 /** The value in a text that stands for the chosen company. */
@@ -13,5 +13,6 @@ export function companyValue(token: string, locale: Locale, notice: PrivacyNotic
   const choice = companies[name];
   if (choice === null) throw new Error(`company ${name}: not chosen`);
   if (!notice) throw new Error(`company ${name}: no privacy notice`);
+  if (!companyChoices(notice, name).includes(choice)) throw new Error(`company ${name}: ${choice} is none of this sender`);
   return notice.companies[name][choice][locale];
 }

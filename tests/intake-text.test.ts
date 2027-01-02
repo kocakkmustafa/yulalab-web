@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Locale, SUPPORTED_LOCALES } from "@/i18n/locales";
 import { canReceiveMail, isStorable } from "@/server/intake-text";
-import { plainTextMail } from "@/server/mail-google";
+import { plainTextMail } from "@/server/mail-plain-text";
 import { APPROVED_MAIL_IDENTITY } from "@/server/mail-identity";
 import type { MailMessage } from "@/server/mail-types";
 

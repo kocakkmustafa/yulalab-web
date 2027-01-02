@@ -1,6 +1,6 @@
 // YL-032 and YL-039: what still opens at an address without a language when the Worker fails for every request.
 // Used by cloudflare-ready-check.mjs on a real build; `ask` is its HTTP client, so a test can give answers of its own.
-import { DEFAULT_LOCALE, localePath } from "../src/i18n/locales.ts";
+import { DEFAULT_LOCALE, ENGLISH_PREFIX_STATUS, localePath } from "../src/i18n/locales.ts";
 import { OTHER_LOCALES } from "./cloudflare-root-address.mjs";
 
 /** LINE_ID of src/i18n/language-line.ts, which plain Node cannot read; a test compares them. */
@@ -48,7 +48,9 @@ export async function checkServerOff(ask, check, { own, stillWorker, redirects, 
     const former = page === "/" ? "/en" : `/en${page}`;
     for (const url of [former, `${former}/`, ...(page === "/" ? [] : [`${page}/`])]) {
       const r = await ask(url);
-      check(r.status === 307 && r.headers.location === page, `server off: ${url} answers ${r.status} ${r.headers.location ?? ""}`);
+      // Only the former English spellings are kept by a browser; a last slash alone stays temporary.
+      const status = url.startsWith(`/${DEFAULT_LOCALE}`) && url.startsWith(former) ? ENGLISH_PREFIX_STATUS : 307;
+      check(r.status === status && r.headers.location === page, `server off: ${url} answers ${r.status} ${r.headers.location ?? ""}`);
     }
   }
   const old = oldAddresses(redirects, own);

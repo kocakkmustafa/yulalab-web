@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/opening-local.ts",
+  "publishedSha256": null,
+  "candidateSha256": "e0da50db83cc54140c8086408ecd241f5d5260f7aa826e85f81ff88ef4ca48e8",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "read-only checks of the full opening and their local trial; not part of the app trial: unknown --off names refused, header names a switch that turns the reading red"
+}

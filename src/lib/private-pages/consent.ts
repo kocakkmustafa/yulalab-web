@@ -186,13 +186,18 @@ function script(locale: string, endpoint: string | null): string {
     // Not a live region: the focus lets a screen reader read the decision.
     el("decided").focus();
   }
+  // A pressed button that was disabled or hidden drops the keyboard to the page.
+  function dropped() { return !document.activeElement || document.activeElement === document.body; }
+  // Move the keyboard to what appeared instead of the button, unless the reader is elsewhere.
+  function land(node) { if (dropped()) { node.tabIndex = -1; node.focus(); } }
   async function view() {
+    const pressed = document.activeElement === retry;
     retry.hidden = true;
     busy(true);
     show(copy.loading, false);
     let result;
     try { result = await call({ action: "view", token }); }
-    catch { busy(false); retry.hidden = false; show(copy.serverError, true); return; }
+    catch { busy(false); return failed(pressed); }
     busy(false);
     if (result.code === 200 && result.data.status === "pending" && typeof result.data.teenEmail === "string" && typeof result.data.expiresAt === "string") {
       const refusal = result.data.refusal;
@@ -202,16 +207,31 @@ function script(locale: string, endpoint: string | null): string {
       request.hidden = false;
       actions.hidden = false;
       show("", false);
+      if (pressed) land(el("heading"));
       return;
     }
     decided = result.code === 200 ? readDecided(result.data) : null;
     if (decided) { setLocale(result.data.locale); return showDecided(); }
-    if (result.code === 404) return settle(copy.invalid, true);
-    if (result.code === 410) return settle(expiredText(), true);
+    if (result.code === 404 || result.code === 410) {
+      settle(result.code === 404 ? copy.invalid : expiredText(), true);
+      if (pressed) land(status);
+      return;
+    }
+    failed(pressed);
+  }
+  function failed(pressed) {
     retry.hidden = false;
     show(copy.serverError, true);
+    if (pressed && dropped()) retry.focus();
   }
   async function decide(decision) {
+    const button = decision === "approve" ? approve : denyConfirm;
+    const pressed = document.activeElement === button;
+    // The pressed button is gone: keep the keyboard and the reader at the result.
+    function done(message, alert) {
+      settle(message, alert);
+      if (pressed) land(status);
+    }
     busy(true);
     show(copy.working, false);
     let result;
@@ -219,14 +239,15 @@ function script(locale: string, endpoint: string | null): string {
     // What this page promised about a refusal goes back with the decision.
     if (summary.refusal) body.refusal = summary.refusal;
     try { result = await call(body); }
-    catch { busy(false); return settle(copy.uncertain, true); }
+    catch { busy(false); return done(copy.uncertain, true); }
     busy(false);
-    if (result.code === 200 && result.data.status === "approved" && decision === "approve") return settle(copy.approved, false);
+    if (result.code === 200 && result.data.status === "approved" && decision === "approve") return done(copy.approved, false);
     // The answer says what really happened to the account, not the earlier view.
-    if (result.code === 200 && result.data.status === "denied" && decision === "deny") return settle(result.data.refusal === "kept" ? copy.deniedKept : copy.denied, false);
-    if (result.code === 404) return settle(copy.invalid, true);
-    if (result.code === 410) return settle(expiredText(), true);
+    if (result.code === 200 && result.data.status === "denied" && decision === "deny") return done(result.data.refusal === "kept" ? copy.deniedKept : copy.denied, false);
+    if (result.code === 404) return done(copy.invalid, true);
+    if (result.code === 410) return done(expiredText(), true);
     show(copy.serverError, true);
+    if (pressed && dropped()) button.focus();
   }
   async function takeBack() {
     busy(true);

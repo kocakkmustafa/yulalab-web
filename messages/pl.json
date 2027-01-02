@@ -1,7 +1,7 @@
 {
   "site": {
     "title": "Yula Lab — projektujemy dziś produkty jutra.",
-    "description": "Yula Lab rozwija własne produkty i oferuje doradztwo AI: od oceny procesów pracy po prototypy, integracje i ewaluację."
+    "description": "Yula Lab tworzy aplikacje do codziennego życia, do rozwijania umiejętności i do pracy z AI."
   },
   "header": {
     "home": "Strona główna",
@@ -96,10 +96,10 @@
       "seffaflik": "Przejrzystość",
       "birlesme": "Yula Lab"
     },
-    "heroEyebrow": "Jednoosobowe laboratorium produktów AI · Turcja",
+    "heroEyebrow": "Laboratorium produktów AI · Turcja",
     "heroTitleA": "Niewiele produktów.",
     "heroTitleB": "Długo i starannie przemyślanych.",
-    "heroLede": "Yula Lab rozwija własne produkty i oferuje doradztwo AI: od oceny procesów pracy po prototypy, integracje i ewaluację.",
+    "heroLede": "Yula Lab tworzy aplikacje do codziennego życia, do rozwijania umiejętności i do pracy z AI.",
     "heroCta": "Zobacz portfolio",
     "scrollHint": "Przewiń, aby kontynuować",
     "visionKicker": "01 — Wizja i misja",
@@ -217,7 +217,7 @@
         "claim": "Każde uruchomienie procesu jawnie pokazuje, który agent wywołał jakie narzędzie, ile zużył tokenów i jaki był koszt decyzji. Rejestr kosztów pomaga śledzić użycie; rzeczywiste opłaty zależą od dostawcy.",
         "proof": "→ Elementy składowe · dostawcy · datowane dowody na stronie produktu",
         "detailLabel": "Ścieżka audytu",
-        "detailBody": "Każde wywołanie narzędzia i każda decyzja to osobny wiersz; działania finansowe wymagają wyraźnej zgody człowieka. Wyeksportuj cały przebieg jako CSV / JSON i uzgodnij go z własną księgowością."
+        "detailBody": "Wywołania narzędzi i decyzje są zapisywane."
       },
       "lifeos": {
         "label": "Prywatność na urządzeniu",
@@ -269,6 +269,7 @@
     "studioLink": "Zgłoszenie do studia",
     "studioTitle": "Piszesz w sprawie projektu?",
     "intakeLanguageNotice": "Formularz online nie jest jeszcze dostępny w tym języku. Możesz napisać na poniższy adres e-mail; język interfejsu nie stanowi obietnicy języka odpowiedzi ani terminu dostarczenia.",
+    "intakeLanguageNoticeReplyTime": "Formularz online nie jest jeszcze dostępny w tym języku. Możesz napisać na poniższy adres e-mail.",
     "pathsTitle": "Dla kogo to jest?",
     "pathsUserLabel": "Użytkownicy produktów",
     "pathsUserBody": "Pomoc w sprawie produktów i pytania o konto kieruj na adres pomocy.",
@@ -377,22 +378,22 @@
     },
     "braavolabs": {
       "eyebrow": "Produkt {n} · Twoja własna firma AI",
-      "lede": "Czat, zaplanowane zadania i widoczny koszt każdego uruchomienia, a całością zarządzasz z przeglądarki i z aplikacji na iOS. Agent do kodowania i firma AI złożona z gotowych agentów działających na Twoim komputerze są w planach.",
+      "lede": "Miejsce, w którym tworzysz i prowadzisz swoich agentów: w przeglądarce, na iPhonie i w wierszu poleceń Maca.",
       "pitchTitle": "Zmień AI z pojedynczego modelu w zespół.",
       "pitch1Title": "Pytaj modele równolegle.",
       "pitch1Body": "Zadaj to samo pytanie modelom Anthropic, OpenAI, Google, Mistral i innych dostawców, a potem porównaj odpowiedzi. Pracujesz z własnymi kluczami, w interfejsie dostępnym w 14 językach.",
       "pitch2Title": "Przekaż pracę, wybierz godzinę.",
-      "pitch2Body": "Buduj z jednozadaniowych elementów przepływy do zadań takich jak „każdego ranka sprawdzaj ceny konkurencji” i ustaw im harmonogram. Kroki, tokeny i koszt każdego uruchomienia zostają w rejestrze, a zatwierdzeniami i uruchomieniami zarządzasz z przeglądarki i z aplikacji na iOS.",
-      "pitch3Title": "Następna w kolejce: Firma.",
-      "pitch3Body": "Firma AI złożona z gotowych agentów do pracy nad rynkiem, treściami, głosem klienta, finansami i techniką, podlegających dyrektorowi generalnemu. Ma działać na Twoim komputerze, a schemat organizacyjny oraz model i status każdego agenta mają być w jednym panelu.",
+      "pitch2Body": "Buduj z jednozadaniowych elementów przepływy do zadań takich jak „każdego ranka sprawdzaj ceny konkurencji” i ustaw im harmonogram. Śledzisz kroki uruchomienia, a zatwierdzeniami i uruchomieniami zarządzasz z przeglądarki i z aplikacji na iOS.",
+      "pitch3Title": "Firma na Twoim komputerze.",
+      "pitch3Body": "Firma AI złożona z gotowych agentów, którzy pod kierunkiem Dyrektora Generalnego zajmują się rynkiem, treściami, głosem klienta, finansami i sprawami technicznymi. Już dziś działa na Macu przez narzędzie wiersza poleceń.",
       "s1Kicker": "01 — Co robi",
       "a1Title": "Automatyzacje, które pozostają czytelne.",
       "a1Body": "Automatyzacje powstają z elementów, z których każdy wykonuje jedno zadanie, zamiast z gotowych szablonów; przepływ wynika ze sposobu, w jaki je ułożysz.",
       "a2Title": "Śledź koszty uruchomień.",
-      "a2Body": "Rejestr pokazuje, ile tokenów zużyto u danego dostawcy i ile to kosztowało. Zmiana dostawcy to ustawienie, nie przepisywanie kodu.",
+      "a2Body": "U znanych dostawców chmurowych widzisz szacowany koszt uruchomienia. Zmiana dostawcy to ustawienie, nie przepisywanie.",
       "s2Kicker": "02 — Jak działa",
       "r1k": "Uruchomienie",
-      "r1v": "Każdy krok zapisany · możliwość odtworzenia",
+      "r1v": "Wywołania narzędzi i decyzje są zapisywane.",
       "r2k": "Dostawca",
       "r2v": "Wybór na poziomie kroku",
       "r3k": "Rejestr kosztów",
@@ -402,7 +403,7 @@
       "note": "",
       "interfaceNote": "Prawdziwe zrzuty pochodzą z wersji beta.",
       "ctaTitle": "Zacznij z Braavolabs.",
-      "ctaBody": "Zarejestruj się na braavolabs.com; aplikacja na iOS jest w App Store. O konfigurację i użytkowanie zapytaj e-mailem.",
+      "ctaBody": "Rejestracja na braavolabs.com lub w aplikacji na iOS; subskrypcja jest w App Store. O konfigurację i użytkowanie możesz zapytać e-mailem.",
       "ctaPrimary": "Otwórz Braavolabs",
       "ctaSecondary": "Zapytaj e-mailem",
       "disclaimer": ""
@@ -452,7 +453,7 @@
       "r3v": "14 dni dla kwalifikujących się nowych subskrybentów",
       "r4k": "Status",
       "r4v": "W App Store · iOS",
-      "note": "Członkostwo Ostinato odblokowuje płatne lekcje w tej aplikacji przez App Store. Kwalifikujący się nowi subskrybenci zaczynają od 14-dniowego bezpłatnego okresu próbnego; subskrypcję anulujesz na swoim koncie w sklepie. Według tekstu samej aplikacji dźwięk z mikrofonu jest przetwarzany na Twoim urządzeniu i nie jest wysyłany. Jeśli włączysz opcjonalne ustawienie „Odsłuchaj własne nagranie” (domyślnie wyłączone), ostatnie podejście do ćwiczenia jest zapisywane na Twoim urządzeniu jako tymczasowy plik audio (WAV). Plik jest usuwany, gdy zaczynasz kolejne podejście, gdy podejście się nie powiedzie lub zostanie porzucone oraz gdy opuszczasz lekcję; według tekstu samej aplikacji nie jest wysyłany.",
+      "note": "Członkostwo Ostinato odblokowuje płatne lekcje w tej aplikacji przez App Store. Kwalifikujący się nowi subskrybenci zaczynają od 14-dniowego bezpłatnego okresu próbnego; subskrypcję anulujesz na swoim koncie w sklepie. Według tekstu samej aplikacji dźwięk z mikrofonu jest przetwarzany na Twoim urządzeniu i nie jest wysyłany. Jeśli włączysz opcjonalne ustawienie „Odsłuchaj własne nagranie” (domyślnie wyłączone), ostatnie podejście do ćwiczenia jest zapisywane na Twoim urządzeniu jako tymczasowy plik audio (WAV). Po ocenieniu nuty możesz odsłuchać nagranie podejścia, które zatrzymasz; jest usuwane, gdy zaczyna się nowe podejście lub gdy opuszczasz lekcję. Według tekstu samej aplikacji nie jest wysyłany.",
       "interfaceNote": "Nie publikujemy zrzutów, dopóki interfejs się nie ustabilizuje. Nie rysujemy ekranów, które nie istnieją.",
       "ctaTitle": "Pobierz Ostinato.",
       "ctaBody": "Bezpłatne poziomy działają bez konta. Napisz do nas, jeśli masz pytania.",
@@ -511,7 +512,7 @@
         "s1": "Przeczytać brief i wypisać pomysły na posty.",
         "s2": "Napisać każdy post w Twoim tonie.",
         "s3": "Zebrać szkice do Twojej oceny.",
-        "a1": "Krok, który wiąże się z wydatkiem, czeka na Twoje zatwierdzenie.",
+        "a1": "Gdy Twój agent prosi o zatwierdzenie, ostatnie słowo należy do Ciebie.",
         "a2": "Przykład: czytasz szkice i decydujesz.",
         "riskNote": "Wynikiem jest szkic, który oceniasz.",
         "output": "Zestaw szkiców postów, gotowy do Twojej oceny."
@@ -522,7 +523,7 @@
         "s1": "Zebrać materiały, które wskażesz.",
         "s2": "Pogrupować ustalenia według tematów.",
         "s3": "Napisać krótkie podsumowanie.",
-        "a1": "Krok, który wiąże się z wydatkiem, czeka na Twoje zatwierdzenie.",
+        "a1": "Gdy Twój agent prosi o zatwierdzenie, ostatnie słowo należy do Ciebie.",
         "a2": "Przykład: wybierasz, których materiałów użyć.",
         "riskNote": "Czyta Twoje własne materiały, więc to Ty decydujesz, co wolno mu czytać.",
         "output": "Krótki szkic raportu z punktami wymagającymi decyzji."
@@ -533,9 +534,9 @@
         "s1": "Przeczytać kod i znaleźć prawdopodobną przyczynę.",
         "s2": "Zaproponować zmianę i test do niej.",
         "s3": "Przedstawić proponowaną zmianę.",
-        "a1": "Krok, który wiąże się z wydatkiem, czeka na Twoje zatwierdzenie.",
+        "a1": "Gdy Twój agent prosi o zatwierdzenie, ostatnie słowo należy do Ciebie.",
         "a2": "Przykład: oceniasz każdą proponowaną zmianę.",
-        "riskNote": "Dotyka kodu stojącego za Twoim produktem, więc każda zmiana czeka na Ciebie.",
+        "riskNote": "Dotyka kodu Twojego produktu; uważnie sprawdź zmiany.",
         "output": "Proponowana zmiana w kodzie wraz z testem, do Twojej oceny."
       }
     }
@@ -625,7 +626,7 @@
     "hero": {
       "eyebrow": "YULA LAB · NIEZALEŻNE LABORATORIUM PRODUKTÓW",
       "title": "Niewiele produktów. Długo i starannie przemyślanych.",
-      "lede": "Yula Lab rozwija własne produkty i oferuje doradztwo AI: od oceny procesów pracy po prototypy, integracje i ewaluację.",
+      "lede": "Yula Lab tworzy aplikacje do codziennego życia, do rozwijania umiejętności i do pracy z AI.",
       "notice": "Zapisy i źródła są na stronie przejrzystości.",
       "scroll": "Przewiń, aby kontynuować"
     },
@@ -785,10 +786,11 @@
           }
         }
       },
-      "intakeLanguageNotice": "Formularz online nie jest jeszcze dostępny w tym języku. Możesz napisać na poniższy adres e-mail; język interfejsu nie stanowi obietnicy języka odpowiedzi ani terminu dostarczenia."
+      "intakeLanguageNotice": "Formularz online nie jest jeszcze dostępny w tym języku. Możesz napisać na poniższy adres e-mail; język interfejsu nie stanowi obietnicy języka odpowiedzi ani terminu dostarczenia.",
+      "intakeLanguageNoticeReplyTime": "Formularz online nie jest jeszcze dostępny w tym języku. Możesz napisać na poniższy adres e-mail."
     },
     "intro": "Stosujemy do Twojego produktu tę samą dyscyplinę co do własnych: źródło każdej deklaracji, data każdej liczby i wyraźne oznaczenie nieaktualnych informacji.",
-    "noPromiseBody": "Nie gwarantujemy wyniku — publikujemy pomiary także wtedy, gdy nam się nie podobają. Nie zapewniamy kapitału ani inwestycji. Nie zakończyliśmy jeszcze zlecenia dla zewnętrznego klienta i wolimy to napisać, niż przemilczeć.",
+    "noPromiseBody": "Nie obiecujemy wyników; mierzymy i mówimy, co z tego wychodzi. Nie inwestujemy.",
     "noPromiseTitle": "Czego nie obiecujemy",
     "notForTitle": "Dla kogo nie jest ta oferta",
     "notFor": [
@@ -826,7 +828,7 @@
   "consulting": {
     "eyebrow": "DORADZTWO AI · Yula Lab",
     "title": "Spraw, by AI była przydatna w Twojej firmie.",
-    "intro": "Od konkretnego problemu biznesowego do testowalnego prototypu i integracji możliwej do utrzymania. Pomagamy ustalić, gdzie AI wnosi wartość, zbudować właściwy proces i zmierzyć ograniczenia.",
+    "intro": "Sprawdźmy razem, gdzie AI przyda się w Twojej pracy.",
     "servicesTitle": "Nad czym możemy pracować",
     "services": [
       {
@@ -903,7 +905,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Opisz zadanie.",
-          "result": "Zajmuje się nim agent czatu; widzisz koszt każdego uruchomienia."
+          "result": "Zajmuje się nim agent czatu; u znanych dostawców chmurowych widzisz szacowany koszt."
         },
         "s2": {
           "product": "LifeOS",
@@ -989,7 +991,7 @@
           "planned": "Zastosować tę samą zasadę w pozostałych produktach, w miarę jak będą wydawane. Nie twierdzimy jeszcze, że to ich możliwość."
         },
         "p2": {
-          "name": "Zgoda i dowód dla kroków wiążących się z wydatkami",
+          "name": "Zatwierdzenie przez człowieka",
           "planned": "Dążyć do podobnego języka zgody i dowodu we wszystkich produktach. Dziś nie ma do tego wspólnego komponentu ani systemu."
         },
         "p3": {
@@ -1053,7 +1055,7 @@
           "lines": {
             "lifeos": "Zapisy zostają na Twoim urządzeniu i konto nie jest potrzebne; niektóre funkcje wymagają subskrypcji w App Store. Dane o zdrowiu, na które zezwolisz, są odczytywane z Apple Health lub Health Connect i przetwarzane na urządzeniu; nie są wysyłane na serwer. Dane konta, zakupów i raportów o awariach idą innymi ścieżkami, które wymienia polityka prywatności.",
             "braavolabs": "W aplikacji mobilnej Braavolabs dane są przetwarzane na serwerach: dane konta, przepływy pracy, wyniki uruchomień i decyzje o zatwierdzeniu są przechowywane w Twoim obszarze roboczym, a zapytania AI trafiają do dostawcy modelu wskazanego w polityce prywatności. Zapis produktu opisuje też agentów działających na Twoim komputerze; ta polityka prywatności dotyczy tylko aplikacji mobilnej, więc nie opisano tu przepływu danych dla tych agentów.",
-            "ostinato": "W pierwszym wydaniu mikrofon w kursie gitary jest opcjonalny. Według strony o prywatności dźwięk jest przetwarzany w pamięci urządzenia i nie jest wysyłany; tylko jeśli włączysz opcjonalne ustawienie „Odsłuchaj własne nagranie” (domyślnie wyłączone), na urządzeniu przechowywany jest tymczasowy plik audio, który nigdy nie jest wysyłany.",
+            "ostinato": "Aplikacja słucha tylko wtedy, gdy ją uruchomisz. Twój dźwięk zostaje na Twoim urządzeniu.",
             "others": "Niewydane, a ich zapisy nie opisują żadnego przepływu danych, więc żadnego tu nie opisujemy. Strona o prywatności Motion obejmuje całą rodzinę."
           }
         },
@@ -1061,7 +1063,7 @@
           "title": "Kontrola i zatwierdzanie",
           "lead": "Co zapisy mówią o tym, kto decyduje.",
           "lines": {
-            "braavolabs": "Kroki wiążące się z wydatkami czekają na wyraźne zatwierdzenie przez człowieka, a każdy krok jest widoczny w ścieżce audytu. Role, uprawnienia i twarde limity budżetu.",
+            "braavolabs": "Gdy Twój agent prosi o zatwierdzenie, ostatnie słowo należy do Ciebie. Role i uprawnienia.",
             "lifeos": "Dane o zdrowiu są odczytywane tylko za Twoją zgodą. AI online jest opcjonalna: gdy aplikacja ją oferuje i zdecydujesz się z niej skorzystać, zatwierdzony przez Ciebie tekst widoczny na ekranie jest wysyłany do przetworzenia, jak opisuje polityka prywatności."
           }
         },

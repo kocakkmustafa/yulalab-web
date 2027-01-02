@@ -41,6 +41,7 @@
 \endif
 BEGIN READ ONLY;
 SET LOCAL search_path = pg_catalog, pg_temp;
+SET LOCAL TimeZone = 'UTC'; -- a view prints a stored moment in the time of the session
 WITH
 r AS (
   SELECT v.kind, v.name, p.oid, p.rolconnlimit, v.attributes, v.lim,
@@ -141,7 +142,8 @@ stranger AS ( -- every other role with a power over this database, however it go
   SELECT o.rolname::text AS name, concat_ws(' ', CASE WHEN o.rolsuper THEN 'superuser' END, CASE WHEN o.rolbypassrls THEN 'bypassrls' END, CASE WHEN o.rolreplication THEN 'replication' END,
            CASE WHEN d.datdba = o.oid THEN 'owner of the database' END,
            (SELECT 'may act as ' || string_agg(p.rolname, ' ' ORDER BY p.rolname) FROM pg_roles p WHERE NOT o.rolsuper AND p.oid <> o.oid AND pg_has_role(o.oid, p.oid, 'MEMBER')
-               AND p.rolname <> 'pg_database_owner' AND (p.rolname ~ '^pg_' OR p.rolname = :'admin_role' OR p.oid = d.datdba OR p.oid IN (SELECT oid FROM ours) OR p.rolsuper OR p.rolbypassrls)),
+               AND p.rolname <> 'pg_database_owner' AND (p.rolname ~ '^pg_' OR p.rolname = :'admin_role' OR p.oid = d.datdba OR p.oid IN (SELECT oid FROM ours) OR p.rolsuper OR p.rolbypassrls)
+               AND NOT (o.rolname = :'admin_role' AND p.oid IN (SELECT oid FROM ours))), -- our roles come one by one; section 5 judges them
            CASE WHEN NOT o.rolsuper AND d.datdba <> o.oid AND (has_database_privilege(o.oid, d.oid, 'CREATE') OR has_schema_privilege(o.oid, 'public', 'CREATE')) THEN 'may create objects' END) AS power,
          NOT (o.rolsuper OR o.rolreplication OR EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member = o.oid AND m.roleid NOT IN (SELECT oid FROM ours))) AS plain
     FROM pg_roles o JOIN pg_database d ON d.datname = current_database() WHERE o.oid NOT IN (SELECT oid FROM ours) AND o.rolname !~ '^pg_'

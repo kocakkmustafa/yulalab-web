@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { hasPlainText, listUnknownPages, linkHeader, pagesWithoutRoute, SOURCE_PAGE, UNKNOWN_FROM_FILE, unknownAddressProblems, withPlainText, writeUnknownPages } from "../scripts/cloudflare-unknown-address.mjs";
+import { hasPlainText, listUnknownPages, linkHeader, NAMED_ROUTES, namesOfBuild, namesWithPage, pagesWithoutRoute, SOURCE_PAGE, UNKNOWN_FROM_FILE, unknownAddressProblems, withPlainText, writeUnknownPages } from "../scripts/cloudflare-unknown-address.mjs";
 import { CATCH_ALL, UNKNOWN_DIR, unknownAnswer, unknownLanguage } from "../scripts/cloudflare-unknown-answer.mjs";
 import { localePath, SUPPORTED_LOCALES } from "../src/i18n/locales";
 import { writeNextBuild, writeUnknownBuild } from "./helpers/unknown-pages";
@@ -35,7 +35,7 @@ describe("which address is unknown", () => {
   });
 
   it.each<[string, Request]>([
-    ["another route matches too (a product nobody knows)", ask("/tr/projects/x", { routes: JSON.stringify([{ route: "/[locale]/projects/[slug]" }, { route: CATCH_ALL }]) })],
+    ["another route matches too, and no list says which names have a page", ask("/tr/projects/x", { routes: JSON.stringify([{ route: "/[locale]/projects/[slug]" }, { route: CATCH_ALL }]) })],
     ["another route alone", ask("/tr/privacy", { routes: '[{"route":"/[locale]/privacy"}]' })],
     ["no list of routes", ask("/tr/x", { routes: "" })],
     ["an empty list", ask("/tr/x", { routes: "[]" })],
@@ -51,6 +51,44 @@ describe("which address is unknown", () => {
     ...["rsc", "next-action", "next-router-state-tree", "next-router-prefetch", "next-router-segment-prefetch", "x-nextjs-data"].map((h): [string, Request] => [`page data (${h})`, ask("/tr/x", { [h]: "1" })]),
   ])("leaves to the site: %s", (_name, request) => {
     expect(language(request)).toBeNull();
+  });
+});
+
+describe("a product or note name nobody knows", () => {
+  const [PRODUCTS, NOTES] = NAMED_ROUTES;
+  const NAMES = { [PRODUCTS]: ["lifeos", "ostinato"], [NOTES]: ["first"] };
+  const routes = (...list: string[]) => JSON.stringify([...list, CATCH_ALL].map((route) => ({ route })));
+  const asked = (url: string, route = PRODUCTS, headers: Record<string, string> = {}) => unknownLanguage(ask(url, { routes: routes(route), ...headers }), SUPPORTED_LOCALES, NAMES);
+
+  it("gets the not-found page, in each of the 14 languages", () => {
+    for (const l of SUPPORTED_LOCALES) {
+      for (const name of ["yok-boyle", "LifeOS", "first", "constructor", "x.txt", "yok%20boyle"]) expect(asked(`/${l}/projects/${name}?x=1`), name).toBe(l);
+      expect(asked(`/${l}/notes/lifeos`, NOTES)).toBe(l);
+    }
+    expect(unknownLanguage(ask("/tr/projects/x", { routes: JSON.stringify([{ route: PRODUCTS }]) }), SUPPORTED_LOCALES, NAMES)).toBe("tr");
+  });
+
+  it.each<[string, string | null]>([
+    ["a product", asked("/tr/projects/lifeos")],
+    ["a product in another spelling", asked("/tr/projects/%6Cifeos")],
+    ["a name that cannot be read", asked("/tr/projects/%ff")],
+    ["a note", asked("/de/notes/first", NOTES)],
+    ["a slash at the end", asked("/tr/projects/x/")],
+    ["a longer address", asked("/tr/projects/x/y")],
+    ["an address of another route", asked("/tr/privacy/x")],
+    ["a route without a list", asked("/tr/prototype/projects/x", "/[locale]/prototype/projects/[slug]")],
+    ["a route with a name every object has", asked("/tr/projects/x", "constructor")],
+    ["another route beside it", unknownLanguage(ask("/tr/projects/x", { routes: routes(PRODUCTS, "/[locale]/privacy") }), SUPPORTED_LOCALES, NAMES)],
+    ["page data", asked("/tr/projects/x", PRODUCTS, { rsc: "1" })],
+    ["a form", asked("/tr/projects/x", PRODUCTS, { method: "POST" })],
+  ])("leaves to the site: %s", (_name, answer) => {
+    expect(answer).toBeNull();
+  });
+
+  it("the names come from the pages of the build", () => {
+    writeNextBuild(dir);
+    expect(namesOfBuild(dir)).toEqual(NAMES);
+    expect(namesWithPage(["/tr/projects", "/projects/x", "/og/projects/x/y", "/tr/projects/%C3%A7ay"])).toEqual({ [PRODUCTS]: ["çay"] });
   });
 });
 
@@ -119,6 +157,9 @@ describe("the build", () => {
     writeNextBuild(dir);
     edit("prerender-manifest.json", (m: { routes: unknown }) => { m.routes = {}; });
     expect(() => listUnknownPages(app, SUPPORTED_LOCALES)).toThrow(/names no page/);
+    writeNextBuild(dir);
+    edit("prerender-manifest.json", (m: { routes: Record<string, unknown> }) => { delete m.routes["/tr/notes/first"]; });
+    expect(() => listUnknownPages(app, SUPPORTED_LOCALES)).toThrow(/notes\/\[slug\]: the build has no page of it/);
   });
 
   it("stops when a language has no page, or one that does not say 404 and noindex", () => {
@@ -153,14 +194,17 @@ describe("the build", () => {
     writeFileSync(path.join(server, "next-handler.mjs"), "globalThis.yl091 = (globalThis.yl091 ?? 0) + 1;\nexport const handler = async (r, env, ctx, signal) => new Response(JSON.stringify([env.name, ctx, signal]));\n");
     const source = path.join(dir, "v2.html");
     writeFileSync(source, "<html>v2</html>");
-    writeUnknownPages(dir, path.join(dir, "assets"), SUPPORTED_LOCALES.map((locale) => ({ locale, source })));
+    writeUnknownPages(dir, path.join(dir, "assets"), SUPPORTED_LOCALES.map((locale) => ({ locale, source })), { [NAMED_ROUTES[0]]: ["lifeos"] });
     expect(readFileSync(path.join(server, "next-handler.mjs"), "utf8")).toContain("yl091");
     expect(readFileSync(path.join(dir, "assets", UNKNOWN_DIR, "tr.html"), "utf8")).toBe(withPlainText("<html>v2</html>", "tr"));
     const { handler } = await import(/* @vite-ignore */ path.join(server, "handler.mjs"));
     const env = { name: "e", ASSETS: { fetch: async () => new Response("file") } };
     const loaded = () => (globalThis as { yl091?: number }).yl091;
     expect((await handler(ask("/tr/x"), env, "ctx", "signal")).status).toBe(404);
+    const product = (name: string) => ask(`/tr/projects/${name}`, { routes: JSON.stringify([{ route: NAMED_ROUTES[0] }, { route: CATCH_ALL }]) });
+    expect((await handler(product("x"), env, "ctx", "signal")).status).toBe(404);
     expect(loaded()).toBeUndefined();
+    expect(await (await handler(product("lifeos"), env, "ctx", "signal")).json()).toEqual(["e", "ctx", "signal"]);
     expect(await (await handler(ask("/tr/x", { rsc: "1" }), env, "ctx", "signal")).json()).toEqual(["e", "ctx", "signal"]);
     expect(loaded()).toBe(1);
   });
@@ -168,7 +212,7 @@ describe("the build", () => {
 
 describe("the deploy guard", () => {
   const html = "<html><head><title>x</title></head><body>404</body></html>";
-  const problems = (on = true, page: (url: string) => string | null = () => html) => unknownAddressProblems(dir, page, { locales: SUPPORTED_LOCALES, on });
+  const problems = (on = true, page: (url: string) => string | null = () => html, urls: string[] = []) => unknownAddressProblems(dir, page, { locales: SUPPORTED_LOCALES, on, urls });
   beforeEach(() => writeUnknownBuild(dir, html));
 
   it("lets the finished build through, and refuses it when the switch is off", () => {
@@ -196,6 +240,10 @@ describe("the deploy guard", () => {
     writeUnknownBuild(dir, html);
     expect(problems(true, (url) => (url === `/de/${SOURCE_PAGE}` ? "other" : html))).toEqual([expect.stringMatching(/not the one of this build: de /)]);
     expect(problems(true, () => null)).toEqual([expect.stringMatching(/not the one of this build/)]);
+  });
+
+  it("refuses a server part that does not know a page of the build", () => {
+    expect(problems(true, () => html, ["/tr", "/tr/projects/lifeos"])).toEqual([expect.stringMatching(/does not answer unknown addresses/)]);
   });
 
   it("refuses a server part without the answer, with an older one, or without the site behind it", () => {

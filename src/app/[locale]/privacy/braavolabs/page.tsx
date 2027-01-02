@@ -9,6 +9,7 @@ import { setRequestLocale } from "next-intl/server";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
+import { InBrief } from "@/components/legal/InBrief";
 import { WhatChanged } from "@/components/legal/WhatChanged";
 import { lastUpdated, legalPage } from "@/lib/legal-text";
 import { withShareCard } from "@/lib/share-card";
@@ -69,6 +70,7 @@ function BraavolabsPrivacy() {
             {text(locale, "Son güncelleme", "Last updated")}: <time dateTime={LAST_UPDATED}>{LAST_UPDATED}</time>
           </div>
 
+          <InBrief page="privacy-braavolabs" version={LAST_UPDATED} />
           <WhatChanged doc="privacy-braavolabs" />
 
           <div className="prose-yula mt-10 text-[15.5px] leading-[1.75] text-ink-200 space-y-8">

@@ -36,7 +36,7 @@ describe("finished-product showcase", () => {
   // product's main branch does not carry them yet. A feature that describes
   // them must stay labelled until the release carries it.
   it("keeps capabilities the legal pages rule out today on the roadmap", () => {
-    const legalScope = /camera (coaching|follows)|suggests entries|mentor|coding agent|MIDI|placement test|progress sync/i;
+    const legalScope = /camera (coaching|follows)|suggests entries|mentor|MIDI|placement test|progress sync/i;
     for (const [slug, showcase] of Object.entries(productShowcase)) {
       for (const feature of showcase.features) {
         const english = `${feature.title.en} ${feature.body.en}`;
@@ -53,7 +53,7 @@ describe("finished-product showcase", () => {
     const shipped: Record<string, string[]> = {
       ostinato: ["Honest note feedback.", "Metronome, moving tab and loops.", "A setup wizard.", "A built-in tuner.", "Alternate tunings.", "Streaks and a weekly goal."],
       lifeos: ["Connections across areas."],
-      braavolabs: ["Multi-model chat.", "Scheduled tasks.", "Desktop and terminal."],
+      braavolabs: ["Multi-model chat.", "Scheduled tasks.", "Terminal.", "A coding agent."],
     };
     for (const [slug, titles] of Object.entries(shipped)) {
       for (const title of titles) {
@@ -116,10 +116,11 @@ describe("finished-product showcase", () => {
 
   it("draws Braavolabs' Company as a labelled org chart under the General Manager", () => {
     const company = productShowcase.braavolabs.company!;
-    expect(company.roadmap).toBe(true);
+    expect(company.roadmap).toBeUndefined();
+    expect(company.body.tr).toContain("Mac'te komut satırı aracıyla");
     render(<ProductCompany slug="braavolabs" locale="tr" />);
     expect(screen.getByRole("heading", { name: "Şirket" })).toBeTruthy();
-    expect(screen.getByText(SHOWCASE_LABELS.roadmap.tr)).toBeTruthy();
+    expect(screen.queryByText(SHOWCASE_LABELS.roadmap.tr)).toBeNull();
     const org = screen.getByRole("list", { name: company.head.name.tr });
     const names = Array.from(org.querySelectorAll("li > div")).map((node) => node.textContent);
     expect(names).toEqual([

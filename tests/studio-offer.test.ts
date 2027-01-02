@@ -138,8 +138,8 @@ describe("studio page copy", () => {
     // nothing at all.
     const tr = JSON.parse(readFileSync(join(root, "messages/tr.json"), "utf8"));
     const en = JSON.parse(readFileSync(join(root, "messages/en.json"), "utf8"));
-    expect(tr.studio.noPromiseBody).toMatch(/garanti/i);
-    expect(en.studio.noPromiseBody).toMatch(/guarantee/i);
+    expect(tr.studio.noPromiseBody).toContain("Sonuç sözü vermeyiz");
+    expect(en.studio.noPromiseBody).toContain("We do not promise results");
 
     // The self-contained prohibited-claim corpus below verifies that these
     // exact negative statements remain permitted while affirmative promises
@@ -264,8 +264,8 @@ describe("prohibited studio claims", () => {
   it("permits the required honest no-guarantee statements", () => {
     const tr = JSON.parse(readFileSync(join(process.cwd(), "messages/tr.json"), "utf8"));
     const en = JSON.parse(readFileSync(join(process.cwd(), "messages/en.json"), "utf8"));
-    expect(tr.studio.noPromiseBody).toMatch(/garanti/i);
-    expect(en.studio.noPromiseBody).toMatch(/guarantee/i);
+    expect(tr.studio.noPromiseBody).toContain("Sonuç sözü vermeyiz");
+    expect(en.studio.noPromiseBody).toContain("We do not promise results");
     expect(violations(tr.studio.noPromiseBody)).toEqual([]);
     expect(violations(en.studio.noPromiseBody)).toEqual([]);
   });

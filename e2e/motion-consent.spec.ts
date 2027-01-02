@@ -117,6 +117,43 @@ test("decline needs an explicit second confirmation and reports deletion", async
   expect(fake.posts[1].body).toEqual({ action: "decide", token: TOKEN, decision: "deny" });
 });
 
+test("sending by keyboard never leaves it on the page body", async ({ page }) => {
+  await fakeFunction(page, [
+    { status: 503, body: { error: "x" } },
+    { status: 503, body: { error: "x" } },
+    { status: 200, body: { ...PENDING, locale: "en" } },
+    { status: 503, body: { error: "x" } },
+    { status: 200, body: { status: "approved" } },
+  ]);
+  const copy = MOTION_CONSENT_COPY.en;
+  await page.goto(`/motion/consent#token=${TOKEN}`);
+  const retry = page.getByRole("button", { name: copy.retry });
+  await retry.press("Enter");
+  await expect(page.getByRole("alert")).toHaveText(copy.serverError);
+  await expect(retry).toBeFocused();
+  await retry.press("Enter");
+  const approve = page.getByRole("button", { name: copy.approve });
+  await approve.press("Enter");
+  await expect(page.getByRole("alert")).toHaveText(copy.serverError);
+  await expect(approve).toBeFocused();
+  await approve.press("Enter");
+  await expect(page.locator("#status")).toHaveText(copy.approved);
+  await expect(page.locator("#status")).toBeFocused();
+});
+
+for (const [name, step, target] of [
+  ["a pending request", { status: 200, body: { ...PENDING, locale: "en" } }, "#heading"],
+  ["an unknown link", { status: 404, body: { error: "x" } }, "#status"],
+  ["an expired link", { status: 410, body: { status: "expired" } }, "#status"],
+] as const) {
+  test(`a retry by keyboard that ends in ${name} puts the keyboard on what appeared`, async ({ page }) => {
+    await fakeFunction(page, [{ status: 503, body: { error: "x" } }, step]);
+    await page.goto(`/motion/consent#token=${TOKEN}`);
+    await page.getByRole("button", { name: MOTION_CONSENT_COPY.en.retry }).press("Enter");
+    await expect(page.locator(target)).toBeFocused();
+  });
+}
+
 test("the request language chosen in the app wins over the link language", async ({ page }) => {
   await fakeFunction(page, [{ status: 200, body: { ...PENDING, locale: "de" } }]);
   await page.goto(`/tr/motion/consent#token=${TOKEN}`);

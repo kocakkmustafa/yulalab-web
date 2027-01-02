@@ -1,7 +1,7 @@
 {
   "site": {
     "title": "Yula Lab — Kami merancang produk masa depan hari ini.",
-    "description": "Yula Lab mengembangkan produk sendiri dan menyediakan konsultasi AI: dari penilaian alur kerja hingga prototipe, integrasi, dan evaluasi."
+    "description": "Yula Lab membuat aplikasi untuk kehidupan sehari-hari, untuk keterampilan, dan untuk bekerja dengan AI."
   },
   "header": {
     "home": "Beranda",
@@ -96,10 +96,10 @@
       "seffaflik": "Transparansi",
       "birlesme": "Yula Lab"
     },
-    "heroEyebrow": "Laboratorium produk AI yang dikelola satu orang · Türkiye",
+    "heroEyebrow": "Laboratorium produk AI · Turki",
     "heroTitleA": "Sedikit produk.",
     "heroTitleB": "Dipikirkan dengan matang.",
-    "heroLede": "Yula Lab mengembangkan produk sendiri dan menyediakan konsultasi AI: dari penilaian alur kerja hingga prototipe, integrasi, dan evaluasi.",
+    "heroLede": "Yula Lab membuat aplikasi untuk kehidupan sehari-hari, untuk keterampilan, dan untuk bekerja dengan AI.",
     "heroCta": "Lihat portofolio",
     "scrollHint": "Gulir untuk melanjutkan",
     "visionKicker": "01 — Visi dan misi",
@@ -217,7 +217,7 @@
         "claim": "Setiap eksekusi alur menampilkan agen yang memanggil alat, jumlah token yang dipakai, dan biaya keputusannya secara terbuka. Catatan biaya membantu memantau pemakaian; tagihan sebenarnya bergantung pada penyedia Anda.",
         "proof": "→ Primitif · penyedia · bukti bertanggal pada halaman produk",
         "detailLabel": "Jejak audit",
-        "detailBody": "Setiap pemanggilan alat dan keputusan dicatat dalam baris terpisah; tindakan yang melibatkan uang memerlukan persetujuan manusia secara tegas. Ekspor seluruh eksekusi sebagai CSV / JSON dan cocokkan dengan pembukuan Anda."
+        "detailBody": "Pemanggilan alat dan keputusan dicatat."
       },
       "lifeos": {
         "label": "Privasi di perangkat",
@@ -269,6 +269,7 @@
     "studioLink": "Pengajuan Studio",
     "studioTitle": "Ingin membahas suatu pekerjaan?",
     "intakeLanguageNotice": "Formulir daring belum tersedia dalam bahasa ini. Anda dapat mengirim email ke alamat di bawah; bahasa antarmuka tidak menjanjikan bahasa atau waktu balasan.",
+    "intakeLanguageNoticeReplyTime": "Formulir daring belum tersedia dalam bahasa ini. Anda dapat mengirim email ke alamat di bawah.",
     "pathsTitle": "Untuk siapa halaman ini?",
     "pathsUserLabel": "Pengguna produk",
     "pathsUserBody": "Pertanyaan dukungan produk dan akun dikirim ke alamat dukungan.",
@@ -377,22 +378,22 @@
     },
     "braavolabs": {
       "eyebrow": "Produk {n} · Perusahaan AI milik Anda sendiri",
-      "lede": "Obrolan, tugas terjadwal, dan biaya setiap eksekusi yang selalu terlihat, semuanya dikelola dari web dan aplikasi iOS. Agen pemrograman dan perusahaan AI berisi agen siap pakai yang berjalan di komputer Anda ada dalam rencana pengembangan.",
+      "lede": "Tempat kamu membuat dan menjalankan agen-agenmu: di web, di iPhone, dan di baris perintah Mac.",
       "pitchTitle": "Ubah AI dari satu model menjadi sebuah tim.",
       "pitch1Title": "Tanyakan ke beberapa model sekaligus.",
       "pitch1Body": "Ajukan pertanyaan yang sama ke model dari Anthropic, OpenAI, Google, Mistral, dan penyedia lainnya, lalu bandingkan jawabannya. Anda bekerja dengan kunci Anda sendiri, dalam antarmuka yang tersedia dalam 14 bahasa.",
       "pitch2Title": "Serahkan pekerjaannya, pilih jamnya.",
-      "pitch2Body": "Bangun alur dari blok penyusun yang masing-masing mengerjakan satu tugas untuk pekerjaan seperti “periksa harga pesaing setiap pagi”, lalu jadwalkan. Langkah, token, dan biaya setiap eksekusi tercatat di buku besar, dan Anda mengelola persetujuan serta eksekusi dari web dan aplikasi iOS.",
-      "pitch3Title": "Berikutnya: Perusahaan.",
-      "pitch3Body": "Perusahaan AI berisi agen siap pakai untuk pekerjaan pasar, konten, suara pelanggan, keuangan, dan teknis, di bawah seorang Manajer Umum. Direncanakan berjalan di komputer Anda, dengan bagan organisasi serta model dan status setiap agen dalam satu panel.",
+      "pitch2Body": "Bangun alur dari blok penyusun yang masing-masing mengerjakan satu tugas untuk pekerjaan seperti “periksa harga pesaing setiap pagi”, lalu jadwalkan. Anda mengikuti langkah-langkah sebuah eksekusi, dan mengelola persetujuan serta eksekusi dari web dan aplikasi iOS.",
+      "pitch3Title": "Sebuah perusahaan di komputermu.",
+      "pitch3Body": "Perusahaan AI berisi agen siap pakai yang, di bawah Manajer Umum, menangani pasar, konten, suara pelanggan, keuangan, dan pekerjaan teknis. Saat ini sudah berjalan di Mac lewat alat baris perintah.",
       "s1Kicker": "01 — Fungsinya",
       "a1Title": "Otomatisasi yang tetap mudah dibaca.",
       "a1Body": "Otomatisasi dibangun dari blok-blok yang masing-masing menjalankan satu tugas, bukan dari templat siap pakai; alurnya terbentuk dari cara Anda menyusunnya.",
       "a2Title": "Pantau biaya eksekusi.",
-      "a2Body": "Buku besar menampilkan token yang dipakai setiap eksekusi, penyedianya, dan biayanya. Mengganti penyedia cukup melalui pengaturan, bukan menulis ulang sistem.",
+      "a2Body": "Pada penyedia cloud yang dikenal, Anda melihat perkiraan biaya sebuah eksekusi. Mengganti penyedia cukup lewat pengaturan, tanpa menulis ulang.",
       "s2Kicker": "02 — Cara kerjanya",
       "r1k": "Eksekusi",
-      "r1v": "Setiap langkah dicatat · dapat diputar ulang",
+      "r1v": "Pemanggilan alat dan keputusan dicatat.",
       "r2k": "Penyedia",
       "r2v": "Dapat dipilih per langkah",
       "r3k": "Buku besar biaya",
@@ -402,7 +403,7 @@
       "note": "",
       "interfaceNote": "Tangkapan layar asli diambil dari versi beta.",
       "ctaTitle": "Mulai dengan Braavolabs.",
-      "ctaBody": "Daftar di braavolabs.com; aplikasi iOS tersedia di App Store. Tanyakan penyiapan dan penggunaan lewat email.",
+      "ctaBody": "Pendaftaran melalui braavolabs.com atau aplikasi iOS; langganan ada di App Store. Tanyakan soal pemasangan dan penggunaan lewat email.",
       "ctaPrimary": "Buka Braavolabs",
       "ctaSecondary": "Tanyakan lewat email",
       "disclaimer": ""
@@ -452,7 +453,7 @@
       "r3v": "14 hari bagi pelanggan baru yang memenuhi syarat",
       "r4k": "Status",
       "r4v": "Di App Store · iOS",
-      "note": "Keanggotaan Ostinato membuka pelajaran berbayar di aplikasi ini melalui App Store. Pelanggan baru yang memenuhi syarat memulai dengan uji coba gratis 14 hari; batalkan melalui akun toko Anda. Menurut teks aplikasi sendiri, audio mikrofon diproses di perangkat Anda dan tidak diunggah. Jika Anda mengaktifkan pengaturan opsional “Dengarkan rekamanku sendiri” (nonaktif secara default), putaran latihan terakhir Anda disimpan sebagai berkas audio sementara (WAV) di perangkat Anda. Berkas itu dihapus saat Anda memulai putaran berikutnya, saat putaran gagal atau ditinggalkan, dan saat Anda keluar dari pelajaran; menurut teks aplikasi sendiri, berkas itu tidak diunggah.",
+      "note": "Keanggotaan Ostinato membuka pelajaran berbayar di aplikasi ini melalui App Store. Pelanggan baru yang memenuhi syarat memulai dengan uji coba gratis 14 hari; batalkan melalui akun toko Anda. Menurut teks aplikasi sendiri, audio mikrofon diproses di perangkat Anda dan tidak diunggah. Jika Anda mengaktifkan pengaturan opsional “Dengarkan rekamanku sendiri” (nonaktif secara default), putaran latihan terakhir Anda disimpan sebagai berkas audio sementara (WAV) di perangkat Anda. Setelah sebuah nada dinilai, Anda bisa mendengarkan rekaman putaran yang Anda hentikan; rekaman dihapus saat putaran baru dimulai atau saat Anda keluar dari pelajaran. Menurut teks aplikasi sendiri, berkas itu tidak diunggah.",
       "interfaceNote": "Tangkapan layar belum dipublikasikan sampai antarmuka mantap. Kami tidak menggambar layar yang belum ada.",
       "ctaTitle": "Unduh Ostinato.",
       "ctaBody": "Level gratis tidak memerlukan akun. Kirimi kami pesan jika ada pertanyaan.",
@@ -511,7 +512,7 @@
         "s1": "Baca brief dan daftar ide postingan.",
         "s2": "Tulis setiap postingan dengan gaya Anda.",
         "s3": "Kumpulkan draf untuk Anda tinjau.",
-        "a1": "Langkah yang mengeluarkan uang menunggu persetujuan Anda.",
+        "a1": "Saat agenmu meminta persetujuan, keputusan akhir ada di tanganmu.",
         "a2": "Contoh: Anda membaca draf lalu memutuskan.",
         "riskNote": "Hasilnya berupa draf yang Anda tinjau.",
         "output": "Sekumpulan draf postingan, siap Anda tinjau."
@@ -522,7 +523,7 @@
         "s1": "Kumpulkan bahan yang Anda tunjuk.",
         "s2": "Kelompokkan temuan menurut tema.",
         "s3": "Tulis ringkasan singkat.",
-        "a1": "Langkah yang mengeluarkan uang menunggu persetujuan Anda.",
+        "a1": "Saat agenmu meminta persetujuan, keputusan akhir ada di tanganmu.",
         "a2": "Contoh: Anda memilih bahan yang dipakai.",
         "riskNote": "Ia membaca bahan milik Anda sendiri, jadi Anda yang menentukan apa yang boleh dibacanya.",
         "output": "Draf laporan singkat berisi poin-poin yang perlu diputuskan."
@@ -533,9 +534,9 @@
         "s1": "Baca kode dan temukan kemungkinan penyebabnya.",
         "s2": "Usulkan perubahan beserta tesnya.",
         "s3": "Sajikan perubahan yang diusulkan.",
-        "a1": "Langkah yang mengeluarkan uang menunggu persetujuan Anda.",
+        "a1": "Saat agenmu meminta persetujuan, keputusan akhir ada di tanganmu.",
         "a2": "Contoh: Anda meninjau setiap perubahan yang diusulkan.",
-        "riskNote": "Ia menyentuh kode di balik produk Anda, jadi setiap perubahan menunggu Anda.",
+        "riskNote": "Ini menyentuh kode produkmu; periksa perubahannya dengan teliti.",
         "output": "Usulan perubahan kode beserta tesnya, untuk Anda tinjau."
       }
     }
@@ -625,7 +626,7 @@
     "hero": {
       "eyebrow": "YULA LAB · LABORATORIUM PRODUK INDEPENDEN",
       "title": "Sedikit produk. Dipikirkan dengan matang.",
-      "lede": "Yula Lab mengembangkan produk sendiri dan menyediakan konsultasi AI: dari penilaian alur kerja hingga prototipe, integrasi, dan evaluasi.",
+      "lede": "Yula Lab membuat aplikasi untuk kehidupan sehari-hari, untuk keterampilan, dan untuk bekerja dengan AI.",
       "notice": "Catatan dan sumber ada di halaman transparansi.",
       "scroll": "Gulir untuk melanjutkan"
     },
@@ -785,10 +786,11 @@
           }
         }
       },
-      "intakeLanguageNotice": "Formulir daring belum tersedia dalam bahasa ini. Anda dapat mengirim email ke alamat di bawah; bahasa antarmuka tidak menjanjikan bahasa atau waktu balasan."
+      "intakeLanguageNotice": "Formulir daring belum tersedia dalam bahasa ini. Anda dapat mengirim email ke alamat di bawah; bahasa antarmuka tidak menjanjikan bahasa atau waktu balasan.",
+      "intakeLanguageNoticeReplyTime": "Formulir daring belum tersedia dalam bahasa ini. Anda dapat mengirim email ke alamat di bawah."
     },
     "intro": "Disiplin yang kami terapkan pada produk sendiri, kini untuk produk Anda: setiap klaim memiliki sumber, setiap angka bertanggal, dan informasi usang ditandai dengan jelas.",
-    "noPromiseBody": "Kami tidak menjamin hasil—kami memublikasikan hasil pengukuran, termasuk saat tidak sesuai harapan. Kami tidak menyediakan modal atau investasi. Kami belum menyelesaikan penugasan untuk klien eksternal, dan kami memilih menyatakannya daripada menghilangkannya.",
+    "noPromiseBody": "Kami tidak menjanjikan hasil; kami mengukur dan menyampaikan apa adanya. Kami tidak memberikan investasi.",
     "noPromiseTitle": "Yang tidak kami janjikan",
     "notForTitle": "Tidak cocok untuk",
     "notFor": [
@@ -826,7 +828,7 @@
   "consulting": {
     "eyebrow": "KONSULTASI AI · Yula Lab",
     "title": "Jadikan AI berguna bagi bisnis Anda.",
-    "intro": "Dari masalah bisnis tertentu menjadi prototipe yang dapat diuji dan integrasi yang dapat dipelihara. Kami membantu tim menentukan manfaat AI, membangun alur yang tepat, dan mengukur batasannya.",
+    "intro": "Mari cari tahu bersama di mana AI bisa berguna bagi pekerjaan Anda.",
     "servicesTitle": "Yang dapat kita kerjakan",
     "services": [
       {
@@ -903,7 +905,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Jelaskan sebuah tugas.",
-          "result": "Agen obrolan mengerjakannya; Anda melihat biaya setiap proses."
+          "result": "Agen obrolan mengerjakannya; pada penyedia cloud yang dikenal, Anda melihat perkiraan biayanya."
         },
         "s2": {
           "product": "LifeOS",
@@ -989,7 +991,7 @@
           "planned": "Menerapkan prinsip yang sama pada produk lain saat produk itu dirilis. Kami belum mengklaimnya sebagai kemampuan mereka."
         },
         "p2": {
-          "name": "Izin dan bukti untuk langkah yang mengeluarkan uang",
+          "name": "Persetujuan manusia",
           "planned": "Mengupayakan bahasa izin dan bukti yang serupa di seluruh produk. Saat ini tidak ada komponen atau sistem bersama untuk itu."
         },
         "p3": {
@@ -1053,7 +1055,7 @@
           "lines": {
             "lifeos": "Catatan tetap di perangkat Anda dan tidak perlu akun; beberapa fitur memerlukan langganan App Store. Data kesehatan yang Anda izinkan dibaca dari Apple Health atau Health Connect dan diproses di perangkat; data itu tidak dikirim ke server. Data akun, pembelian, dan laporan kerusakan mengikuti jalur lain, yang tercantum dalam kebijakan privasi.",
             "braavolabs": "Di aplikasi seluler Braavolabs, data ditangani di server: detail akun, alur kerja, hasil proses, dan keputusan persetujuan disimpan di ruang kerja Anda, dan permintaan AI dikirim ke penyedia model yang disebut dalam kebijakan privasi. Catatan produk juga menjelaskan agen yang berjalan di komputer Anda; kebijakan privasi ini hanya mencakup aplikasi seluler, sehingga tidak ada alur data yang dijelaskan di sini untuk agen tersebut.",
-            "ostinato": "Pada rilis pertama, mikrofon di kursus gitar bersifat opsional. Menurut halaman privasi, audio diproses di memori perangkat dan tidak diunggah; hanya jika Anda mengaktifkan pengaturan opsional “Dengarkan rekamanku sendiri” (nonaktif secara default), berkas audio sementara disimpan di perangkat, dan berkas itu tidak pernah diunggah.",
+            "ostinato": "Aplikasi hanya mendengarkan saat kamu memulainya. Suaramu tetap di perangkatmu.",
             "others": "Belum dirilis, dan catatannya tidak menjelaskan alur data apa pun, jadi tidak ada yang dijelaskan di sini. Halaman privasi Motion mencakup seluruh keluarga produk ini."
           }
         },
@@ -1061,7 +1063,7 @@
           "title": "Kendali dan persetujuan",
           "lead": "Apa yang dikatakan catatan tentang siapa yang memutuskan.",
           "lines": {
-            "braavolabs": "Langkah yang mengeluarkan uang menunggu persetujuan manusia yang eksplisit, dan setiap langkah muncul dalam jejak audit. Peran, izin, dan batas anggaran yang ketat.",
+            "braavolabs": "Saat agenmu meminta persetujuan, keputusan akhir ada di tanganmu. Peran dan izin.",
             "lifeos": "Data kesehatan hanya dibaca dengan izin Anda. AI daring bersifat opsional: ketika ditawarkan di aplikasi dan Anda memilih menggunakannya, teks yang tampil di layar dan Anda setujui dikirim untuk diproses, seperti dijelaskan kebijakan privasi."
           }
         },

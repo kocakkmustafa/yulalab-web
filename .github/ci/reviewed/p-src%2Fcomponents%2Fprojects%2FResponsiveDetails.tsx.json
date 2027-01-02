@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/projects/ResponsiveDetails.tsx",
   "publishedSha256": null,
-  "candidateSha256": "505477e0206e960aec0c339896d1dc7801784f2eba3d1f2fea76a93d7acf0a94",
+  "candidateSha256": "ca4751b4ab5b0750096f707267274a420f4a0e6bf2f4029a028a455a729428f8",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-043: keyboard order of the opening page and the product page"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-043: keyboard order of the opening page and the product page narrow phone and large text layout repair (YL-085): wrapping only, no visible words changed reading repairs of the narrow phone layout: long words break and label rows restack only in very narrow blocks; the test sees a short word cut apart"
 }

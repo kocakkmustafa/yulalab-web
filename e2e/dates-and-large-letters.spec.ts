@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { localePath, SUPPORTED_LOCALES } from "../src/i18n/locales";
+import { brokenWords, doubleEveryLetter, textOutside, titlesOutside } from "./helpers/large-letters";
 
 /** Pages in Arabic with a date behind Arabic letters: the year stands left of the day, as everywhere else. */
 const DATED = ["/ar/transparency", "/ar/lab", "/ar/accessibility", "/ar/notes/how-we-verify-claims", "/ar/notes/lifeos-on-device-encryption", "/ar/notes/braavolabs-primitives-and-providers", "/ar/privacy"];
@@ -70,3 +72,50 @@ test("German with letters twice as large: the home page does not slide sideways"
     }
   }
 });
+
+test("on a phone with every letter twice as large the home page stays inside the window, in every language", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.route("**/*", (route) => (["document", "stylesheet", "font"].includes(route.request().resourceType()) ? route.continue() : route.abort()));
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const locale of SUPPORTED_LOCALES) {
+      await page.goto(localePath(locale, "/"));
+      await expect(page.locator("footer .footer-links a").first()).toBeAttached();
+      await doubleEveryLetter(page);
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${locale} at ${width} px`).toBe(0);
+      expect.soft(await titlesOutside(page), `${locale} at ${width} px`).toEqual([]);
+    }
+  }
+});
+
+/** Pages looked at on a narrow phone. /studio redirects unless the build has it on. */
+const NARROW = ["/consulting", "/transparency", "/operating-system", "/start", "/studio", "/projects/lifeos", "/projects/ostinato", "/projects/braavolabs"];
+
+for (const path of NARROW) {
+  test(`${path} stays inside a 320 px window at normal and doubled text size, in every language`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.route("**/*", (route) => (["document", "stylesheet", "font"].includes(route.request().resourceType()) ? route.continue() : route.abort()));
+    for (const locale of SUPPORTED_LOCALES) {
+      await page.setViewportSize({ width: 320, height: 800 });
+      const answer = await page.goto(localePath(locale, path));
+      // A build with the studio off (STUDIO_ENABLED, read while building) sends /studio to /contact: that is asserted, and the
+      // contact page a visitor gets there is the one measured. The studio page itself is measured only with the studio on.
+      const sent = path === "/studio" && process.env.STUDIO_ENABLED !== "true";
+      expect(new URL(page.url()).pathname, `${locale} ${path}`).toBe(localePath(locale, sent ? "/contact" : path));
+      if (sent) expect(new URL(answer?.request().redirectedFrom()?.url() ?? page.url()).pathname, `${locale} ${path}: redirected`).toBe(localePath(locale, path));
+      await page.evaluate(() => document.fonts.ready);
+      for (const [width, size] of [[320, ""], [390, ""], [768, ""], [1280, ""], [320, "200%"], [390, "200%"], ...(path === "/consulting" ? [[768, "200%"] as const] : [])] as const) {
+        await page.setViewportSize({ width, height: 800 });
+        const wider = await page.evaluate((now) => {
+          document.documentElement.style.fontSize = now;
+          return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+        }, size);
+        const at = `${locale} at ${width} px, letters ${size || "100%"}`;
+        expect.soft(wider, at).toBe(0);
+        expect.soft(await textOutside(page), at).toEqual([]);
+        // With large text a word can be wider than its column and take two lines; more is a column squeezed to single letters.
+        expect.soft(await brokenWords(page, size ? 2 : 1), `${at}: a short word cut apart`).toEqual([]);
+      }
+    }
+  });
+}

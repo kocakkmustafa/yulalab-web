@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/opening-day/round.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "fbab48a60f85414ee6454d592b39cc55525ba600c32820680c8e0fb0c8083017",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "New commands that read the opening day and repeat it over 72 hours, tried on a local copy; not part of the served site The walk leaves answers of the old host undecided and judges the jobs by the limits of the alarm"
+}

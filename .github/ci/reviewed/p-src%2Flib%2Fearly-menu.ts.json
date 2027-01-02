@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/lib/early-menu.ts",
+  "publishedSha256": null,
+  "candidateSha256": "3cee2bedd3b10f7d381c83044926e6000cce86796207e56d76a760273c580976",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "ORD-WEBSITE-007 (2026-12-31): a press on the menu button while the page loads is answered; no visitor text changes; founder approval it is NOT ORD-WEBSITE-007 (2026-12-31): a press that closes the early-opened menu is answered; no visitor text changes; founder approval it is NOT ORD-WEBSITE-007 (2026-12-31): closing the early-opened menu works, Escape too; no visitor text changes; founder approval it is NOT ORD-WEBSITE-072 (2027-01-01): a close request while the page loads closes the early-opened menu; no visitor text changes; founder approval it is NOT"
+}

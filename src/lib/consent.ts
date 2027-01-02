@@ -20,7 +20,12 @@ import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-
  * tests anchor the pairing. The next notice brings its own version with the same
  * switch that shows it (YL-073).
  */
+/**
+ * The words of the notice changed after the day of the move: that day, then the day of the new words. A day that is not
+ * listed is its own version. The publishing check reads this list (`scripts/ops/cut-over-check.mjs`).
+ */
+const NEW_WORDS_AFTER_MOVE: Readonly<Record<string, string>> = {};
 /** The page names the company that hosts the site from the day of the move on, so that day is a version of its own. */
-const PUBLISHED_NOTICE_VERSION: string = HOST_MOVE_DAY ?? "2026-10-20";
+const PUBLISHED_NOTICE_VERSION: string = NEW_WORDS_AFTER_MOVE[HOST_MOVE_DAY ?? ""] ?? HOST_MOVE_DAY ?? "2026-10-20";
 export const CURRENT_NOTICE_VERSION: string =
   PRIVACY_NOTICE_LIVE && NEXT_NOTICE_VERSION ? NEXT_NOTICE_VERSION : PUBLISHED_NOTICE_VERSION;

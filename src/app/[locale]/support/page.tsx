@@ -3,6 +3,7 @@ import { motionPublishedSentence } from "@/data/motion-store-names";
 import { accountName } from "@/lib/legal-text";
 import { localized, text } from "@/lib/localized";
 import { helpAnchor, supportProductFaq } from "@/data/support-faq";
+import { REPLY_TIME_LIVE } from "@/data/reply-time-switch";
 import { CopyAddress } from "@/components/support/CopyAddress";
 import { OpenLinkedQuestion } from "@/components/support/OpenLinkedQuestion";
 import { ProductSectionLink } from "@/components/support/ProductSectionLink";
@@ -71,9 +72,11 @@ function Support() {
             {text(locale, "Destek ve geri bildirim için support@yulalab.com adresine yazabilirsin. Ürün adı, sürüm ve takıldığın adım çözümü incelememize yardımcı olur. Şifre, doğrulama kodu, API anahtarı veya özel kayıt gönderme.", "Email support@yulalab.com for support or feedback. Include the product, version and step where you got stuck so we can investigate. Do not send passwords, verification codes, API keys or private records.")}
           </p>
 
-          {/* WEB-038: a target, not a promise; personal data requests keep the periods the privacy policy sets. */}
+          {/* WEB-038: a target, not a promise, until REPLY_TIME_LIVE; personal data requests keep the periods the privacy policy sets. */}
           <p className="mt-4 max-w-[52ch] text-[14.5px] leading-[1.6] text-ink-400" data-testid="support-response-target">
-            {text(locale, "İlk yanıt için hedefimiz 3 iş günüdür. Bu bir hedeftir; taahhüt ya da hizmet seviyesi sözü değildir ve yoğunluğa göre değişebilir.", "Our target for a first reply is 3 business days. This is a target, not a commitment or a service level agreement, and it can vary with volume.")}{" "}
+            {REPLY_TIME_LIVE
+              ? text(locale, "3 iş günü içinde cevap veririz.", "We reply within 3 business days.")
+              : text(locale, "İlk yanıt için hedefimiz 3 iş günüdür. Bu bir hedeftir; taahhüt ya da hizmet seviyesi sözü değildir ve yoğunluğa göre değişebilir.", "Our target for a first reply is 3 business days. This is a target, not a commitment or a service level agreement, and it can vary with volume.")}{" "}
             {text(locale, "Kişisel veri talepleri için geçerli süreler gizlilik politikasında yazar.", "For personal data requests, the applicable time limits are set out in the privacy policy.")}{" "}
             <Link href="/privacy" className="inline-flex min-h-11 items-center underline underline-offset-4 text-ink-100 focusable" data-testid="support-response-privacy">
               {text(locale, "Gizlilik politikaları", "Privacy policies")}

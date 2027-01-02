@@ -118,8 +118,8 @@ export const notes: Note[] = [
     slug: "braavolabs-primitives-and-providers",
     date: "2026-11-08",
     title: {
-      tr: "Braavolabs: 9 primitif, 14 sağlayıcı ve 50 adımlık tavan",
-      en: "Braavolabs: nine primitives, 14 providers and a 50-step ceiling",
+      tr: "Braavolabs: 9 primitif, 10 sağlayıcı ve sabit çalışma tavanları",
+      en: "Braavolabs: nine primitives, 10 providers and fixed run limits",
     },
     body: {
       tr: "Braavolabs kaynak kodunda sayılan primitifler ve sağlayıcılar, ve birleşim uzayının neden sınırsız olmadığı.",
@@ -131,12 +131,12 @@ export const notes: Note[] = [
         en: "The Braavolabs source code defines nine primitives: ACQUISITION, SALES, DELIVERY, CONTENT, OPERATIONS, FINANCE, ANALYTICS, MEMORY and GOVERNANCE. This was verified by source review on 2026-12-29 (braavolabs/platform@d23b607042c3). The number counts primitive types by name; it is not the size of the combination space.",
       },
       {
-        tr: "Aynı incelemede 14 LLM sağlayıcısı (BYOK) sayıldı. Bu, desteklenen sağlayıcı sayısıdır; her sağlayıcının her modelinin aynı kalitede test edildiği anlamına gelmez.",
-        en: "The same review counted 14 LLM providers (BYOK). This is the number of supported providers; it does not mean every model from every provider is tested to the same standard.",
+        tr: "Aynı incelemede 10 LLM sağlayıcısı (BYOK) sayıldı. Bu, desteklenen sağlayıcı sayısıdır; her sağlayıcının her modelinin aynı kalitede test edildiği anlamına gelmez.",
+        en: "The same review counted 10 LLM providers (BYOK). This is the number of supported providers; it does not mean every model from every provider is tested to the same standard.",
       },
       {
-        tr: "Birleşim uzayı geniştir ve şablonsuzdur; ancak sistemde sabit bir adım tavanı vardır: MAX_STEPS_PER_RUN=50. Yani uzay matematiksel olarak sınırsız değildir. Bu teknik bir kapasite tavanıdır; kullanıcının pratikte yaşayacağı çeşitlilik hakkında bir iddia değildir.",
-        en: "The combination space is open-ended and template-free, but the system has a fixed step cap: MAX_STEPS_PER_RUN=50. The space is therefore not mathematically unlimited. This is a technical capacity ceiling; it is not a claim about the practical variety a user experiences.",
+        tr: "Birleşim uzayı geniştir ve şablonsuzdur. Hiçbir çalıştırma sonsuza kadar dönmez: adım ve devir sayısı sınırlıdır. Bu teknik bir kapasite tavanıdır; kullanıcının pratikte yaşayacağı çeşitlilik hakkında bir iddia değildir.",
+        en: "The combination space is open-ended and template-free. No run goes on forever: the number of steps and of delegations is limited. This is a technical capacity ceiling; it is not a claim about the practical variety a user experiences.",
       },
       {
         tr: "Üç kaydın da kayıttaki geçerlilik sonu 2027-02-19'dur; bu tarihten sonra yeniden doğrulanana kadar güncel sayılmamalıdır.",
@@ -145,7 +145,7 @@ export const notes: Note[] = [
     ],
     sources: [
       { label: "Primitive count claim (9)", ref: "braavolabs-primitive-count", verifiedAt: "2026-12-29" },
-      { label: "Provider count claim (14)", ref: "braavolabs-provider-count", verifiedAt: "2026-12-29" },
+      { label: "Provider count claim (10)", ref: "braavolabs-provider-count", verifiedAt: "2026-12-29" },
       { label: "Combination space claim (MAX_STEPS_PER_RUN=50)", ref: "braavolabs-combination-space", verifiedAt: "2026-12-29" },
     ],
   },

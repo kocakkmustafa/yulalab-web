@@ -1,18 +1,20 @@
 import { LEGAL_PLACES } from "@/data/legal-places";
 import { LEGAL_COMPANIES, LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, LEGAL_RECIPIENT_NAMES, LEGAL_RECIPIENTS, type LegalCompanies, type LegalRecipients } from "@/data/legal-recipients";
-import { LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, LEGAL_STEPS, LEGAL_TEXT_DAY, type LegalStep, type LegalSteps } from "@/data/legal-steps";
+import { LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, LEGAL_STEP_PARTS, LEGAL_STEPS, LEGAL_TEXT_DAY, type LegalStep, type LegalStepParts, type LegalSteps } from "@/data/legal-steps";
 import { MAIL_PROVIDER, type MailProvider } from "@/data/mail-provider-switch";
 import google from "@/data/mail-sender-google.json";
+import ses from "@/data/mail-sender-ses.json";
 import source from "@/data/legal-text.json";
 import wording from "@/data/legal-wording.json";
 import { LEGAL_VERSIONS, type LegalChange, type LegalDoc, type LegalDocKey } from "@/data/legal-versions";
-import { PRIVACY_NOTICE, type PrivacyNotice } from "@/data/privacy-notice";
+import { companyChoices, PRIVACY_NOTICE, type PrivacyNotice } from "@/data/privacy-notice";
 import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { TERMS_NOTICE_DAYS, TERMS_STARTS, type TermsStart } from "@/data/terms-starts";
 import type { Locale } from "@/i18n/locales";
 import { withHostMove } from "@/lib/host-text";
 import { joinSentences, languageProblems, TOKEN, tokens } from "@/lib/all-languages";
 import { COMPANY_TOKENS, companyValue } from "@/lib/legal-companies";
+import { keepDates } from "@/lib/locale-format";
 import { text as publishedText } from "@/lib/localized";
 import { siteDate } from "@/lib/public-registry";
 
@@ -55,7 +57,9 @@ export interface LegalText {
 /** One paragraph names the sender of the mails (YL-094). */
 export function legalTextFor(provider: MailProvider): LegalText {
   const legal = source as unknown as LegalText;
-  return provider === "google" ? { ...legal, paragraphs: { ...legal.paragraphs, "motion.webForm": [{ text: google.webForm }] } } : legal;
+  if (provider === "sendgrid") return legal;
+  const { webForm } = { google, ses }[provider];
+  return { ...legal, paragraphs: { ...legal.paragraphs, "motion.webForm": [{ text: webForm }] } };
 }
 export const LEGAL_TEXT = legalTextFor(MAIL_PROVIDER);
 
@@ -140,6 +144,18 @@ function termsStartProblems(first: string, steps: LegalSteps, starts: readonly T
   return problems;
 }
 
+/** A text on several things is true only when all of them are so: one day for the parts, and the same one for the step. */
+function stepPartProblems(first: string | null, steps: LegalSteps, parts: LegalStepParts): string[] {
+  const problems: string[] = [];
+  const shownFrom = (day: string | null) => (day !== null && first !== null && day < first ? first : day);
+  for (const [name, days] of Object.entries(parts) as [LegalStep, Readonly<Record<string, string | null>>][]) {
+    const [one, ...others] = new Set(Object.values(days).map(shownFrom));
+    if (others.length > 0) problems.push(`${name}: one day for all its parts: ${Object.entries(days).map(([part, day]) => `${part} ${day ?? "no day"}`).join(", ")}`);
+    else if (shownFrom(steps[name]) !== one) problems.push(`${name}: ${steps[name] ?? "no day"}, but its parts are so from ${one ?? "no day"}`);
+  }
+  return problems;
+}
+
 /** What keeps the texts from being shown on this day. */
 export function legalDayProblems(
   version: string | null = NEXT_NOTICE_VERSION,
@@ -150,6 +166,7 @@ export function legalDayProblems(
   first: string | null = LEGAL_TEXT_DAY,
   recipients: LegalRecipients = LEGAL_RECIPIENTS,
   companies: LegalCompanies = LEGAL_COMPANIES,
+  parts: LegalStepParts = LEGAL_STEP_PARTS,
 ): string[] {
   const problems: string[] = [];
   const day = (where: string, value: string) => {
@@ -162,12 +179,16 @@ export function legalDayProblems(
   else day("first day", first);
   if (first !== null && version !== null && first > version) problems.push(`first day: after the version of ${version}`);
   for (const name of LEGAL_STEP_NAMES) if (steps[name] !== null) day(name, steps[name]);
+  for (const [name, days] of Object.entries(parts)) for (const [part, value] of Object.entries(days)) if (value !== null) day(`${name} ${part}`, value);
   for (const [name, earlier] of Object.entries(LEGAL_STEP_AFTER) as [LegalStep, LegalStep][]) {
     const [from, base] = [steps[name], steps[earlier]];
     if (from !== null && (base === null || from < base)) problems.push(`${name}: not before ${earlier}; give ${earlier} the same day or an earlier one`);
   }
   // Only days that are right can be compared.
-  if (first !== null && problems.length === 0) problems.push(...termsStartProblems(first, steps, starts));
+  if (problems.length === 0) {
+    problems.push(...stepPartProblems(first, steps, parts));
+    if (first !== null) problems.push(...termsStartProblems(first, steps, starts));
+  }
   // The list of versions runs backwards from the newest, so the next one comes after every one that is published.
   for (const doc of new Set(LEGAL_TEXT.notes.filter(({ step }) => !step).flatMap(({ docs }) => docs))) {
     const { date: published, afterTexts } = withHostMove(doc, LEGAL_VERSIONS[doc]).current;
@@ -186,7 +207,7 @@ export function legalDayProblems(
     else day(`recipient ${name}`, checked);
   }
   for (const name of LEGAL_COMPANY_NAMES) {
-    if (!(LEGAL_COMPANY_CHOICES as readonly unknown[]).includes(companies[name])) problems.push(`company ${name}: not chosen`);
+    if (!PRIVACY_NOTICE || !(companyChoices(PRIVACY_NOTICE, name) as readonly unknown[]).includes(companies[name])) problems.push(`company ${name}: not chosen`);
   }
   if (MAIL_PROVIDER === "google" && companies.mailSender !== companies.mailbox) problems.push("company mailSender: Google sends from our mailbox, so both are the same company");
   return problems;
@@ -212,7 +233,7 @@ export function termsStart(): TermsStart | null {
 }
 
 export function termsStartText(name: keyof LegalText["termsStart"], locale: string, { from }: TermsStart): string {
-  return LEGAL_TEXT.termsStart[name][locale as Locale].replace("{from}", from);
+  return keepDates(LEGAL_TEXT.termsStart[name][locale as Locale].replace("{from}", from), locale);
 }
 
 /** The name of the shared account in a text that is shown today. */

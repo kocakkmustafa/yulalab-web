@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { localePath, SUPPORTED_LOCALES } from "../src/i18n/locales";
+import { doubleEveryLetter, titlesOutside } from "./helpers/large-letters";
 import { at, LOCALES, PAGES, PHONE, prepare, settle } from "./helpers/everyone";
 
 // YL-043: the build with the 3D opening at 320 px, at 200 % zoom, and with reduced motion.
@@ -83,6 +85,36 @@ for (const { name, viewport, deviceScaleFactor } of SIZES) {
     }
   });
 }
+
+test("linear home page on a phone with every letter twice as large: titles inside the window, nothing cut off, in every language", async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await prepare(page);
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const locale of SUPPORTED_LOCALES) {
+      await page.goto(localePath(locale, "/"));
+      await settle(page);
+      await expect(page.locator("[data-experience-static]")).toBeVisible();
+      await doubleEveryLetter(page);
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${locale} at ${width} px`).toBe(0);
+      expect.soft(await titlesOutside(page), `${locale} at ${width} px`).toEqual([]);
+      expect.soft(await cutOff(page), `${locale} at ${width} px`).toEqual([]);
+    }
+  }
+});
+
+test("linear home page just above the phone width: the product text of the full-screen part stays in its frame", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await prepare(page);
+  await page.setViewportSize({ width: 767, height: 900 });
+  await page.goto(localePath("en", "/"));
+  await settle(page);
+  const text = page.locator("[data-experience-static] #experience-stella > div:has(> h2)");
+  await expect(text).toHaveCSS("position", "absolute");
+  // 11.5 % of the window from the left, as at every width above the phone styles (they end at 760 px).
+  expect(await text.evaluate((el) => parseFloat(getComputedStyle(el).left))).toBeCloseTo(767 * 0.115, 0);
+});
 
 test("a low, wide window (a phone held sideways) gets the plain page, also where the scene could be drawn", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });

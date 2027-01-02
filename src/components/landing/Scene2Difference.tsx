@@ -43,7 +43,7 @@ export function Scene2Difference({ t, ts }: { t: Translate; ts: Translate }) {
             <li
               key={pair.key}
               data-scene2-pair={pair.key}
-              className="grid overflow-hidden rounded-2xl border border-ink-50/15 md:grid-cols-2"
+              className="home-group"
             >
               <div
                 data-scene2-side="pattern"
@@ -61,7 +61,7 @@ export function Scene2Difference({ t, ts }: { t: Translate; ts: Translate }) {
                 data-scene2-tag={pair.kind}
                 className="home-pair-ours"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="home-between">
                   <p className="home-tag">
                     {t("scene2.approachLabel")}
                   </p>

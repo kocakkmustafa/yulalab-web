@@ -29,6 +29,8 @@ export type ShowcasePrice = {
   yearly?: { TRY?: number; USD: number };
   /** Store subscription: the price shown in the App Store / Google Play applies. */
   store: boolean;
+  /** Said under the price instead of the shared store note. */
+  note?: Copy;
 };
 
 const STORE_APP_PRICE: ShowcasePrice = {
@@ -149,7 +151,15 @@ export const productShowcase: Record<string, ProductShowcase> = {
     ],
   },
   braavolabs: {
-    price: { plan: "Individual", monthly: { USD: 19.99 }, store: false },
+    price: {
+      plan: "Individual",
+      monthly: { USD: 19.99 },
+      store: false,
+      note: {
+        tr: "App Store aboneliğinin fiyatıdır; ülkeye göre değişebilir.",
+        en: "This is the price of the App Store subscription; it can vary by country.",
+      },
+    },
     features: [
       {
         title: { tr: "Çoklu model sohbet.", en: "Multi-model chat." },
@@ -166,22 +176,24 @@ export const productShowcase: Record<string, ProductShowcase> = {
         },
       },
       {
-        title: { tr: "Masaüstü ve terminal.", en: "Desktop and terminal." },
+        title: { tr: "Terminal.", en: "Terminal." },
         body: {
-          tr: "macOS ve Windows uygulaması ile komut satırı aracı; kendi API anahtarlarınla çalışır.",
-          en: "Apps for macOS and Windows and a command-line tool, working with your own API keys.",
+          tr: "Komut satırı aracı Mac'te kendi API anahtarınla çalışır.",
+          en: "The command-line tool works on a Mac with your own API key.",
         },
-        // Built on main but not published yet; drop the label once desktop
-        // and CLI 1.1.0 ship (Yönetim, 2026-11-02).
-        soon: true,
+      },
+      {
+        title: { tr: "Masaüstü.", en: "Desktop." },
+        body: { tr: "macOS ve Windows uygulaması.", en: "Apps for macOS and Windows." },
+        // Drop the label once a desktop download is shown to be open to customers.
+        roadmap: true,
       },
       {
         title: { tr: "Kodlama ajanı.", en: "A coding agent." },
         body: {
-          tr: "Proje klasöründe kod okuyan, yazan ve komut çalıştıran bir ajan; her adım onaylı ve izlenebilir.",
-          en: "An agent that reads and writes code and runs commands in your project folder, with every step approved and traceable.",
+          tr: "Proje klasöründe kod okuyan, yazan ve komut çalıştıran bir ajan; komut satırı aracıyla Mac'te çalışır.",
+          en: "An agent that reads and writes code and runs commands in your project folder; it works on a Mac through the command-line tool.",
         },
-        roadmap: true,
       },
       {
         title: { tr: "Yapı taşlarından otomasyon.", en: "Automations from building blocks." },
@@ -193,8 +205,8 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         title: { tr: "Görünür maliyet, web'den ve iOS uygulamasından yönetim.", en: "Visible costs, managed from the web and the iOS app." },
         body: {
-          tr: "Her çalıştırmanın hangi sağlayıcıda ne kadar tuttuğu defterde. iOS uygulamasından izler ve yönetirsin.",
-          en: "The ledger shows what each run cost and with which provider. Follow and manage it from the iOS app.",
+          tr: "Bilinen bulut sağlayıcılarında her çalıştırmanın tahmini maliyetini görürsün. iOS uygulamasından izler ve yönetirsin.",
+          en: "With known cloud providers you see the estimated cost of each run. Follow and manage it from the iOS app.",
         },
       },
     ],
@@ -218,8 +230,8 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         question: { tr: "Hangi platformlarda var?", en: "Which platforms is it on?" },
         answer: {
-          tr: "Bugün web'de ve iOS'ta. Masaüstü, komut satırı ve Android yakında.",
-          en: "Today on the web and iOS. Desktop, command line and Android are coming soon.",
+          tr: "Bugün web'de, iOS'ta ve komut satırında (Mac). Masaüstü ve Android yakında.",
+          en: "Today on the web, iOS and the command line (Mac). Desktop and Android are coming soon.",
         },
       },
       {
@@ -233,10 +245,9 @@ export const productShowcase: Record<string, ProductShowcase> = {
     company: {
       title: { tr: "Şirket", en: "Company" },
       body: {
-        tr: "Bilgisayarında yerel çalışan, hazır ajanlardan oluşan bir AI şirketi. Her ajan şirketinin bağlamını paylaşır; org şeması ve her ajanın modeli, eforu ve durumu tek panelde görünür.",
-        en: "An AI company of ready-made agents running locally on your computer. Every agent shares your company's context; the org chart and each agent's model, effort and status sit in one panel.",
+        tr: "Bilgisayarında çalışan, hazır ajanlardan oluşan bir AI şirketi. Org şeması ve her ajanın modeli, eforu ve durumu tek panelde görünür. Mac'te komut satırı aracıyla kurulur; kendi API anahtarın ya da yerel bir model gerekir.",
+        en: "An AI company of ready-made agents running on your computer. The org chart and each agent's model, effort and status sit in one panel. It is set up on a Mac with the command-line tool; you need your own API key or a local model.",
       },
-      roadmap: true,
       head: {
         name: { tr: "Genel Müdür", en: "General Manager" },
         reports: [
@@ -302,15 +313,15 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         title: { tr: "Yazılı dersler, ücretsiz başlangıç.", en: "Written lessons, a free start." },
         body: {
-          tr: "Gitarın ilk seviyesi (39 ders) ücretsizdir ve hesap gerektirmez; mikrofonlu pratik isteğe bağlıdır.",
-          en: "The first level of guitar (39 lessons) is free and needs no account, and practising with the microphone is optional.",
+          tr: "Gitarın ilk 39 dersi ücretsiz, hesap gerekmez. İlk modülden sonrası, mikrofonla ölçülen ders geçilince açılır.",
+          en: "The first 39 guitar lessons are free, with no account. What comes after the first module opens once you pass a lesson measured with the microphone.",
         },
       },
       {
         title: { tr: "Mikrofon ve kendi kaydın.", en: "The microphone and your own recording." },
         body: {
-          tr: "Mikrofonu sen başlatırsın. Uygulamanın kendi metni sesin cihazında işlendiğini ve yüklenmediğini söyler. Kendi kaydını dinlemeyi açarsan (varsayılan kapalı) cihazında geçici bir ses dosyası (WAV) tutulur; uygulamanın kendi metni bu dosyanın yüklenmediğini söyler. Dosya sonraki tur başlayınca, tur başarısız olur ya da terk edilirse ve dersten çıkınca silinir.",
-          en: "You start the microphone yourself. The app's own text says audio is processed on your device and is not uploaded. If you turn on listening to your own recording (off by default), a temporary audio file (WAV) is kept on your device; the app's own text says it is not uploaded. It is deleted when you start the next run, when a run fails or is abandoned, and when you leave the lesson.",
+          tr: "Mikrofonu sen başlatırsın. Uygulamanın kendi metni sesin cihazında işlendiğini ve yüklenmediğini söyler. Kendi kaydını dinlemeyi açarsan (varsayılan kapalı) cihazında geçici bir ses dosyası (WAV) tutulur; uygulamanın kendi metni bu dosyanın yüklenmediğini söyler. Nota değerlendirildikten sonra durdurduğun turun kaydını dinleyebilirsin; yeni tur başlayınca ya da dersten çıkınca silinir.",
+          en: "You start the microphone yourself. The app's own text says audio is processed on your device and is not uploaded. If you turn on listening to your own recording (off by default), a temporary audio file (WAV) is kept on your device; the app's own text says it is not uploaded. Once a note has been assessed, you can listen to the recording of a run you stop; it is deleted when a new run starts or when you leave the lesson.",
         },
       },
     ],
@@ -326,8 +337,8 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         question: { tr: "Sesim bir yere gönderilir mi?", en: "Is my audio sent anywhere?" },
         answer: {
-          tr: "Uygulamanın kendi metni sesin cihazında işlendiğini ve yüklenmediğini söyler. Kendi kaydını dinlemeyi açarsan (varsayılan kapalı) cihazında geçici bir ses dosyası (WAV) tutulur; uygulamanın kendi metni bu dosyanın yüklenmediğini söyler. Dosya sonraki tur başlayınca, tur başarısız olur ya da terk edilirse ve dersten çıkınca silinir; çökmeden kalan artık bir sonraki ders açılışında temizlenir. Ayrıntılar Motion gizlilik politikasında.",
-          en: "The app's own text says audio is processed on your device and is not uploaded. If you turn on listening to your own recording (off by default), a temporary audio file (WAV) is kept on your device; the app's own text says it is not uploaded. It is deleted when you start the next run, when a run fails or is abandoned, and when you leave the lesson; any leftover after a crash is cleared the next time you open a lesson. Details are in the Motion privacy policy.",
+          tr: "Uygulamanın kendi metni sesin cihazında işlendiğini ve yüklenmediğini söyler. Kendi kaydını dinlemeyi açarsan (varsayılan kapalı) cihazında geçici bir ses dosyası (WAV) tutulur; uygulamanın kendi metni bu dosyanın yüklenmediğini söyler. Nota değerlendirildikten sonra durdurduğun turun kaydını dinleyebilirsin; yeni tur başlayınca ya da dersten çıkınca silinir. Ayrıntılar Motion gizlilik politikasında.",
+          en: "The app's own text says audio is processed on your device and is not uploaded. If you turn on listening to your own recording (off by default), a temporary audio file (WAV) is kept on your device; the app's own text says it is not uploaded. Once a note has been assessed, you can listen to the recording of a run you stop; it is deleted when a new run starts or when you leave the lesson. Details are in the Motion privacy policy.",
         },
       },
       {

@@ -1,7 +1,7 @@
-import { NOTICE_CONDITIONS, PRIVACY_NOTICE, type NoticeCondition, type NoticeParagraph, type PrivacyNotice } from "@/data/privacy-notice";
+import { companyChoices, NOTICE_CONDITIONS, PRIVACY_NOTICE, type NoticeCondition, type NoticeParagraph, type PrivacyNotice } from "@/data/privacy-notice";
 import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { NEXT_RECIPIENTS, PRIVACY_PERIODS } from "@/data/privacy-facts";
-import { LEGAL_COMPANIES, LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, type LegalCompanies } from "@/data/legal-recipients";
+import { LEGAL_COMPANIES, LEGAL_COMPANY_NAMES, type LegalCompanies } from "@/data/legal-recipients";
 import { LEGAL_STEPS, type LegalSteps } from "@/data/legal-steps";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { joinSentences, languageProblems, TOKEN, tokens } from "@/lib/all-languages";
@@ -29,7 +29,7 @@ export function privacyNoticeProblems(notice: PrivacyNotice, version: string | n
   for (const name of Object.keys(values)) if (!(name in facts)) problems.push(`${name}: unknown value`);
 
   for (const name of LEGAL_COMPANY_NAMES) {
-    for (const choice of LEGAL_COMPANY_CHOICES) problems.push(...languageProblems(`${name} ${choice}`, notice.companies[name][choice]));
+    for (const choice of companyChoices(notice, name)) problems.push(...languageProblems(`${name} ${choice}`, notice.companies[name][choice]));
   }
 
   const known = new Set([...Object.keys(facts), ...COMPANY_TOKENS]);
@@ -50,7 +50,8 @@ export function privacyNoticeProblems(notice: PrivacyNotice, version: string | n
     section.paragraphs.forEach((paragraph, index) => {
       if (paragraph.when && !NOTICE_CONDITIONS.includes(paragraph.when)) problems.push(`${section.id} ${index}: unknown condition`);
       compare(`${section.id} ${index}`, paragraph.text);
-      for (const { step, text } of paragraph.later ?? []) {
+      for (const { step, when, text } of paragraph.later ?? []) {
+        if (when && !NOTICE_CONDITIONS.includes(when)) problems.push(`${section.id} ${index} ${step}: unknown condition`);
         if (!(step in LEGAL_STEPS)) problems.push(`${section.id} ${index}: unknown step ${step}`);
         compare(`${section.id} ${index} ${step}`, text);
       }
@@ -89,9 +90,9 @@ export function noticeText(notice: PrivacyNotice, text: Record<Locale, string>, 
   return text[locale].replace(TOKEN, (_token, name: string) => companyValue(name, locale, notice, companies) ?? String(values[name]));
 }
 
-/** A paragraph with the sentences whose day has come. */
-export function noticeParagraph(notice: PrivacyNotice, paragraph: NoticeParagraph, locale: Locale, steps: LegalSteps = LEGAL_STEPS, companies: LegalCompanies = LEGAL_COMPANIES): string {
-  const later = (paragraph.later ?? []).filter(({ step }) => steps[step] !== null).map(({ text }) => text);
+/** A paragraph with the sentences whose day has come. One with a condition needs the `state` in which it is true. */
+export function noticeParagraph(notice: PrivacyNotice, paragraph: NoticeParagraph, locale: Locale, steps: LegalSteps = LEGAL_STEPS, companies: LegalCompanies = LEGAL_COMPANIES, state?: NoticeState): string {
+  const later = (paragraph.later ?? []).filter(({ step, when }) => steps[step] !== null && (!when || state?.[when])).map(({ text }) => text);
   return joinSentences(locale, [paragraph.text, ...later].map((text) => noticeText(notice, text, locale, companies)));
 }
 

@@ -1,9 +1,9 @@
 import { SEND_TIMEOUT_MS } from "@/server/mail-budget";
-import { ownText } from "@/server/mail-content";
-import { base64, base64url, forgetGoogleToken, googleAccessToken, type GoogleMailSettings } from "@/server/mail-google-auth";
+import { forgetGoogleToken, googleAccessToken, type GoogleMailSettings } from "@/server/mail-google-auth";
 import type { MailIdentity } from "@/server/mail-identity";
+import { base64url, plainTextMail } from "@/server/mail-plain-text";
 import { fetchFailure, MailNotSentError, MailProviderRejectionError } from "@/server/mail-provider";
-import type { MailMessage, MailTransport } from "@/server/mail-types";
+import type { MailTransport } from "@/server/mail-types";
 
 /**
  * The sender for Google Workspace through the Gmail API (YL-094, docs/operations/mail-google.md).
@@ -16,56 +16,6 @@ import type { MailMessage, MailTransport } from "@/server/mail-types";
 const SEND_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send";
 /** Shorter than the least time a started send gets (`MIN_SEND_MS`): a slow key check ends as "not sent", not as "unknown". */
 const TOKEN_TIMEOUT_MS = 3_000;
-
-const CONTROL_OR_LINE = /[\p{Cc}\p{Zl}\p{Zp}]/u;
-/** One plain address: no list, no name, no quoting, nothing that starts another header. */
-const ADDRESS = /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]{1,64}@(?:[A-Za-z0-9-]{1,63}\.)+[A-Za-z0-9-]{2,63}$/;
-
-const utf8 = new TextEncoder();
-
-/** Words in a header (RFC 2047): plain ASCII as it is, anything else in pieces of whole characters, one per line. */
-export function headerWords(value: string): string {
-  if (!value.trim() || CONTROL_OR_LINE.test(value)) throw new Error("mail header is invalid");
-  if (value.length <= 60 && /^[A-Za-z0-9 ]+$/.test(value)) return value;
-  const pieces: string[] = [];
-  let piece = "";
-  for (const character of value) {
-    // 45 bytes are 60 characters in base64; with its frame a piece stays below the 75 the standard allows.
-    if (utf8.encode(piece + character).length > 45) {
-      pieces.push(piece);
-      piece = "";
-    }
-    piece += character;
-  }
-  return [...pieces, piece].map((part) => `=?UTF-8?B?${base64(utf8.encode(part))}?=`).join("\r\n ");
-}
-
-/** A domain in other letters goes in its ASCII form (`xn--`), which is the same domain. */
-function headerAddress(value: string): string {
-  const [, name, domain] = /^([^@]+)@([\p{L}\p{M}\p{N}.-]+)$/u.exec(value) ?? [];
-  const address = domain && /\P{ASCII}/u.test(domain) ? `${name}@${new URL(`https://${domain}`).hostname}` : value;
-  if (!ADDRESS.test(address)) throw new Error("mail address is invalid");
-  return address;
-}
-
-/** The finished mail. The body goes as base64, so no line of it can be read as a header or as the end of the mail. */
-export function plainTextMail(identity: MailIdentity, message: MailMessage): string {
-  const { subject, text } = ownText(message);
-  const body = base64(utf8.encode(text.replace(/\r\n?|\n/g, "\r\n")));
-  return [
-    `From: ${headerWords(identity.fromName)} <${headerAddress(identity.fromEmail)}>`,
-    `Reply-To: ${headerAddress(identity.replyToEmail)}`,
-    `To: ${headerAddress(message.to)}`,
-    `Subject: ${headerWords(subject)}`,
-    "Auto-Submitted: auto-generated",
-    "MIME-Version: 1.0",
-    "Content-Type: text/plain; charset=UTF-8",
-    "Content-Transfer-Encoding: base64",
-    "",
-    ...(body.match(/.{1,76}/g) ?? []),
-    "",
-  ].join("\r\n");
-}
 
 /** The code words of an error answer, without `_` and in small letters. Never its sentences: they can name the person. */
 async function reasons(response: Response): Promise<string[]> {
