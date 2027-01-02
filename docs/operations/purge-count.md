@@ -8,7 +8,7 @@ can change nothing. It has two parts, because the runs of a public repository ar
 | Start | Actions, "Check that expired data can be counted (manual, read-only)" (`purge-count.yml`) | `pnpm exec tsx scripts/ops/purge-count-report.ts` on an own machine |
 | Answers | can every table with a period be counted? | how many rows are due, how old, how spread |
 | Shows | one word per table, **never a number** | the numbers, no row, no address, no exact time |
-| Needs | secret `YULA_COUNT_DATABASE_URL`, variable `YULA_DATABASE_SCHEMA` | the same two in the terminal. The same address for both, without `sslmode` and `sslrootcert`: each checks the server by itself |
+| Needs | secret `YULA_COUNT_DATABASE_URL`, variable `YULA_DATABASE_SCHEMA` | the same two in the terminal. The same address for both: it begins with `postgres://` or `postgresql://` and holds no question mark and nothing after one (a question mark inside the password is written `%3F`). Each checks the server by itself |
 
 Both need all migrations up to `0026`; `0027` changes nothing here. Both use the count role: it reads numbers from views, no table, and can
 change nothing (`empty-target-accesses.md`, section 3).

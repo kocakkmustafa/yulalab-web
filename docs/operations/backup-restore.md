@@ -181,7 +181,7 @@ Prerequisites: YENI-38 answered if it applies; `0012` and `0013` applied togethe
 
 How it is read: [`purge-count.md`](purge-count.md). Needs: every migration up to 0026 applied (YENI-30), the count role, secret `YULA_COUNT_DATABASE_URL` (the count role's address; never the delete-capable `YULA_PURGE_DATABASE_URL`, never `CRON_SECRET`).
 
-1. Settings, Secrets and variables, Actions, secret `YULA_COUNT_DATABASE_URL`; Variables tab `YULA_DATABASE_SCHEMA`, the schema of the site (a plain lowercase name; without it the job looks in `public`).
+1. Settings, Secrets and variables, Actions, secret `YULA_COUNT_DATABASE_URL`, entered as `postgres://` or `postgresql://` without a question mark and what follows it; Variables tab `YULA_DATABASE_SCHEMA`, the schema of the site (a plain lowercase name; without it the job looks in `public`).
 2. Actions, left list "Check that expired data can be counted (manual, read-only)" (file `purge-count.yml`; not "Purge expired data (manual)"), Run workflow.
 3. Good: the job is green and calls every table `readable`. It shows no number on purpose: its log is public. The numbers come from `scripts/ops/purge-count-report.ts` on an own machine; that table, shown to the founder, is the receipt.
 4. **Stop condition the row names:** without the secret the job ends RED with "purge-count cannot count". A red run, `not readable` or `missing` is a failure to report, never a zero.
