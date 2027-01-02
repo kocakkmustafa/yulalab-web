@@ -1,5 +1,5 @@
 /**
- * Two additions to the price block of a product page: how a subscription is cancelled and refunded (the three products
+ * Two additions to the price block of a product page: how a subscription is cancelled and refunded (every product
  * with a price), and who bills model use with an own key (Braavolabs). Turkish word for word; other languages follow.
  *
  * Off until publication is decided. On: `true` here in a commit of its own, together with the tests that hold today's
