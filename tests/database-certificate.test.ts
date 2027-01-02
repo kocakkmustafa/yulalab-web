@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -106,11 +106,39 @@ it("the backup takes an address that names this place, and refuses the file with
   expect(parse(`sslmode=require&sslrootcert=${AT_GITHUB}`).status).toBe(2);
 });
 
-it.each(["purge-count.yml", "purge-db.yml"])("%s refuses an address that would choose the check or a second server itself", (job) => {
-  const lines = steps(job).at(-1)!.run!.split("\n");
-  const line = lines.find((one) => one.includes('case "$DATABASE_URL"'))!;
-  expect(lines.indexOf(line)).toBeLessThan(lines.findIndex((one) => one.includes("psql \"$DATABASE_URL\"")));
-  const status = (tail: string) => spawnSync("bash", ["-c", line], { env: env({ DATABASE_URL: `postgres://site_x:pw@db.example.com:5432/site${tail}` }) }).status;
-  for (const tail of ["?sslmode=require", "?sslmode=disable", "?application_name=x&sslrootcert=/x", "?ssl=true", "?host=other.example.com", "?a=b&hostaddr=192.0.2.1", "?service=x"]) expect([tail, status(tail)]).toEqual([tail, 1]);
-  for (const tail of ["", "?application_name=count"]) expect([tail, status(tail)]).toEqual([tail, 0]);
+// The whole step runs as it stands in the workflow. Only psql is replaced: it notes that it was called, and nothing connects.
+describe.each(["purge-count.yml", "purge-db.yml"])("%s takes one form of address", (job) => {
+  const REFUSED = { status: 1, stdout: "::error::The address of the database must begin with postgres:// or postgresql:// and hold no question mark.\n", stderr: "", called: false };
+  const plain = "db.example.com:5432/site";
+  const start = (DATABASE_URL: string) => {
+    const bin = path.join(temp, "bin");
+    const note = path.join(temp, "called");
+    rmSync(note, { force: true });
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(path.join(bin, "psql"), `#!/bin/sh\nprintf '%s' "$1" > "${note}"\nexit 2\n`, { mode: 0o755 });
+    const done = spawnSync("bash", ["-c", steps(job).at(-1)!.run!], { encoding: "utf8", env: env({ PATH: `${bin}:${process.env.PATH}`, RUNNER_TEMP: temp, GITHUB_STEP_SUMMARY: path.join(temp, "summary"), SCHEMA: "public", DRY_RUN: "true", PGSSLMODE: "verify-full", DATABASE_URL }) });
+    return { status: done.status, stdout: done.stdout, stderr: done.stderr, called: existsSync(note) && readFileSync(note, "utf8") };
+  };
+
+  it.each([
+    "?sslmode=require", "?sslmode=disable", "?application_name=x&sslrootcert=/x", "?ssl=true", "?host=other.example.com", "?a=b&hostaddr=192.0.2.1", "?service=x",
+    "?%73slmode=disable", "?%73slmode=require&%73slrootcert=/none", "?%68ost=other.example.com", "?application_name=count", "?",
+  ])("refuses a question mark: %s", (tail) => {
+    for (const scheme of ["postgres", "postgresql"]) expect(start(`${scheme}://site_x:pw@${plain}${tail}`)).toEqual(REFUSED);
+  });
+
+  it.each([
+    "host=db.example.com user=site_x password=pw dbname=site sslmode=disable", "host=db.example.com dbname=site sslmode=require sslrootcert=/none",
+    "host=db.example.com dbname=site", "service=x", "site", "", " postgres://db.example.com/site", "POSTGRES://db.example.com/site", "https://db.example.com/site",
+    "host=db.example.com application_name=postgres://x",
+  ])("refuses another beginning: %s", (address) => {
+    expect(start(address)).toEqual(REFUSED);
+  });
+
+  it.each(["postgres", "postgresql"])("hands a plain %s:// address on word for word", (scheme) => {
+    const address = `${scheme}://site_x.abc:p%3Fw@${plain}`; // a question mark inside a password is written %3F
+    const done = start(address);
+    expect(done.called).toBe(address);
+    expect(done.stdout).toContain("got no answer from the database");
+  });
 });
