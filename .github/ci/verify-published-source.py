@@ -1125,7 +1125,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-085 (2026-12-24, Yulalab item brief): a door to a section of the page that is open works a second time; no new look; founder approval it is NOT (888afafa… → aa266355…, `shasum -a 256`).
     # YL-088: the menu button takes the focus when it is pressed, so that the closed menu gives it back in WebKit too.
     # YL-085 (2026-12-27, Yulalab item brief): the first look at the scroll place comes after the next frame, so that the browser does not lay the page out for it alone; no new look; founder approval it is NOT (3ca177d9… → b59d870e…, `shasum -a 256`).
-    "src/components/layout/Header.tsx": "b59d870e7fcce165ba01c4883e8e244fccf2687d82c98d799ffab77953765112",
+    # ORD-WEBSITE-007 (2026-12-31, Yulalab item brief): a press on the menu button while the page loads is answered; no visitor text changes (b59d870e… → b745a58b…, `shasum -a 256`); founder approval it is NOT.
+    "src/components/layout/Header.tsx": "b745a58b5009028da4e070e7566e524dff3da61357342121c06a3eb689e45311",
     # YL-029b (2026-12-22, Yulalab item brief): the stat value is formatted by formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat (same options, same output) (1f044347… → d387b216…, `shasum -a 256`); founder approval it is NOT.
     # YL-REST (2026-12-26, Yulalab item brief): in Arabic the date below a figure keeps its order; the other languages get the same bytes (d387b216… → 59e99037…, `shasum -a 256`); founder approval it is NOT.
     "src/components/projects/StatCards.tsx": "59e99037c3dae2e196914e94bae132035b50478f4cc95aa0394191a5c4b35f26",

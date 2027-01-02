@@ -12,6 +12,7 @@ import { goToSection } from "@/components/common/SectionLink";
 import { SlotLabel } from "@/components/common/SlotLabel";
 import { HEADER_CTA, HEADER_NAV, MOBILE_EXTRA_NAV } from "./nav-config";
 import { afterPaint } from "@/lib/after-paint";
+import { MENU_CLASSES, MENU_READY } from "@/lib/early-menu";
 import { HOME_DOORS } from "@/components/landing/home-doors";
 
 const isActiveHref = (href: string, stripped: string) =>
@@ -45,6 +46,15 @@ export function Header() {
     setMobile(false);
     setDoorsOpen(false);
   }, [pathname]);
+
+  // The drawer can be open already, pressed before React was here (src/lib/early-menu.ts). Stands after the effect above,
+  // which closes it, so that this one has the last word on the first render.
+  useEffect(() => {
+    menuButton.current?.setAttribute(MENU_READY, "");
+    if (mobileDialog.current?.open) setMobile(true);
+  }, []);
+  /** Only a drawer React has seen open is React's to close. */
+  const shownByReact = useRef(false);
 
   // Disclosure, not a modal: Escape or an outside press closes it, and Escape
   // returns focus to the trigger (design 04 §E12, QA A11Y-16).
@@ -84,6 +94,7 @@ export function Header() {
   useEffect(() => {
     const dialog = mobileDialog.current;
     if (!dialog) return;
+    if (mobile) shownByReact.current = true;
     if (mobile && !dialog.open) {
       dialog.showModal();
       // showModal() focuses the first focusable in tree order. Once the panel
@@ -92,7 +103,7 @@ export function Header() {
       // initial focus explicitly instead of relying on tree order.
       mobileCloseButton.current?.focus();
     }
-    if (!mobile && dialog.open) dialog.close();
+    if (!mobile && dialog.open && shownByReact.current) dialog.close();
   }, [mobile]);
 
   useEffect(() => {
@@ -226,6 +237,7 @@ export function Header() {
             aria-label={t("menuOpen")}
             aria-expanded={mobile}
             aria-controls="site-mobile-navigation"
+            data-menu-button
           >
             <Menu size={18} />
           </button>
@@ -270,7 +282,7 @@ export function Header() {
         }}
         className={
           "fixed inset-0 z-50 m-0 h-[100dvh] w-screen max-h-none max-w-none border-0 bg-transparent p-0 text-inherit backdrop:bg-transparent xl:hidden transition-opacity duration-400 " +
-          (mobile ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0")
+          MENU_CLASSES.dialog[mobile ? "open" : "closed"]
         }
         style={{ transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}
       >
@@ -284,7 +296,7 @@ export function Header() {
           data-open={mobile ? "true" : "false"}
           className={
             "absolute right-0 top-0 bottom-0 w-[82%] max-w-sm border-l border-hairline p-6 flex flex-col overflow-y-auto overscroll-contain [&>*]:shrink-0 transition-transform duration-500 " +
-            (mobile ? "translate-x-0" : "translate-x-full")
+            MENU_CLASSES.panel[mobile ? "open" : "closed"]
           }
           style={{ transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}
         >

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { hasPressedLink, opensTab, otherTabs, pressEarly, seen } from "./helpers/early-press";
 
 // YL-085: the home page without the 3D opening, pressed while it loads. src/lib/early-taps.ts keeps presses from React only where the
@@ -43,6 +43,20 @@ for (const { name, how } of [
   });
 }
 
+/** Opens the home page with its last early script held back, so that React cannot finish; returns what lets it go. */
+async function holdBackLastScript(page: Page): Promise<() => void> {
+  await page.goto("/");
+  const last = await page.evaluate(() => [...document.head.querySelectorAll<HTMLScriptElement>('script[async][src*="/_next/static/"]')].at(-1)!.src.split("/").pop()!);
+  let release = () => {};
+  const pressed = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    if (route.request().url().endsWith(last)) await pressed;
+    await route.continue().catch(() => {});
+  });
+  await page.goto("/", { waitUntil: "commit" });
+  return release;
+}
+
 // A slow line: React listens, but a script of the page is still on its way, and it stops the click at the document. What the visitor asked
 // for happens all the same, once.
 for (const { name, how } of [{ name: "with the middle button", how: "middle" }, { name: "with the command key", how: "new tab" }] as const) {
@@ -81,5 +95,106 @@ for (const { name, how } of [{ name: "by finger", how: "tap" }, { name: "by mous
     await expect(page.locator("#site-mobile-navigation")).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(1_000);
     await expect(page.locator("#site-mobile-navigation")).toBeVisible();
+  });
+}
+
+// A slow line: React listens, but a script of the page is still on its way, and the menu button is pressed. One press must open the menu.
+for (const { name, how } of [{ name: "by finger", how: "tap" }, { name: "by mouse", how: "click" }, { name: "with Enter", how: "enter" }] as const) {
+  test(`opening off: the menu pressed ${name} while a script of the page is still missing opens, and stays open`, async ({ page }) => {
+    test.setTimeout(90_000);
+    const button = page.locator("header button[aria-controls='site-mobile-navigation']");
+    const release = await holdBackLastScript(page);
+    await page.waitForFunction(() => Boolean(document.querySelector("header button[aria-controls='site-mobile-navigation']")) && Object.keys(document).some((key) => key.startsWith("_reactListening")), undefined, { polling: 10 });
+    if (how === "tap") await button.tap({ noWaitAfter: true });
+    else if (how === "click") await button.click({ noWaitAfter: true });
+    else await button.press("Enter", { noWaitAfter: true });
+    release();
+    await expect(page.locator("#site-mobile-navigation")).toBeVisible();
+    await page.waitForTimeout(1_000);
+    await expect(page.locator("#site-mobile-navigation")).toBeVisible();
+  });
+}
+
+// The drawer is opened by src/lib/early-menu.ts until the header says it is ready; whatever is done with it next, React
+// carries on from there, and nothing is done twice.
+const BUTTON = "header button[data-menu-button]";
+const DRAWER = "#site-mobile-navigation";
+
+for (const { name, after } of [
+  { name: "closed with its button", after: "close" },
+  { name: "closed with Escape", after: "escape" },
+  { name: "closed by a press beside it", after: "beside" },
+  { name: "left by one of its links", after: "link" },
+] as const) {
+  test(`opening off: the menu opened before the header is ready can be ${name}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    // Heard before the site's own listeners: was the header ready when the finger went down?
+    await page.addInitScript((selector) => {
+      addEventListener("pointerdown", () => {
+        (window as unknown as { __early?: boolean }).__early ??= !document.querySelector(`${selector}[data-menu-ready]`);
+      }, true);
+    }, BUTTON);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+    await page.goto("/", { waitUntil: "commit" });
+    const place = await page.waitForFunction((selector) => {
+      const button = document.querySelector<HTMLElement>(selector);
+      if (!button || !Object.keys(document).some((key) => key.startsWith("_reactListening"))) return undefined;
+      const { x, y, width, height } = button.getBoundingClientRect();
+      return width > 0 ? { x: x + width / 2, y: y + height / 2 } : undefined;
+    }, BUTTON, { polling: 10 });
+    const { x, y } = (await place.jsonValue())!;
+    await page.touchscreen.tap(x, y);
+    const drawer = page.locator(`${DRAWER}[open]`);
+    await expect(drawer).toBeVisible({ timeout: 30_000 });
+    expect(await page.evaluate(() => (window as unknown as { __early?: boolean }).__early), "the press came before the header was ready").toBe(true);
+    if (after === "close") await drawer.locator(".mm-close").tap();
+    else if (after === "escape") await page.keyboard.press("Escape");
+    else if (after === "beside") await page.touchscreen.tap(10, y + 200);
+    else await drawer.locator('nav a[href="/projects"]').first().tap();
+    if (after === "link") await page.waitForURL("**/projects", { timeout: 30_000 });
+    await expect(page.locator(DRAWER)).toBeHidden({ timeout: 30_000 });
+    await expect(page.locator(BUTTON)).toHaveAttribute("data-menu-ready", "");
+    await expect(page.locator(BUTTON)).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
+    // And it opens again, the usual way.
+    await page.locator(BUTTON).tap();
+    await expect(drawer).toBeVisible();
+    await expect(page.locator(BUTTON)).toHaveAttribute("aria-expanded", "true");
+  });
+}
+
+// The same with React's work kept waiting (as in e2e/helpers/early-press.ts), so the header is certainly not ready, though every script
+// is there and an event React hears would make it take the page over at once: each way of closing works, and stays.
+for (const how of ["its button", "Escape", "a press beside it"] as const) {
+  test(`opening off: the menu opened while React's work waits is closed by ${how}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.addInitScript(() => {
+      const send = MessagePort.prototype.postMessage;
+      let kept: (() => void)[] | undefined = [];
+      MessagePort.prototype.postMessage = function (this: MessagePort, ...message: unknown[]) {
+        const go = () => Reflect.apply(send, this, message);
+        if (kept && Object.keys(document).some((key) => key.startsWith("_reactListening"))) kept.push(go);
+        else go();
+      };
+      (window as unknown as { __letGo: () => void }).__letGo = () => { const now = kept ?? []; kept = undefined; for (const go of now) go(); };
+    });
+    await page.goto("/", { waitUntil: "commit" });
+    await page.waitForFunction((selector) => Boolean(document.querySelector(selector)) && document.readyState === "complete"
+      && Object.keys(document).some((key) => key.startsWith("_reactListening")), BUTTON, { polling: 10 });
+    await page.locator(BUTTON).tap({ noWaitAfter: true });
+    const drawer = page.locator(`${DRAWER}[open]`);
+    await expect(drawer).toBeVisible();
+    await expect(page.locator(BUTTON), "the header is not ready yet").not.toHaveAttribute("data-menu-ready", "");
+    if (how === "its button") await drawer.locator(".mm-close").tap({ noWaitAfter: true });
+    else if (how === "Escape") await page.keyboard.press("Escape");
+    else await page.touchscreen.tap(10, 400);
+    await expect(page.locator(DRAWER)).toBeHidden();
+    await page.evaluate(() => (window as unknown as { __letGo: () => void }).__letGo());
+    await expect(page.locator(BUTTON)).toHaveAttribute("data-menu-ready", "");
+    await expect(page.locator(DRAWER)).toBeHidden();
+    await expect(page.locator(BUTTON)).toHaveAttribute("aria-expanded", "false");
+    await page.locator(BUTTON).tap();
+    await expect(drawer).toBeVisible();
   });
 }
