@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/page-reading/sender.ts",
+  "publishedSha256": null,
+  "candidateSha256": "ee6939a90d2a669581a09605fd4fa1b531954935402e2cc26ef6a50106a8b39b",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "read-only sender for the pages and its verdict; sends GET only, not shipped to visitors a visitor who has read their pages is gone before the next step a failed first read keeps no digest; a step counts only its own pages a failed first read is tried again, the steps begin only when all are read; late answers count in their own step"
+}
