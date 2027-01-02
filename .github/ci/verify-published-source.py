@@ -1018,7 +1018,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-038b (2026-12-23, Yulalab item brief): generateMetadata hands its title and description to withShareCard() (src/lib/share-card.ts), so a shared link shows them; text on the page unchanged (49cb197e… → 60cbaf6f…, `shasum -a 256`); founder approval it is NOT.
     # YL-029 (2026-12-23, Yulalab item brief): Turkish and English wording only (one form of address, one spelling) (60cbaf6f… → 167331b4…, `shasum -a 256`).
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): its addresses come from localeAlternates (167331b4… → d9f7af53…, `shasum -a 256`).
-    "src/app/[locale]/operating-system/page.tsx": "d9f7af53c7332a807f8ca862e9025129345c5e21840662f07717e82694afb054",
+    # ORD-WEBSITE-099 (2027-01-02): narrow phone and large text, wrapping only; no visitor text changed (d9f7af53… → e24dec6e…, `shasum -a 256`); founder approval it is NOT.
+    "src/app/[locale]/operating-system/page.tsx": "e24dec6e0d92a2c7ac84752d56fe6387cc1452f7a591f8a1f1b8305c3de7a923",
     # YL-073 (2026-12-22, Yulalab item brief): the page can show an approved next notice; the switch (src/data/privacy-notice-switch.ts) is off and the
     # rendered page is unchanged in all 14 languages, form open and closed (356476b4… → 8f5a3b3d…, `shasum -a 256`); founder approval it is NOT.
     # YL-038b (2026-12-23, Yulalab item brief): generateMetadata hands its title and description to withShareCard() (src/lib/share-card.ts), so a shared link shows them; text on the page unchanged (8f5a3b3d… → 85cb4972…, `shasum -a 256`); founder approval it is NOT.
@@ -1083,7 +1084,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # Large letters on phones (2026-12-30): a repair that changes no visitor text (51debb56… → 4db51992…, `shasum -a 256`); founder approval it is NOT.
     # ORD-WEBSITE-079 (2027-01-01): long class lists of the home page, header and footer have short names (computed styles unchanged); no visitor text changed (51debb56… → 025cb955…, `shasum -a 256`); not a founder or legal approval.
     # ORD-WEBSITE-092 (2027-01-02): the joined repairs of both lines above in one file; no visitor text changed (025cb955… and 4db51992… → 1ead2b13…); founder approval it is NOT.
-    "src/app/globals.css": "1ead2b1312cd1ac5452c83669ef38a44cef2e0d0d0777acacf2d272db950c567",
+    # ORD-WEBSITE-099 (2027-01-02): narrow phone and large text, wrapping only; no visitor text changed (1ead2b13… → 8adf4088…, `shasum -a 256`); founder approval it is NOT.
+    "src/app/globals.css": "8adf40881ecfabb17f4e097ac51661da5dfc45364b6e12507ad2b181414aca34",
     # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): scroll cue on the other side in Arabic, a low window gets the plain page, "Skip intro" brighter, focus ring by the ground, a way out seen only with the focus (33ef6aa3… → 2435ab30…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the emblem hint and the phone's product card take the theme's own text and ground, the Arabic copy ends before the scroll cue on a phone; the look waits for the founder (2435ab30… → c18be5e7…, `shasum -a 256`).
