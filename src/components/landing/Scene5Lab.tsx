@@ -167,7 +167,7 @@ export function Scene5Lab({ t, locale }: { t: Translate; locale: string }) {
                   <span className="sr-only">{` (${note.slug})`}</span>
                 </a>
                 <span aria-hidden="true">{" · "}</span>
-                {t("scene5.noteId", { slug: note.slug })}
+                <NoteId text={t("scene5.noteId", { slug: note.slug })} slug={note.slug} />
               </p>
             </li>
           );
@@ -185,4 +185,10 @@ export function Scene5Lab({ t, locale }: { t: Translate; locale: string }) {
       <p className="mt-2 max-w-[62ch] text-xs text-ink-300">{t("scene5.note")}</p>
     </div>
   );
+}
+
+/** A record's id is English: in Turkish small capitals "lifeos-live" would be drawn "LİFEOS-LİVE". */
+function NoteId({ text, slug }: { text: string; slug: string }) {
+  const [before, after = ""] = text.split(slug);
+  return <>{before}<span lang="en">{slug}</span>{after}</>;
 }

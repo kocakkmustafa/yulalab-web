@@ -1,3 +1,4 @@
+import { TurkishKeptNames } from "@/components/common/KeptNames";
 import type { getTranslations } from "next-intl/server";
 import { recordLangAttrs } from "./record-lang";
 import { localePath } from "@/i18n/locales";
@@ -108,6 +109,7 @@ export function Scene4Engineering({
                         })}
                         part={source.feature.title[lang]}
                         attrs={recordLangAttrs(lang, locale)}
+                        locale={locale}
                       />
                     </p>
                   </>
@@ -177,9 +179,9 @@ export function Scene4Engineering({
 }
 
 /** Renders `text`, wrapping the record-language `part` in its own lang/dir span. */
-function MarkedPart({ text, part, attrs }: { text: string; part: string; attrs: { lang?: string; dir?: "ltr" } }) {
+function MarkedPart({ text, part, locale, attrs }: { text: string; part: string; locale: string; attrs: { lang?: string; dir?: "ltr" } }) {
   const at = attrs.lang ? text.indexOf(part) : -1;
-  if (at < 0) return <>{text}</>;
+  if (at < 0) return <TurkishKeptNames locale={locale}>{text}</TurkishKeptNames>;
   return (
     <>
       {text.slice(0, at)}
