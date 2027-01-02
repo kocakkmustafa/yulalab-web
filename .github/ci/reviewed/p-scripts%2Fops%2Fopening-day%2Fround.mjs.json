@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/opening-day/round.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "cfea84b0bf406091f3cb6933b68c375ddf901d503be59396a3f89c4168fbad79",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "New commands that read the opening day and repeat it over 72 hours, tried on a local copy; not part of the served site"
+}
