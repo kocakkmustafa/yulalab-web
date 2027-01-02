@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/page-reading/sender.ts",
   "publishedSha256": null,
-  "candidateSha256": "c16966ee82e93b4e8ef0cdf3b405b7f87342e1102b6360a1fb76844576629405",
+  "candidateSha256": "2cae246dd32b6d439a895f957625d09c650cd626b64dfb7ae9003894bdd587bf",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "read-only sender for the pages and its verdict; sends GET only, not shipped to visitors"
+  "reason": "read-only sender for the pages and its verdict; sends GET only, not shipped to visitors a visitor who has read their pages is gone before the next step"
 }
