@@ -52,3 +52,23 @@ export const textOutside = (page: Page) =>
     }
     return found;
   });
+
+/** Words of 2 to 8 letters drawn over more than `most` lines. Scripts that break between any two letters are not looked at. */
+export const brokenWords = (page: Page, most = 1) =>
+  page.evaluate((most) => {
+    for (const closed of document.querySelectorAll("details")) closed.open = true;
+    const found: string[] = [];
+    const texts = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const node = texts.currentNode as Text;
+      if (!node.parentElement!.checkVisibility({ visibilityProperty: true })) continue;
+      for (const word of node.data.matchAll(/(?<![^\s])[\p{Script=Latin}\p{Script=Arabic}\p{N}]{2,8}(?![^\s.,:;!?])/gu)) {
+        const range = document.createRange();
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        const lines = new Set([...range.getClientRects()].filter((box) => box.width > 0).map((box) => Math.round(box.top / 4)));
+        if (lines.size > most) found.push(word[0]);
+      }
+    }
+    return found;
+  }, most);
