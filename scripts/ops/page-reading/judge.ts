@@ -58,7 +58,8 @@ export function judge(samples: readonly Sample[], { stopped, shortened, steps, s
   /** Both: so that a few milliseconds on a fast page are no finding. */
   const slower = before !== null && after !== null && after > before * GOOD.aloneAfterTimes && after - before > GOOD.aloneAfterMs;
   const legal = samples.filter((s) => s.legal);
-  const wrong = legal.filter((s) => s.outcome !== "ok").length;
+  // A failed read before the steps is an unwanted error, counted above; it says nothing about the words.
+  const wrong = legal.filter((s) => s.outcome === "legal" || (s.step >= 0 && s.outcome !== "ok")).length;
   const onDemand = samples.filter((s) => s.madeOnDemand).length;
   const checks: Check[] = [
     { name: "unwanted errors under 0.5 %", measured: `${errors} of ${samples.length}`, state: !samples.length ? "not proven" : errors / samples.length < GOOD.errorShareBelow ? "holds" : "red" },

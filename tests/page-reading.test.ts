@@ -85,6 +85,30 @@ describe("the run", () => {
     expect(seen.length).toBe(after);
   }, 15_000);
 
+  it.each([
+    ["an error", { status: 500, body: "oops" }],
+    ["a cut answer", { status: 200, delayMs: 400 }],
+  ])("keeps no digest of a first read that failed with %s, and holds the next right one", async (_name, failed) => {
+    const { target } = await site((url, count) => (url === "/tr/support" && count === 1 ? { ...usual(url), ...failed } : usual(url)));
+    // Every visitor reads the support page, the second of them in Turkish.
+    const result = await createRun(target, { ...quick, timeoutMs: 200, random: () => 0.86 }).run();
+    expect(result.stopped).toBeNull();
+    expect(result.samples.filter((one) => one.outcome !== "ok")).toHaveLength(1);
+    expect(result.samples.filter((one) => one.legal && one.step === 0).length).toBeGreaterThan(0);
+    const verdict = judge(result.samples, { stopped: null, shortened: false, steps: 1, sender: result.sender });
+    expect(verdict.checks[2]).toMatchObject({ state: "holds" });
+  });
+
+  it("still sees a change of a legal page whose first read failed", async () => {
+    const { target } = await site((url, count) => {
+      if (url !== "/tr/support") return usual(url);
+      return count === 1 ? { status: 500 } : count === 2 ? usual(url) : { body: pageBody(url, " and more") };
+    });
+    // Every visitor reads the support page, so that it comes again and again.
+    const result = await createRun(target, { ...quick, random: () => 0.86, steps: [{ name: "a", visitors: 3, seconds: 5 }] }).run();
+    expect(result.stopped).toMatch(/legal page was wrong/);
+  }, 15_000);
+
   it("stops at pages that are too slow", async () => {
     const { target } = await site((url, count) => (later(url, count) ? { ...usual(url), delayMs: STOP.slowMs + 100 } : usual(url)));
     const result = await createRun(target, { ...quick, steps: [{ name: "a", visitors: 3, seconds: 20 }] }).run();

@@ -45,13 +45,22 @@ describe("target of the page reading", () => {
     }
   });
 
+  // The commands started here get the wall of the load tool, so that nothing leaves this computer even if a check broke.
+  const ROOT = path.resolve(import.meta.dirname, "..");
+  const walledNode = (args: string[], input = "") => spawnSync(process.execPath, ["--require", path.join(ROOT, "scripts/ops/load/local-only.cjs"), ...args],
+    { cwd: ROOT, env: { PATH: process.env.PATH, HOME: process.env.HOME } as unknown as NodeJS.ProcessEnv, input, encoding: "utf8", timeout: 30_000 });
+
+  it("has a wall around the commands it starts", () => {
+    // 192.0.2.1 is set aside for documentation (RFC 5737): nobody is there.
+    const done = walledNode(["-e", "require('node:https').get('https://192.0.2.1/').on('error', (e) => console.log(e.message))"]);
+    expect(done.stdout).toContain("only this computer");
+  });
+
   it("refuses the command without a terminal before anything is sent", () => {
-    const env = { PATH: process.env.PATH, HOME: process.env.HOME } as unknown as NodeJS.ProcessEnv;
-    const done = spawnSync(process.execPath, ["--import", "tsx", "scripts/ops/page-reading/run.ts", "--public", "--out", path.join(tmpdir(), "yl-page-reading-refused")],
-      { cwd: path.resolve(import.meta.dirname, ".."), env, input: `${SENTENCE}\n`, encoding: "utf8" });
+    const done = walledNode(["--import", "tsx", "scripts/ops/page-reading/run.ts", "--public", "--out", path.join(tmpdir(), "yl-page-reading-refused")], `${SENTENCE}\n`);
     expect(done.status).toBe(1);
     expect(done.stderr).toContain("refused (no terminal");
-  });
+  }, 40_000);
 
   it("only shortens a run and keeps the report outside the repository", () => {
     for (const scale of ["0", "1.01", "2", "-1", "x"]) expect(() => readArguments(["--out", "x", "--scale", scale])).toThrow();

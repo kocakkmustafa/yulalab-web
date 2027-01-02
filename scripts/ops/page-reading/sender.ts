@@ -173,15 +173,18 @@ export function createRun(target: Target, options: Options = {}) {
     && new RegExp(`<html[^>]* lang="${page.locale}"`).test(answer.body);
   const serverOr = (answer: Answer, fine: boolean, otherwise: Outcome = "wrong"): Outcome => (answer.status >= 500 ? "server" : fine ? "ok" : otherwise);
 
-  async function page(wanted: Page, first: boolean): Promise<Answer | null> {
+  async function page(wanted: Page): Promise<Answer | null> {
     if (!(await pageTurn())) return null;
     return ask("page", wanted.path, (answer) => {
-      let fine = inItsLanguage(wanted, answer);
-      // The first read also asks that a legal page names itself, so that no error page is kept as the right one.
-      if (wanted.legal && first) fine &&= answer.body.includes(`<link rel="canonical" href="${PUBLIC_ORIGIN}${wanted.path}"`);
-      if (wanted.legal && !first) fine &&= kept.get(wanted.path) === digest(answer.body);
+      const fine = inItsLanguage(wanted, answer);
       if (!wanted.legal) return serverOr(answer, fine);
-      return serverOr(answer, fine, "legal");
+      const before = kept.get(wanted.path);
+      // A legal page names itself, so that no error page is ever kept as the right one.
+      const right = fine && answer.body.includes(`<link rel="canonical" href="${PUBLIC_ORIGIN}${wanted.path}"`)
+        && (before === undefined || before === digest(answer.body));
+      // Only a right answer is kept: where the first read failed, the first right one after it.
+      if (right && before === undefined) kept.set(wanted.path, digest(answer.body));
+      return serverOr(answer, right, "legal");
     }, (answer) => ({ legal: wanted.legal, madeOnDemand: answer.status === 200 && madeOnDemand(answer.headers) }));
   }
 
@@ -194,9 +197,7 @@ export function createRun(target: Target, options: Options = {}) {
   /** Before the steps: every support and legal page once, kept as a digest. */
   async function keepLegalPages(): Promise<void> {
     for (const wanted of ALL_PAGES.filter((one) => one.legal)) {
-      const answer = await page(wanted, true);
-      if (!answer || stopping()) return;
-      kept.set(wanted.path, digest(answer.body));
+      if (!(await page(wanted)) || stopping()) return;
     }
   }
 
@@ -204,7 +205,7 @@ export function createRun(target: Target, options: Options = {}) {
     const locale = pickLocale((n * 0.618_034) % 1);
     let files = true;
     for (let read = 1; !leaving() && !stopping(); read += 1) {
-      const answer = await page(pickPage(locale, random()), false);
+      const answer = await page(pickPage(locale, random()));
       if (!answer) return;
       if (files && answer.status === 200) {
         files = false;
@@ -249,12 +250,14 @@ export function createRun(target: Target, options: Options = {}) {
       let count = 0;
       for (const [index, plan] of steps.entries()) {
         if (stopping()) break;
-        step = index;
-        const from = performance.now();
+        let from = performance.now();
         const goal = Math.min(plan.visitors, CEILING.visitors);
         // Somebody alone is really alone: everybody before has left and a new visitor comes.
         for (const gone of visitors.splice(plan.pages === undefined ? goal : 0)) { gone.leave = true; leftBehind.push(gone.done); }
         if (plan.pages !== undefined) await Promise.all(leftBehind);
+        // Only now: what they still read belongs to the step before.
+        step = index;
+        if (plan.pages !== undefined) from = performance.now();
         const arriving = goal - visitors.length;
         for (let i = 0; i < arriving && !stopping(); i += 1) {
           const one = { leave: false, done: Promise.resolve() };
