@@ -663,7 +663,7 @@ describe("on", () => {
 
   it("one text of each paragraph that is written anew for a step is shown, whichever steps have their day", () => {
     const whole = Object.entries(LEGAL_TEXT.paragraphs).filter(([, list]) => list.some(({ none }) => none));
-    expect(whole.map(([id]) => id)).toEqual(["motion.approval", "motion.minorPurchases", "motion.requestCounter", "motion.subscriptionStays", "motion.teens", "terms.age", "terms.motion"]);
+    expect(whole.map(([id]) => id)).toEqual(["motion.approval", "motion.minorPurchases", "motion.recording", "motion.requestCounter", "motion.subscriptionStays", "motion.teens", "terms.age", "terms.motion"]);
     for (const [id, list] of whole) {
       for (const steps of allowed) {
         // The words on people under 18 follow one sentence for each age step.

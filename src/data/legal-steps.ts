@@ -17,6 +17,7 @@ export const LEGAL_STEP_NAMES = [
   "linksVisits",
   "mailbox",
   "receipt",
+  "recording",
 ] as const;
 export type LegalStep = (typeof LEGAL_STEP_NAMES)[number];
 export type LegalSteps = Readonly<Record<LegalStep, string | null>>;
@@ -50,4 +51,5 @@ export const LEGAL_STEPS: LegalSteps = {
   linksVisits: null,
   mailbox: null,
   receipt: null,
+  recording: null,
 };
