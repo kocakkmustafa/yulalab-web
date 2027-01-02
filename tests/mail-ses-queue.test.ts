@@ -14,6 +14,7 @@ import { MAIL_QUOTA_ENV as Q, resetMailQuotaLog } from "@/server/mail-quota";
 import { SES_MAIL_ENV } from "@/server/mail-ses-auth";
 import { dataRequestDeliveryMissingConfig } from "@/server/mail-templates";
 import { STAFF_NOTICE_ENV as S } from "@/server/staff-notice";
+import { testDatabaseUrl } from "./helpers/attribution-db";
 import { openRoleDatabase, type RoleDatabase } from "./helpers/role-database";
 
 /**
@@ -33,7 +34,7 @@ const amazon = { sent: [] as Sent[], hosts: new Set<string>(), answers: [] as Ar
 const logged: string[] = [];
 const env = (values: Record<string, string>) => { for (const [name, value] of Object.entries(values)) vi.stubEnv(name, value); };
 const as = (role: string) => {
-  const url = new URL(process.env.ATTRIBUTION_TEST_DATABASE_URL!);
+  const url = new URL(testDatabaseUrl("t_msq"));
   url.pathname = `/${SCHEMA}_db`;
   return Object.assign(url, { username: role, password: "" }).toString();
 };
