@@ -56,9 +56,12 @@ Way back: an ordinary address in the secret; the binding is then not used. At on
 
 1. A fresh backup exists and was opened once. All migrations are applied; [`purge-count.md`](purge-count.md): the job is green, and the script shows how many rows per table are due and how old they are.
 2. The founder enters `YULA_PURGE_DATABASE_URL`, then `YULA_PURGE_ENABLED`=`1`.
-3. The same change turns the row `purge YULA_PURGE_ENABLED` in `scripts/ops/cut-over-list.mjs` to `on` and takes the line "the deletion timer is
-   open without the founder's word" out of `contradictions` in `cut-over-check.mjs`; until then the check stays red. That commit is the
-   record of the word.
+3. The same change does all four, and until then the check stays red. That commit is the record of the word.
+   - `scripts/ops/cut-over-list.mjs`: the row `purge YULA_PURGE_ENABLED` turns to `on`.
+   - `scripts/ops/cut-over-check.mjs`: the line "the deletion timer is open without the founder's word" leaves `contradictions`.
+   - `scripts/ops/cut-over-rehearse.mjs`: the two cases "deletion timer open ..." are turned round, never deleted: each says "closed"
+     where its name says "open", and sets `onSheet("purge", "YULA_PURGE_ENABLED", "off")`.
+   - [`settings.md`](settings.md): the row `YULA_PURGE_ENABLED` turns to `on`.
 4. After the next run: `purge: 200`, the line `request gate purge: {...}`, and a second count with nothing due.
 
 `purge: 503` and a failed invocation: a step failed, or the access or the schema is missing, or `purge found no table for:` names a step whose migration is not applied. The log names the step and the class of the

@@ -2,6 +2,7 @@ import { localeAlternates, localePath } from "@/i18n/locales";
 import { company } from "@/data/company";
 import { MailCard } from "@/components/contact/MailCard";
 import { isProcessLocale } from "@/i18n/process-locale";
+import { REPLY_TIME_LIVE } from "@/data/reply-time-switch";
 import { supportsLeadIntake } from "@/lib/forms/lead-submission";
 import type { Metadata } from "next";
 import { setRequestLocale, getTranslations } from "next-intl/server";
@@ -65,6 +66,7 @@ export default async function StudioPage({
 function Studio({ open, intakeLanguageUnavailable }: { open: boolean; intakeLanguageUnavailable: boolean }) {
   const t = useTranslations("studio");
   const contactT = useTranslations("contact");
+  const noticeKey = REPLY_TIME_LIVE ? "form.intakeLanguageNoticeReplyTime" : "form.intakeLanguageNotice";
   const forList = t.raw("for") as string[];
   const notForList = t.raw("notFor") as string[];
   const stages = t.raw("stages") as { title: string; body: string; deliverable: string }[];
@@ -111,7 +113,7 @@ function Studio({ open, intakeLanguageUnavailable }: { open: boolean; intakeLang
         </div>
       </section>
 
-      <section className="mx-auto max-w-3xl px-6 pb-14 lg:px-10">
+      <section className="narrow-check mx-auto max-w-3xl px-6 pb-14 lg:px-10">
         <h2 className="font-display text-2xl font-semibold tracking-tight text-ink-50">
           {t("stagesTitle")}
         </h2>
@@ -122,7 +124,7 @@ function Studio({ open, intakeLanguageUnavailable }: { open: boolean; intakeLang
               className="flex gap-5 rounded-2xl border border-hairline bg-surface p-5"
             >
               <span className="font-mono text-[11px] text-ink-300">0{i + 1}</span>
-              <div>
+              <div className="min-w-0">
                 <div className="font-display text-base font-semibold text-ink-50">{stage.title}</div>
                 <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink-300">{stage.body}</p>
                 {/* Roadmap §5.5 asks for exact deliverables, not just activity.
@@ -164,9 +166,9 @@ function Studio({ open, intakeLanguageUnavailable }: { open: boolean; intakeLang
         <p className="mt-3 max-w-[58ch] text-[15px] leading-[1.65] text-ink-300">
           {t("applyIntro")}
         </p>
-        {intakeLanguageUnavailable ? <p className="mt-4 text-sm text-ink-200" data-intake-language-notice>{t("form.intakeLanguageNotice")}</p> : null}
+        {intakeLanguageUnavailable ? <p className="mt-4 text-sm text-ink-200" data-intake-language-notice>{t(noticeKey)}</p> : null}
         <div className="mt-6">
-          {intakeLanguageUnavailable ? <MailCard label={t("title")} address={company.contact.email} hint={t("form.intakeLanguageNotice")} accent="#C3F400" /> : <StudioApplicationForm open={open} />}
+          {intakeLanguageUnavailable ? <MailCard label={t("title")} address={company.contact.email} hint={t(noticeKey)} accent="#C3F400" /> : <StudioApplicationForm open={open} />}
         </div>
         {/* The other way stays beside the open form, as on /contact; the closed states above name it themselves. */}
         {open ? <div className="mt-8" data-studio-mail><MailCard label={contactT("generalLabel")} address={company.contact.email} hint={contactT("generalHint")} accent="#C3F400" /></div> : null}

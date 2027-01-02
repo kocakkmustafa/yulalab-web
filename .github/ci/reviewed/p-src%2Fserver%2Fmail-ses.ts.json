@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/server/mail-ses.ts",
+  "publishedSha256": null,
+  "candidateSha256": "7e8e69f310fe4094750c059af0a97c9062ded97452e6f4bf0cc8ed9d818b5d44",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "A reserve sender for the mails of the forms, switched off, with its texts"
+}

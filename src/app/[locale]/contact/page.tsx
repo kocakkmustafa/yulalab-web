@@ -1,5 +1,6 @@
 import { localeAlternates, localePath } from "@/i18n/locales";
 import { isProcessLocale } from "@/i18n/process-locale";
+import { REPLY_TIME_LIVE } from "@/data/reply-time-switch";
 import { supportsLeadIntake } from "@/lib/forms/lead-submission";
 import type { Metadata } from "next";
 import { setRequestLocale, getTranslations } from "next-intl/server";
@@ -137,7 +138,7 @@ function Contact({
       </section>
 
       {intakeLanguageUnavailable ? (
-        <p className="relative max-w-3xl mx-auto px-6 lg:px-10 py-4 text-sm text-ink-200" data-intake-language-notice>{t("intakeLanguageNotice")}</p>
+        <p className="relative max-w-3xl mx-auto px-6 lg:px-10 py-4 text-sm text-ink-200" data-intake-language-notice>{t(REPLY_TIME_LIVE ? "intakeLanguageNoticeReplyTime" : "intakeLanguageNotice")}</p>
       ) : null}
 
       {enabled ? (

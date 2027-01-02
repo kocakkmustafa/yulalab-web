@@ -10,7 +10,7 @@ export function PrivacyNoticeSections({ notice, locale, state }: { notice: Priva
       <LinkedHeading id={`${section.id}-heading`} to={section.id} className="font-mono text-[11px] tracking-widest uppercase text-ink-300 mb-3">{noticeText(notice, section.title, locale)}</LinkedHeading>
       {section.paragraphs.filter(({ when }) => !when || state[when]).map((paragraph, index) => (
         <p key={index} className="mt-4 text-[15px] leading-[1.65] text-ink-200 max-w-[60ch]">
-          {noticeParagraph(notice, paragraph, locale)}
+          {noticeParagraph(notice, paragraph, locale, undefined, undefined, state)}
         </p>
       ))}
     </section>

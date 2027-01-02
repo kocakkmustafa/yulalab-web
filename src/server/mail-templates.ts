@@ -10,6 +10,7 @@ import {
 } from "@/server/mail-identity";
 import { googleMailSetup } from "@/server/mail-google-auth";
 import { MAIL_PROVIDER_KEY_ENV, mailProviderKey } from "@/server/mail-provider";
+import { sesMailSetup } from "@/server/mail-ses-auth";
 import type { OutboxEventType, QueuedMailType } from "@/server/mail-types";
 import { staffNotice } from "@/server/staff-notice";
 
@@ -72,7 +73,7 @@ export function missingTemplates(): string[] {
   const missing = (Object.keys(HAS_ADDRESS) as QueuedMailType[])
     .filter((type) => HAS_ADDRESS[type]())
     .flatMap(missingTemplatesFor);
-  if (MAIL_PROVIDER === "google") missing.push(...missingProviderSettings());
+  if (MAIL_PROVIDER !== "sendgrid") missing.push(...missingProviderSettings());
   const notice = staffNotice();
   if (notice.state === "refused") missing.push(...notice.problems);
   const keyringMissing = dataRequestTokenKeyringMissing();
@@ -87,8 +88,8 @@ export function missingTemplates(): string[] {
 
 /** The settings of the chosen provider that are missing or not usable. The other provider's do not count. */
 function missingProviderSettings(): readonly string[] {
-  if (MAIL_PROVIDER === "google") {
-    const setup = googleMailSetup();
+  if (MAIL_PROVIDER !== "sendgrid") {
+    const setup = MAIL_PROVIDER === "google" ? googleMailSetup() : sesMailSetup();
     return setup.ready ? [] : setup.problems;
   }
   return mailProviderKey() ? [] : [MAIL_PROVIDER_KEY_ENV];
@@ -194,8 +195,8 @@ const TEMPLATE_LOCALES: Record<QueuedMailType, readonly ProcessLocale[]> = {
  */
 function missingTemplatesFor(type: QueuedMailType): string[] {
   if (type === "data_request_staff_notice") return [];
-  // Google keeps no templates: every text is ours (mail-content.ts), and nothing waits for an id.
-  if (MAIL_PROVIDER === "google") return [];
+  // Google and Amazon get no template: every text is ours (mail-content.ts), and nothing waits for an id.
+  if (MAIL_PROVIDER !== "sendgrid") return [];
   return TEMPLATE_LOCALES[type]
     .flatMap((locale) => {
       const definition = templateDefinition(type, locale);

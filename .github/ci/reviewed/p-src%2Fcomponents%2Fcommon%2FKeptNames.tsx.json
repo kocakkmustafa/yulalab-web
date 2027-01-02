@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/common/KeptNames.tsx",
   "publishedSha256": null,
-  "candidateSha256": "bd3acab9706ba9273e5c76419922b5f661d5dd0e6d5ab91708d7fac1ab0f3844",
+  "candidateSha256": "f2e4416c6ebda164bfb04081c16b67e8e2b1fb22ea3a26a0010312706b7405dd",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-090: product names keep their own letters in Turkish small capitals"
+  "reason": "YL-090: product names keep their own letters in Turkish small capitals ORD-WEBSITE-104 (2027-01-02): English names in Turkish capitals marked as English; pinned words of the Motion privacy page with the approved Indonesian phrase"
 }

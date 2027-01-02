@@ -16,7 +16,7 @@ import { type Locale, localePath } from "../../../src/i18n/locales";
 import { openRoleDatabase, type RoleDatabase } from "../../../tests/helpers/role-database";
 import { createDriver, madeUpAddress, wait } from "../load/driver";
 import { keysOfQueue, siteSettings, startSite } from "../load/stand";
-import { type Mail, otherThan, type Sender, startBoxes } from "./mailbox";
+import { type Mail, otherThan, type Sender, settingsOf, startBoxes } from "./mailbox";
 import { type Act, type Count, countRecords, type Kept, type Told } from "./record";
 import { startSteps, type Steps, within } from "./steps";
 
@@ -121,9 +121,9 @@ export const HIDDEN = "a line with a key, a token, an address or the words of th
 const NOT_FOR_A_LOG = /PRIVATE KEY|ya29|eyJ|@example\.com|made-up words/;
 export const hideIn = (line: string, secrets: readonly string[]) => (NOT_FOR_A_LOG.test(line) || secrets.some((one) => line.includes(one)) ? HIDDEN : line);
 
-type DayOptions = { name: string; postgres: string; /** Whose mails the built site hands over. */ sender: Sender; command?: readonly string[]; /** What the act waits for. */ steps?: Steps; /** Where a page that went wrong leaves its trace. */ traces?: string };
+type DayOptions = { name: string; postgres: string; /** Whose mails the built site hands over. */ sender: Sender; /** Who takes over in the act about it. */ otherSender?: Sender; /** The site runs in the Workers runtime. */ worker?: boolean; command?: readonly string[]; /** What the act waits for. */ steps?: Steps; /** Where a page that went wrong leaves its trace. */ traces?: string };
 /** One day on a database of its own: the site's daily mail limits hold here as they do outside. */
-export async function openDay({ name, postgres, sender, command, traces, steps = startSteps() }: DayOptions) {
+export async function openDay({ name, postgres, sender, otherSender = otherThan(sender), worker = false, command, traces, steps = startSteps() }: DayOptions) {
   process.env.ATTRIBUTION_TEST_DATABASE_URL = postgres;
   const prefix = `t_open_${name}`;
   const closers: { what: string; end: () => Promise<unknown> }[] = [];
@@ -147,7 +147,7 @@ export async function openDay({ name, postgres, sender, command, traces, steps =
     }
     const mails: Mail[] = [];
     const boxes = await startBoxes((mail) => mails.push(mail));
-    closers.push({ what: "the end of the pretended SendGrid", end: boxes.sendgrid.stop }, { what: "the end of the pretended Google", end: boxes.google.stop });
+    closers.push(...Object.values(boxes).map((one) => ({ what: `the end of the pretended ${one.sender}`, end: one.stop })));
     const front = await startFront();
     closers.push({ what: "the end of the front", end: front.stop });
     const requests = createDriver(front.address, { run: `day${name.replaceAll("_", "")}`.slice(0, 16) });
@@ -160,14 +160,13 @@ export async function openDay({ name, postgres, sender, command, traces, steps =
     const ends = new Date(Date.now() + 86_400_000).toISOString();
     const on: Record<string, string> = {
       ...siteSettings({ url: address.toString(), schema: prefix, role: database.role as Record<"intake" | "mail" | "purge" | "tally", string> }, "").base, ...dayOn(ends),
-      // Both senders are set up, as on the day: the one the switch does not name must never be asked.
-      ...boxes.sendgrid.settings, ...boxes.google.settings,
+      ...settingsOf(boxes),
     };
     // Reads and deletes nothing here, and has no place on the site.
     delete on.YULA_PURGE_DATABASE_URL;
     const as = (user: string) => Object.assign(new URL(address), { username: user, password: "" }).toString();
 
-    const hide = (line: string) => hideIn(line, [...boxes.sendgrid.secrets(), ...boxes.google.secrets()]);
+    const hide = (line: string) => hideIn(line, Object.values(boxes).flatMap((one) => one.secrets()));
     let stranger = 0;
     const told: Told[] = [];
     /** Queue ids of proof mails that had an open outcome and were sent a second time. */
@@ -181,7 +180,7 @@ export async function openDay({ name, postgres, sender, command, traces, steps =
     const day = {
       /** What the act has read so far: kept also when it is ended before its end. */
       notes: { checks: [], counts: {}, lines: [] } as Pick<Act, "checks" | "counts" | "lines" | "notMeasured">,
-      name, steps, sender, database, mails, boxes, box: boxes[sender], otherBox: boxes[otherThan(sender)], twice, front, driver, on, told, elsewhere, as, versions, traces,
+      name, steps, sender, worker, database, mails, boxes, box: boxes[sender], otherBox: boxes[otherSender], twice, front, driver, on, told, elsewhere, as, versions, traces,
       /** The step of release-steps.md that is done once before the first request can be closed. */
       storeCompletionKey() {
         const done = spawnSync("psql", [as(database.role.owner), "--no-psqlrc", "--quiet", `--set=schema=${prefix}`, `--set=expires_at=${ends}`, "--file", "db/operations/set-completion-key.sql"], {

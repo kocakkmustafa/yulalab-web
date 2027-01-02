@@ -32,16 +32,16 @@ describe("the rehearsal", () => {
     expect(checkCandidate(candidate, JSON.stringify(goodSheet(candidate, moment)), { commit: headOf(candidate) }).red).toEqual([]);
   }, 60_000);
 
-  it("a complete candidate is green with the mail sent by Google, and red without its key", () => {
-    const google = makeCandidate("google");
+  it.each([["google", "MAIL_GOOGLE_KEY"], ["ses", "MAIL_SES_SECRET_KEY"], ["ses", "MAIL_SES_KEY_ID"]] as const)("a complete candidate is green with the mail sent by %s, and red without %s", (sender, key) => {
+    const other = makeCandidate(sender);
     try {
-      const sheet = goodSheet(google) as unknown as Record<string, Record<string, string>>;
-      const red = () => checkCandidate(google, JSON.stringify(sheet), { commit: headOf(google) }).red;
+      const sheet = goodSheet(other) as unknown as Record<string, Record<string, string>>;
+      const red = () => checkCandidate(other, JSON.stringify(sheet), { commit: headOf(other) }).red;
       expect(red()).toEqual([]);
-      sheet.site.MAIL_GOOGLE_KEY = "missing";
+      sheet.site[key] = "missing";
       expect(red().join("\n")).toMatch(/forms on without mail/);
     } finally {
-      rmSync(google, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      rmSync(other, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }
   }, 120_000);
 
@@ -108,6 +108,34 @@ describe("the first move", () => {
     }
   }, 60_000);
 
+  it("new words of the notice after the move: /privacy shows their version, the other pages the day of the move", () => {
+    const consent = path.join(moved, "src/lib/consent.ts");
+    const before = readFileSync(consent, "utf8");
+    // English lies at the address without a language; its own page is one of the cache.
+    const others = SUPPORTED_LOCALES.filter((l) => l !== "en");
+    const pages = others.map((l) => path.join(moved, `.open-next/assets/${l}/privacy.html`));
+    const shown = pages.map((file) => readFileSync(file, "utf8"));
+    const listed = (version: string) => {
+      const after = before.replace(/(NEW_WORDS_AFTER_MOVE[^=]*= )\{[^}]*\};/, `$1{ "${MOVE_DAY}": "${version}" };`);
+      expect(after).not.toBe(before);
+      writeFileSync(consent, after);
+    };
+    const about = () => red(moved, null, FIRST).filter((line) => /notice version/.test(line)).sort();
+    try {
+      listed("2026-12-27");
+      const missing = about();
+      expect(missing).toEqual(expect.arrayContaining(SUPPORTED_LOCALES.map((l) => `build: page ${l}/privacy does not show the notice version`)));
+      expect(missing.filter((line) => !/^build: page (\S+\/)?privacy does not show the notice version$/.test(line))).toEqual([]);
+      pages.forEach((file, i) => writeFileSync(file, shown[i].replace(MOVE_DAY, "2026-12-27")));
+      expect(about().filter((line) => others.some((l) => line.includes(` ${l}/privacy `)))).toEqual([]);
+      listed("2999-01-01");
+      expect(about()).toContain("code: the notice version 2999-01-01 is not a day, still to come or not after the day of the move");
+    } finally {
+      writeFileSync(consent, before);
+      pages.forEach((file, i) => writeFileSync(file, shown[i]));
+    }
+  }, 60_000);
+
   it("without a named day the day of the move has to be today, in Türkiye", () => {
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" });
     const before = today.format(new Date());
@@ -122,7 +150,10 @@ describe("the first move", () => {
     for (const doc of Object.keys(LEGAL_VERSIONS) as LegalDocKey[]) {
       const page = doc.replace(/^privacy-/, "privacy/").replace(/^delete-/, "delete-account/");
       const added = withHostMove(doc, LEGAL_VERSIONS[doc], MOVE_DAY);
-      const entries = added === LEGAL_VERSIONS[doc] ? [] : added.current.changes.map(({ all }) => all);
+      // The version of the move is the current one, or an earlier one when the page changed again after it.
+      const { current, archive } = added;
+      const ofMove = current.date === MOVE_DAY ? current.changes.map(({ all }) => all) : archive.find(({ date }) => date === MOVE_DAY)?.all;
+      const entries = added === LEGAL_VERSIONS[doc] ? [] : ofMove;
       expect((MOVED_PAGES[page as keyof typeof MOVED_PAGES] ?? []).map((name) => hostTexts[name as keyof typeof hostTexts]), doc).toEqual(entries);
     }
   });

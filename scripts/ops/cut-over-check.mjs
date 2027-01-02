@@ -315,9 +315,13 @@ function formsMissing(root, pages) {
   });
 }
 
+/** The notice version of words written after the move of this day (`src/lib/consent.ts`), or undefined where none is listed. */
+const newWordsDay = (root, day) => constant(read(root, "src/lib/consent.ts"), "NEW_WORDS_AFTER_MOVE", String(day));
+
 /** The first move: no page takes anything in, the places of the forms show our mail address, and the pages of that day say what the day brings, each in its language. */
 function firstMovePages(root, pages, day) {
   const out = [];
+  const words = newWordsDay(root, day);
   const holding = pages.filter(([page, text]) => page !== NEXT_OWN && (HOLDS_FORM.test(text ?? "") || (!DEMO_PAGE.test(page) && TAKES_IN.test(mainOf(text ?? ""))))).map(([page]) => page);
   if (holding.length) out.push(`build: ${holding.length} page(s) hold a form, first ${holding.slice(0, 3).join(", ")}`);
   const texts = hostTexts(root);
@@ -345,7 +349,9 @@ function firstMovePages(root, pages, day) {
     const says = (name) => Boolean(texts[name]?.[locale]) && lines.some((line) => line.includes(texts[name][locale]));
     if (UNSEEN.test(main)) out.push(`build: page ${page} holds words nobody sees`);
     if (HOST_PAGES[about] && !says(HOST_PAGES[about])) out.push(`build: page ${page} does not say which company hosts the site`);
-    if (!lines.some((line) => line.includes(String(day)))) out.push(`build: page ${page} does not show the day of the move`);
+    // /privacy dates its words by the notice version: the day of the move, or of the words written after it.
+    const dated = about === "privacy" && words !== undefined ? words : day;
+    if (!lines.some((line) => line.includes(String(dated)))) out.push(`build: page ${page} does not show ${dated === day ? "the day of the move" : "the notice version"}`);
     if (!MOVED_PAGES[about].every(says)) out.push(`build: page ${page} does not list what changed on that day`);
   }
   return out;
@@ -442,6 +448,9 @@ export function readSheet(text, rows) {
   return { states, moment, problems };
 }
 
+/** What each mail sender cannot do without. A name that is not here is no sender. */
+const SENDER_KEYS = { sendgrid: ["SENDGRID_API_KEY"], google: ["MAIL_GOOGLE_KEY", "MAIL_GOOGLE_USER"], ses: ["MAIL_SES_KEY_ID", "MAIL_SES_SECRET_KEY"] };
+
 /** Combinations that must never be. Said on top of the row that is off, and also when a row of the list was changed. */
 export function contradictions(is) {
   const out = [];
@@ -454,7 +463,7 @@ export function contradictions(is) {
   for (const k of ["ALTCHA_ENABLED", "REQUEST_GATE_ENABLED"]) say(forms.length && !is.on(k), `forms on without ${k}`);
   say(is.on("STUDIO_ENABLED") && !is.on("LEADS_ENABLED"), "studio form on while the route that takes its message is closed");
   say(is.on("ALTCHA_ENABLED") && is.state("site ALTCHA_HMAC_KEY") !== "there", "check against robots on without its key: every form answers with an error");
-  const mail = (is.provider === "google" ? ["MAIL_GOOGLE_KEY", "MAIL_GOOGLE_USER"] : ["SENDGRID_API_KEY"]).every((k) => is.state(`site ${k}`) === "there");
+  const mail = (SENDER_KEYS[is.provider] ?? SENDER_KEYS.sendgrid).every((k) => is.state(`site ${k}`) === "there");
   say(mail && !is.senderName, "mail on without the sender name the code expects: no mail leaves");
   say(forms.length && !mail, "forms on without mail: nobody gets the link of a data request");
   say(is.on("YULA_PURGE_ENABLED"), "automatic deletion on");
@@ -533,7 +542,7 @@ export function checkCandidate(root, sheetText, { build = true, commit, kind = "
   }
   const sender = read(root, "src/data/mail-provider-switch.ts");
   const provider = sender === null ? "sendgrid" : constant(sender, "MAIL_PROVIDER");
-  if (!first && !["sendgrid", "google"].includes(provider)) red.push("code: the switch of the mail sender names none that is known");
+  if (!first && !Object.hasOwn(SENDER_KEYS, provider)) red.push("code: the switch of the mail sender names none that is known");
   // Without a sheet the panels count as filled in rightly, so that only the candidate itself can be red.
   const sheet = sheetText !== null ? readSheet(sheetText, rows)
     : { moment: "before", problems: [], states: new Map(all.filter((r) => r.place !== "file").map((r) => [`${r.place} ${r.name}`, wanted(r, "before", provider, kind)])) };
@@ -567,6 +576,8 @@ export function checkCandidate(root, sheetText, { build = true, commit, kind = "
   if (first && moved && day !== (moveDay ?? siteToday())) red.push(`code: the day of the move is ${day}, not ${moveDay ?? "today"}; a version built after the move names its day with --move-day`);
   if (first) red.push(...firstMoveCode(root, notice, profile));
   else red.push(...fullCode(root, notice, live));
+  const words = moved ? newWordsDay(root, day) : undefined;
+  if (first && words !== undefined && !(noticeDay(words) && words > day)) red.push(`code: the notice version ${words} is not a day, still to come or not after the day of the move`);
   const old = oldHostNamed(root, Boolean(live), moved);
   if (old.length) red.push(`text: ${old.length} public text(s) name the old host, first ${old.slice(0, 3).join(", ")}`);
   red.push(...triggerProblems(root), ...mailTimer(root), ...deletionTimer(root));

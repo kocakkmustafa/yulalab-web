@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/page-reading/limits.ts",
+  "publishedSha256": null,
+  "candidateSha256": "8d750b4030c32b4f82b7aaa6becd7457a1a3583e6331db68c98343131ac2172f",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "read-only sender for the pages and its verdict; sends GET only, not shipped to visitors a failed first read is tried again, the steps begin only when all are read; late answers count in their own step"
+}

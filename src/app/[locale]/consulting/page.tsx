@@ -30,12 +30,12 @@ export default async function ConsultingPage({ params }: Props) {
   // Closed (default) renders exactly the page as before; the mailto stays.
   const leadFormOpen = leadsEnabled() && supportsLeadIntake(locale);
   return (
-    <div className="page-enter max-w-6xl mx-auto px-6 lg:px-10 pt-32 pb-12">
+    <div className="page-enter max-w-6xl mx-auto px-6 lg:px-10 pt-32 pb-12 narrow-check">
       <section aria-labelledby="consulting-title" className="max-w-3xl">
         <p className="font-mono text-xs tracking-widest text-ink-200"><ScrambleText text={t("eyebrow")} /></p>
         <h1 id="consulting-title" className="mt-6 font-display text-4xl sm:text-6xl font-semibold tracking-tight leading-tight">{t("title")}</h1>
         <p className="mt-6 text-lg leading-relaxed text-ink-200">{t("intro")}</p>
-        <a href="#consulting-contact" className="focusable inline-flex mt-8 rounded-full bg-ink-50 text-ink-900 px-6 py-3 font-medium"><SlotLabel>{t("cta")}</SlotLabel> <span aria-hidden="true" className="ms-3">↘</span></a>
+        <a href="#consulting-contact" className="focusable slot-wraps narrow-pad max-w-full inline-flex mt-8 rounded-full bg-ink-50 text-ink-900 px-6 py-3 font-medium"><SlotLabel>{t("cta")}</SlotLabel> <span aria-hidden="true" className="ms-3">↘</span></a>
       </section>
       <section aria-labelledby="services-title" className="mt-20">
         <h2 id="services-title" className="font-display text-3xl font-semibold">{t("servicesTitle")}</h2>
@@ -57,10 +57,10 @@ export default async function ConsultingPage({ params }: Props) {
         <p className="mt-5 max-w-3xl text-ink-200 leading-relaxed">{t("proofBody")}</p>
         <Link href="/projects" className="focusable inline-flex mt-6 underline underline-offset-4">{t("proofLink")}</Link>
       </section>
-      <section id="consulting-contact" aria-labelledby="contact-title" className="scroll-mt-24 mt-20 rounded-2xl border border-hairline-strong bg-surface p-6 sm:p-10">
+      <section id="consulting-contact" aria-labelledby="contact-title" className="scroll-mt-24 mt-20 rounded-2xl border border-hairline-strong bg-surface p-6 sm:p-10 narrow-pad">
         <h2 id="contact-title" className="font-display text-3xl font-semibold">{t("contactTitle")}</h2>
         <p className="mt-5 max-w-3xl text-ink-200 leading-relaxed">{t(leadFormOpen ? "contactBodyForm" : "contactBody")}</p>
-        <a data-consulting-email href={email} className="focusable inline-flex mt-7 rounded-full bg-ink-50 text-ink-900 px-6 py-3 font-medium"><SlotLabel>{t("cta")}</SlotLabel> <span aria-hidden="true" className="ms-3">↗</span></a>
+        <a data-consulting-email href={email} className="focusable slot-wraps narrow-pad max-w-full inline-flex mt-7 rounded-full bg-ink-50 text-ink-900 px-6 py-3 font-medium"><SlotLabel>{t("cta")}</SlotLabel> <span aria-hidden="true" className="ms-3">↗</span></a>
         <p className="mt-5 text-ink-200 [overflow-wrap:anywhere]">{company.contact.consultingEmail}</p>
         {leadFormOpen ? <div className="mt-8" data-consulting-lead-form><LeadForm intent="partnership" studioEnabled={false} products={[]} /></div> : null}
         <p className="mt-3 text-sm text-ink-300">{t("terms")}</p>

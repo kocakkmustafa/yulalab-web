@@ -59,7 +59,7 @@ export function staffNotice(env: Readonly<Record<string, string | undefined>> = 
   const eventsKey = env[E.eventsKey] ? readEventsKey(env[E.eventsKey]!) : null;
   if (env[E.eventsKey] && !eventsKey) problems.push(`INVALID_${E.eventsKey}`);
   if (problems.length) return { state: "refused", problems };
-  return { state: "ready", eventsKey: MAIL_PROVIDER === "google" ? null : eventsKey, to: (product) => (product && env[E[product]]) || env[E.fallback]! };
+  return { state: "ready", eventsKey: MAIL_PROVIDER === "sendgrid" ? eventsKey : null, to: (product) => (product && env[E[product]]) || env[E.fallback]! };
 }
 
 const REQUEST_WORDS: Readonly<Record<DataRequestType, string>> = {

@@ -50,7 +50,7 @@ const STORE_NAME = { appstore: "App Store", playstore: "Google Play" } as const;
 
 const KICKER = "font-mono text-[11px] tracking-[0.22em] uppercase text-ink-400";
 const ROW =
-  "flex items-baseline justify-between gap-5 py-4 border-t border-white/10";
+  "flex items-baseline justify-between gap-5 py-4 border-t border-white/10 narrow-stack";
 const ROW_KEY =
   "font-mono text-[10.5px] tracking-[0.16em] uppercase text-ink-400";
 const ROW_VAL = "font-grotesk text-[15.5px] text-end";
@@ -133,7 +133,7 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
         </div>
 
         {/* hero */}
-        <header className="relative pt-16 pb-16">
+        <header className="narrow-check relative pt-16 pb-16">
           {/* LK1: faint oversized brand word behind the article head, after the reference's pale title text */}
           <span
             aria-hidden
@@ -142,7 +142,7 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
           >
             {project.name}
           </span>
-          <Reveal className="flex items-center gap-3 mb-8">
+          <Reveal className="narrow-row flex items-center gap-3 mb-8">
             <span
               aria-hidden
               className="w-1.5 h-1.5 rounded-full"
@@ -305,7 +305,7 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
                 <p className={`${KICKER} mb-10`}>{p.s2Kicker}</p>
               </Reveal>
               <Reveal>
-                <div className="glass p-7 lg:p-11">
+                <div className="glass p-7 lg:p-11 narrow-check">
                   {([1, 2, 3, 4] as const).map((n, i) => (
                     <div
                       key={n}

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { otherTabs, pressEarly, seen } from "./helpers/early-press";
 
 // YL-085: a tap on the title while the home page with the 3D opening loads. React used to take over the whole opening inside that
@@ -118,5 +118,94 @@ for (const kind of ["3D", "opening, no 3D"] as const) {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     await page.locator(CONSULTING).first().click({ timeout: 30_000 });
     await expect(page).toHaveURL(/\/tr\/consulting$/, { timeout: 30_000 });
+  });
+}
+
+// A first press held while the opening is drawn anew. The link under the finger is then another element. Some browsers make no
+// click of such a press: events made by the page stand for them, as a browser makes no click of those either.
+const HELD = "#experience-hero a[href$='/consulting'], [data-experience-stage='hero'] a[href$='/consulting']";
+
+/** Puts React's work on hold, waits for the link, and returns its middle. */
+async function holdReact(page: Page): Promise<{ x: number; y: number }> {
+  await page.addInitScript(() => {
+    const read = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (key: number) {
+      const value = read.call(this, key);
+      return typeof value === "string" && /swiftshader|llvmpipe|software|metal|angle|gpu|apple/i.test(value) ? "Test GPU" : value;
+    };
+    const send = MessagePort.prototype.postMessage;
+    let kept: (() => void)[] | undefined = [];
+    MessagePort.prototype.postMessage = function (this: MessagePort, ...message: unknown[]) {
+      const go = () => Reflect.apply(send, this, message);
+      if (kept && Object.keys(document).some((key) => key.startsWith("_reactListening"))) kept.push(go);
+      else go();
+    };
+    (window as unknown as { __goOn: () => void }).__goOn = () => { const now = kept ?? []; kept = undefined; for (const go of now) go(); };
+  });
+  await page.goto("/", { waitUntil: "commit" });
+  const found = await page.waitForFunction((selector) => {
+    const element = document.querySelector<HTMLElement>(selector);
+    if (!element || !Object.keys(document).some((key) => key.startsWith("_reactListening"))) return undefined;
+    const { x, y, width, height } = element.getBoundingClientRect();
+    const middle = { x: x + width / 2, y: y + height / 2 };
+    if (!width || !element.contains(document.elementFromPoint(middle.x, middle.y))) return undefined;
+    (window as unknown as { __pressed: Element }).__pressed = element;
+    return middle;
+  }, HELD, { polling: 10 });
+  return (await found.jsonValue())!;
+}
+
+/** Lets React draw the opening anew, and counts from then on the clicks the page hears. */
+async function drawAnew(page: Page): Promise<void> {
+  await page.evaluate(() => (window as unknown as { __goOn: () => void }).__goOn());
+  await page.waitForFunction(() => !(window as unknown as { __pressed: Element }).__pressed.isConnected, undefined, { timeout: 30_000 });
+  await expect(page.locator("[data-yula-experience]")).toHaveAttribute("data-experience-mounted", "true");
+  await page.evaluate(() => {
+    const heard = window as unknown as { __clicks: number };
+    heard.__clicks = 0;
+    document.body.addEventListener("click", () => { heard.__clicks += 1; });
+  });
+}
+
+const clicks = (page: Page) => page.evaluate(() => (window as unknown as { __clicks: number }).__clicks);
+
+for (const { name, end, moved, leads } of [
+  { name: "leads to its page, once", end: "pointerup", moved: 0, leads: true },
+  { name: "and moved on, as a swipe is, leads nowhere", end: "pointerup", moved: 80, leads: false },
+  { name: "that the browser takes for a scroll leads nowhere", end: "pointercancel", moved: 0, leads: false },
+] as const) {
+  test(`opening on: a held finger without a click of the browser's ${name}`, async ({ page }) => {
+    test.setTimeout(150_000);
+    const { x, y } = await holdReact(page);
+    await page.evaluate(({ x, y }) => {
+      (window as unknown as { __pressed: Element }).__pressed.dispatchEvent(
+        new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerType: "touch", clientX: x, clientY: y }));
+    }, { x, y });
+    await drawAnew(page);
+    await page.evaluate(({ selector, end, x, y }) => {
+      document.querySelector(selector)!.dispatchEvent(
+        new PointerEvent(end, { bubbles: true, cancelable: true, pointerType: "touch", clientX: x, clientY: y }));
+    }, { selector: HELD, end, x, y: y + moved });
+    if (leads) await expect(page).toHaveURL(/\/consulting$/, { timeout: 10_000 });
+    await page.waitForTimeout(1_000);
+    expect(await clicks(page)).toBe(leads ? 1 : 0);
+    expect(new URL(page.url()).pathname).toBe(leads ? "/consulting" : "/");
+  });
+}
+
+// Chromium makes its own click of a held finger: the site must not add one. A finger that scrolls is no press.
+for (const { name, moved } of [{ name: "is one press, not two", moved: 0 }, { name: "that scrolls the page is no press", moved: 200 }] as const) {
+  test(`opening on: a real finger held while the opening is drawn anew ${name}`, async ({ page }) => {
+    test.setTimeout(150_000);
+    const { x, y } = await holdReact(page);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    await drawAnew(page);
+    for (let step = 20; step <= moved; step += 20) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - step }] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    if (!moved) await expect(page).toHaveURL(/\/consulting$/, { timeout: 10_000 });
+    await page.waitForTimeout(1_000);
+    expect(await clicks(page)).toBe(moved ? 0 : 1);
+    expect(new URL(page.url()).pathname).toBe(moved ? "/" : "/consulting");
   });
 }

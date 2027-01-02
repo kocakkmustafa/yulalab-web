@@ -159,6 +159,21 @@ test("malformed fragment is inert, keyboard-safe, and does not overflow at 320px
   expect(accessibility.violations).toEqual([]);
 });
 
+test("verifying by keyboard never leaves it on the page body", async ({ page }) => {
+  const copy = VERIFICATION_COPY.en;
+  const replies = [false, true];
+  await page.route("**/api/data-request", (requestRoute) => requestRoute.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({ verified: replies.shift() }),
+  }));
+  await page.goto(`/data-request/verify#token=${TOKEN}`);
+  await page.getByRole("button", { name: copy.button }).press("Enter");
+  const retry = page.getByRole("button", { name: copy.retry });
+  await expect(retry).toBeFocused();
+  await retry.press("Enter");
+  await expect(page.locator("#status")).toHaveText(copy.verified);
+  await expect(page.locator("#status")).toBeFocused();
+});
+
 for (const failure of ["unconfirmed", "http-rejected", "network"] as const) {
   test(`${failure} verification failure retains an explicit retry and accessible exits`, async ({ page }) => {
     const copy = VERIFICATION_COPY.en;

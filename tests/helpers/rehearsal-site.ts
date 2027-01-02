@@ -6,12 +6,12 @@ import { registerHooks } from "node:module";
  * their own, started by the rehearsal exactly as it starts the build; no page, and nothing runs after an answer.
  *
  * YL-110: the first word names the mail sender this process holds, whatever `src/data/mail-provider-switch.ts` says today:
- * a built site has it as a constant, so the rehearsal needs a process for each of the two.
+ * a built site has it as a constant, so the rehearsal needs a process for each of them.
  * With a second word "pages" it also answers every other address with a small made-up page, for the load tool.
  */
 const [sender, ...rest] = process.argv.slice(2);
 const [port, withPages] = [rest.at(-1), rest.length === 2 && rest[0] === "pages"];
-if (sender !== "sendgrid" && sender !== "google") throw new Error("rehearsal site: sendgrid or google");
+if (sender !== "sendgrid" && sender !== "google" && sender !== "ses") throw new Error("rehearsal site: sendgrid, google or ses");
 registerHooks({
   resolve: (specifier, context, next) =>
     next(specifier === "@/data/mail-provider-switch" ? new URL(`./sender-switch-${sender}.ts`, import.meta.url).href : specifier, context),

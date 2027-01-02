@@ -11,6 +11,7 @@ import { POST } from "@/app/api/mail/timers/route";
 import { resetPool } from "@/server/db";
 import { ownText } from "@/server/mail-content";
 import { forgetGoogleToken, GOOGLE_MAIL_ENV } from "@/server/mail-google-auth";
+import { SES_HOST, SES_MAIL_ENV } from "@/server/mail-ses-auth";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
 import type { MailMessage } from "@/server/mail-types";
 import { renderTimerNote, TIMER_NAMES, WATCHED_TIMERS } from "@/server/timer-note";
@@ -126,7 +127,7 @@ describe("with the real queue", () => {
     for (const key of ["fromEmail", "fromName", "replyToEmail", "internalAddress"] as const) vi.stubEnv(MAIL_IDENTITY_ENV[key], APPROVED_MAIL_IDENTITY[key]);
     const values = {
       [GOOGLE_MAIL_ENV.key]: JSON.stringify({ type: "service_account", client_email: "made-up@made-up.iam.gserviceaccount.com", private_key_id: "key-1", private_key: PEM }),
-      [GOOGLE_MAIL_ENV.user]: "sender@example.org", SENDGRID_API_KEY: "SG.test", MAIL_CRON_SECRET: "s", CRON_SECRET: "other",
+      [GOOGLE_MAIL_ENV.user]: "sender@example.org", [SES_MAIL_ENV.keyId]: `AKIA${"X".repeat(16)}`, [SES_MAIL_ENV.secret]: "x".repeat(40), SENDGRID_API_KEY: "SG.test", MAIL_CRON_SECRET: "s", CRON_SECRET: "other",
       ...FAKE_TEMPLATE_IDS, YULA_DATABASE_SCHEMA: PREFIX,
       YULA_INTAKE_DATABASE_URL: url(db.role.intake), YULA_MAIL_DATABASE_URL: url(db.role.mail), YULA_PURGE_DATABASE_URL: "",
     };
@@ -134,12 +135,12 @@ describe("with the real queue", () => {
     vi.stubGlobal("fetch", async (target: string, init: RequestInit) => {
       const { host } = new URL(target);
       if (host === "oauth2.googleapis.com") return Response.json({ access_token: "made-up", expires_in: 3599 });
-      const body = JSON.parse(String(init.body)) as { raw: string } & { subject?: string; template_id?: string; content?: { value: string }[]; personalizations: { to: { email: string }[] }[] };
+      const body = JSON.parse(String(init.body)) as { raw: string; Content?: { Raw: { Data: string } } } & { subject?: string; template_id?: string; content?: { value: string }[]; personalizations: { to: { email: string }[] }[] };
       if (host === "api.sendgrid.com") {
         mails.push({ host, to: body.personalizations[0].to[0].email, subject: body.subject ?? "", text: body.content?.[0].value ?? "", template: "template_id" in body });
         return new Response(null, { status: 202 });
       }
-      const [head, text] = Buffer.from(body.raw, "base64url").toString("latin1").split("\r\n\r\n");
+      const [head, text] = Buffer.from(body.Content?.Raw.Data ?? body.raw, "base64url").toString("latin1").split("\r\n\r\n");
       const headers = new Map(head.replaceAll("\r\n ", "").split("\r\n").map((line) => [line.slice(0, line.indexOf(":")), line.slice(line.indexOf(":") + 2)]));
       mails.push({
         host, to: headers.get("To")!, template: false, text: Buffer.from(text, "base64").toString("utf8").replaceAll("\r\n", "\n"),
@@ -256,7 +257,7 @@ describe("with the real queue", () => {
     expect(await day(UNUSABLE, at(49))).toBe("mail_queued"); // the third day is still the third
   });
 
-  it.each(["google", "sendgrid"])("the whole way with the sender %s: one mail in our own words to our own inbox", async (name) => {
+  it.each([["google", "gmail.googleapis.com"], ["ses", SES_HOST], ["sendgrid", "api.sendgrid.com"]])("the whole way with the sender %s: one mail in our own words to our own inbox", async (name, host) => {
     sender.name = name;
     const response = await post({ heartbeat: { kind: "run", at: "2026-12-18T00:40:00Z" }, backupWatch: UNUSABLE });
     // The real clock: from two days after the timer's first day on.
@@ -266,7 +267,7 @@ describe("with the real queue", () => {
     expect(await drain()).toMatchObject({ delivered: 0 });
     const [{ checked }] = await queue() as { checked: string }[];
     expect(mails).toEqual([{
-      host: name === "google" ? "gmail.googleapis.com" : "api.sendgrid.com", to: APPROVED_MAIL_IDENTITY.internalAddress, template: false,
+      host, to: APPROVED_MAIL_IDENTITY.internalAddress, template: false,
       ...renderTimerNote({ timer: "heartbeat", trouble: "stopped", lastRun: "2026-12-18T00:40:00Z", checked }),
     }]);
     expect(logged.filter((line) => line.includes("@"))).toEqual([]);

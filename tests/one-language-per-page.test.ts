@@ -37,6 +37,8 @@ describe("a change of language", () => {
     expect(opened.replace).toHaveBeenLastCalledWith("/de");
     router.replace("/#products", { locale: "de" });
     expect(opened.replace).toHaveBeenLastCalledWith("/de#products");
+    router.replace("/privacy/motion#one#two", { locale: "de" }); // a name that holds a second mark stays whole
+    expect(opened.replace).toHaveBeenLastCalledWith("/de/privacy/motion#one#two");
     router.push("/contact", { locale: "ar" });
     expect(opened.assign).toHaveBeenLastCalledWith("/ar/contact");
     router.prefetch("/contact", { locale: "ar" });

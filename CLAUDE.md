@@ -16,7 +16,8 @@ Yerel birim testi: üretim kipinde `pnpm test --exclude` ile dört 3B dosyası (
 Paket yöneticisi pnpm 10.33; Node 26.9 (`netlify.toml`). Tam komut listesi: `AGENTS.md`.
 
 ## Deploy — DİKKAT
-- **Sağlayıcı Netlify, prod dalı = `main`** → main'e giren her commit Netlify build'i başlatır ve kredi harcar. Kural: main'e her birleşim `[skip netlify]` ya da `release:` taşır; üretim yayını yalnız açık bir yayın kararıyla, `release:` önekli commit ya da etiketiyle yapılır. Eski Vercel anlatımı tarihseldir.
+- **Üretim Cloudflare'dedir** ve yalnız sahibinin kararıyla elle dağıtılır; `main`'e birleşim hiçbir şey yayınlamaz. Eski barındırıcı Netlify 2026-12-29'dan beri siteyi sunmaz ve derleme yapmaz (`netlify.toml` ve `.github/netlify/` ona aittir).
+- **`[skip netlify]` kuralı:** başlık kapısı (`.github/ci/deploy-title-gate.py`) istediği sürece PR başlığı ve commit mesajı `[skip netlify]` taşır; hiçbir commit satırı `release:` ile başlamaz. Eski Vercel anlatımı tarihseldir.
 - Yayından sonra canlı okuma: `python3 -I scripts/release/live-readback.py <out.json> [yerel-taban]` (aynı ağacın `next start` derlemesiyle sayfa sayfa karşılaştırır; varsayılan yerel taban `http://localhost:3345`, önce `pnpm exec next start -p 3345`).
 
 ## Bilinmesi gerekenler

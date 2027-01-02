@@ -6,8 +6,8 @@
 import type { MailProvider } from "../../../src/data/mail-provider-switch";
 import type { ANSWERS } from "./stage";
 
-/** What each of the two senders needs at the host. */
-export const SENDER_SETTINGS: Readonly<Record<MailProvider, readonly string[]>> = { sendgrid: ["SENDGRID_API_KEY"], google: ["MAIL_GOOGLE_KEY", "MAIL_GOOGLE_USER"] };
+/** What each of the senders needs at the host. */
+export const SENDER_SETTINGS: Readonly<Record<MailProvider, readonly string[]>> = { sendgrid: ["SENDGRID_API_KEY"], google: ["MAIL_GOOGLE_KEY", "MAIL_GOOGLE_USER"], ses: ["MAIL_SES_KEY_ID", "MAIL_SES_SECRET_KEY"] };
 
 export type Step = { name: string; needs: readonly string[]; read: "build" | "run" | "both"; why: string };
 
@@ -17,7 +17,7 @@ export const orderOf = (sender: MailProvider): readonly Step[] => [
   { name: "DATA_REQUEST_COMPLETION_SECRET", needs: ["DATA_REQUEST_COMPLETION_EXPIRES_AT"], read: "run", why: "our side can close a request; its key stands in the database first" },
   { name: "ALTCHA_ENABLED", needs: ["ALTCHA_HMAC_KEY"], read: "both", why: "check against robots" },
   { name: "REQUEST_GATE_ENABLED", needs: [], read: "both", why: "request limit that all servers share" },
-  { name: "MAIL_SITE_TEXT_ENABLED", needs: [], read: "run", why: sender === "google" ? "not read with Google: every mail is our own text" : "our own mail text in the language of the page" },
+  { name: "MAIL_SITE_TEXT_ENABLED", needs: [], read: "run", why: sender !== "sendgrid" ? "not read with Google and Amazon: every mail is our own text" : "our own mail text in the language of the page" },
   { name: "NEXT_PUBLIC_W8_EXPERIENCE", needs: [], read: "build", why: "3D opening" },
   { name: "NEXT_PUBLIC_JOURNEY_PAGES", needs: [], read: "build", why: "new look of the products list and the text pages" },
   { name: "LEADS_ENABLED", needs: ["YULA_INTAKE_DATABASE_URL", "DATA_REQUEST_TOKEN_CURRENT_KEY_ID", "DATA_REQUEST_TOKEN_CURRENT_SECRET"], read: "both", why: "contact, consulting and deletion forms" },
@@ -69,6 +69,7 @@ export const halfSetsOf = (sender: MailProvider): readonly HalfSet[] => [
   { id: "old-sender-name", says: "forms on, sender name of before", change: { YULA_FROM_NAME: "YULALAB" }, lead: "accepted", studio: "accepted", request: "unavailable", mail: 503 },
   ...SENDER_SETTINGS[sender].map((name): HalfSet => ({ id: `no-${name.toLowerCase().replaceAll("_", "-")}`, says: `forms on, ${name} missing; the other sender is set up and must not take over`, change: { [name]: undefined }, lead: "accepted", studio: "accepted", request: "unavailable", mail: 503 })),
   ...(sender === "google" ? [{ id: "broken-google-key", says: "forms on, the key file of Google cut short", change: { MAIL_GOOGLE_KEY: "{" }, lead: "accepted", studio: "accepted", request: "unavailable", mail: 503 } as const] : []),
+  ...(sender === "ses" ? [{ id: "broken-ses-key", says: "forms on, the secret key of Amazon cut short", change: { MAIL_SES_SECRET_KEY: "x" }, lead: "accepted", studio: "accepted", request: "unavailable", mail: 503 } as const] : []),
   { id: "no-mail-secret", says: "forms on, the mail timer may not call yet", change: { MAIL_CRON_SECRET: undefined }, lead: "accepted", studio: "accepted", request: "accepted", mail: 401 },
   { id: "note-without-address", says: "note to us on, its address missing", change: { STAFF_NOTICE_TO: undefined }, lead: "accepted", studio: "accepted", request: "accepted", mail: 503 },
 ];

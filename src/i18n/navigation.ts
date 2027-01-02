@@ -28,8 +28,9 @@ export function useRouter(): Router {
       if (!locale || locale === current) return router[how](href, options);
       saveLanguage(locale);
       // Without the #name: with it "/#name" would become "/de/#name", which leads on to a second address.
-      const [path, name] = typeof href === "string" ? href.split(/(?=#)/) : [href];
-      window.location[how === "push" ? "assign" : "replace"](getPathname({ href: path || "/", locale }) + (name ?? ""));
+      const at = typeof href === "string" ? href.indexOf("#") : -1;
+      const [path, name] = typeof href === "string" && at >= 0 ? [href.slice(0, at), href.slice(at)] : [href, ""];
+      window.location[how === "push" ? "assign" : "replace"](getPathname({ href: path || "/", locale }) + name);
     };
     return {
       ...router,

@@ -97,23 +97,43 @@ describe("Ostinato product note: the optional own recording", () => {
     hi: ["अगला दौर शुरू करने पर", "किसी दौर के विफल होने या अधूरा छोड़े जाने पर", "पाठ से बाहर निकलने पर", "कभी अपलोड नहीं होती"],
   };
 
-  /** The note's own words for "the app's own text says the file is not uploaded" (FAQ.md answer 8 level). */
-  const NOTE_APP_SAYS: Record<Exclude<Locale, "en" | "tr">, string> = {
-    de: "laut dem eigenen Text der App wird sie nicht hochgeladen",
-    fr: "selon le texte de l’application, il n’est pas envoyé",
-    "es-419": "según el propio texto de la app, no se sube",
-    "pt-BR": "segundo o próprio texto do app, ele não é enviado",
-    it: "secondo il testo dell'app stessa, non viene caricato",
-    pl: "według tekstu samej aplikacji nie jest wysyłany",
-    id: "menurut teks aplikasi sendiri, berkas itu tidak diunggah",
-    ja: "アプリ自身の説明では、このファイルはアップロードされません",
-    ko: "앱 자체 안내에 따르면 업로드되지 않습니다",
-    "zh-Hans": "据应用自身的说明，该文件不会上传",
-    ar: "ووفق نص التطبيق نفسه لا يُرفع",
-    hi: "ऐप के अपने पाठ के अनुसार यह अपलोड नहीं होती",
+  /** The agreed sentence on the recording, as the note holds it (Turkish decided; the other languages are its translations). */
+  const AGREED: Record<Locale, string> = {
+    tr: "Nota değerlendirildikten sonra durdurduğun turun kaydını dinleyebilirsin; yeni tur başlayınca ya da dersten çıkınca silinir.",
+    en: "Once a note has been assessed, you can listen to the recording of a run you stop; it is deleted when a new run starts or when you leave the lesson.",
+    "es-419": "Después de que se evalúa una nota, puedes escuchar la grabación de una tanda que detengas; se borra cuando empieza una nueva tanda o cuando sales de la lección.",
+    "pt-BR": "Depois que uma nota é avaliada, você pode ouvir a gravação de uma rodada que interromper; ela é apagada quando começa uma nova rodada ou quando você sai da aula.",
+    de: "Nach der Bewertung eines Tons können Sie die Aufnahme eines Durchgangs, den Sie stoppen, anhören; sie wird gelöscht, wenn ein neuer Durchgang beginnt oder Sie die Lektion verlassen.",
+    fr: "Une fois une note évaluée, vous pouvez écouter l’enregistrement d’un passage que vous arrêtez ; il est supprimé au début d’un nouveau passage ou quand vous quittez la leçon.",
+    ja: "音の評価が終わったあと、自分で停止した演奏の録音を聴けます。録音は、新しい演奏を始めたときやレッスンを離れたときに削除されます。",
+    ar: "بعد تقييم نغمة، يمكنك الاستماع إلى تسجيل الجولة التي توقفها؛ ويُحذف عند بدء جولة جديدة أو عند خروجك من الدرس.",
+    it: "Dopo che una nota è stata valutata, puoi ascoltare la registrazione di un giro che interrompi; viene eliminata quando inizia un nuovo giro o quando esci dalla lezione.",
+    ko: "음이 평가된 뒤에는 직접 멈춘 회차의 녹음을 들을 수 있으며, 새 회차가 시작되거나 레슨을 나가면 삭제됩니다.",
+    id: "Setelah sebuah nada dinilai, Anda bisa mendengarkan rekaman putaran yang Anda hentikan; rekaman dihapus saat putaran baru dimulai atau saat Anda keluar dari pelajaran.",
+    pl: "Po ocenieniu nuty możesz odsłuchać nagranie podejścia, które zatrzymasz; jest usuwane, gdy zaczyna się nowe podejście lub gdy opuszczasz lekcję.",
+    hi: "किसी स्वर का आकलन होने के बाद, आप जिस दौर को रोकते हैं उसकी रिकॉर्डिंग सुन सकते हैं; नया दौर शुरू होने पर या पाठ से बाहर निकलने पर वह हट जाती है।",
+    "zh-Hans": "音符评估完成后，您可以收听自己停止的那一轮的录音；开始新的一轮或离开课时时，录音会被删除。",
   };
+  /** The note closes with the app's own words for "the file is not uploaded" (FAQ.md answer 8 level). */
+  const NOTE_APP_SAYS: Record<Locale, string> = {
+    tr: "Uygulamanın kendi metni dosyanın yüklenmediğini söyler.",
+    en: "The app's own text says it is not uploaded.",
+    "es-419": "Según el propio texto de la app, no se sube.",
+    "pt-BR": "Segundo o próprio texto do app, ele não é enviado.",
+    de: "Laut dem eigenen Text der App wird sie nicht hochgeladen.",
+    fr: "Selon le texte de l’application, il n’est pas envoyé.",
+    ja: "アプリ自身の説明では、このファイルはアップロードされません。",
+    ar: "ووفق نص التطبيق نفسه لا يُرفع.",
+    it: "Secondo il testo dell'app stessa, non viene caricato.",
+    ko: "앱 자체 안내에 따르면 이 파일은 업로드되지 않습니다.",
+    id: "Menurut teks aplikasi sendiri, berkas itu tidak diunggah.",
+    pl: "Według tekstu samej aplikacji nie jest wysyłany.",
+    hi: "ऐप के अपने पाठ के अनुसार यह फ़ाइल अपलोड नहीं होती।",
+    "zh-Hans": "据应用自身的说明，该文件不会上传。",
+  };
+  const noteEnd = (locale: Locale) => `${AGREED[locale]}${locale === "ja" || locale === "zh-Hans" ? "" : " "}${NOTE_APP_SAYS[locale]}`;
 
-  it.each(SUPPORTED_LOCALES.filter((l) => l !== "en" && l !== "tr"))("%s: the three deletion conditions stand in the note and in the privacy translation; the note quotes the app for 'not uploaded'", (locale) => {
+  it.each(SUPPORTED_LOCALES.filter((l) => l !== "en" && l !== "tr"))("%s: the note says the agreed sentence, the privacy translation keeps its three deletion conditions; the note quotes the app for 'not uploaded'", (locale) => {
     const catalogue = JSON.parse(read(`messages/content-${locale}.json`)) as Record<string, string>;
     const entries = Object.entries(catalogue).filter(([key]) => key.includes("Only if you turn on “Listen to my own recording”"));
     expect(entries, "privacy translation of the recording paragraph").toHaveLength(1);
@@ -121,12 +141,13 @@ describe("Ostinato product note: the optional own recording", () => {
     const value = note(locale);
     const [first, second, third, never] = OTHER[locale as keyof typeof OTHER];
     for (const piece of [first, second, third]) {
-      expect(value, `note: ${piece}`).toContain(piece);
+      // Leaving the lesson stays true in the agreed sentence; the two other old conditions are gone from the note.
+      if (piece !== third) expect(value, `note has no old condition: ${piece}`).not.toContain(piece);
       expect(privacy, `privacy translation: ${piece}`).toContain(piece);
     }
     expect(privacy, `privacy translation: ${never}`).toContain(never);
     expect(value, `note has no flat: ${never}`).not.toContain(never);
-    expect(value, "note quotes the app").toContain(NOTE_APP_SAYS[locale as keyof typeof NOTE_APP_SAYS]);
+    expect(value.endsWith(noteEnd(locale)), "agreed sentence, then the quote of the app").toBe(true);
     // WEB-245: the shared Korean fragment does not pin "does not leave the device"; the privacy side pins it here.
     if (locale === "ko") expect(privacy, "ko privacy: does not leave the device and is never uploaded").toContain("기기를 떠나지 않으며 절대 업로드되지 않습니다");
   });
@@ -148,22 +169,17 @@ describe("Ostinato product note: the optional own recording", () => {
   };
   /** The privacy page's own "never uploaded": pinned on the page, kept out of the note as a flat claim. */
   const PRIVACY_NEVER = { en: "is never uploaded", tr: "hiçbir zaman yüklenmez" } as const;
-  /** The note's quote of the app (FAQ.md answer 8 level). */
-  const NOTE_FILE_QUOTE = {
-    en: "; the app's own text says it is not uploaded.",
-    tr: "; uygulamanın kendi metni dosyanın yüklenmediğini söyler.",
-  } as const;
-
-  it.each(["en", "tr"] as const)("%s: setting, default, file and the three deletion conditions match the privacy page; 'not uploaded' is the app's own text", (locale) => {
+  it.each(["en", "tr"] as const)("%s: setting, default and file match the privacy page, deletion is the agreed sentence; 'not uploaded' is the app's own text", (locale) => {
     const value = note(locale);
     const privacy = read("src/app/[locale]/privacy/motion/page.tsx");
     for (const [name, piece] of Object.entries(SHARED[locale])) {
-      expect(value, `note: ${name}`).toContain(piece);
+      if (name === "deletion") expect(value, "note: old conditions").not.toContain(piece);
+      else expect(value, `note: ${name}`).toContain(piece);
       expect(privacy, `privacy page: ${name}`).toContain(piece);
     }
     expect(privacy, "privacy page: never").toContain(PRIVACY_NEVER[locale]);
     expect(value, "note: no flat never").not.toContain(PRIVACY_NEVER[locale]);
-    expect(value.endsWith(NOTE_FILE_QUOTE[locale]), "note ends with the quote of the app").toBe(true);
+    expect(value.endsWith(noteEnd(locale)), "agreed sentence, then the quote of the app").toBe(true);
     expect(value).toMatch(locale === "en" ? /\boptional\b/ : /İsteğe bağlı/);
   });
 

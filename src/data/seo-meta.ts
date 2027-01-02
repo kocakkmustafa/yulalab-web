@@ -28,6 +28,11 @@ export const META_DESCRIPTION_DENSE_MAX = 90;
 export const META_DESCRIPTION_DENSE_FLOOR = 40;
 /** A fallback sentence is skipped when more than this share of its trigrams is already in the text. */
 const REDUNDANT_SHARE = 0.2;
+/** Approved sentences of the same entry that only the search description may add, keyed by its short primary text. */
+const SEARCH_ONLY_FALLBACK: Readonly<Record<string, string>> = {
+  "Ajanlarını kurup yönettiğin yer: web'de, iPhone'da ve Mac'in komut satırında.":
+    "Bugün web'de, iOS'ta ve komut satırında (Mac). Masaüstü ve Android yakında.",
+};
 const DENSE_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 export const isDenseScript = (value: string) => DENSE_SCRIPT.test(value);
 
@@ -107,7 +112,7 @@ export function metaDescription(primary: string, fallback: string | readonly str
   const win = metaWindow(own);
   if (own.length >= win.min && own.length <= win.max) return own;
 
-  const pool = (typeof fallback === "string" ? [fallback] : fallback).flatMap(sentences);
+  const pool = [...(typeof fallback === "string" ? [fallback] : fallback), SEARCH_ONLY_FALLBACK[own] ?? ""].flatMap(sentences);
   const ownSentences = sentences(own);
   const chosen: string[] = [];
   for (const sentence of ownSentences) {

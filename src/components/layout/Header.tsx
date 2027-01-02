@@ -12,6 +12,7 @@ import { goToSection } from "@/components/common/SectionLink";
 import { SlotLabel } from "@/components/common/SlotLabel";
 import { HEADER_CTA, HEADER_NAV, MOBILE_EXTRA_NAV } from "./nav-config";
 import { afterPaint } from "@/lib/after-paint";
+import { MENU_CLASSES, MENU_READY } from "@/lib/early-menu";
 import { HOME_DOORS } from "@/components/landing/home-doors";
 
 const isActiveHref = (href: string, stripped: string) =>
@@ -45,6 +46,15 @@ export function Header() {
     setMobile(false);
     setDoorsOpen(false);
   }, [pathname]);
+
+  // The drawer can be open already, pressed before React was here (src/lib/early-menu.ts). Stands after the effect above,
+  // which closes it, so that this one has the last word on the first render.
+  useEffect(() => {
+    menuButton.current?.setAttribute(MENU_READY, "");
+    if (mobileDialog.current?.open) setMobile(true);
+  }, []);
+  /** Only a drawer React has seen open is React's to close. */
+  const shownByReact = useRef(false);
 
   // Disclosure, not a modal: Escape or an outside press closes it, and Escape
   // returns focus to the trigger (design 04 §E12, QA A11Y-16).
@@ -84,6 +94,7 @@ export function Header() {
   useEffect(() => {
     const dialog = mobileDialog.current;
     if (!dialog) return;
+    if (mobile) shownByReact.current = true;
     if (mobile && !dialog.open) {
       dialog.showModal();
       // showModal() focuses the first focusable in tree order. Once the panel
@@ -92,7 +103,7 @@ export function Header() {
       // initial focus explicitly instead of relying on tree order.
       mobileCloseButton.current?.focus();
     }
-    if (!mobile && dialog.open) dialog.close();
+    if (!mobile && dialog.open && shownByReact.current) dialog.close();
   }, [mobile]);
 
   useEffect(() => {
@@ -124,26 +135,26 @@ export function Header() {
       <header
         data-site-header="true"
         className={
-          "fixed top-0 inset-x-0 z-[99] transition-all duration-300 " +
+          "head-bar " +
           (scrolled
             ? "backdrop-blur-[10px] bg-ink-900/60 border-b border-hairline"
             : "bg-transparent border-b border-transparent")
         }
         style={{ transitionTimingFunction: "cubic-bezier(0.25, 0.46, 0.45, 0.94)" }}
       >
-        <div className="relative max-w-7xl mx-auto px-6 lg:px-10 h-16 flex items-center justify-between">
+        <div className="head-row">
           <Link
             href="/"
-            className="flex shrink-0 whitespace-nowrap items-center gap-2.5 group focusable"
+            className="group focusable head-brand"
             aria-label="Yula Lab"
           >
             <YulaMark size={28} />
-            <span className="font-display font-semibold tracking-tight text-[15px]">
+            <span className="head-name">
               Yula Lab
             </span>
           </Link>
 
-          <nav aria-label={t("mainNavigation")} className="hidden xl:flex min-w-0 flex-1 items-center justify-center gap-6 whitespace-nowrap px-4 font-mono text-[14px] font-normal normal-case tracking-[0.1em] text-ink-50">
+          <nav aria-label={t("mainNavigation")} className="head-nav">
             {HEADER_NAV.map((n) => {
               const isActive = isActiveHref(n.href, stripped);
               return (
@@ -201,13 +212,13 @@ export function Header() {
             </div>
           </nav>
 
-          <div className="hidden xl:flex shrink-0 items-center gap-6 font-mono text-[14px] font-normal normal-case tracking-[0.1em] text-ink-50">
+          <div className="head-links">
             <LocaleSwitcher compact />
             <ThemeControl compact />
             <Link
               href={HEADER_CTA.href}
               data-header-cta="true"
-              className="header-cta ml-1 group inline-flex h-10 min-w-[154px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/50 px-5 text-[14px] normal-case tracking-[0.1em] text-ink-50 hover:border-ink-50 hover:bg-ink-50 hover:text-ink-900 transition-colors duration-300 focusable"
+              className="header-cta group border-white/50 transition-colors focusable head-cta"
             >
               <SlotLabel>{t(HEADER_CTA.key)}</SlotLabel>
               <ArrowUpRight size={14} strokeWidth={2} className="arrow-nudge" />
@@ -222,10 +233,11 @@ export function Header() {
               event.currentTarget.focus();
               setMobile(true);
             }}
-            className="xl:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-md border border-hairline text-ink-100 focusable"
+            className="focusable head-menu"
             aria-label={t("menuOpen")}
             aria-expanded={mobile}
             aria-controls="site-mobile-navigation"
+            data-menu-button
           >
             <Menu size={18} />
           </button>
@@ -269,13 +281,13 @@ export function Header() {
           }
         }}
         className={
-          "fixed inset-0 z-50 m-0 h-[100dvh] w-screen max-h-none max-w-none border-0 bg-transparent p-0 text-inherit backdrop:bg-transparent xl:hidden transition-opacity duration-400 " +
-          (mobile ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0")
+          "menu-box " +
+          MENU_CLASSES.dialog[mobile ? "open" : "closed"]
         }
         style={{ transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}
       >
         <div
-          className="absolute inset-0 mm-overlay bg-ink-900/60"
+          className="mm-overlay menu-shade"
           onClick={() => setMobile(false)}
         />
         <div
@@ -283,8 +295,8 @@ export function Header() {
           data-lenis-prevent
           data-open={mobile ? "true" : "false"}
           className={
-            "absolute right-0 top-0 bottom-0 w-[82%] max-w-sm border-l border-hairline p-6 flex flex-col overflow-y-auto overscroll-contain [&>*]:shrink-0 transition-transform duration-500 " +
-            (mobile ? "translate-x-0" : "translate-x-full")
+            "menu-panel " +
+            MENU_CLASSES.panel[mobile ? "open" : "closed"]
           }
           style={{ transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}
         >
@@ -297,7 +309,7 @@ export function Header() {
               ref={mobileCloseButton}
               type="button"
               onClick={() => setMobile(false)}
-              className="mm-close focusable min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md border border-hairline"
+              className="mm-close focusable menu-close"
               aria-label={t("menuClose")}
             >
               <X size={16} />
@@ -314,14 +326,14 @@ export function Header() {
                   aria-current={isActive ? "page" : undefined}
                   data-active={isActive ? "true" : "false"}
                   style={{ "--mm-index": index } as CSSProperties}
-                  className="mm-item focusable font-display text-3xl font-semibold tracking-tight min-h-[44px] py-2 text-ink-50"
+                  className="mm-item focusable menu-big"
                 >
                   <span className="mm-dash" aria-hidden="true" />
                   {t(n.key)}
                 </Link>
               );
             })}
-            <ul className="mt-4 flex flex-col border-t border-hairline pt-3">
+            <ul className="menu-foot">
               {mobileSecondary.map((n, index) => {
                 const isActive = isActiveHref(n.href, stripped);
                 return (
@@ -332,7 +344,7 @@ export function Header() {
                       aria-current={isActive ? "page" : undefined}
                       data-active={isActive ? "true" : "false"}
                       style={{ "--mm-index": mobilePrimary.length + index } as CSSProperties}
-                      className="mm-item focusable flex min-h-[44px] items-center text-base text-ink-200"
+                      className="mm-item focusable menu-link"
                     >
                       {t(n.key)}
                     </Link>
@@ -340,7 +352,7 @@ export function Header() {
                 );
               })}
             </ul>
-            <p className="mt-4 border-t border-hairline pt-3 text-xs uppercase tracking-widest text-ink-300">
+            <p className="menu-more">
               {t("doors")}
             </p>
             <ul role="list" className="flex flex-col">
@@ -355,7 +367,7 @@ export function Header() {
                     }}
                     data-site-door={door.key}
                     style={{ "--mm-index": mobilePrimary.length + mobileSecondary.length + index } as CSSProperties}
-                    className="mm-item focusable flex min-h-[44px] items-center text-base text-ink-200"
+                    className="mm-item focusable menu-link"
                   >
                     {tHome(`doors.${door.key}.title`)}
                   </Link>
@@ -372,7 +384,7 @@ export function Header() {
               ref={mobileProjectsLink}
               href={HEADER_CTA.href}
               onClick={() => setMobile(false)}
-              className="focusable flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-ink-50 text-ink-900 px-5 py-3 text-sm font-medium"
+              className="focusable text-ink-900 menu-cta"
             >
               <SlotLabel>{t(HEADER_CTA.key)}</SlotLabel> <ArrowUpRight size={14} strokeWidth={2} />
             </Link>

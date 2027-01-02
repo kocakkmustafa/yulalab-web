@@ -17,3 +17,8 @@ export function KeptNames({ children }: { children: string }) {
   return children.split(NAMES_ALONE).map((part, i) =>
     i % 2 ? <span key={i} lang="en">{part}</span> : <Fragment key={i}>{part}</Fragment>);
 }
+
+/** For lines whose other languages keep one piece of text: only Turkish capitals change the letters. */
+export function TurkishKeptNames({ locale, children }: { locale?: string; children: string }) {
+  return locale === "tr" ? <KeptNames>{children}</KeptNames> : children;
+}

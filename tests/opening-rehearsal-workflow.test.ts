@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -119,7 +119,7 @@ describe("opening-rehearsal.yml", () => {
 
   const KINDS = [
     { kind: "open", at: "open", settings: "open", other: [] }, { kind: "resting", at: "resting", settings: "resting", other: [] }, { kind: "other", at: "other", settings: "open", other: ["other sender other"] },
-    { kind: "before", at: "before", settings: "open", other: ["open before", `open git fetch --no-tags --depth 1 origin ${OLDEST_WAY_BACK}`, `open git worktree add --detach HOME/before ${OLDEST_WAY_BACK}`, "before pnpm install --frozen-lockfile  walked", "before build"] },
+    { kind: "before", at: "before", settings: "open", other: ["open before", `open git fetch --no-tags --depth 1 origin ${OLDEST_WAY_BACK}`, `open git worktree add --detach HOME/before ${OLDEST_WAY_BACK}`, "before pnpm install --frozen-lockfile  walked", "before sender google", "before build"] },
   ] as const;
   const RUNTIMES = [
     { runtime: "node", commands: ["pnpm build"], packed: "--exclude=.next/cache --exclude=.next/standalone .next public/_img public/og public/opengraph-image" }, { runtime: "worker", commands: OF_WORKER, packed: ".open-next .next/BUILD_ID" },
@@ -134,13 +134,15 @@ describe("opening-rehearsal.yml", () => {
     try {
       const said = `${home}/said`;
       // The bash of a Mac has no `mapfile`; the runner's has.
-      const tools = `type mapfile >/dev/null 2>&1 || mapfile() { settings=(); while IFS= read -r line; do settings+=("$line"); done; }; node() { case "$1" in scripts/*) echo "\${PWD##*/} node $* $A $YULA_BUILD_SHA" >> "${said}"; return;; esac; shift 3; [ "$1" = build ] && echo "A=\${2:-open}"; echo "\${PWD##*/} $*" >> "${said}"; [ "$1" != before ] || echo ${OLDEST_WAY_BACK}; }; git() { echo "\${PWD##*/} git $*" >> "${said}"; mkdir -p "${home}/before/src/data"; }; pnpm() { echo "\${PWD##*/} pnpm $* \${A:-} $YULA_BUILD_SHA" >> "${said}"; }; tar() { echo "\${PWD##*/} tar $*" >> "${said}"; }; mkdir -p "${home}/open/src/data"; cd "${home}/open"; echo today > src/data/mail-provider-switch.ts\n`;
+      const tools = `type mapfile >/dev/null 2>&1 || mapfile() { settings=(); while IFS= read -r line; do settings+=("$line"); done; }; node() { case "$1" in scripts/*) echo "\${PWD##*/} node $* $A $YULA_BUILD_SHA" >> "${said}"; return;; esac; shift 3; [ "$1" = build ] && echo "A=\${2:-open}"; echo "\${PWD##*/} $*" >> "${said}"; [ "$1" != before ] || echo ${OLDEST_WAY_BACK}; }; git() { echo "\${PWD##*/} git $*" >> "${said}"; mkdir -p "${home}/before/src/data"; }; pnpm() { echo "\${PWD##*/} pnpm $* \${A:-} $YULA_BUILD_SHA" >> "${said}"; }; tar() { echo "\${PWD##*/} tar $*" >> "${said}"; }; mkdir -p "${home}/open/src/data"; cd "${home}/open"; echo 'export const MAIL_PROVIDER: MailProvider = \"google\";' > src/data/mail-provider-switch.ts\n`;
       const done = spawnSync("bash", ["-c", tools + step(build, "Build with").run!], { encoding: "utf8", env: { PATH: process.env.PATH, RUNNER_TEMP: home, GITHUB_STEP_SUMMARY: `${home}/summary`, MAIL_SENDER: "google", RUNTIME: runtime, KIND: kind, YULA_BUILD_SHA: "walked" } as unknown as NodeJS.ProcessEnv });
       expect([done.status, done.stderr]).toEqual([0, ""]);
       expect(readFileSync(said, "utf8").trim().split("\n")).toEqual([
         "open build", "open build resting", "open sender google", ...other.map((one) => one.replace("HOME", home)), ...commands.map((one) => `${at} ${one} ${settings} ${kind === "before" ? OLDEST_WAY_BACK : "walked"}`), `${at} tar -czf ${home}/build.tar.gz ${packed}`,
       ]);
-      expect(readFileSync(`${home}/${at}/src/data/mail-provider-switch.ts`, "utf8")).toBe("today\n"); // Also in the version before.
+      // The version before keeps its own switch file: its tool gets the sender's name, the file of today is not copied over it.
+      if (kind === "before") expect(existsSync(`${home}/before/src/data/mail-provider-switch.ts`)).toBe(false);
+      else expect(readFileSync(`${home}/${at}/src/data/mail-provider-switch.ts`, "utf8")).toBe('export const MAIL_PROVIDER: MailProvider = "google";\n');
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
@@ -155,9 +157,12 @@ describe("opening-rehearsal.yml", () => {
     const from = built.indexOf('sha="$(tool before)"');
     expect(from).toBeGreaterThan(0);
     const same = built.slice(from, from + 5);
-    expect(same.at(-1)).toBe('cp src/data/mail-provider-switch.ts "$RUNNER_TEMP/before/src/data/"');
+    expect(same.at(-1)).toBe('git worktree add --detach "$RUNNER_TEMP/before" "$sha"');
+    expect(same.filter((line) => line.startsWith('name="$(sed -nE '))).toHaveLength(1);
+    expect(built.indexOf('tool sender "$name"')).toBe(built.indexOf("pnpm install --frozen-lockfile", from) + 1);
+    expect([...built, ...placed].filter((line) => /^cp .*mail-provider-switch/.test(line))).toEqual([]);
     const at = placed.indexOf('sha="$(tool before)"');
-    expect(placed.slice(at - 1, at + 8)).toEqual(['if [ "$PART" = one-back ]; then', ...same, '( cd "$RUNNER_TEMP/before"; pnpm install --frozen-lockfile )', 'place before "$RUNNER_TEMP/before"', "fi"]);
+    expect(placed.slice(at - 1, at + 8)).toEqual(['if [ "$PART" = one-back ]; then', ...same, '( cd "$RUNNER_TEMP/before"; pnpm install --frozen-lockfile; tool sender "$name" )', 'place before "$RUNNER_TEMP/before"', "fi"]);
   });
 
   it("walks with the loopback device only and with no way to more rights", () => {

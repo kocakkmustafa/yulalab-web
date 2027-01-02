@@ -353,7 +353,7 @@ export function LeadForm({
         {...WAITS_AGAIN}
         // `focusable` takes the text colour, black on the dark page.
         style={{ outlineColor: "var(--yula-focus)" }}
-        className="self-start rounded-lg bg-[#C3F400] px-6 py-3 font-medium text-black disabled:opacity-60 focusable"
+        className="narrow-pad self-start rounded-lg bg-[#C3F400] px-6 py-3 font-medium text-black disabled:opacity-60 focusable"
       >
         {state.kind === "sending" ? t("sending") : t("submit")}
       </button>

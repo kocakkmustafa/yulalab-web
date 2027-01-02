@@ -6,7 +6,7 @@ import { test, expect } from "@playwright/test";
  * "capital / outside-client" sentence (only /studio and /transparency).
  */
 const SLUGS = ["braavolabs", "lifeos", "gravita", "lissom", "jablab", "ostinato", "choreia"];
-const SENTENCE = /Sermaye ya da yatırım sağlamıyoruz|We do not provide capital or investment/;
+const SENTENCE = /Yatırım sağlamıyoruz|We do not provide funding/;
 
 for (const [locale, prefix] of [["tr", "/tr"], ["en", ""]] as const) {
   test(`/lab renders with written empty state and no console errors (${locale})`, async ({ page }) => {

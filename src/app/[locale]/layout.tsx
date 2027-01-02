@@ -14,6 +14,7 @@ import { FontPreload } from "@/components/layout/FontPreload";
 import { LanguageLine, SavedLanguage } from "@/components/layout/LanguageLine";
 import { LanguagesWithoutScript } from "@/components/layout/LanguagesWithoutScript";
 import { InlineScript } from "@/components/common/InlineScript";
+import { SpeedScript } from "@/components/common/SpeedScript";
 import { StructuredData } from "@/components/common/StructuredData";
 import { routing } from "@/i18n/routing";
 import { DEFAULT_LOCALE, localeAlternates, OG_LOCALES, localePath } from "@/i18n/locales";
@@ -141,7 +142,7 @@ export default async function LocaleLayout({
         <meta name="color-scheme" content="light dark" />
         <meta name="theme-color" content={THEME_COLORS.dark} />
         <InlineScript name="theme" />
-        {speedScript ? <script dangerouslySetInnerHTML={{ __html: speedScript }} /> : null}
+        {speedScript ? <SpeedScript /> : null}
         <InlineScript name="monoLater" />
         <InlineScript name="pageFiles" />
       </head>

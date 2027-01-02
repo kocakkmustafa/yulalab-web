@@ -10,6 +10,7 @@ import { setRequestLocale } from "next-intl/server";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
+import { InBrief } from "@/components/legal/InBrief";
 import { withShareCard } from "@/lib/share-card";
 
 const LAST_UPDATED = "2026-10-30";
@@ -65,6 +66,8 @@ function BurunfarkiPrivacy() {
           <div className="mt-4 font-mono text-[11px] tracking-widest uppercase text-ink-400">
             {text(locale, "Son güncelleme", "Last updated")}: <time dateTime={LAST_UPDATED}>{LAST_UPDATED}</time>
           </div>
+
+          <InBrief page="privacy-burunfarki" version={LAST_UPDATED} />
 
           <div className="mt-10 text-[15.5px] leading-[1.75] text-ink-200 space-y-8">
             <Section id="important-notice" title={text(locale, "Önemli uyarı", "Important notice")}>

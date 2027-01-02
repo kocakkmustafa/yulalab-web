@@ -265,7 +265,8 @@ export function checkArtifact(profile, root, head) {
     return file && !more.length ? JSON.parse(readFileSync(file, "utf8")).html : null;
   };
   out.push(...rootAddressProblems(path.join(dir, "assets"), (url) => cached(`/${DEFAULT_LOCALE}${url === "/" ? "" : url}`)));
-  out.push(...unknownAddressProblems(dir, cached, { locales: SUPPORTED_LOCALES, on: UNKNOWN_FROM_FILE[profile] }));
+  const urls = all.map((f) => f.split("/$")[1]?.replace(/\.cache$/, "")).filter((url) => url !== undefined);
+  out.push(...unknownAddressProblems(dir, cached, { locales: SUPPORTED_LOCALES, on: UNKNOWN_FROM_FILE[profile], urls }));
   // The entry scripts/cloudflare-worker.mjs (required by checkConfig) needs one file per listed page: without it a
   // failing page has nothing to fall back on. Nothing else may lie in that folder.
   const ready = path.join(dir, "assets", READY_DIR);

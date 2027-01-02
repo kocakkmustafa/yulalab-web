@@ -165,8 +165,14 @@ describe("on an empty database, in the order of the list", () => {
     expect(tool([names(accepted), "rights"]).status).toBe(1);
     good("rights-with-paths", {}, accepted);
     expect(good("first-row").out).toContain("INSERT 0 1");
+    // A provider's admin may do more than ours needs. What was accepted once stays accepted when a role of ours is added later.
+    await root.query("ALTER ROLE t_nd_admin REPLICATION");
+    const more = tool([names(accepted), "rights-with-paths"]).out.match(/^ *RED[^\n]*\| (t_nd_admin=[^\n|]*?) *$/m)?.[1];
+    expect(more).toBe("t_nd_admin=bypassrls replication owner of the database");
     good("backup-access");
     expect(tool([names(accepted), "rights-with-paths"]).status).toBe(1); // an access nobody named
+    good("rights-with-paths-and-backup", {}, { known: `${accepted.known};${more}` });
+    await root.query("ALTER ROLE t_nd_admin NOREPLICATION");
     good("rights-with-paths-and-backup", {}, accepted);
     expect(tool([names(accepted), "rights-with-backup"]).status).toBe(1); // the paths stand and nobody named them
     expect(tool([names(accepted), "rights-after-0023-with-paths"]).status).toBe(1); // the second step has not run

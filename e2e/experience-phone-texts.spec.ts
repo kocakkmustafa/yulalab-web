@@ -27,7 +27,12 @@ async function withoutDrawing(page: Page) {
 
 /** Every pair of texts of different elements that lie on each other in the window. */
 const crossings = (page: Page) => page.evaluate(async () => {
-  await document.fonts.ready;
+  // `document.fonts.ready` can stay unsettled in WebKit, so the status is polled, for a bounded time.
+  const deadline = performance.now() + 10_000;
+  while (document.fonts.status !== "loaded") {
+    if (performance.now() > deadline) throw new Error(`fonts still "${document.fonts.status}" after 10 s`);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
   for (let frame = 0; frame < 3; frame += 1) await new Promise((resolve) => requestAnimationFrame(resolve));
   const found: { element: Element; text: string; box: DOMRect }[] = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -134,7 +139,12 @@ test("proof cards on a phone: no word of a label is broken, in any language", as
       const labels = page.locator("[data-experience-static] dl dt");
       await expect(labels.first()).toBeAttached({ timeout: 45_000 });
       const seen = await page.evaluate(async () => {
-        await document.fonts.ready;
+        // As in `crossings`: the status is polled, for a bounded time.
+        const deadline = performance.now() + 10_000;
+        while (document.fonts.status !== "loaded") {
+          if (performance.now() > deadline) throw new Error(`fonts still "${document.fonts.status}" after 10 s`);
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
         const faults: string[] = [];
         let count = 0;
         for (const list of document.querySelectorAll("[data-experience-static] dl")) {

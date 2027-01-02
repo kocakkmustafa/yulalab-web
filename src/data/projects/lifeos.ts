@@ -12,8 +12,8 @@ export const lifeos: ProjectConfig = {
     en: "Personal Life Operating System",
   },
   tagline: {
-    tr: "Hayatını tek bir sistemde topla.",
-    en: "Run your life like a system.",
+    tr: "Gününü anlat; LifeOS kayıtları önersin, sen onayla.",
+    en: "Tell it about your day; LifeOS suggests the entries and you approve them.",
   },
   description: {
     tr: "LifeOS beş yaşam alanını (sağlık, finans, varlıklar, eğitim ve yaşam) çevrimdışı öncelikli tek bir uygulamada toplar. Kayıtlar cihazında kalır ve hesap gerekmez; bazı özellikler App Store aboneliği gerektirir.",
