@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "e2e/opening-day.playwright.config.ts",
+  "publishedSha256": null,
+  "candidateSha256": "abb630bf7491ade228a20d31d56466a20f82717c6c38e9cb74d11deffc1f2b81",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "read-only checks of the full opening and their local trial; not part of the app"
+}
