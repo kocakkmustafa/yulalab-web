@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/landing/GatesPage.tsx",
   "publishedSha256": null,
-  "candidateSha256": "f122838856d9235b7b7823d097bcd32668bc0563f97e611eec9a911df7caaa57",
+  "candidateSha256": "a0d94a226faec56350b40e5dff7b8dd46b4f22fbf3cb51405c867590b93ace00",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. narrow phone and large text layout repair (YL-085): wrapping only, no visible words changed"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. narrow phone and large text layout repair (YL-085): wrapping only, no visible words changed reading repairs of the narrow phone layout: long words break and label rows restack only in very narrow blocks; the test sees a short word cut apart"
 }
