@@ -113,20 +113,20 @@
     {
      "when": "formOpen",
      "text": {
-      "tr": "Sitenin Türkçe ve İngilizce sayfalarında bir iletişim formu var ve gönderdiğiniz bilgiler aşağıda anlatılan kayda girer. İletişim sayfasındaki e-posta adresi de çalışmaya devam eder; o adrese yazdığınızda mesajınız sıradan bir e-posta olarak gelir ve bu veritabanına girmez.",
-      "en": "The Turkish and English pages of the site have a contact form, and what you send through it enters the record described below. The email address on the contact page keeps working too; writing to it means an ordinary email that never enters this database.",
-      "es-419": "Las páginas en turco e inglés del sitio tienen un formulario de contacto y lo que envías entra en el registro descrito abajo. El correo de la página de contacto también sigue disponible; escribirle genera un correo normal que nunca entra en esta base de datos.",
-      "pt-BR": "As páginas em turco e inglês do site têm um formulário de contato, e o que você envia entra no registro descrito abaixo. O endereço de e-mail da página de contato também continua disponível; escrever para ele gera um e-mail comum que nunca entra neste banco de dados.",
-      "de": "Die türkischen und englischen Seiten der Website enthalten ein Kontaktformular. Ihre darüber gesendeten Angaben fließen in die unten beschriebene Aufzeichnung ein. Auch die E-Mail-Adresse auf der Kontaktseite funktioniert weiterhin. Eine Nachricht dorthin ist eine gewöhnliche E-Mail, die nie in diese Datenbank gelangt.",
-      "fr": "Les pages en turc et en anglais du site proposent un formulaire de contact ; ce que vous y envoyez entre dans le registre décrit ci-dessous. L'adresse e-mail de la page de contact fonctionne également ; lui écrire produit un e-mail ordinaire qui n'entre jamais dans cette base de données.",
-      "ja": "サイトのトルコ語と英語のページにはお問い合わせフォームがあり、そこから送った内容は以下に説明する記録に入ります。お問い合わせページのメールアドレスも引き続き使えます。そこへのご連絡は通常のメールであり、このデータベースには入りません。",
-      "ar": "يوجد نموذج تواصل في صفحات الموقع التركية والإنجليزية، وتدخل البيانات التي ترسلها من خلاله في السجل الموضح أدناه. ويظل عنوان البريد الموجود في صفحة التواصل متاحًا أيضًا؛ والكتابة إليه تعني رسالة بريد عادية لا تدخل قاعدة البيانات هذه مطلقًا.",
-      "it": "Sulle pagine in turco e in inglese del sito è presente un modulo di contatto e ciò che invii entra nel registro descritto sotto. Resta utilizzabile anche l'e-mail della pagina contatti: scriverci significa inviare una normale e-mail che non entra in questo database.",
-      "ko": "사이트의 튀르키예어 및 영어 페이지에 문의 양식이 있으며 제출한 내용은 아래 기록에 들어갑니다. 문의 페이지의 이메일도 계속 이용할 수 있으며 직접 보내는 이메일은 이 데이터베이스에 들어가지 않습니다.",
-      "id": "Halaman berbahasa Turki dan Inggris di situs ini menyediakan formulir kontak, dan isinya masuk ke catatan yang dijelaskan di bawah. Alamat email pada halaman kontak juga tetap berfungsi; menulis ke alamat itu merupakan email biasa yang tidak masuk ke basis data ini.",
-      "pl": "Na tureckich i angielskich stronach witryny jest formularz kontaktowy, a przesłane dane trafiają do opisanego poniżej rejestru. Adres e-mail nadal działa; napisanie na niego oznacza zwykły e-mail, który nie trafia do tej bazy.",
-      "hi": "साइट के तुर्की और अंग्रेज़ी पेजों पर संपर्क फ़ॉर्म है और उससे भेजी जानकारी नीचे बताए रिकॉर्ड में जाती है। संपर्क पेज का ईमेल पता भी काम करता है; उस पर लिखना सामान्य ईमेल है, जो इस डेटाबेस में नहीं जाता।",
-      "zh-Hans": "网站的土耳其语和英语页面设有联系表单，通过它发送的信息会进入下方说明的记录。联系页面上的邮箱也继续可用；写信到该地址会作为普通邮件接收，绝不进入这个数据库。"
+      "tr": "Sitede bir iletişim formu var ve gönderdiğiniz bilgiler aşağıda anlatılan kayda girer. İletişim sayfasındaki e-posta adresi de çalışmaya devam eder; o adrese yazdığınızda mesajınız sıradan bir e-posta olarak gelir ve bu veritabanına girmez.",
+      "en": "The site has a contact form, and what you send through it enters the record described below. The email address on the contact page keeps working too; writing to it means an ordinary email that never enters this database.",
+      "es-419": "El sitio tiene un formulario de contacto y lo que envías entra en el registro descrito abajo. El correo de la página de contacto también sigue disponible; escribirle genera un correo normal que nunca entra en esta base de datos.",
+      "pt-BR": "O site tem um formulário de contato, e o que você envia entra no registro descrito abaixo. O endereço de e-mail da página de contato também continua disponível; escrever para ele gera um e-mail comum que nunca entra neste banco de dados.",
+      "de": "Die Website enthält ein Kontaktformular. Ihre darüber gesendeten Angaben fließen in die unten beschriebene Aufzeichnung ein. Auch die E-Mail-Adresse auf der Kontaktseite funktioniert weiterhin. Eine Nachricht dorthin ist eine gewöhnliche E-Mail, die nie in diese Datenbank gelangt.",
+      "fr": "Le site propose un formulaire de contact ; ce que vous y envoyez entre dans le registre décrit ci-dessous. L'adresse e-mail de la page de contact fonctionne également ; lui écrire produit un e-mail ordinaire qui n'entre jamais dans cette base de données.",
+      "ja": "サイトにはお問い合わせフォームがあり、そこから送った内容は以下に説明する記録に入ります。お問い合わせページのメールアドレスも引き続き使えます。そこへのご連絡は通常のメールであり、このデータベースには入りません。",
+      "ar": "يوجد في الموقع نموذج تواصل، وتدخل البيانات التي ترسلها من خلاله في السجل الموضح أدناه. ويظل عنوان البريد الموجود في صفحة التواصل متاحًا أيضًا؛ والكتابة إليه تعني رسالة بريد عادية لا تدخل قاعدة البيانات هذه مطلقًا.",
+      "it": "Sul sito è presente un modulo di contatto e ciò che invii entra nel registro descritto sotto. Resta utilizzabile anche l'e-mail della pagina contatti: scriverci significa inviare una normale e-mail che non entra in questo database.",
+      "ko": "사이트에 문의 양식이 있으며 제출한 내용은 아래 기록에 들어갑니다. 문의 페이지의 이메일도 계속 이용할 수 있으며 직접 보내는 이메일은 이 데이터베이스에 들어가지 않습니다.",
+      "id": "Situs ini menyediakan formulir kontak, dan isinya masuk ke catatan yang dijelaskan di bawah. Alamat email pada halaman kontak juga tetap berfungsi; menulis ke alamat itu merupakan email biasa yang tidak masuk ke basis data ini.",
+      "pl": "W witrynie jest formularz kontaktowy, a przesłane dane trafiają do opisanego poniżej rejestru. Adres e-mail nadal działa; napisanie na niego oznacza zwykły e-mail, który nie trafia do tej bazy.",
+      "hi": "साइट पर संपर्क फ़ॉर्म है और उससे भेजी जानकारी नीचे बताए रिकॉर्ड में जाती है। संपर्क पेज का ईमेल पता भी काम करता है; उस पर लिखना सामान्य ईमेल है, जो इस डेटाबेस में नहीं जाता।",
+      "zh-Hans": "网站设有联系表单，通过它发送的信息会进入下方说明的记录。联系页面上的邮箱也继续可用；写信到该地址会作为普通邮件接收，绝不进入这个数据库。"
      }
     },
     {
