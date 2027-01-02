@@ -23,7 +23,7 @@ const catalogue = (locale: string) =>
   };
 
 // Stale-claim fixes of 2026-11-02, checked against each product's main
-// branch: Braavolabs desktop and CLI are built but not published.
+// branch: Braavolabs CLI 1.1.0 is published; a desktop download is not shown to be open.
 // Ostinato (founder-approved ear-training copy, 2026-11-03): guitar (240
 // lessons) and ear training (50 lessons) are open, voice and piano are not
 // bundled yet; guitar level 1 (39 lessons) and ear training level 1 (24
@@ -55,21 +55,24 @@ describe("product claims follow the main branches", () => {
     expect(JSON.stringify(catalogue(locale).product.ostinato)).not.toMatch(/Motion\+/);
   });
 
-  it("labels Braavolabs desktop and terminal as coming soon, not as shipped or roadmap", () => {
-    const feature = productShowcase.braavolabs.features.find((candidate) => candidate.title.en === "Desktop and terminal.");
-    expect(feature?.soon).toBe(true);
-    expect(feature?.roadmap).toBeUndefined();
+  it("labels the Braavolabs desktop app as on the roadmap and the terminal as shipped", () => {
+    const [desktop, terminal] = ["Desktop.", "Terminal."].map((title) => productShowcase.braavolabs.features.find((candidate) => candidate.title.en === title));
+    expect(desktop?.roadmap).toBe(true);
+    expect(desktop?.soon).toBeUndefined();
+    expect(terminal).toBeDefined();
+    expect(terminal?.soon).toBeUndefined();
+    expect(terminal?.roadmap).toBeUndefined();
+    expect(terminal?.body.en).toContain("on a Mac");
   });
 
-  it.each(["tr", "en", "de", "ja"] as const)("renders the coming-soon chip in %s", (locale) => {
+  it.each(["tr", "en", "de", "ja"] as const)("renders one roadmap chip, on the desktop app, in %s", (locale) => {
     const { container } = render(<ProductFeatures slug="braavolabs" locale={locale} />);
-    const soon = container.querySelectorAll('li[data-soon="true"]');
-    expect(soon).toHaveLength(1);
-    const chip = soon[0].querySelector("p")?.textContent?.trim();
+    expect(container.querySelectorAll('li[data-soon="true"]')).toHaveLength(0);
+    const planned = container.querySelectorAll('li[data-roadmap="true"]');
+    expect(planned).toHaveLength(1);
+    const chip = planned[0].querySelector("p")?.textContent?.trim();
     expect(chip).toBeTruthy();
-    if (locale === "tr") expect(chip).toBe(SHOWCASE_LABELS.soon.tr);
-    if (locale === "en") expect(chip).toBe(SHOWCASE_LABELS.soon.en);
-    // The chip reads the same as the site's own "Coming soon" status pill.
-    expect(chip).toBe(catalogue(locale).status.comingSoon);
+    if (locale === "tr") expect(chip).toBe(SHOWCASE_LABELS.roadmap.tr);
+    if (locale === "en") expect(chip).toBe(SHOWCASE_LABELS.roadmap.en);
   });
 });

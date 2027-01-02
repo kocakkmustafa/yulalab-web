@@ -29,6 +29,82 @@
 @utility home-demo { @apply mt-3 rounded-xl border border-dashed border-ink-50/25 bg-ink-50/[0.04] p-3 md:mt-5 md:p-4; }
 @utility home-now { @apply m-5 mb-0 rounded-xl bg-ink-50/[0.04] p-4 md:m-6 md:mb-0; }
 @utility home-next { @apply m-5 rounded-xl border border-dashed border-ink-50/25 p-4 md:m-6; }
+/* YL-041: more long class lists that stood in the HTML (and its page data) in full, each under one short name. */
+@utility head-cta { @apply ml-1 inline-flex h-10 min-w-[154px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-5 text-[14px] normal-case tracking-[0.1em] text-ink-50 hover:border-ink-50 hover:bg-ink-50 hover:text-ink-900 duration-300; }
+@utility home-between { @apply flex flex-wrap items-center justify-between gap-2; }
+@utility foot-icon { @apply inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-300 transition-opacity hover:opacity-70; }
+@utility home-cta { @apply inline-flex min-h-[48px] items-center justify-center rounded-full bg-ink-50 px-6 text-sm font-semibold text-[rgb(var(--yula-page-rgb))] transition-opacity hover:opacity-90; }
+@utility home-cta-2 { @apply inline-flex min-h-[48px] items-center justify-center rounded-full border border-ink-50/30 px-6 text-sm font-semibold text-ink-50 hover:border-ink-50/60; }
+@utility home-start { @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-ink-50/30 px-6 py-2 text-center text-sm font-semibold text-ink-50 hover:border-ink-50/60; }
+@utility home-more { @apply inline-flex min-h-[44px] items-center text-base text-ink-50 underline underline-offset-4 hover:text-ink-200; }
+@utility menu-cta { @apply flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-ink-50 px-5 py-3 text-sm font-medium; }
+@utility menu-shade { @apply absolute inset-0 bg-ink-900/60; }
+@utility home-ground { @apply relative z-[1] bg-[rgb(var(--yula-page-rgb))] text-ink-50; }
+@utility foot-social { @apply inline-flex min-h-[44px] items-center gap-3 text-ink-200; }
+@utility home-inline { @apply inline-flex min-h-[44px] items-center text-ink-50 underline underline-offset-4; }
+@utility foot-top { @apply px-[clamp(24px,3.5vw,50px)] pt-16 lg:pt-24 pb-6 lg:pb-8 grid gap-8 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_auto] text-[14px]; }
+@utility foot-claim { @apply mt-2 lg:mt-1 text-sm text-ink-300 leading-relaxed max-w-[26ch]; }
+@utility home-card-title { @apply p-5 pb-0 font-display text-xl font-semibold md:p-6 md:pb-0; }
+@utility foot-ring { @apply inline-flex h-[30px] w-[30px] items-center justify-center rounded-full border border-current; }
+@utility head-brand { @apply flex shrink-0 whitespace-nowrap items-center gap-2.5; }
+@utility lang-pick { @apply min-h-[44px] max-w-full rounded-full border px-3 py-2 text-[12px] text-ink-50; }
+@utility foot-label { @apply font-mono text-[11px] tracking-widest text-ink-300 uppercase mb-4; }
+@utility home-dot { @apply h-1.5 w-1.5 rounded-full bg-current; }
+@utility menu-link { @apply flex min-h-[44px] items-center text-base text-ink-200; }
+@utility foot-end { @apply flex flex-col items-start gap-2 lg:items-end text-[16px]; }
+@utility menu-more { @apply mt-4 border-t border-hairline pt-3 text-xs uppercase tracking-widest text-ink-300; }
+@utility foot-nav { @apply px-[clamp(24px,3.5vw,50px)] pb-2 grid gap-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end; }
+@utility home-box { @apply overflow-hidden rounded-2xl border border-ink-50/15; }
+@utility menu-close { @apply min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md border border-hairline; }
+@utility home-note { @apply my-3 flex items-center gap-2 text-ink-300; }
+@utility head-nav { @apply hidden xl:flex min-w-0 flex-1 items-center justify-center gap-6 whitespace-nowrap px-4 font-mono text-[14px] font-normal normal-case tracking-[0.1em] text-ink-50; }
+@utility home-steps { @apply mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4; }
+@utility foot-cols { @apply grid grid-cols-2 gap-10 min-w-0 lg:grid-cols-[minmax(0,1fr)_auto]; }
+@utility lang-cover { @apply absolute inset-0 h-full w-full cursor-pointer opacity-0; }
+@utility home-under { @apply underline underline-offset-4 hover:text-ink-50; }
+@utility head-menu { @apply xl:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-md border border-hairline text-ink-100; }
+@utility home-kick { @apply font-mono text-[10px] tracking-widest uppercase; }
+@utility home-note-title { @apply mt-3 font-display text-xl font-semibold text-ink-50; }
+@utility foot-sign { @apply text-ink-50 lg:text-right text-[32px] leading-tight font-semibold; }
+@utility menu-big { @apply font-display text-3xl font-semibold tracking-tight min-h-[44px] py-2 text-ink-50; }
+@utility home-aside { @apply underline underline-offset-4 hover:text-ink-200; }
+@utility foot-row { @apply mt-4 lg:mt-2 flex flex-wrap items-center gap-x-6 gap-y-0; }
+@utility foot-head { @apply font-mono text-[11px] tracking-widest text-ink-300 uppercase; }
+@utility home-group { @apply grid overflow-hidden rounded-2xl border border-ink-50/15 md:grid-cols-2; }
+@utility menu-box { @apply fixed inset-0 z-50 m-0 h-[100dvh] w-screen max-h-none max-w-none border-0 bg-transparent p-0 text-inherit backdrop:bg-transparent xl:hidden transition-opacity duration-400; }
+@utility menu-panel { @apply absolute right-0 top-0 bottom-0 w-[82%] max-w-sm border-l border-hairline p-6 flex flex-col overflow-y-auto overscroll-contain [&>*]:shrink-0 transition-transform duration-500; }
+@utility head-links { @apply hidden xl:flex shrink-0 items-center gap-6 font-mono text-[14px] font-normal normal-case tracking-[0.1em] text-ink-50; }
+@utility head-row { @apply relative max-w-7xl mx-auto px-6 lg:px-10 h-16 flex items-center justify-between; }
+@utility menu-foot { @apply mt-4 flex flex-col border-t border-hairline pt-3; }
+@utility head-name { @apply font-display font-semibold tracking-tight text-[15px]; }
+@utility lost-box { @apply max-w-3xl mx-auto px-6 pt-40 pb-32 text-center; }
+@utility lost-more { @apply mt-8 inline-flex items-center gap-2 rounded-full border px-5 py-3 text-[14px] hover:border-white/30 hover:bg-white/[0.04]; }
+@utility lost-code { @apply font-display text-5xl font-semibold tracking-tight text-ink-50; }
+@utility lost-label { @apply font-mono text-[11px] tracking-widest uppercase text-ink-300 mb-4; }
+@utility home-stroke { @apply h-px flex-1 bg-ink-50/25; }
+@utility home-three { @apply mt-4 grid gap-4 md:grid-cols-3; }
+@utility home-buttons { @apply mt-8 flex flex-col gap-3 sm:flex-row; }
+@utility home-small { @apply mt-4 text-sm text-ink-300; }
+@utility foot-legal { @apply px-[clamp(24px,3.5vw,50px)] py-6 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 max-md:justify-center text-[12px] text-ink-300 [overflow-wrap:anywhere]; }
+@utility foot-mono { @apply font-mono tracking-[0.1em] uppercase; }
+@utility foot-brand { @apply font-display text-2xl font-semibold; }
+@utility foot-word { @apply overflow-hidden px-2 text-ink-50 select-none; }
+@utility foot-art { @apply block w-full h-auto translate-y-[9%]; }
+@utility lang-list { @apply flex flex-wrap gap-3 px-[clamp(24px,3.5vw,50px)] py-5 text-ink-50; }
+@utility home-cards { @apply grid gap-3 md:grid-cols-3 md:gap-4; }
+@utility home-tagline { @apply mt-3 md:mt-4; }
+@utility home-figure { @apply mt-1 text-sm text-ink-50 md:mt-2; }
+@utility home-caption { @apply font-display text-xl font-semibold; }
+@utility home-pin { @apply mt-auto pt-2; }
+@utility home-two { @apply grid gap-4 md:grid-cols-2; }
+@utility home-tags { @apply flex flex-wrap gap-x-4 gap-y-1 text-sm; }
+@utility home-text { @apply mt-3 text-base text-ink-200; }
+@utility home-lead { @apply mt-3 text-base text-ink-50; }
+@utility home-label { @apply font-mono text-[11px] tracking-widest uppercase text-ink-300; }
+@utility home-date { @apply font-mono text-[11px] tracking-widest text-ink-300; }
+@utility home-name { @apply font-display text-base font-semibold; }
+@utility home-trail { @apply flex flex-wrap gap-x-2 gap-y-1 font-mono text-[11px] tracking-widest uppercase text-ink-300; }
+@utility head-bar { @apply fixed top-0 inset-x-0 z-[99] transition-all duration-300; }
 @utility home-signal {
   @apply rounded-2xl border border-ink-50/15 bg-ink-50/[0.04] p-5;
   /* YL-043h, YL-043k: a name and its two labels that do not fit in one row stood out of the card and made the page wider
@@ -38,15 +114,16 @@
 }
 /* YL-088, here and not in Footer.tsx: every byte of the class names is in the HTML of each page, and the home page is at its limit. */
 @utility break-any { overflow-wrap: anywhere; }
-/* Two columns, and one when the letters are so large that a word no longer fits into half the width. From 768 px three
+/* Two columns, and one when the letters are so large that a word no longer fits into half the width (rem: a larger root size,
+   em: the text of the list itself enlarged; both are 112 px at the normal size). From 768 px three
    columns that give way before the page slides sideways. */
 @utility footer-links {
-  @apply grid min-w-0 grid-cols-[repeat(auto-fit,minmax(max(7rem,50%-1.25rem),1fr))] gap-x-10 gap-y-10 text-[14px] md:grid-cols-[repeat(3,fit-content(100%))] md:gap-x-[64px] md:[overflow-wrap:anywhere];
+  @apply grid min-w-0 grid-cols-[repeat(auto-fit,minmax(max(7rem,8em,50%-1.25rem),1fr))] gap-x-10 gap-y-10 text-[14px] md:grid-cols-[repeat(3,fit-content(100%))] md:gap-x-[64px] md:[overflow-wrap:anywhere];
   & ul { gap: 0; }
   & li { line-height: 2rem; }
   /* One column (below two of 7rem and the gap): the longest German words may break, or the page slides sideways. */
   container-type: inline-size;
-  @container (width < 16.5rem) { & ul { overflow-wrap: anywhere; } }
+  @container (width < 16.5rem) or (width < 12em) { & ul { overflow-wrap: anywhere; } }
 }
 
 :root {
@@ -1226,6 +1303,19 @@ main :is(h2, h3, p, li, a, dt, dd) { overflow-wrap: break-word; }
 /* YL-088: `break-word` does not make the narrowest width of a card smaller: with letters twice as large the longest word of
    a home card made the page slide sideways, on a phone and in German on a computer too. */
 .home-section, .home-section * { overflow-wrap: anywhere; }
+
+/* The linear home page (no 3D): with letters twice as large a word of a title is wider than a phone. Words may then break, and
+   the boxes around them shrink with them. The width is counted in the letters of the section (17em is 272px at the normal
+   size, below the narrowest phone), so at the normal size nothing changes. */
+[data-experience-static="true"] section { container-type: inline-size; }
+@container (width < 17em) { [data-experience-static="true"] section * { overflow-wrap: anywhere; } }
+/* A large title that is one link: its parts go under each other when they no longer fit side by side. */
+[data-experience-static="true"] section h2 > a { flex-wrap: wrap; max-width: 100%; }
+/* On a phone the product text of the full-screen part is in the flow, so that the part grows with larger letters instead of
+   cutting them off. At the normal size it stands where it stood (34vh from the top, 20px from the side). */
+@media (max-width: 760px) {
+  [data-experience-static="true"] #experience-stella > div:has(> h2) { position: relative; top: auto; left: auto; margin: 34vh 20px 80px; }
+}
 
 /* Footer wordmark draws each glyph outline when first seen. */
 .footer-wordmark text {

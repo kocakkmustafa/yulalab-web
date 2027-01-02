@@ -6,6 +6,7 @@ import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import tr from "../messages/tr.json";
 import { rootPageProblems } from "../scripts/cloudflare-root-pages.mjs";
+import { MAIL_PROVIDER } from "../src/data/mail-provider-switch";
 import { localePath } from "../src/i18n/locales";
 
 /**
@@ -189,7 +190,10 @@ if (leadsOpen) {
       await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
       expect(await box(page).evaluate((el) => getComputedStyle(el).direction)).toBe("rtl");
       expect(await field(page, "ar").evaluate((el) => getComputedStyle(el).direction)).toBe("ltr");
-      await expect(box(page).locator("[data-account-deletion-lang-notice]")).toHaveText(T.ar.langNotice);
+      // With Google the mail comes in the reader's language, so the form has no "two languages only" line.
+      const notice = box(page).locator("[data-account-deletion-lang-notice]");
+      if (MAIL_PROVIDER === "google") await expect(notice).toHaveCount(0);
+      else await expect(notice).toHaveText(T.ar.langNotice);
       // The button starts at the right edge of the field, where Arabic starts.
       const right = (el: Element) => el.getBoundingClientRect().right;
       expect(Math.abs((await field(page, "ar").evaluate(right)) - (await button(page, "ar").evaluate(right)))).toBeLessThanOrEqual(1);

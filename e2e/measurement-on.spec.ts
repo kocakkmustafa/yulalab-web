@@ -41,6 +41,11 @@ const hide = (page: Page) => page.evaluate(() => {
   document.dispatchEvent(new Event("visibilitychange"));
 });
 
+/** The speed message has something to say only once the largest paint is measured, and that can come late. */
+const painted = (page: Page) => page.evaluate(() => new Promise<void>((resolve) => {
+  new PerformanceObserver(() => resolve()).observe({ type: "largest-contentful-paint", buffered: true });
+}));
+
 test("before the answer: nothing stored, nothing sent, and the page can be used", async ({ page }) => {
   const stopped = await watchPolicy(page);
   await page.goto("/?utm_source=links");
@@ -75,6 +80,13 @@ test("this build can measure at all, or the checks for silence below would say n
   expect(await (await request.get("/")).text()).toContain("/api/field-speed");
 });
 
+test("the speed script is in the HTML only, in none of the script files", async ({ request }) => {
+  const html = await (await request.get("/")).text();
+  const files = [...new Set([...html.matchAll(/\/_next\/static\/[^"'\\]+\.js/g)].map((match) => match[0]))];
+  expect(files.length).toBeGreaterThan(0);
+  for (const file of files) expect(await (await request.get(file)).text(), file).not.toContain("api/field-speed");
+});
+
 test("yes: 12 months, the open page is counted, the speed from the next page on", async ({ page }) => {
   await page.goto("/?utm_source=links");
   await panel(page).getByRole("button", { name: en.yesBoth }).click();
@@ -91,7 +103,7 @@ test("yes: 12 months, the open page is counted, the speed from the next page on"
   await page.goto("/projects");
   await expect(page.locator("#main-content h1").first()).toBeVisible();
   await expect(panel(page)).toHaveCount(0);
-  await page.waitForTimeout(500);
+  await painted(page);
   await hide(page);
   await expect.poll(() => sent).toContain("/api/field-speed");
 });

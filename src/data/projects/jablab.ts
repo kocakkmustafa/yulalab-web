@@ -12,8 +12,8 @@ export const jablab: ProjectConfig = {
     en: "Solo Martial Arts Practice",
   },
   tagline: {
-    tr: "Araştırmada. Yayın tarihi yok.",
-    en: "In research. No release date.",
+    tr: "Boks ve dövüş sanatlarını temassız, tek başına çalıştığın uygulama. Araştırmada.",
+    en: "The app where you practice boxing and martial arts on your own, without contact. In research.",
   },
   description: {
     tr: "JabLab araştırma aşamasında. Fikir: boks ve diğer dövüş sanatlarında temassız solo pratik. Henüz kullanılamıyor ve yayın tarihi yok.",

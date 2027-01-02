@@ -132,7 +132,7 @@ export async function buildMatrix() {
     }
     // The address in a Turkish mail, opened in a German browser: it stays Turkish. The one in an English mail: one step.
     add("verification", `/tr${route}`, { name: `/tr${route}, German browser`, headers: german, ...secret("tr"), sameAs: `verification /tr${route}` });
-    add("verification", `/en${route}`, { status: [307], location: route, final: 200, cache: CACHE.never, closed: true });
+    add("verification", `/en${route}`, { status: [ENGLISH_PREFIX_STATUS], location: route, final: 200, cache: CACHE.never, closed: true });
   }
 
   // An address without a language is English for everybody: neither the browser nor the saved choice changes the answer.
@@ -152,7 +152,7 @@ export async function buildMatrix() {
   // The contract matrix of WEB-181, without the two kinds that stand above in full. An unknown kind keeps its status.
   for (const e of URL_MATRIX) {
     if (e.kind === "page" || VERIFICATION_ROUTES.some((r) => e.path === localePath(e.locale ?? DEFAULT_LOCALE, r))) continue;
-    const cache = { "static-file": e.path === "/portfolio-registry.json" ? CACHE.registry : CACHE.file, redirect: CACHE.none, "canonical-alias": e.worker === "none" ? CACHE.none : CACHE.never, dynamic: CACHE.never, "not-found": CACHE.never, "not-found-bare": CACHE.never, "switched-off": CACHE.never }[e.kind];
+    const cache = { "static-file": e.path === "/portfolio-registry.json" ? CACHE.registry : CACHE.file, redirect: CACHE.none, "canonical-alias": e.worker === "none" || e.firstStatus === 308 ? CACHE.none : CACHE.never, dynamic: CACHE.never, "not-found": CACHE.never, "not-found-bare": CACHE.never, "switched-off": CACHE.never }[e.kind];
     add(e.kind === "dynamic" ? "api" : e.kind, e.path, {
       status: [e.firstStatus].flat(), location: e.location, final: e.finalStatus, cache, ...(e.kind === "not-found" ? { script: "to be read", type: /^text\/html/ } : {}),
       ...(e.kind === "static-file" ? { type: STATIC_FILES.find((f) => f.path === e.path)?.contentType, day: e.path } : {}),

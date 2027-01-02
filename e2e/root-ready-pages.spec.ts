@@ -28,7 +28,7 @@ for (const [url, contact] of Object.entries(ROOT_STATIC_PAGES)) {
     }
     // The former English address leads here.
     const former = await request.get(`/en${url}`, get);
-    expect([former.status(), new URL(former.headers().location, "https://x").pathname]).toEqual([307, url]);
+    expect([former.status(), new URL(former.headers().location, "https://x").pathname]).toEqual([308, url]);
   });
 }
 

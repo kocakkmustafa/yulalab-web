@@ -36,7 +36,7 @@ function feature(record: ProjectConfig, enTitle: string) {
  */
 const PRINCIPLES = [
   { key: "p1", source: { record: lifeos, feature: feature(lifeos, "Offline-first") } },
-  { key: "p2", source: { record: braavolabs, feature: feature(braavolabs, "Spend approval") } },
+  { key: "p2", source: { record: braavolabs, feature: feature(braavolabs, "Human approval") } },
   { key: "p3", source: { record: lifeos, feature: feature(lifeos, "Health data, read-only") } },
   { key: "p4", source: null },
 ] as const;
@@ -63,16 +63,16 @@ export function Scene4Engineering({
 }) {
   return (
     <div data-scene4-body="true" className="mt-12">
-      <ul role="list" aria-label={t("scene4.listLabel")} className="grid gap-4 md:grid-cols-2">
+      <ul role="list" aria-label={t("scene4.listLabel")} className="home-two">
         {PRINCIPLES.map((principle) => {
           const source = principle.source;
           return (
             <li
               key={principle.key}
               data-scene4-principle={principle.key}
-              className="overflow-hidden rounded-2xl border border-ink-50/15"
+              className="home-box"
             >
-              <h3 className="p-5 pb-0 font-display text-xl font-semibold md:p-6 md:pb-0">
+              <h3 className="home-card-title">
                 {t(`scene4.principles.${principle.key}.name`)}
               </h3>
               <div
@@ -80,7 +80,7 @@ export function Scene4Engineering({
                 data-scene4-tag={source ? "capability" : "none"}
                 className="home-now"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="home-between">
                   <p className="home-tag">
                     {t("scene4.currentLabel")}
                   </p>
@@ -93,7 +93,7 @@ export function Scene4Engineering({
                 </div>
                 {source ? (
                   <>
-                    <p className="mt-3 text-base text-ink-50" {...recordLangAttrs(lang, locale)}>
+                    <p className="home-lead" {...recordLangAttrs(lang, locale)}>
                       {source.feature.description[lang]}
                     </p>
                     <p
@@ -119,7 +119,7 @@ export function Scene4Engineering({
                 data-scene4-cell="planned"
                 className="home-next"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="home-between">
                   <p className="home-tag">
                     {t("scene4.plannedLabel")}
                   </p>
@@ -130,7 +130,7 @@ export function Scene4Engineering({
                     {t("scene4.tagPlanned")}
                   </span>
                 </div>
-                <p className="mt-3 text-base text-ink-200">
+                <p className="home-text">
                   {t(`scene4.principles.${principle.key}.planned`)}
                 </p>
               </div>
@@ -141,12 +141,12 @@ export function Scene4Engineering({
       <p className="mt-4 max-w-[62ch] text-xs text-ink-300">{t("scene4.note")}</p>
       {/* A list, not a <nav>: the scene rail owns the page's only <nav> in this block. */}
       <div className="mt-6">
-        <ul role="list" aria-label={t("scene4.linksLabel")} className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <ul role="list" aria-label={t("scene4.linksLabel")} className="home-tags">
           <li>
             <a
               href={localePath(locale, "/operating-system")}
               data-scene4-link="operating-system"
-              className="focusable inline-flex min-h-[44px] items-center text-ink-50 underline underline-offset-4"
+              className="focusable home-inline"
             >
               {t("scene4.linkOperatingSystem")}
             </a>
@@ -156,7 +156,7 @@ export function Scene4Engineering({
               <a
                 href={localePath(locale, "/studio")}
                 data-scene4-link="studio"
-                className="focusable inline-flex min-h-[44px] items-center text-ink-50 underline underline-offset-4"
+                className="focusable home-inline"
               >
                 {t("scene4.linkStudio")}
               </a>
@@ -164,7 +164,7 @@ export function Scene4Engineering({
               <a
                 href={localePath(locale, "/transparency")}
                 data-scene4-link="transparency"
-                className="focusable inline-flex min-h-[44px] items-center text-ink-50 underline underline-offset-4"
+                className="focusable home-inline"
               >
                 {t("scene4.linkTransparency")}
               </a>

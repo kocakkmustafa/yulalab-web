@@ -342,21 +342,24 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
 
       {isProcessLocale(locale) ? null : <p data-reply-language className="text-[13px] leading-relaxed text-ink-300">{t("replyLanguageNote")}</p>}
 
+      {/* The alert is the box and the list is inside it: a role on the list itself would leave the items without a list. */}
       {shown.length > 0 ? (
-        <ul
+        <div
           key={attempt}
           id={`${id}-errors`}
           role="alert"
           aria-live="polite"
           className={atFields ? "sr-only" : "rounded-xl border border-hairline bg-surface-inset p-4 text-[13.5px] text-ink-200"}
         >
-          {shown.map((code) => (
-            <li key={code}>
-              {code === "challenge" ? ta("refused") : t(`errors.${code}`)}
-              {NEEDS_ADDRESS.has(code) ? <> <a className="underline focusable" href={`mailto:${contact ?? "support@yulalab.com"}`}>{contact ?? "support@yulalab.com"}</a></> : null}
-            </li>
-          ))}
-        </ul>
+          <ul>
+            {shown.map((code) => (
+              <li key={code}>
+                {code === "challenge" ? ta("refused") : t(`errors.${code}`)}
+                {NEEDS_ADDRESS.has(code) ? <> <a className="underline focusable" href={`mailto:${contact ?? "support@yulalab.com"}`}>{contact ?? "support@yulalab.com"}</a></> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
       <div role="status" aria-live="polite">{state === "sending" ? t("sending") : null}</div>
 

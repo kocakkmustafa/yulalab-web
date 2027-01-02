@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { localePath, SUPPORTED_LOCALES } from "../src/i18n/locales";
+import { doubleEveryLetter, titlesOutside } from "./helpers/large-letters";
 
 /** Pages in Arabic with a date behind Arabic letters: the year stands left of the day, as everywhere else. */
 const DATED = ["/ar/transparency", "/ar/lab", "/ar/accessibility", "/ar/notes/how-we-verify-claims", "/ar/notes/lifeos-on-device-encryption", "/ar/notes/braavolabs-primitives-and-providers", "/ar/privacy"];
@@ -67,6 +69,21 @@ test("German with letters twice as large: the home page does not slide sideways"
         return document.documentElement.scrollWidth - document.documentElement.clientWidth;
       }, size);
       expect.soft(wider, `${width} px, letters ${size || "100%"}`).toBe(0);
+    }
+  }
+});
+
+test("on a phone with every letter twice as large the home page stays inside the window, in every language", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.route("**/*", (route) => (["document", "stylesheet", "font"].includes(route.request().resourceType()) ? route.continue() : route.abort()));
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const locale of SUPPORTED_LOCALES) {
+      await page.goto(localePath(locale, "/"));
+      await expect(page.locator("footer .footer-links a").first()).toBeAttached();
+      await doubleEveryLetter(page);
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${locale} at ${width} px`).toBe(0);
+      expect.soft(await titlesOutside(page), `${locale} at ${width} px`).toEqual([]);
     }
   }
 });

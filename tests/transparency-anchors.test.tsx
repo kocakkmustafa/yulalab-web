@@ -113,7 +113,7 @@ describe("capital / outside-client sentence placement (ADR-004 §8 #2)", () => {
       "app/[locale]/studio/page.tsx",
       "app/[locale]/transparency/page.tsx",
     ]);
-    for (const [cat, needle] of [[tr, "Sermaye ya da yatırım"], [en, "capital or investment"]] as const) {
+    for (const [cat, needle] of [[tr, "Yatırım sağlamıyoruz"], [en, "We do not provide funding"]] as const) {
       const hits: string[] = [];
       const scan = (o: unknown, path: string) => {
         if (typeof o === "string") {

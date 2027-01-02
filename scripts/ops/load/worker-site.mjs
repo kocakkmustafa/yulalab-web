@@ -20,6 +20,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { register } from "tsx/esm/api";
 import { copyBuild } from "../../cloudflare-local.mjs";
+import { CANDIDATE_VARS } from "../../cloudflare-profile.mjs";
 import { devArguments } from "./worker-arguments.mjs";
 
 register(); // The two files that may send are TypeScript, and this process is plain Node.
@@ -134,7 +135,9 @@ async function main() {
   for (const name of DATABASES) if (settings[name]) settings[name] = await timedWay(settings[name]);
   const file = path.join(dir, "wrangler.json");
   const config = JSON.parse(readFileSync(file, "utf8"));
-  writeFileSync(file, JSON.stringify({ ...config, vars: { ...config.vars, ...settings } }));
+  // A switch the run leaves out must stay off, also when the file has it on.
+  const kept = Object.fromEntries(Object.entries(config.vars ?? {}).filter(([name]) => !Object.hasOwn(CANDIDATE_VARS, name)));
+  writeFileSync(file, JSON.stringify({ ...config, vars: { ...kept, ...settings } }));
 
   now("wrangler to say that it is ready");
   const inspectorPort = await freePort();

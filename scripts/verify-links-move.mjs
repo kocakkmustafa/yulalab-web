@@ -11,7 +11,7 @@
 // Same: two runs in a row without a difference. Different: one address differs in two of the runs that count.
 // Exit: 0 the same (or list written), 1 different or no answer, 3 the old host still answers (not decided, no way back), 64 usage or a file that cannot be read.
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { DEAD_AFTER, SETTLE_SECONDS, isNameless, isOldHost, isOwnName, stepProblems } from "./verify-switch.mjs";
@@ -283,4 +283,5 @@ async function main() {
   process.exit(EXIT[result]);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+// The real path: started through a linked folder, the module is known by where it lies, not by the way it was named.
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) await main();

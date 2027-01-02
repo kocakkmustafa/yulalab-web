@@ -141,7 +141,10 @@ never block each other for good. That holds for one row in a transaction, as the
    On the Worker the login goes through a Hyperdrive configuration of its own, `YULA_TALLY_HYPERDRIVE` ([`database-connections.md`](database-connections.md), "Through Hyperdrive"). Without the address 503 `no_counting_login`; there is no way back to the login of the forms;
 3. `ATTRIBUTION_SECRET` is set (without it 503, nothing stored), the purge is on and one real run was seen;
 4. the privacy text that describes this count is published in all languages;
-5. the variable and `EVENTS_V2_ENABLED` are set to `1` under `vars` in `wrangler.production.jsonc`; the build reads them there;
+5. the variable and `EVENTS_V2_ENABLED` are set to `1` under `vars` in `wrangler.production.jsonc`; the build reads them there. The same commit says it everywhere else, or the candidate check stays red:
+   the rows of both in `scripts/ops/cut-over-list.mjs` and `settings.md` to `1`, there also `YULA_TALLY_DATABASE_URL` and `ATTRIBUTION_SECRET` to `there`; in `cut-over-rehearse.mjs` the case "visit count on"
+   turned round (off is the fault then), and the swap of "build made with other settings"; the expected states in `tests/cut-over-check.test.ts`. On a later day than the privacy text: a new `NEXT_NOTICE_VERSION`, because
+   the paragraphs about the count appear with it;
 6. the site may go first. The hub stays off until its script follows the same rules as `client.ts`: ask for the browser's signal and for `yula_count_visits=yes` before anything is
    kept or sent, no second way beside `sendBeacon` (it would send no cookie), only listed tags, one value per page load
    when storage is blocked. Until then clicks on the hub are missing in the report, so it says nothing about the way
@@ -155,7 +158,9 @@ other site, 404 off, 429 too many, 503 no storage, no login for counting, or no 
 ## Report
 
 `pnpm exec tsx scripts/ops/visit-report.ts`, reads only, with `YULA_DATABASE_SCHEMA` and `YULA_COUNT_DATABASE_URL`, the login
-of the purge count and the speed report. The
+of the purge count and the speed report. All three check the server and refuse an address that turns the check off or names a second server
+(`sslmode=disable`, `no-verify`, `host=`, ...): the report then ends with `RangeError`. A provider
+with a certificate authority of its own: `NODE_EXTRA_CA_CERTS=<full path of its file>` before the command. The
 last 30 days in Istanbul with the running one, so no day is partly deleted.
 
     2026-01-05  any event                                           12 visits     31 messages

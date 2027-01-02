@@ -1,7 +1,7 @@
 {
   "site": {
     "title": "Yula Lab — Geleceğin ürünlerini bugün tasarlıyoruz.",
-    "description": "Yula Lab kendi ürünlerini geliştirir ve AI danışmanlığı sunar: iş akışı değerlendirmesinden prototipe, entegrasyona ve ölçüme."
+    "description": "Yula Lab; günlük hayat, beceriler ve yapay zekâyla çalışmak için uygulamalar geliştirir."
   },
   "header": {
     "home": "Ana Sayfa",
@@ -96,10 +96,10 @@
       "seffaflik": "Şeffaflık",
       "birlesme": "Yula Lab"
     },
-    "heroEyebrow": "Tek kişilik AI ürün laboratuvarı · Türkiye",
+    "heroEyebrow": "Yapay zekâ ürün laboratuvarı · Türkiye",
     "heroTitleA": "Az sayıda ürün.",
     "heroTitleB": "Uzun süre üzerinde düşünülmüş.",
-    "heroLede": "Yula Lab kendi ürünlerini geliştirir ve AI danışmanlığı sunar: iş akışı değerlendirmesinden prototipe, entegrasyona ve ölçüme.",
+    "heroLede": "Yula Lab; günlük hayat, beceriler ve yapay zekâyla çalışmak için uygulamalar geliştirir.",
     "heroCta": "Portföyü gör",
     "scrollHint": "Kaydırarak ilerle",
     "visionKicker": "01 — Vizyon & Misyon",
@@ -217,7 +217,7 @@
         "claim": "Her iş akışı çalıştırması; hangi ajanın hangi aracı çağırdığını, kaç token harcadığını ve bunları hangi karar için harcadığını açık panelde gösterir. Maliyet kaydı kullanımı izlemenize yardımcı olur; gerçek ücretler sağlayıcınıza bağlıdır.",
         "proof": "→ Primitifler · sağlayıcılar · ürün sayfasında tarihli kanıtlar",
         "detailLabel": "Denetim izi",
-        "detailBody": "Her araç çağrısı ve her karar ayrı satır olarak kaydedilir; parayla ilgili işlemler açık insan onayı gerektirir. Çalıştırmanın tamamını CSV / JSON olarak indirip kendi muhasebenizle eşleştirebilirsiniz."
+        "detailBody": "Araç çağrıları ve kararlar kayda geçer. Çalıştırmanın tamamını CSV / JSON olarak indirip kendi muhasebenizle eşleştirebilirsiniz."
       },
       "lifeos": {
         "label": "Cihaz üstü gizlilik",
@@ -377,22 +377,22 @@
     },
     "braavolabs": {
       "eyebrow": "Ürün {n} · Kendi AI şirketin",
-      "lede": "Sohbet, zamanlanmış görevler ve her çalıştırmanın görünür maliyeti; web'den ve iOS uygulamasından yönetilir. Kodlama ajanı ve bilgisayarında çalışan hazır ajanlardan bir AI şirketi yol haritasında.",
+      "lede": "Ajanlarını kurup yönettiğin yer: web'de, iPhone'da ve Mac'in komut satırında.",
       "pitchTitle": "Yapay zekâyı tek bir modelden bir ekibe dönüştür.",
       "pitch1Title": "Modellere aynı anda sor.",
       "pitch1Body": "Aynı soruyu Anthropic, OpenAI, Google, Mistral ve diğer sağlayıcıların modellerine birlikte sor, yanıtları karşılaştır. Kendi anahtarlarınla çalışırsın; arayüz 14 dilde.",
       "pitch2Title": "İşi devret, saatini sen seç.",
-      "pitch2Body": "\"Her sabah rakip fiyatlarını kontrol et\" gibi işleri, tek iş yapan yapı taşlarından kurduğun akışlara bağla ve zamanla. Her çalıştırmanın adımları, token'ları ve tutarı defterde durur; onayları ve çalıştırmaları web'den ve iOS uygulamasından yönetirsin.",
-      "pitch3Title": "Sırada Şirket var.",
-      "pitch3Body": "Genel Müdür'ün altında pazar, içerik, müşteri sesi, finans ve teknik işleri yürüten hazır ajanlardan bir AI şirketi. Bilgisayarında çalışması ve org şemasını, her ajanın modelini ve durumunu tek panelde göstermesi planlanıyor.",
+      "pitch2Body": "\"Her sabah rakip fiyatlarını kontrol et\" gibi işleri, tek iş yapan yapı taşlarından kurduğun akışlara bağla ve zamanla. Çalıştırmanın adımlarını izlersin; onayları ve çalıştırmaları web'den ve iOS uygulamasından yönetirsin.",
+      "pitch3Title": "Bilgisayarında bir şirket.",
+      "pitch3Body": "Genel Müdür'ün altında pazar, içerik, müşteri sesi, finans ve teknik işleri yürüten hazır ajanlardan bir AI şirketi. Mac'te komut satırı aracıyla bugün çalışır.",
       "s1Kicker": "01 — Ne yapar",
       "a1Title": "Okunur kalan otomasyonlar.",
       "a1Body": "Otomasyonlar hazır şablonlardan değil, her biri tek iş yapan yapı taşlarından kurulur; akış, onları nasıl dizdiğinden doğar.",
       "a2Title": "Çalıştırma maliyetlerini izle.",
-      "a2Body": "Her çalıştırmanın hangi sağlayıcıda kaç token harcadığı ve karşılığındaki tutar defterde durur. Sağlayıcı değiştirmek bir ayar; yeniden yazım gerekmez.",
+      "a2Body": "Bulut modellerinde çalıştırmanın tahmini maliyetini görürsün. Sağlayıcı değiştirmek bir ayar; yeniden yazım gerekmez.",
       "s2Kicker": "02 — Çalışma biçimi",
       "r1k": "Çalıştırma",
-      "r1v": "Her adım kaydedilir · yeniden oynatılır",
+      "r1v": "Araç çağrıları ve kararlar kayda geçer.",
       "r2k": "Sağlayıcı",
       "r2v": "Adım başına seçilebilir",
       "r3k": "Maliyet defteri",
@@ -402,7 +402,7 @@
       "note": "",
       "interfaceNote": "Gerçek ekran görüntüsü beta yapısından alınır.",
       "ctaTitle": "Braavolabs ile başla.",
-      "ctaBody": "Kayıt braavolabs.com üzerinden; iOS uygulaması App Store'da. Kurulum ve kullanım için e-postayla sorabilirsin.",
+      "ctaBody": "Kayıt braavolabs.com üzerinden; iOS uygulaması ve abonelik App Store'da. Kurulum ve kullanım için e-postayla sorabilirsin.",
       "ctaPrimary": "Braavolabs’ı aç",
       "ctaSecondary": "E-posta ile sor",
       "disclaimer": ""
@@ -452,7 +452,7 @@
       "r3v": "Uygun yeni abonelere 14 gün",
       "r4k": "Durum",
       "r4v": "App Store'da · iOS",
-      "note": "Ostinato üyeliği bu uygulamadaki ücretli dersleri App Store üzerinden açar. Uygun yeni aboneler 14 günlük ücretsiz denemeyle başlar; aboneliği mağaza hesabından iptal edebilirsin. Uygulamanın kendi metni mikrofon sesinin cihazında işlendiğini ve yüklenmediğini söyler. İsteğe bağlı “Kendi kaydımı dinle” ayarını açarsan (varsayılan kapalı) son pratik turun cihazında geçici bir ses dosyası (WAV) olarak saklanır. Dosya sonraki tur başlayınca, tur başarısız olur ya da terk edilirse ve dersten çıkınca silinir; uygulamanın kendi metni dosyanın yüklenmediğini söyler.",
+      "note": "Ostinato üyeliği bu uygulamadaki ücretli dersleri App Store üzerinden açar. Uygun yeni aboneler 14 günlük ücretsiz denemeyle başlar; aboneliği mağaza hesabından iptal edebilirsin. Uygulamanın kendi metni mikrofon sesinin cihazında işlendiğini ve yüklenmediğini söyler. İsteğe bağlı “Kendi kaydımı dinle” ayarını açarsan (varsayılan kapalı) son pratik turun cihazında geçici bir ses dosyası (WAV) olarak saklanır. Nota değerlendirildikten sonra durdurduğun turun kaydını dinleyebilirsin; yeni tur başlayınca ya da dersten çıkınca silinir. Uygulamanın kendi metni dosyanın yüklenmediğini söyler.",
       "interfaceNote": "Arayüz kesinleşmeden ekran görüntüsü yayımlanmıyor. Var olmayan bir ekranı çizmiyoruz.",
       "ctaTitle": "Ostinato'yu indir.",
       "ctaBody": "Ücretsiz seviyeler hesap gerektirmez. Soruların için bize yaz.",
@@ -511,7 +511,7 @@
         "s1": "Özeti oku ve paylaşım fikirlerini listele.",
         "s2": "Her paylaşımı senin üslubunla taslak olarak yaz.",
         "s3": "Taslakları incelemen için bir araya getir.",
-        "a1": "Para harcayan bir adım onayını bekler.",
+        "a1": "Ajanın onay istediğinde son söz senin.",
         "a2": "Örnek: taslakları sen okur ve karar verirsin.",
         "riskNote": "Çıktı, senin inceleyeceğin bir taslaktır.",
         "output": "İncelemene hazır bir taslak paylaşım seti."
@@ -522,7 +522,7 @@
         "s1": "Gösterdiğin malzemeyi topla.",
         "s2": "Bulguları konuya göre grupla.",
         "s3": "Kısa bir özet yaz.",
-        "a1": "Para harcayan bir adım onayını bekler.",
+        "a1": "Ajanın onay istediğinde son söz senin.",
         "a2": "Örnek: hangi malzemenin kullanılacağını sen seçersin.",
         "riskNote": "Kendi malzemeni okur; neyi okuyabileceğine sen karar verirsin.",
         "output": "Karar bekleyen noktaları içeren kısa bir rapor taslağı."
@@ -533,9 +533,9 @@
         "s1": "Kodu oku ve olası nedeni bul.",
         "s2": "Bir değişiklik ve onun için bir test öner.",
         "s3": "Önerilen değişikliği sun.",
-        "a1": "Para harcayan bir adım onayını bekler.",
+        "a1": "Ajanın onay istediğinde son söz senin.",
         "a2": "Örnek: önerilen her değişikliği sen incelersin.",
-        "riskNote": "Ürününün arkasındaki koda dokunur; bu yüzden her değişiklik senin onayını bekler.",
+        "riskNote": "Ürününün koduna dokunur; değişiklikleri dikkatle gözden geçir.",
         "output": "İncelemen için, testiyle birlikte önerilmiş bir kod değişikliği."
       }
     }
@@ -625,7 +625,7 @@
     "hero": {
       "eyebrow": "YULA LAB · BAĞIMSIZ ÜRÜN LABORATUVARI",
       "title": "Az sayıda ürün. Uzun süre düşünülmüş.",
-      "lede": "Yula Lab kendi ürünlerini geliştirir ve AI danışmanlığı sunar: iş akışı değerlendirmesinden prototipe, entegrasyona ve ölçüme.",
+      "lede": "Yula Lab; günlük hayat, beceriler ve yapay zekâyla çalışmak için uygulamalar geliştirir.",
       "notice": "Kayıtlar ve kaynaklar şeffaflık sayfasında.",
       "scroll": "Kaydırarak ilerle"
     },
@@ -788,7 +788,7 @@
       "intakeLanguageNotice": "Bu dilde çevrimiçi form henüz kullanıma açık değil. Aşağıdaki adresle e-posta gönderebilirsiniz; arayüz dili yanıt dili veya teslim süresi taahhüdü değildir."
     },
     "intro": "Kendi ürünlerimize uyguladığımız disiplini sizin ürününüze uygularız: her iddia kaynaklı, her rakam tarihli, bayatlayan her şey görünür.",
-    "noPromiseBody": "Sonuç garantisi vermeyiz — ölçüm ne derse onu yayınlarız, hoşumuza gitmese de. Sermaye ya da yatırım sağlamıyoruz. Bugüne kadar hiçbir dış müşteri işini tamamlamadık; bunu gizlemek yerine yazıyoruz.",
+    "noPromiseBody": "Sonuç sözü vermeyiz; ölçer, ne çıkarsa onu söyleriz. Yatırım sağlamıyoruz.",
     "noPromiseTitle": "Vermediğimiz sözler",
     "notForTitle": "Kimler için değil",
     "notFor": [
@@ -826,7 +826,7 @@
   "consulting": {
     "eyebrow": "AI DANIŞMANLIĞI · Yula Lab",
     "title": "Yapay zekâyı işinizde faydaya dönüştürün.",
-    "intro": "Somut bir iş probleminden test edilebilir prototipe ve sürdürülebilir entegrasyona. AI’ın değer kattığı alanları belirliyor, uygun iş akışını kuruyor ve sınırlarını ölçüyoruz.",
+    "intro": "Yapay zekânın işine nerede yarayacağını birlikte bulalım.",
     "servicesTitle": "Birlikte çalışabileceğimiz alanlar",
     "services": [
       {
@@ -989,7 +989,7 @@
           "planned": "Aynı ilkeyi diğer ürünlerde de uygulamak, ürünler çıktıkça. Bunu şimdilik onların yeteneği olarak iddia etmiyoruz."
         },
         "p2": {
-          "name": "Harcama adımlarında izin ve kanıt",
+          "name": "İnsan onayı",
           "planned": "Ürünlerde benzer bir izin ve kanıt dili hedefliyoruz. Bunun için bugün ortak bir bileşen ya da sistem yok."
         },
         "p3": {
@@ -1053,7 +1053,7 @@
           "lines": {
             "lifeos": "Kayıtlar cihazında kalır ve hesap gerekmez; bazı özellikler App Store aboneliği gerektirir. İzin verirsen sağlık verisi Apple Health veya Health Connect'ten okunur ve cihazda işlenir; sunucuya gönderilmez. Hesap, satın alma ve çökme raporu verisi başka yollardan gider; bunları gizlilik politikası sıralar.",
             "braavolabs": "Braavolabs mobil uygulamasında veri sunucularda işlenir: hesap bilgileri, iş akışları, çalıştırma sonuçları ve onay kararları çalışma alanında tutulur, AI istekleri gizlilik politikasının adlandırdığı bir model sağlayıcısına gider. Ürün kaydı bilgisayarında çalışan ajanları da anlatır; bu gizlilik politikası yalnız mobil uygulamayı kapsar, o ajanlar için burada veri akışı anlatılmıyor.",
-            "ostinato": "İlk sürümde gitar kursunda mikrofon isteğe bağlıdır. Gizlilik sayfasına göre ses cihaz belleğinde işlenir ve yüklenmez; yalnız isteğe bağlı “Kendi kaydımı dinle” ayarı açılırsa (varsayılan kapalı) cihazda geçici bir ses dosyası tutulur ve bu dosya hiçbir zaman yüklenmez.",
+            "ostinato": "Uygulama yalnız sen başlatınca dinler. Sesin cihazında kalır.",
             "others": "Henüz yayımlanmadı ve kayıtları bir veri akışı anlatmıyor; bu yüzden burada da anlatılmıyor. Motion gizlilik sayfası ailenin tamamını kapsar."
           }
         },
@@ -1061,7 +1061,7 @@
           "title": "Kontrol ve onay",
           "lead": "Kararı kimin verdiği hakkında kayıtların söyledikleri.",
           "lines": {
-            "braavolabs": "Para harcayan adımlar açık bir insan onayını bekler ve her adım denetim izinde görünür. Roller, izinler ve kesin bütçe durdurmaları.",
+            "braavolabs": "Ajanın onay istediğinde son söz senin. Roller ve izinler.",
             "lifeos": "Sağlık verisi yalnız iznine göre okunur. Çevrimiçi yapay zekâ isteğe bağlıdır: uygulamada sunulduğunda ve kullanmayı seçersen, ekranda gösterilen ve onayladığın metin, gizlilik politikasının anlattığı biçimde işlenmek üzere gönderilir."
           }
         },

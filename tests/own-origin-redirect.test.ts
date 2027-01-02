@@ -137,7 +137,7 @@ describe("redirects stay on our own origin (YL-SEC-01)", () => {
         continue;
       }
       const path = `${locale === "en" ? "" : `/${locale}`}/projects/lifeos?a=1&b=%2F%2Fx`;
-      expect(res.status).toBe(307);
+      expect(res.status).toBe(locale === "en" ? 308 : 307);
       expect(res.headers.get("location")).toBe(`${ORIGIN}${path}`);
       expect(res.headers.get("set-cookie")).toBeNull();
     }

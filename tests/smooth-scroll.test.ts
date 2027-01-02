@@ -1,11 +1,19 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const instances: { opts: Record<string, unknown>; destroyed: boolean }[] = [];
+const instances: { opts: Record<string, unknown>; destroyed: boolean; isScrolling: unknown; calls: string[] }[] = [];
 vi.mock("lenis", () => ({
   default: class {
     opts: Record<string, unknown>;
     destroyed = false;
+    isScrolling: unknown = false;
+    calls: string[] = [];
+    stop() {
+      this.calls.push("stop");
+    }
+    start() {
+      this.calls.push("start");
+    }
     constructor(opts: Record<string, unknown>) {
       this.opts = opts;
       instances.push(this);
@@ -92,5 +100,38 @@ describe("smooth scroll", () => {
     startSiteSmoothScroll(win)();
     await flush();
     expect(instances).toHaveLength(0);
+  });
+
+  it("ends a glide before a jump to a section and before Back, and leaves it otherwise", async () => {
+    document.body.innerHTML = '<a id="here" href="#part"><span>Part</span></a><a id="there" href="/other#part">Other</a><a id="top" href="/">Top</a>';
+    const { win } = fakeWindow();
+    const heard = new Map<string, EventListener>();
+    Object.assign(win, {
+      location: window.location,
+      addEventListener: (type: string, fn: EventListener) => heard.set(type, fn),
+      removeEventListener: (type: string) => heard.delete(type),
+    });
+    const stop = startSiteSmoothScroll(win);
+    await flush();
+    const lenis = instances[0];
+    const click = (selector: string, init: MouseEventInit = {}) => {
+      const target = document.querySelector(selector)!;
+      heard.get("click")!({ target, button: 0, ...init } as unknown as Event);
+    };
+
+    click("#here span");
+    expect(lenis.calls, "nothing glides").toEqual([]);
+    lenis.isScrolling = "smooth";
+    click("#there");
+    click("#top");
+    click("#here", { metaKey: true });
+    expect(lenis.calls, "not a jump on this page").toEqual([]);
+    click("#here span");
+    expect(lenis.calls).toEqual(["stop", "start"]);
+    heard.get("popstate")!(new Event("popstate"));
+    expect(lenis.calls).toEqual(["stop", "start", "stop", "start"]);
+
+    stop();
+    expect([...heard.keys()]).toEqual([]);
   });
 });

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/verify-links-move.mjs",
   "publishedSha256": null,
-  "candidateSha256": "1e850ce899313932f1617a3edbd3d782ca7dcd2bf4b2481331e418470997025a",
+  "candidateSha256": "31d23302e4401bc6eb5fea2449d75675814e13b41d138c884dba956338358b87",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-110: checks of a move (http to https, nothing added by a provider, a missing name waited for, short links before and after)"
+  "reason": "YL-110: checks of a move (http to https, nothing added by a provider, a missing name waited for, short links before and after) ORD-WEBSITE-029 (2027-01-01): the switch check refuses wrong input; no visitor text changes; founder approval it is NOT"
 }
