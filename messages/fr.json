@@ -217,7 +217,7 @@
         "claim": "Chaque exécution de pipeline montre quel agent a appelé quel outil, combien de tokens il a utilisés et à quelle décision correspondait le coût, en toute visibilité. Le registre des coûts vous aide à suivre l’utilisation ; les frais réels dépendent de votre fournisseur.",
         "proof": "→ Primitives · fournisseurs · preuves datées sur la page du produit",
         "detailLabel": "Journal d’audit",
-        "detailBody": "Les appels d’outils et les décisions sont enregistrés. Exportez l’exécution complète en CSV / JSON et rapprochez-la de votre propre comptabilité."
+        "detailBody": "Les appels d’outils et les décisions sont enregistrés."
       },
       "lifeos": {
         "label": "Confidentialité sur l’appareil",
@@ -389,7 +389,7 @@
       "a1Title": "Des automatisations qui restent lisibles.",
       "a1Body": "Les automatisations sont construites à partir de blocs qui accomplissent chacun une seule tâche, plutôt qu’à partir de modèles préfabriqués ; le flux naît de la façon dont vous les agencez.",
       "a2Title": "Suivez les coûts d’exécution.",
-      "a2Body": "Avec les modèles cloud, vous voyez le coût estimé d’une exécution. Changer de fournisseur relève d’un réglage, pas d’une réécriture.",
+      "a2Body": "Avec les fournisseurs cloud connus, vous voyez le coût estimé d’une exécution. Changer de fournisseur relève d’un réglage, pas d’une réécriture.",
       "s2Kicker": "02 — Fonctionnement",
       "r1k": "Exécution",
       "r1v": "Les appels d’outils et les décisions sont enregistrés.",
@@ -402,7 +402,7 @@
       "note": "",
       "interfaceNote": "Les captures réelles proviennent de la version bêta.",
       "ctaTitle": "Commencez avec Braavolabs.",
-      "ctaBody": "L’inscription se fait sur braavolabs.com ; l’application iOS et l’abonnement sont sur l’App Store. Posez vos questions de configuration et d’utilisation par e-mail.",
+      "ctaBody": "L’inscription se fait sur braavolabs.com ou dans l’application iOS ; l’abonnement est sur l’App Store. Posez vos questions de configuration et d’utilisation par e-mail.",
       "ctaPrimary": "Ouvrir Braavolabs",
       "ctaSecondary": "Poser une question par e-mail",
       "disclaimer": ""
@@ -903,7 +903,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Décrivez une tâche.",
-          "result": "Un agent de conversation la prend en charge ; vous voyez le coût de chaque exécution."
+          "result": "Un agent de conversation la prend en charge ; avec les fournisseurs cloud connus, vous voyez le coût estimé."
         },
         "s2": {
           "product": "LifeOS",

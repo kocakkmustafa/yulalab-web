@@ -217,7 +217,7 @@
         "claim": "Ogni esecuzione mostra chiaramente quale agente ha chiamato quale strumento, quanti token ha consumato e il costo della decisione. Il registro dei costi aiuta a seguire i consumi; gli addebiti effettivi dipendono dal fornitore.",
         "proof": "→ Primitive · fornitori · prove datate nella pagina del prodotto",
         "detailLabel": "Registro di audit",
-        "detailBody": "Le chiamate agli strumenti e le decisioni vengono registrate. Esporta l'intera esecuzione in CSV / JSON e confrontala con la tua contabilità."
+        "detailBody": "Le chiamate agli strumenti e le decisioni vengono registrate."
       },
       "lifeos": {
         "label": "Riservatezza sul dispositivo",
@@ -389,7 +389,7 @@
       "a1Title": "Automazioni che restano leggibili.",
       "a1Body": "Le automazioni nascono da blocchi che svolgono ciascuno un solo compito, non da modelli preconfezionati; il flusso emerge da come li disponi.",
       "a2Title": "Tieni traccia dei costi di esecuzione.",
-      "a2Body": "Con i modelli cloud vedi il costo stimato di un'esecuzione. Cambiare fornitore è un'impostazione, non una riscrittura.",
+      "a2Body": "Con i fornitori cloud noti vedi il costo stimato di un'esecuzione. Cambiare fornitore è un'impostazione, non una riscrittura.",
       "s2Kicker": "02 — Come funziona",
       "r1k": "Esecuzione",
       "r1v": "Le chiamate agli strumenti e le decisioni vengono registrate.",
@@ -402,7 +402,7 @@
       "note": "",
       "interfaceNote": "Le schermate reali sono tratte dalla versione beta.",
       "ctaTitle": "Inizia con Braavolabs.",
-      "ctaBody": "La registrazione è su braavolabs.com; l'app iOS e l'abbonamento sono sull'App Store. Per configurazione e uso puoi scrivere via e-mail.",
+      "ctaBody": "La registrazione è su braavolabs.com o nell'app iOS; l'abbonamento è sull'App Store. Per configurazione e uso puoi scrivere via e-mail.",
       "ctaPrimary": "Apri Braavolabs",
       "ctaSecondary": "Chiedi via e-mail",
       "disclaimer": ""
@@ -903,7 +903,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Descrivi un compito.",
-          "result": "Un agente di chat se ne occupa; vedi il costo di ogni esecuzione."
+          "result": "Un agente di chat se ne occupa; con i fornitori cloud noti vedi il costo stimato."
         },
         "s2": {
           "product": "LifeOS",

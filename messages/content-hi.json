@@ -616,7 +616,7 @@
   "Automations from building blocks.": "बिल्डिंग ब्लॉक से बने ऑटोमेशन।",
   "Building blocks that each do one job instead of canned templates; the flow comes from how you arrange them and stays readable.": "बने-बनाए टेम्पलेट की जगह ऐसे बिल्डिंग ब्लॉक, जिनमें से हर एक एक ही काम करता है; कार्यप्रवाह इस बात से बनता है कि आप उन्हें कैसे जमाते हैं, और पढ़ने में आसान रहता है।",
   "Visible costs, managed from the web and the iOS app.": "लागत सामने, प्रबंधन वेब और iOS ऐप से।",
-  "The ledger shows what each run cost and with which provider. Follow and manage it from the iOS app.": "बहीखाता दिखाता है कि हर रन की लागत क्या रही और किस प्रदाता के साथ। iOS ऐप से इस पर नज़र रखें और इसे प्रबंधित करें।",
+  "With known cloud providers you see the estimated cost of each run. Follow and manage it from the iOS app.": "जाने-माने क्लाउड प्रदाताओं पर आप हर रन की अनुमानित लागत देखते हैं। iOS ऐप से इस पर नज़र रखें और इसे प्रबंधित करें।",
   "Which AI models does it use?": "यह कौन-से AI मॉडल इस्तेमाल करता है?",
   "The providers you connect with your own keys; the provider can be chosen for each step.": "वे प्रदाता जिन्हें आप अपनी कुंजियों से जोड़ते हैं; हर चरण के लिए प्रदाता अलग से चुना जा सकता है।",
   "Which platforms is it on?": "यह किन प्लेटफ़ॉर्म पर उपलब्ध है?",

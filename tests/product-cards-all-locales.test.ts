@@ -180,7 +180,7 @@ describe("Braavolabs card and home scene 1 do not claim the coding agent or the 
     expect(result?.trim()).toBeTruthy();
     expect(OLD_SCENE1_RESULT).not.toContain(result);
     expect(result, `${locale} scene 1 result`).not.toMatch(CODING_WORDS);
-    if (locale === "en") expect(result).toBe("A chat agent takes it on; you see the cost of every run.");
+    if (locale === "en") expect(result).toBe("A chat agent takes it on; with known cloud providers you see the estimated cost.");
     if (locale === "tr") expect(result).not.toMatch(/kodlama/);
   });
 });
