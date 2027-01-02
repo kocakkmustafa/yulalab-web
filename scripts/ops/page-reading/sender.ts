@@ -264,7 +264,8 @@ export function createRun(target: Target, options: Options = {}) {
           visitors.push(one);
           if (plan.seconds !== undefined && i + 1 < arriving) await wait(Math.min(rampMs, plan.seconds * 1_000) / arriving);
         }
-        if (plan.seconds === undefined) await Promise.all(visitors.map((one) => one.done));
+        // Who has read their pages is gone, and no longer one of the visitors of the next step.
+        if (plan.seconds === undefined) await Promise.all(visitors.splice(0).map((one) => one.done));
         else await wait(from + plan.seconds * 1_000 - performance.now());
         const mine = samples.filter((s) => s.step === index);
         const pages = mine.filter((s) => s.kind === "page");

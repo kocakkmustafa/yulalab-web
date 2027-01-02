@@ -112,6 +112,8 @@ describe("the run", () => {
     const result = await createRun(target, { ...quick, steps: [{ name: "a", visitors: 1, pages: 5 }, { name: "b", visitors: 3, seconds: 2 }, { name: "c", visitors: 1, pages: 5 }] }).run();
     expect(result.steps.map((one) => [one.visitors, one.pages >= 5])).toEqual([[1, true], [3, true], [1, true]]);
     expect([result.steps[0].pages, result.steps[2].pages]).toEqual([5, 5]);
+    // Who was alone before is gone: the next step gets all its visitors.
+    expect(result.visitorsAtOnce).toBe(3);
     const between = result.samples.filter((one) => one.step === 2 && one.kind === "page");
     for (let i = 1; i < between.length; i += 1) expect(between[i].at - between[i].ms).toBeGreaterThanOrEqual(between[i - 1].at - 1);
   });
