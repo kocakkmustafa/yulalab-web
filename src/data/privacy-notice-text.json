@@ -754,7 +754,29 @@
       "pl": "Baza danych: {database}. Firma: Supabase Pte. Ltd. (Singapur). Miejsce danych: baza danych znajduje się we Frankfurcie w Niemczech; dzienniki techniczne mogą być przetwarzane tam, gdzie Supabase lub jego podwykonawcy mają obiekty, a więc także w innych krajach. Informacje opisane na tej stronie jako zapis w bazie danych znajdują się w tej bazie danych.",
       "hi": "डेटाबेस: {database}। कंपनी: Supabase Pte. Ltd. (सिंगापुर)। डेटा का स्थान: डेटाबेस फ़्रैंकफ़र्ट, जर्मनी में है; तकनीकी लॉग वहाँ संसाधित हो सकते हैं जहाँ Supabase या उसके उप-ठेकेदारों के केंद्र हैं, यानी दूसरे देशों में भी। इस पेज पर डेटाबेस रिकॉर्ड के रूप में बताई गई जानकारी इसी डेटाबेस में रहती है।",
       "zh-Hans": "数据库：{database}。公司：Supabase Pte. Ltd.（新加坡）。数据所在地：数据库位于德国法兰克福；技术日志可能在 Supabase 或其分包商设有设施的地方处理，因此也可能在其他国家/地区处理。本页中描述为数据库记录的信息保存在该数据库中。"
-     }
+     },
+     "later": [
+      {
+       "step": "databaseCopies",
+       "when": "formOpen",
+       "text": {
+        "tr": "Supabase her gün veritabanının bir yedeğini alır ve son 7 günün yedeklerini saklar. Veritabanından silinen bir kayıt bu yedeklerde yaklaşık 7 gün daha kalabilir.",
+        "en": "Supabase makes a backup of the database every day and keeps the backups of the last 7 days. A record deleted from the database can remain in these backups for about 7 more days.",
+        "es-419": "Supabase hace una copia de seguridad de la base de datos todos los días y conserva las copias de los últimos 7 días. Un registro eliminado de la base de datos puede permanecer en estas copias unos 7 días más.",
+        "pt-BR": "A Supabase faz um backup do banco de dados todos os dias e mantém os backups dos últimos 7 dias. Um registro excluído do banco de dados pode permanecer nesses backups por cerca de mais 7 dias.",
+        "de": "Supabase erstellt jeden Tag eine Sicherungskopie der Datenbank und bewahrt die Sicherungskopien der letzten 7 Tage auf. Ein aus der Datenbank gelöschter Datensatz kann noch etwa 7 Tage in diesen Sicherungskopien bleiben.",
+        "fr": "Supabase fait chaque jour une sauvegarde de la base de données et conserve les sauvegardes des 7 derniers jours. Un enregistrement supprimé de la base de données peut rester dans ces sauvegardes environ 7 jours de plus.",
+        "ja": "Supabase は毎日データベースのバックアップを作成し、直近7日間のバックアップを保存します。データベースから削除した記録が、これらのバックアップにさらに約7日間残ることがあります。",
+        "ar": "تُنشئ Supabase كل يوم نسخة احتياطية من قاعدة البيانات وتحتفظ بنسخ آخر 7 أيام. وقد يبقى سجل حُذف من قاعدة البيانات في هذه النسخ نحو 7 أيام أخرى.",
+        "it": "Supabase fa ogni giorno un backup del database e conserva i backup degli ultimi 7 giorni. Un record cancellato dal database può restare in questi backup per circa altri 7 giorni.",
+        "ko": "Supabase는 매일 데이터베이스를 백업하고 최근 7일간의 백업을 보관합니다. 데이터베이스에서 삭제된 기록이 이 백업에 약 7일 더 남아 있을 수 있습니다.",
+        "id": "Supabase membuat cadangan basis data setiap hari dan menyimpan cadangan 7 hari terakhir. Catatan yang sudah dihapus dari basis data dapat tetap ada di cadangan ini sekitar 7 hari lagi.",
+        "pl": "Supabase codziennie tworzy kopię zapasową bazy danych i przechowuje kopie z ostatnich 7 dni. Zapis usunięty z bazy danych może pozostać w tych kopiach jeszcze przez około 7 dni.",
+        "hi": "Supabase हर दिन डेटाबेस का बैकअप लेता है और पिछले 7 दिनों के बैकअप रखता है। डेटाबेस से हटाया गया रिकॉर्ड इन बैकअप में लगभग 7 दिन और रह सकता है।",
+        "zh-Hans": "Supabase 每天备份数据库，并保留最近 7 天的备份。已从数据库中删除的记录可能会在这些备份中再保留约 7 天。"
+       }
+      }
+     ]
     },
     {
      "text": {

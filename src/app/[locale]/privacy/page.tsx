@@ -15,6 +15,7 @@ import { GlassSheen } from "@/components/common/GlassSheen";
 import { checkSwitch } from "@/server/intake-switches";
 import { leadsEnabled } from "@/server/lead-surface";
 import { CURRENT_NOTICE_VERSION } from "@/lib/consent";
+import { InBrief } from "@/components/legal/InBrief";
 import { PrivacyNoticeSections } from "@/components/legal/PrivacyNoticeSections";
 import { attributionEnabled } from "@/lib/analytics/client";
 import { fieldSpeedEnabled } from "@/lib/field-speed";
@@ -84,6 +85,8 @@ function PrivacyIndex({ formOpen }: { formOpen: boolean }) {
           <p className="mt-4 font-mono text-[11px] tracking-widest uppercase text-ink-400">
             {text(locale, "Bildirim sürümü", "Notice version")}: <time dateTime={CURRENT_NOTICE_VERSION} dir="ltr">{CURRENT_NOTICE_VERSION}</time>
           </p>
+
+          <InBrief page="privacy" version={CURRENT_NOTICE_VERSION} />
 
           <p className="mt-7 max-w-[52ch] text-[16.5px] md:text-[17.5px] leading-[1.6] text-ink-300">
             {text(locale, "Verilerin işlenme biçimi ürüne ve sürüme göre değişir. İlgili ürünün gizlilik bilgilerini aşağıdan açabilir; erişim, düzeltme veya silme sorularınız için bizimle iletişime geçebilirsiniz.", "Data handling varies by product and version. Open the relevant privacy information below, or contact us with questions about access, correction or deletion.")}

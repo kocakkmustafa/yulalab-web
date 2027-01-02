@@ -109,6 +109,9 @@ One switch, `PRIVACY_NOTICE_LIVE` in `src/data/privacy-notice-switch.ts` (off), 
 | `src/data/legal-steps.ts` | days of the paragraphs that have a day of their own, and which of them comes after which |
 | `src/data/terms-starts.ts` | for each significant change of the terms the first day it applies |
 
+- Not part of this switch: the "in brief" block under the date of the five privacy pages (`src/data/privacy-brief.json`, 14 languages). Each
+  page has its own day in `src/data/privacy-brief-switch.ts` (all `null`); `src/lib/privacy-brief.ts` stops the build when the page has no version
+  of that day or later. Before a day is set, compare the lines with the text of the page again.
 - Off: every page is byte for byte the page without these files (`tests/legal-text.test.tsx`), and the words of `/privacy`
   are pinned per language (`tests/privacy-page-frozen.test.tsx`).
 - On: `src/lib/privacy-notice.ts` and `src/lib/legal-text.ts` check the texts while the pages are built. Same values and
@@ -117,6 +120,9 @@ One switch, `PRIVACY_NOTICE_LIVE` in `src/data/privacy-notice-switch.ts` (off), 
 - The pages take `text`, `nextText` and `addedText` from `legalPage(...)`, which puts the wording of `legal-wording.json` in. The earlier
   terms at the end of the page keep the words of their day.
 - A page that is changed by itself later gets its version in `legal-versions.ts` as always, with `afterTexts: true`.
+- A later sentence of the notice can have a condition as well as a step (`when` in `later`): `databaseCopies`, the daily copies the
+  provider of the database makes by itself, is shown from its day and only while the form is open. It gets its day before the forms open,
+  after the plan (the text says 7 days) and the place of the copies were verified at the provider; no check stops a build without it.
 - The version stored with a contact message follows the same switch (`src/lib/consent.ts`).
 - A paragraph of the notice can depend on a feature (`NOTICE_CONDITIONS`): forms, request limit, check against robots,
   events, speed, the opening of the home page. With the notice and the opening on, the build stops when the notice does not

@@ -3,10 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { PrivacyNoticeSections } from "@/components/legal/PrivacyNoticeSections";
 import { LEGAL_COMPANY_NAMES } from "@/data/legal-recipients";
 import { NEXT_RECIPIENTS, PRIVACY_PERIODS } from "@/data/privacy-facts";
+import { LEGAL_STEP_NAMES, type LegalSteps } from "@/data/legal-steps";
 import { NOTICE_CONDITIONS, PRIVACY_NOTICE, type PrivacyNotice } from "@/data/privacy-notice";
 import { PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
-import { livePrivacyNotice, noticeText, OPENING_KEYS, privacyNoticeProblems, type NoticeState } from "@/lib/privacy-notice";
+import { livePrivacyNotice, noticeParagraph, noticeText, OPENING_KEYS, privacyNoticeProblems, type NoticeState } from "@/lib/privacy-notice";
 
 /**
  * YL-073: the check a next privacy notice has to pass before it can be shown. Most cases use a made-up text; the text of
@@ -137,6 +138,29 @@ describe("the switch", () => {
     expect(later("mailbox", each((locale) => `${word(locale)} later`))).toEqual([]);
     expect(later("someday", each((locale) => `${word(locale)} later`))).toEqual(["test 1: unknown step someday"]);
     expect(later("mailbox", { ...each((locale) => `${word(locale)} later`), hi: "" })).toEqual(["test 1 mailbox hi: missing"]);
+    expect(problems((notice) => {
+      (notice.sections[0].paragraphs[1] as { later: unknown }).later = [{ step: "mailbox", when: "someday", text: each((locale) => `${word(locale)} later`) }];
+    })).toEqual(["test 1 mailbox: unknown condition"]);
+  });
+
+  it("the provider's own copies of the database: at the end of the paragraph on the database, from the day of the step and only with the form open", () => {
+    const paragraph = PRIVACY_NOTICE!.sections.find(({ id }) => id === "recipients")!.paragraphs[1];
+    expect(paragraph.text.en).toMatch(/^Database: \{database\}/);
+    const [{ step, when, text }, ...others] = paragraph.later!;
+    expect([step, when, others]).toEqual(["databaseCopies", "formOpen", []]);
+    // The approved words.
+    expect(text.tr).toBe("Supabase her gün veritabanının bir yedeğini alır ve son 7 günün yedeklerini saklar. Veritabanından silinen bir kayıt bu yedeklerde yaklaşık 7 gün daha kalabilir.");
+    expect(text.en).toBe("Supabase makes a backup of the database every day and keeps the backups of the last 7 days. A record deleted from the database can remain in these backups for about 7 more days.");
+    const none = Object.fromEntries(LEGAL_STEP_NAMES.map((name) => [name, null])) as LegalSteps;
+    const on = { ...none, databaseCopies: VERSION };
+    const open = { ...state, formOpen: true, formClosed: false };
+    for (const locale of SUPPORTED_LOCALES) {
+      const show = (steps: LegalSteps, now?: NoticeState) => noticeParagraph(PRIVACY_NOTICE!, paragraph, locale, steps, undefined, now);
+      const without = noticeText(PRIVACY_NOTICE!, paragraph.text, locale);
+      expect(show(on, open).startsWith(without)).toBe(true);
+      expect(show(on, open).slice(without.length).trim(), locale).toBe(text[locale]);
+      for (const other of [show(on, state), show(on), show(none, open)]) expect(other).toBe(without);
+    }
   });
 
   it.each(NOTICE_CONDITIONS)("shows a paragraph for its own switch only: %s", (when) => {

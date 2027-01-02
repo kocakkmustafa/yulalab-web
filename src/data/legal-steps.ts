@@ -14,6 +14,7 @@ export const LEGAL_STEP_NAMES = [
   "approvalRecords",
   "approvalRefusal",
   "counterCleanup",
+  "databaseCopies",
   "linksVisits",
   "mailbox",
   "receipt",
@@ -58,6 +59,8 @@ export const LEGAL_STEPS: LegalSteps = {
   approvalRecords: null,
   approvalRefusal: null,
   counterCleanup: null,
+  // The provider's own daily copies. Needed before the forms open; the plan (7 days) and the place of the copies are verified first.
+  databaseCopies: null,
   linksVisits: null,
   mailbox: null,
   receipt: null,

@@ -50,7 +50,8 @@ export function privacyNoticeProblems(notice: PrivacyNotice, version: string | n
     section.paragraphs.forEach((paragraph, index) => {
       if (paragraph.when && !NOTICE_CONDITIONS.includes(paragraph.when)) problems.push(`${section.id} ${index}: unknown condition`);
       compare(`${section.id} ${index}`, paragraph.text);
-      for (const { step, text } of paragraph.later ?? []) {
+      for (const { step, when, text } of paragraph.later ?? []) {
+        if (when && !NOTICE_CONDITIONS.includes(when)) problems.push(`${section.id} ${index} ${step}: unknown condition`);
         if (!(step in LEGAL_STEPS)) problems.push(`${section.id} ${index}: unknown step ${step}`);
         compare(`${section.id} ${index} ${step}`, text);
       }
@@ -89,9 +90,9 @@ export function noticeText(notice: PrivacyNotice, text: Record<Locale, string>, 
   return text[locale].replace(TOKEN, (_token, name: string) => companyValue(name, locale, notice, companies) ?? String(values[name]));
 }
 
-/** A paragraph with the sentences whose day has come. */
-export function noticeParagraph(notice: PrivacyNotice, paragraph: NoticeParagraph, locale: Locale, steps: LegalSteps = LEGAL_STEPS, companies: LegalCompanies = LEGAL_COMPANIES): string {
-  const later = (paragraph.later ?? []).filter(({ step }) => steps[step] !== null).map(({ text }) => text);
+/** A paragraph with the sentences whose day has come. One with a condition needs the `state` in which it is true. */
+export function noticeParagraph(notice: PrivacyNotice, paragraph: NoticeParagraph, locale: Locale, steps: LegalSteps = LEGAL_STEPS, companies: LegalCompanies = LEGAL_COMPANIES, state?: NoticeState): string {
+  const later = (paragraph.later ?? []).filter(({ step, when }) => steps[step] !== null && (!when || state?.[when])).map(({ text }) => text);
   return joinSentences(locale, [paragraph.text, ...later].map((text) => noticeText(notice, text, locale, companies)));
 }
 

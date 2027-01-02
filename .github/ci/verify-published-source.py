@@ -1089,7 +1089,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (cd26beda… → 678a637b…, `shasum -a 256`); not a legal approval.
     # YL-090 (2026-12-27, repair, joined with the line above): the two product labels of the cards are marked as English, so Turkish small capitals leave their letters; no word changed
     # (678a637b… → d6b01ae3…, `shasum -a 256`); not a legal approval.
-    "src/app/[locale]/privacy/page.tsx": "d6b01ae3c83dadacab9f4eb4f3905f526cc499edbe3907a3af47388702f05b02",
+    # WEBSITE-M50 (2027-01-02): the page has a place for the "in brief" block under its date; the block has no day (src/data/privacy-brief-switch.ts) and the
+    # rendered page is unchanged in all 14 languages (d6b01ae3… → 628ca902…, `shasum -a 256`); founder approval it is NOT.
+    "src/app/[locale]/privacy/page.tsx": "628ca9028be2c929530fec2ff51bbca719d02d579b26c07685a963839f741ea8",
     # WEB-200 (2026-12-15): 404 OG/twitter adresi 308 yerine dogrudan statik PNG (a9d32171… → 0f75bf2a…, `shasum -a 256`). Yulalab Orchestration karari (WEB-200); bagimsiz inceleme bekliyor; kurucu ya da hukuk onayi DEGILDIR.
     # WEB-226 (2026-12-16): 404 OG karti bilerek Turkce kalir; yalniz gerekce yorum satiri eklendi (0f75bf2a… → c5c91bd2…, `shasum -a 256`). Yulalab Orchestration karari (WEB-226).
     # YL-LANG (2026-12-25): an address without a language is English until the visitor chooses (founder's order of 2026-12-25 12:18): falls back to the default language and has the line (c5c91bd2… → ea76eb40…, `shasum -a 256`).
