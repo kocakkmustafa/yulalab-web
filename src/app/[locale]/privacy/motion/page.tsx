@@ -7,6 +7,7 @@ import { setRequestLocale } from "next-intl/server";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
+import { InBrief } from "@/components/legal/InBrief";
 import { WhatChanged } from "@/components/legal/WhatChanged";
 import { hostProviders } from "@/lib/host-text";
 import { accountName, accountSubject, lastUpdated, legalPage } from "@/lib/legal-text";
@@ -75,6 +76,7 @@ function MotionPrivacy() {
             {text(locale, "Son güncelleme", "Last updated")}: <time dateTime={LAST_UPDATED}>{LAST_UPDATED}</time>
           </p>
 
+          <InBrief page="privacy-motion" version={LAST_UPDATED} />
           <WhatChanged doc="privacy-motion" />
 
           <p className="mt-6 text-[15px] leading-[1.6] text-ink-300">

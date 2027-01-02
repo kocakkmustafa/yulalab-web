@@ -21,8 +21,8 @@ export interface NoticeParagraph {
   when?: NoticeCondition;
   /** `{contactDays}`, `{host}` … are filled from `values`; every language uses the same ones. */
   text: Record<Locale, string>;
-  /** Sentences at the end of the paragraph, each from its own day (`legal-steps.ts`). */
-  later?: readonly { step: LegalStep; text: Record<Locale, string> }[];
+  /** Sentences at the end of the paragraph, each from its own day (`legal-steps.ts`); with `when` only while that is true as well. */
+  later?: readonly { step: LegalStep; when?: NoticeCondition; text: Record<Locale, string> }[];
 }
 
 export interface NoticeSection {
