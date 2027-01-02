@@ -87,7 +87,7 @@ export async function HomeScenes({ locale, now = new Date(), firstView = false }
               {t(`${scene.key}.message`)}
             </p>
             {scene.n === 1 ? <Scene1Identity t={t} ts={ts} /> : null}
-            {scene.n === 2 ? <Scene2Difference t={t} ts={ts} /> : null}
+            {scene.n === 2 ? <Scene2Difference t={t} ts={ts} locale={locale} /> : null}
             {scene.n === 3 ? <Scene3Products t={t} locale={locale} now={now} /> : null}
             {scene.n === 6 ? <Scene6Trust t={t} ts={ts} locale={locale} /> : null}
             {scene.n === 4 ? (

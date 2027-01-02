@@ -41,7 +41,7 @@ for (const view of [
       await expect(items.locator('[data-scene4-badge="planned"]')).toHaveCount(4);
       await expect(items.locator('[data-scene4-badge="planned"]').first()).toHaveText("Planlanan");
       await expect(items.nth(0)).toContainText("Yerel öncelikli veri");
-      await expect(items.nth(1)).toContainText("Harcama adımlarında izin ve kanıt");
+      await expect(items.nth(1)).toContainText("İnsan onayı");
       await expect(items.nth(2)).toContainText("Cihaz içi işleme");
       await expect(items.nth(3)).toContainText("Anlaşılır arayüz");
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
@@ -58,12 +58,12 @@ for (const view of [
       await expect(sources.nth(0)).toHaveAttribute("data-scene4-source", "projects/lifeos");
       await expect(sources.nth(0)).toHaveText("Kaynak: LifeOS ürün kaydı, “Çevrimdışı öncelikli”; ürün durumu: Yayında");
       await expect(sources.nth(1)).toHaveAttribute("data-scene4-source", "projects/braavolabs");
-      await expect(sources.nth(1)).toHaveText("Kaynak: Braavolabs ürün kaydı, “Harcama onayı”; ürün durumu: Beta");
+      await expect(sources.nth(1)).toHaveText("Kaynak: Braavolabs ürün kaydı, “İnsan onayı”; ürün durumu: Beta");
       await expect(sources.nth(2)).toHaveText("Kaynak: LifeOS ürün kaydı, “Sağlık verisi, yalnız okuma”; ürün durumu: Yayında");
       // Record sentences, verbatim.
       const current = scene.locator('[data-scene4-cell="current"]');
       await expect(current.nth(0)).toContainText("Temel kayıtlar yerel çalışır; hesap gerekmez ve bu sürümde bulut senkronu sunulmaz.");
-      await expect(current.nth(1)).toContainText("Para harcayan adımlar açık bir insan onayını bekler; her adım denetim izinde görünür.");
+      await expect(current.nth(1)).toContainText("Ajanın onay istediğinde son söz senin.");
       await expect(current.nth(2)).toContainText("cihazda işlenir; sunucuya gönderilmez");
       // The principle without a record line has no source and no capability badge.
       await expect(scene.locator('[data-scene4-principle="p4"] [data-scene4-source]')).toHaveCount(0);
@@ -140,7 +140,7 @@ test.describe("scene 4 in English", () => {
       "Source: LifeOS product record, “Offline-first”; product status: Live",
     );
     await expect(scene.locator("[data-scene4-source]").nth(1)).toHaveText(
-      "Source: Braavolabs product record, “Spend approval”; product status: Beta",
+      "Source: Braavolabs product record, “Human approval”; product status: Beta",
     );
     const text = await scene.locator("[data-scene4-body]").innerText();
     expect(text).not.toMatch(/\d/);

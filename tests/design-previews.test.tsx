@@ -18,11 +18,11 @@ const SHA: Record<string, string> = {
   "/projects/lifeos/design-preview-04-focus.png": "8437522646fc909739d92689f75c156c1b56eb9e00f51ccc69b1dbea83c0004b",
   "/projects/lifeos/design-preview-05-health-score.png": "c1172cf5a9eff85a242004d900f42bffa2d222e07259488e9724316d0d8c341d",
   "/projects/lifeos/design-preview-06-habits.png": "761b51cf533f3cbd1e552b597652148e20dab0e3f67c93cf6862553b9fae1ec6",
-  "/projects/braavolabs/design-board-01-approvals.png": "9b68431294a255e281a27300aaa410e95cdc76786c91e78e8d13f505fc643b4d",
+  "/projects/braavolabs/design-board-01-approvals.png": "76080fc6f42799878b82d1a808696be78861d10c4816c19187f2517597da8bd9",
   "/projects/braavolabs/design-board-02-runs.png": "1fcc89f9636c4867133ad32513905fbf3bb6b6a5bb11f8b53f87eaf84abedb76",
   "/projects/braavolabs/design-board-03-run-audit.png": "01bb087c4be1ffbf98126b326e32c3cc8a9e8aebbd0d8198066374369838a501",
   "/projects/braavolabs/design-board-04-risk-monitor.png": "b758c0c6db71083cb4f47cdbda201154aa64aeb3280af79b6ad0a9028667537b",
-  "/projects/braavolabs/design-board-05-agent-autonomy.png": "2f42d9b00187204fb3a82ef4f007510da25cc17c8cec4cc9d7143a3abd8f0bb8",
+  "/projects/braavolabs/design-board-05-agent-autonomy.png": "7a1f8191ff2afeb0b2ce07e6ceb7679f8b5ee455fe807e52a3dcbc6fa9bfdb0b",
 };
 
 /** Where each product's boards come from: LifeOS from exported design files, Braavolabs drawn by our own script (YL-082). */

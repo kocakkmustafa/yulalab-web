@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/projects/ProductShowcase.tsx",
   "publishedSha256": null,
-  "candidateSha256": "16f16ef74b441fdb6fdec9f741b16c2d9d09b8038ca726c9857e90579b3d1c8d",
+  "candidateSha256": "8284ca0c62c81adb8dee6c3e9ae06825bc3c39a198b05a0c34389788075142a3",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-029b: Arabic arrow mirroring (rtl scale on back and forward arrows), locale-format helper for numbers, dates and money"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-029b: Arabic arrow mirroring (rtl scale on back and forward arrows), locale-format helper for numbers, dates and money 2027-01-02 ORD-WEBSITE-086: the founder's decided words of the text release (website-2.0 HANDOFF), what the joined orders name, and the tests and pictures that follow them; no release approved. ORD-WEBSITE-104 (2027-01-02): founder-approved removal of sentences on two design boards and one Indonesian phrase; English names in Turkish capitals marked as English (no text change)"
 }

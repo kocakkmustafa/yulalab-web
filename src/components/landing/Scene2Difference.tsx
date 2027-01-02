@@ -1,3 +1,4 @@
+import { TurkishKeptNames } from "@/components/common/KeptNames";
 import type { getTranslations } from "next-intl/server";
 import { lifeos } from "@/data/projects/lifeos";
 
@@ -33,7 +34,7 @@ const PAIRS = [
  * rendered, no script, no animation, no new dependency. Stacks on narrow
  * screens; each cell carries its own label so nothing depends on columns.
  */
-export function Scene2Difference({ t, ts }: { t: Translate; ts: Translate }) {
+export function Scene2Difference({ t, ts, locale }: { t: Translate; ts: Translate; locale?: string }) {
   return (
     <div data-scene2-compare="true" className="mt-12">
       <ul aria-label={t("scene2.listLabel")} className="grid gap-4">
@@ -83,10 +84,12 @@ export function Scene2Difference({ t, ts }: { t: Translate; ts: Translate }) {
                     data-scene2-source={`projects/${record.slug}`}
                     className="mt-3 home-tag"
                   >
-                    {t("scene2.sourceLabel", {
-                      product: record.name,
-                      status: ts(STATUS_KEY[record.status as keyof typeof STATUS_KEY]),
-                    })}
+                    <TurkishKeptNames locale={locale}>
+                      {t("scene2.sourceLabel", {
+                        product: record.name,
+                        status: ts(STATUS_KEY[record.status as keyof typeof STATUS_KEY]),
+                      })}
+                    </TurkishKeptNames>
                   </p>
                 ) : null}
               </div>

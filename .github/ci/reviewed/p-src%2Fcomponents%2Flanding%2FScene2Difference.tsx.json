@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/landing/Scene2Difference.tsx",
   "publishedSha256": null,
-  "candidateSha256": "9c008be41c39188f2e208bd915ffe3c23d9e3dfc8b03c58b4b48eae61c49d3ea",
+  "candidateSha256": "823b0bc1d81ace562c2b5e4cf483cde845cf5d776f72543fae2d603e575fac88",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-024b6 research wording YL-041 (2026-12-23): what the home page carries only once, message parser off the browser files, lower script limits"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-024b6 research wording YL-041 (2026-12-23): what the home page carries only once, message parser off the browser files, lower script limits ORD-WEBSITE-104 (2027-01-02): founder-approved removal of sentences on two design boards and one Indonesian phrase; English names in Turkish capitals marked as English (no text change) ORD-WEBSITE-104 (2027-01-02): English names in Turkish capitals marked as English; pinned words of the Motion privacy page with the approved Indonesian phrase"
 }

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "public/projects/braavolabs/design-board-01-approvals-1500w.webp",
   "publishedSha256": null,
-  "candidateSha256": "6e472d1dc080b6f639ebafe7e2b042d17638106b036e975450716c9e51d089be",
+  "candidateSha256": "d31ae216fb9371bc759c38378bcbb18456e7bddb97b6743036f1f941bbcfca9d",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-082 (2026-12-22): eight pictures drawn by our own scripts in scripts/pictures (banner, sky, band, five Braavolabs design boards) with their references, alt texts and origin records; docs/product-visual-provenance.md"
+  "reason": "YL-082 (2026-12-22): eight pictures drawn by our own scripts in scripts/pictures (banner, sky, band, five Braavolabs design boards) with their references, alt texts and origin records; docs/product-visual-provenance.md ORD-WEBSITE-104 (2027-01-02): founder-approved removal of sentences on two design boards and one Indonesian phrase; English names in Turkish capitals marked as English (no text change)"
 }

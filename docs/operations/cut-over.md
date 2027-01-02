@@ -78,6 +78,8 @@ version comes later, on a day of its own, by the order below. The check knows bo
   build holds as a page; not in the data beside the pages. No page names the old host.
 - **The day has to be today** when the version is made. One made later, a repair for instance, keeps the day of the move and names it:
   `--first-move --move-day <YYYY-MM-DD>`. The answer prints the day.
+- **New words of the notice after the move:** `src/lib/consent.ts` lists them (`NEW_WORDS_AFTER_MOVE`). `/privacy` then has to show that
+  version instead of the day of the move; the other pages of the day still show the day. A version still to come is red.
 - **Not asked,** and printed with the reason each time: the next notice, database, mail, timers in operation, counts
   (`FIRST_MOVE_NOT_ASKED`); in the last reading also the rows of `FIRST_MOVE_ROWS`.
 - **Neither kind passes as the other.** The notice, the settings, the panel and the built pages each say no by themselves; the rehearsal
