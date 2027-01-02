@@ -200,9 +200,9 @@ export function ProductPrice({
               </span>
             </p>
           ))}
-          {price.store ? (
+          {price.store || price.note ? (
             <p className="w-full max-w-[66ch] text-[13px] leading-[1.7] text-ink-400">
-              {localized(SHOWCASE_LABELS.storePriceNote, locale)}
+              {localized(price.note ?? SHOWCASE_LABELS.storePriceNote, locale)}
             </p>
           ) : null}
         </div>
