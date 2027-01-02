@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/page-reading/limits.ts",
+  "publishedSha256": null,
+  "candidateSha256": "45400e75fdb55d8216de75a1774750a208afdc408d086336ae3a2d4f6dcd5359",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "read-only sender for the pages and its verdict; sends GET only, not shipped to visitors"
+}
