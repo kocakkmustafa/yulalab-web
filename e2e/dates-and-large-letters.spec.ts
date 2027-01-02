@@ -97,10 +97,12 @@ for (const path of NARROW) {
     await page.route("**/*", (route) => (["document", "stylesheet", "font"].includes(route.request().resourceType()) ? route.continue() : route.abort()));
     for (const locale of SUPPORTED_LOCALES) {
       await page.setViewportSize({ width: 320, height: 800 });
-      await page.goto(localePath(locale, path));
-      // A build with the studio off sends /studio to /contact; the page a visitor gets there is looked at. No other address moves.
-      const shown = new URL(page.url()).pathname;
-      expect(shown, `${locale} ${path}`).toBe(localePath(locale, path === "/studio" && !shown.endsWith(path) ? "/contact" : path));
+      const answer = await page.goto(localePath(locale, path));
+      // A build with the studio off (STUDIO_ENABLED, read while building) sends /studio to /contact: that is asserted, and the
+      // contact page a visitor gets there is the one measured. The studio page itself is measured only with the studio on.
+      const sent = path === "/studio" && process.env.STUDIO_ENABLED !== "true";
+      expect(new URL(page.url()).pathname, `${locale} ${path}`).toBe(localePath(locale, sent ? "/contact" : path));
+      if (sent) expect(new URL(answer?.request().redirectedFrom()?.url() ?? page.url()).pathname, `${locale} ${path}: redirected`).toBe(localePath(locale, path));
       await page.evaluate(() => document.fonts.ready);
       for (const [width, size] of [[320, ""], [390, ""], [768, ""], [1280, ""], [320, "200%"], [390, "200%"], ...(path === "/consulting" ? [[768, "200%"] as const] : [])] as const) {
         await page.setViewportSize({ width, height: 800 });
