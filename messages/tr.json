@@ -269,6 +269,7 @@
     "studioLink": "Stüdyo başvurusu",
     "studioTitle": "Bir iş için mi yazıyorsunuz?",
     "intakeLanguageNotice": "Bu dilde çevrimiçi form henüz kullanıma açık değil. Aşağıdaki adresle e-posta gönderebilirsiniz; arayüz dili yanıt dili veya teslim süresi taahhüdü değildir.",
+    "intakeLanguageNoticeReplyTime": "Bu dilde çevrimiçi form henüz kullanıma açık değil. Aşağıdaki adresle e-posta gönderebilirsiniz.",
     "pathsTitle": "Kime ne için?",
     "pathsUserLabel": "Ürün kullanıcısı",
     "pathsUserBody": "Ürün desteği ve hesap soruları için destek adresi.",
@@ -785,7 +786,8 @@
           }
         }
       },
-      "intakeLanguageNotice": "Bu dilde çevrimiçi form henüz kullanıma açık değil. Aşağıdaki adresle e-posta gönderebilirsiniz; arayüz dili yanıt dili veya teslim süresi taahhüdü değildir."
+      "intakeLanguageNotice": "Bu dilde çevrimiçi form henüz kullanıma açık değil. Aşağıdaki adresle e-posta gönderebilirsiniz; arayüz dili yanıt dili veya teslim süresi taahhüdü değildir.",
+      "intakeLanguageNoticeReplyTime": "Bu dilde çevrimiçi form henüz kullanıma açık değil. Aşağıdaki adresle e-posta gönderebilirsiniz."
     },
     "intro": "Kendi ürünlerimize uyguladığımız disiplini sizin ürününüze uygularız: her iddia kaynaklı, her rakam tarihli, bayatlayan her şey görünür.",
     "noPromiseBody": "Sonuç sözü vermeyiz; ölçer, ne çıkarsa onu söyleriz. Yatırım sağlamıyoruz.",

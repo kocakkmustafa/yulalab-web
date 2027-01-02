@@ -269,6 +269,7 @@
     "studioLink": "Pengajuan Studio",
     "studioTitle": "Ingin membahas suatu pekerjaan?",
     "intakeLanguageNotice": "Formulir daring belum tersedia dalam bahasa ini. Anda dapat mengirim email ke alamat di bawah; bahasa antarmuka tidak menjanjikan bahasa atau waktu balasan.",
+    "intakeLanguageNoticeReplyTime": "Formulir daring belum tersedia dalam bahasa ini. Anda dapat mengirim email ke alamat di bawah.",
     "pathsTitle": "Untuk siapa halaman ini?",
     "pathsUserLabel": "Pengguna produk",
     "pathsUserBody": "Pertanyaan dukungan produk dan akun dikirim ke alamat dukungan.",
@@ -785,7 +786,8 @@
           }
         }
       },
-      "intakeLanguageNotice": "Formulir daring belum tersedia dalam bahasa ini. Anda dapat mengirim email ke alamat di bawah; bahasa antarmuka tidak menjanjikan bahasa atau waktu balasan."
+      "intakeLanguageNotice": "Formulir daring belum tersedia dalam bahasa ini. Anda dapat mengirim email ke alamat di bawah; bahasa antarmuka tidak menjanjikan bahasa atau waktu balasan.",
+      "intakeLanguageNoticeReplyTime": "Formulir daring belum tersedia dalam bahasa ini. Anda dapat mengirim email ke alamat di bawah."
     },
     "intro": "Disiplin yang kami terapkan pada produk sendiri, kini untuk produk Anda: setiap klaim memiliki sumber, setiap angka bertanggal, dan informasi usang ditandai dengan jelas.",
     "noPromiseBody": "Kami tidak menjanjikan hasil; kami mengukur dan menyampaikan apa adanya. Kami tidak memberikan investasi.",

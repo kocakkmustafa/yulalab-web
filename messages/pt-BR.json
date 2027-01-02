@@ -269,6 +269,7 @@
     "studioLink": "Solicitação ao Studio",
     "studioTitle": "Quer falar sobre um trabalho?",
     "intakeLanguageNotice": "O formulário on-line ainda não está disponível neste idioma. Você pode escrever para o endereço de e-mail abaixo; o idioma da interface não garante o idioma da resposta nem um prazo de entrega.",
+    "intakeLanguageNoticeReplyTime": "O formulário on-line ainda não está disponível neste idioma. Você pode escrever para o endereço de e-mail abaixo.",
     "pathsTitle": "Para quem é?",
     "pathsUserLabel": "Usuários dos produtos",
     "pathsUserBody": "Suporte dos produtos e dúvidas sobre a conta vão para o endereço de suporte.",
@@ -785,7 +786,8 @@
           }
         }
       },
-      "intakeLanguageNotice": "O formulário on-line ainda não está disponível neste idioma. Você pode escrever para o endereço de e-mail abaixo; o idioma da interface não garante o idioma da resposta nem um prazo de entrega."
+      "intakeLanguageNotice": "O formulário on-line ainda não está disponível neste idioma. Você pode escrever para o endereço de e-mail abaixo; o idioma da interface não garante o idioma da resposta nem um prazo de entrega.",
+      "intakeLanguageNoticeReplyTime": "O formulário on-line ainda não está disponível neste idioma. Você pode escrever para o endereço de e-mail abaixo."
     },
     "intro": "A disciplina que exigimos dos nossos produtos, aplicada ao seu: cada afirmação com fonte, cada número com data, tudo que está desatualizado claramente identificado.",
     "noPromiseBody": "Não prometemos resultados; medimos e contamos o que der. Não oferecemos investimento.",

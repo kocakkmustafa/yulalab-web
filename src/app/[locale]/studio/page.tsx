@@ -2,6 +2,7 @@ import { localeAlternates, localePath } from "@/i18n/locales";
 import { company } from "@/data/company";
 import { MailCard } from "@/components/contact/MailCard";
 import { isProcessLocale } from "@/i18n/process-locale";
+import { REPLY_TIME_LIVE } from "@/data/reply-time-switch";
 import { supportsLeadIntake } from "@/lib/forms/lead-submission";
 import type { Metadata } from "next";
 import { setRequestLocale, getTranslations } from "next-intl/server";
@@ -65,6 +66,7 @@ export default async function StudioPage({
 function Studio({ open, intakeLanguageUnavailable }: { open: boolean; intakeLanguageUnavailable: boolean }) {
   const t = useTranslations("studio");
   const contactT = useTranslations("contact");
+  const noticeKey = REPLY_TIME_LIVE ? "form.intakeLanguageNoticeReplyTime" : "form.intakeLanguageNotice";
   const forList = t.raw("for") as string[];
   const notForList = t.raw("notFor") as string[];
   const stages = t.raw("stages") as { title: string; body: string; deliverable: string }[];
@@ -164,9 +166,9 @@ function Studio({ open, intakeLanguageUnavailable }: { open: boolean; intakeLang
         <p className="mt-3 max-w-[58ch] text-[15px] leading-[1.65] text-ink-300">
           {t("applyIntro")}
         </p>
-        {intakeLanguageUnavailable ? <p className="mt-4 text-sm text-ink-200" data-intake-language-notice>{t("form.intakeLanguageNotice")}</p> : null}
+        {intakeLanguageUnavailable ? <p className="mt-4 text-sm text-ink-200" data-intake-language-notice>{t(noticeKey)}</p> : null}
         <div className="mt-6">
-          {intakeLanguageUnavailable ? <MailCard label={t("title")} address={company.contact.email} hint={t("form.intakeLanguageNotice")} accent="#C3F400" /> : <StudioApplicationForm open={open} />}
+          {intakeLanguageUnavailable ? <MailCard label={t("title")} address={company.contact.email} hint={t(noticeKey)} accent="#C3F400" /> : <StudioApplicationForm open={open} />}
         </div>
         {/* The other way stays beside the open form, as on /contact; the closed states above name it themselves. */}
         {open ? <div className="mt-8" data-studio-mail><MailCard label={contactT("generalLabel")} address={company.contact.email} hint={contactT("generalHint")} accent="#C3F400" /></div> : null}

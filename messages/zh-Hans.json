@@ -269,6 +269,7 @@
     "studioLink": "申请工作室合作",
     "studioTitle": "想咨询一项具体工作？",
     "intakeLanguageNotice": "此语言暂不提供在线表单。您可以写信至下方邮箱；界面语言不代表对回复语言或送达时间的承诺。",
+    "intakeLanguageNoticeReplyTime": "此语言暂不提供在线表单。您可以写信至下方邮箱。",
     "pathsTitle": "您是哪一类访客？",
     "pathsUserLabel": "产品用户",
     "pathsUserBody": "产品支持和账户问题，请发送至支持邮箱。",
@@ -785,7 +786,8 @@
           }
         }
       },
-      "intakeLanguageNotice": "此语言暂不提供在线表单。您可以写信至下方邮箱；界面语言不代表对回复语言或送达时间的承诺。"
+      "intakeLanguageNotice": "此语言暂不提供在线表单。您可以写信至下方邮箱；界面语言不代表对回复语言或送达时间的承诺。",
+      "intakeLanguageNoticeReplyTime": "此语言暂不提供在线表单。您可以写信至下方邮箱。"
     },
     "intro": "把我们对自有产品的要求，也用在您的产品上：每项主张注明来源，每个数字注明日期，过期信息明确标为过期。",
     "noPromiseBody": "我们不承诺结果；我们进行测量，结果如何就如实告知。我们不提供投资。",
