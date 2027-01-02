@@ -9,13 +9,15 @@
  *
  * An address on this computer needs nothing more. One of our own names is asked only with --live; any other address never.
  * YULA_HEALTH_SECRET opens the ages of the jobs; it goes to <origin> only and is never printed. Without it they are NOT READ.
- * Exit 0 all as expected, 1 a row differs, 3 nothing differs but something was not read, 64 wrong use.
+ * After a move the old host can still answer for a while (verify-switch.mjs). Such a row is neither red nor green: the walk is not
+ * decided, and the health secret is then not sent at all. Only a server error of the new host is red also then.
+ * Exit 0 all as expected, 1 a row differs, 3 not decided or something was not read, 64 wrong use.
  */
 import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { readForms, readHealth, readIntake } from "../../opening-reading.mjs";
-import { isOwnName, LOCALES, verify } from "../../verify-switch.mjs";
+import { isOldHost, isOwnName, LOCALES, verify } from "../../verify-switch.mjs";
 import { siteStates } from "../job-alarm.mjs";
 
 /** What one walk is made of, and the rows of the plan each part speaks for. */
@@ -39,7 +41,7 @@ export const BY_HAND = [
 ];
 
 /**
- * @typedef {{ path: string, want: string, got: string, problems: string[] }} Row
+ * @typedef {{ path: string, want: string, got: string, problems: string[], oldHost?: boolean }} Row
  * @typedef {{ id: string, rows: Row[], notRead?: string }} Group
  * @typedef {{ fetchImpl?: typeof fetch, expectSha?: string, secret?: string }} ReadOptions
  */
@@ -89,6 +91,8 @@ export function pagesOf(xml) {
 /** Every page opens in its language, and no language has a page less than the others. @param {string} origin @returns {Promise<Row[]>} */
 export async function readPages(origin, { fetchImpl = fetch } = {}) {
   const map = await get(origin, "/sitemap.xml", fetchImpl);
+  // Its list would be that of the old site.
+  if (isOldHost(map.headers)) return [{ path: "/sitemap.xml", want: "200", got: map.status, problems: [] }];
   const pages = pagesOf(map.body);
   const all = [...new Set([...pages.values()].flatMap((one) => [...one]))].sort();
   const problems = map.failed ? [map.failed] : [
@@ -132,41 +136,69 @@ export async function readAlarmView(origin, secret, { fetchImpl = fetch } = {}) 
   return { path: "/api/health/jobs, as the alarm judges it", want: "200", got: got.status, problems };
 }
 
+/**
+ * One part of the walk; its rows that the old host answered are marked. Each part asks an address once, so the mark is of that answer.
+ * @param {string} origin @param {typeof fetch} fetchImpl @param {(fetchImpl: typeof fetch) => Promise<Row[]>} read @returns {Promise<Row[]>}
+ */
+async function marked(origin, fetchImpl, read) {
+  const old = new Set();
+  const rows = await read(async (input, init) => {
+    const answer = await fetchImpl(input, init);
+    if (isOldHost(answer.headers)) old.add(String(input));
+    return answer;
+  });
+  return rows.map((row) => old.has(new URL(row.path.split(", ")[0], origin).href) ? { ...row, oldHost: true } : row);
+}
+
 /** The whole walk. @param {string} origin @param {ReadOptions} [options] @returns {Promise<Group[]>} */
 export async function readDay(origin, { fetchImpl = fetch, expectSha, secret } = {}) {
-  const plain = (/** @type {{ check: { path: string, status: number }, status: number | string, problems: string[] }[]} */ rows) =>
-    rows.map(({ check, status, problems }) => ({ path: check.path, want: String(check.status), got: String(status), problems }));
+  const plain = (/** @type {{ check: { path: string, status: number }, status: number | string, problems: string[], oldHost?: boolean }[]} */ rows) =>
+    rows.map(({ check, status, problems, oldHost }) => ({ path: check.path, want: String(check.status), got: String(status), problems, ...(oldHost ? { oldHost } : {}) }));
+  const part = (/** @type {(fetchImpl: typeof fetch) => Promise<Row[]>} */ read) => marked(origin, fetchImpl, read);
   const addresses = plain(await verify(origin, { fetchImpl, expectSha }));
   const [pages, forms, link, intake] = await Promise.all([
-    readPages(origin, { fetchImpl }), readForms(origin, { fetchImpl }).then(plain), readLinkPages(origin, { fetchImpl }), readIntake(origin, { fetchImpl }).then(plain),
+    part((ask) => readPages(origin, { fetchImpl: ask })), part((ask) => readForms(origin, { fetchImpl: ask }).then(plain)),
+    part((ask) => readLinkPages(origin, { fetchImpl: ask })), part((ask) => readIntake(origin, { fetchImpl: ask }).then(plain)),
   ]);
   const deletes = (/** @type {Row} */ { path }) => path.includes("/delete-account/");
-  const jobs = secret ? [...plain(await readHealth(origin, secret, { fetchImpl })), await readAlarmView(origin, secret, { fetchImpl })] : [];
+  const old = [addresses, pages, forms, link, intake].flat().some(({ oldHost }) => oldHost);
+  const notRead = old ? "the old host still answers" : secret ? undefined : "YULA_HEALTH_SECRET is not set";
+  // Of the two health rows only the database: the jobs are judged by the alarm's own limits and by nothing else.
+  const jobs = notRead || !secret ? [] : [
+    ...await part((ask) => readHealth(origin, secret, { fetchImpl: ask }).then((rows) => plain(rows).filter(({ path }) => path === "/api/health/deep"))),
+    ...await part(async (ask) => [await readAlarmView(origin, secret, { fetchImpl: ask })]),
+  ];
   return [
     { id: "addresses", rows: addresses }, { id: "pages", rows: pages }, { id: "forms", rows: forms.filter((one) => !deletes(one)) },
     { id: "deletion", rows: forms.filter(deletes) }, { id: "link", rows: link }, { id: "intake", rows: intake },
-    { id: "jobs", rows: jobs, ...(secret ? {} : { notRead: "YULA_HEALTH_SECRET is not set" }) },
+    { id: "jobs", rows: jobs, ...(notRead ? { notRead } : {}) },
   ];
 }
 
-/** Red wins over not read, and a part without a row was not read. @param {Group[]} groups */
+/**
+ * Red wins over not read, and a part without a row was not read. While the old host answers, a row that differs at the new one can
+ * still be on its way (the version before, no answer yet): named, but only a server error is red then. @param {Group[]} groups
+ */
 export function verdict(groups) {
-  const red = groups.flatMap(({ id, rows }) => rows.filter(({ problems }) => problems.length).map((row) => ({ group: id, ...row })));
+  const red = groups.flatMap(({ id, rows }) => rows.filter(({ problems, oldHost }) => problems.length && !oldHost).map((row) => ({ group: id, ...row })));
   const notRead = Object.keys(GROUPS).filter((id) => !groups.some((one) => one.id === id && one.rows.length && !one.notRead));
-  return { result: red.length ? "red" : notRead.length ? "not read" : "green", red, notRead };
+  const oldHost = groups.flatMap(({ rows }) => rows.filter((row) => row.oldHost).map(({ path }) => path));
+  const failed = red.some(({ got }) => Number(got) >= 500);
+  return { result: failed || (red.length && !oldHost.length) ? "red" : oldHost.length ? "old host" : notRead.length ? "not read" : "green", red, notRead, oldHost };
 }
-export const EXIT = { green: 0, red: 1, "not read": 3 };
+export const EXIT = { green: 0, red: 1, "old host": 3, "not read": 3 };
 
 const cell = (/** @type {string} */ text) => text.replaceAll("|", "\\|").replace(/\s+/g, " ");
 /** @param {Group[]} groups @param {{ origin: string, commit?: string, at: string }} about */
 export function report(groups, { origin, commit, at: when }) {
-  const { result, red } = verdict(groups);
+  const { result, red, oldHost } = verdict(groups);
   return [
-    `# Opening day, one walk: ${result.toUpperCase()}`,
+    `# Opening day, one walk: ${result === "old host" ? "NOT DECIDED" : result.toUpperCase()}`,
     `${origin}, commit ${commit ?? "not stated"}, ${when}. No form was sent.`,
     ["| Part | Rows of the plan | Asked | As expected |", "| --- | --- | --- | --- |",
-      ...groups.map(({ id, rows, notRead }) => `| ${GROUPS[/** @type {keyof typeof GROUPS} */ (id)].title} | ${GROUPS[/** @type {keyof typeof GROUPS} */ (id)].rows} | ${rows.length} | ${notRead ? `NOT READ: ${notRead}` : rows.filter(({ problems }) => !problems.length).length} |`)].join("\n"),
-    ...(red.length ? [["## Red", "", "| Address | Want | Got | What differs |", "| --- | --- | --- | --- |", ...red.map((one) => `| ${cell(one.path)} | ${one.want} | ${one.got} | ${cell(one.problems.join("; "))} |`)].join("\n")] : []),
+      ...groups.map(({ id, rows, notRead }) => `| ${GROUPS[/** @type {keyof typeof GROUPS} */ (id)].title} | ${GROUPS[/** @type {keyof typeof GROUPS} */ (id)].rows} | ${rows.length} | ${notRead ? `NOT READ: ${notRead}` : rows.filter((row) => !row.problems.length && !row.oldHost).length} |`)].join("\n"),
+    ...(oldHost.length ? [`## Answered by the old host: ${oldHost.length}\n\nThey say nothing about the new one and are no reason for a way back. Ask later, or from another network.\n\n${oldHost.slice(0, 20).map((path) => `- ${path}`).join("\n")}`] : []),
+    ...(red.length ? [[result === "red" ? "## Red" : "## Differs at the new host, not decided yet", "", "| Address | Want | Got | What differs |", "| --- | --- | --- | --- |", ...red.map((one) => `| ${cell(one.path)} | ${one.want} | ${one.got} | ${cell(one.problems.join("; "))} |`)].join("\n")] : []),
     `## Not asked here, by a person\n\n${BY_HAND.map((one) => `- ${one}`).join("\n")}`,
   ].join("\n\n") + "\n";
 }

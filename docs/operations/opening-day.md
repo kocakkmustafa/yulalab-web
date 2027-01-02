@@ -37,6 +37,8 @@ shape); and the ages of the jobs, judged by the code of the alarm itself. Exit 0
 - One of our own names is asked only with `--live`. Every other address outside this computer is refused.
 - `YULA_HEALTH_SECRET` opens the ages of the jobs (`read -rs YULA_HEALTH_SECRET && export YULA_HEALTH_SECRET`, afterwards
   `unset YULA_HEALTH_SECRET`). It goes to that address only and is never printed. Without it the jobs are NOT READ.
+- After a move the old host can still answer for a while ([`cut-over.md`](cut-over.md)). Such answers are named and are neither red nor
+  green: NOT DECIDED, exit 3, no reason for a way back. The secret is then not sent. A server error of the new host is red also then.
 - Whether a form can be filled in is the browser's part: `e2e/opening-day.playwright.config.ts`.
 
 ## The 72 hours
@@ -49,6 +51,8 @@ table stands beside the record as `.md`. After an interruption the same command 
 
 - **Red ends the round.** A repair is another version: a new record, and the hours begin at zero. The record refuses another commit.
 - No answer at all is asked once more after two minutes, and the record names it. A wrong answer stays red.
+- While the old host answers, the reading is asked again every five minutes as long as it may be late. After that it was not taken; begin
+  a new record once the new host answers alone.
 - A reading may be late by 15 minutes, 30 minutes, 90 minutes, 6 hours and 24 hours, in this order. Later, it was not taken, and the
   72 hours are "NOT COMPLETE".
 - "72 CLEAN HOURS" speaks only for what an address can say. Each report ends with the list that a person reads: second network, panel, logs, backup, real mail.

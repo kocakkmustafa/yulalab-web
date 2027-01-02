@@ -6,7 +6,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales";
 import { LIMITS } from "../scripts/ops/job-alarm.mjs";
-import { type Group, GROUPS, readAlarmView, readLinkPages, readPages, refusal, report, type Row, verdict } from "../scripts/ops/opening-day/reading.mjs";
+import { type Group, GROUPS, readAlarmView, readDay, readLinkPages, readPages, refusal, report, type Row, verdict } from "../scripts/ops/opening-day/reading.mjs";
 import { READINGS, runRound, stateOf } from "../scripts/ops/opening-day/round.mjs";
 
 /** The walk and the 72 hours of the opening day (docs/operations/opening-day.md). The whole against a real site: copy.ts. */
@@ -88,6 +88,36 @@ describe("the walk", () => {
     else expect(problems).toEqual([]);
   });
 
+  const jobsOf = async (answer: () => Response) => (await readDay(SITE, { secret: "made-up-secret", fetchImpl: site({ "/api/health/jobs": answer, "/api/health/deep": () => Response.json({ ok: true }) }) })).find(({ id }) => id === "jobs")!;
+  it.each([5, 1500, LIMITS.overdue])("the whole walk calls a row %i minutes past its deletion date in order, as the alarm does", async (overdue) => {
+    const { rows } = await jobsOf(ages({}, { overdue }));
+    expect([rows.length, red(rows)]).toEqual([2, []]);
+  });
+  it("and is red over the alarm's limit", async () => {
+    expect(red((await jobsOf(ages({}, { overdue: LIMITS.overdue + 1 }))).rows).join()).toContain('alarm "purge"');
+  });
+
+  const OLD: Record<string, string>[] = [{ server: "Netlify" }, { "x-nf-request-id": "made-up" }];
+  it.each(OLD)("answers of the old host are named and decide nothing, and the secret does not go there: %j", async (headers) => {
+    const sent: string[] = [];
+    const day = await readDay(SITE, { secret: "made-up-secret", fetchImpl: (async (_: unknown, init?: RequestInit) => {
+      sent.push(JSON.stringify(init?.headers ?? {}));
+      return new Response("", { status: 502, headers });
+    }) as typeof fetch });
+    const { result, oldHost, notRead } = verdict(day);
+    expect([result, notRead, sent.some((one) => one.includes("made-up-secret"))]).toEqual(["old host", ["jobs"], false]);
+    expect(oldHost).toEqual(expect.arrayContaining(["/sitemap.xml", "/tr/contact", "/ar/delete-account/motion", "/pl/data-request/verify", "/api/leads"]));
+    const text = report(day, { origin: SITE, commit: SHA, at: "now" });
+    expect(text).toContain("one walk: NOT DECIDED");
+    expect(text).toContain("Answered by the old host");
+  });
+  it("one single answer of the old host is enough to decide nothing", async () => {
+    const day = await readDay(SITE, { fetchImpl: site({ "/ko/data-request/verify": () => new Response(html("ko"), { headers: OLD[0] }) }) });
+    expect(verdict(day).oldHost).toEqual(["/ko/data-request/verify"]);
+    expect(verdict(groups({ link: [{ ...row("/link"), oldHost: true }], forms: [row("/contact", ["no form"], "200")] })).result).toBe("old host");
+    expect(verdict(groups({ link: [{ ...row("/link"), oldHost: true }], forms: [row("/contact", ["status 500"])] })).result).toBe("red");
+  });
+
   it("red wins over not read, and a part that is missing or empty was not read", () => {
     expect(verdict(groups()).result).toBe("green");
     expect(verdict(groups({ jobs: [] }))).toMatchObject({ result: "not read", notRead: ["jobs"] });
@@ -150,10 +180,28 @@ describe("the 72 hours", () => {
     expect((await round([silent], { once: true, minute: 15, from })).code).toBe(1);
   });
 
-  it("a wrong answer is not asked away by the second walk, nor when its row is gone there", async () => {
+  it("a wrong answer is not asked away by the second walk, which is not even made", async () => {
     const first = groups({ forms: [row("/contact", ["request failed: TypeError"], "ERR"), row("/studio", ["no form"]), row("/consulting", ["no form"])] });
-    const { code, record } = await round([first, groups({ forms: [row("/contact"), row("/studio")] })], { once: true, minute: 15, from });
-    expect([code, record.readings[0].red]).toEqual([1, ["/studio: no form", "/consulting: no form"]]);
+    const { code, asked, record } = await round([first, groups({ forms: [row("/contact"), row("/studio")] })], { once: true, minute: 15, from });
+    expect([code, asked, record.readings[0].red]).toEqual([1, [15], ["/contact: request failed: TypeError", "/studio: no form", "/consulting: no form"]]);
+  });
+
+  const old = groups({ addresses: [{ ...row("/", ["status 404 != 200"], "404"), oldHost: true }] });
+  it("the old host never ends it: the reading is asked again every five minutes, and taken when the new one answers", async () => {
+    const { code, asked, results, text } = await round([old, old, groups()]);
+    expect([code, asked, results[0]]).toEqual([0, [15, 20, 25, 60, 360, 1440, 4320], "15 min green"]);
+    expect(text).toContain("72 CLEAN HOURS");
+  });
+  it("an old host that answers too long makes the reading a missed one, never a red or a green one", async () => {
+    const { code, asked, said, text } = await round([old, old, old, old, groups()]);
+    expect([code, asked]).toEqual([3, [15, 20, 25, 30, 60, 360, 1440, 4320]]);
+    expect(said.join("\n")).toContain("NOT DECIDED, 1 answers of the old host. No reason for a way back");
+    expect(text).toContain("not taken: 15 min (the old host answered)");
+    expect(text).not.toContain("RED");
+  });
+  it("--once with the old host takes no reading, so it can be asked again", async () => {
+    expect(await round([old], { once: true, minute: 15, from })).toMatchObject({ code: 3, results: [] });
+    expect(await round([groups()], { once: true, minute: 20 })).toMatchObject({ code: 0, results: ["15 min green"] });
   });
 
   it("goes on where the record stands, and says which reading was missed", async () => {

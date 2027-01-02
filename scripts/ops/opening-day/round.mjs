@@ -11,7 +11,8 @@
  *
  * A red reading ends the round: after a repair, which is another version, a new record begins at zero. A row without any answer
  * is asked once more after two minutes; a wrong answer is never asked away. A reading that came too late was not taken.
- * Exit 0 clean (with --once: this reading is green), 1 red, 3 not complete or not read, 64 wrong use.
+ * While the old host still answers, nothing is decided: the reading is asked again every five minutes as long as it may be late.
+ * Exit 0 clean (with --once: this reading is green), 1 red, 3 not complete, not decided or not read, 64 wrong use.
  */
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -25,10 +26,11 @@ export const READINGS = [
   { name: "24 h", after: 1440, late: 360 }, { name: "72 h", after: 4320, late: 1440 },
 ];
 export const AGAIN_MINUTES = 2;
+export const OLD_HOST_MINUTES = 5;
 
 /**
  * @typedef {{ name: string, at: string, result: string, asked: number, red: string[], notRead: string[], again?: string[] }} Reading
- * @typedef {{ origin: string, commit: string, start: string, readings: Reading[] }} Round
+ * @typedef {{ origin: string, commit: string, start: string, readings: Reading[], oldHost?: { name: string, at: string, rows: number }[] }} Round
  */
 
 /** What the record says now. @param {Round} record @param {Date} now */
@@ -37,10 +39,11 @@ export function stateOf(record, now) {
   const taken = new Map(record.readings.map((one) => [one.name, one]));
   const red = record.readings.find(({ result }) => result === "red");
   const missed = READINGS.filter(({ name, after, late }) => !taken.has(name) && since > after + late).map(({ name }) => name);
+  const answered = (/** @type {string} */ name) => record.oldHost?.some((one) => one.name === name) ? `${name} (the old host answered)` : name;
   const open = READINGS.filter(({ name }) => !taken.has(name) && !missed.includes(name));
   const unread = record.readings.filter(({ result }) => result === "not read").map(({ name }) => name);
   const next = red ? undefined : open[0];
-  const gaps = [...(missed.length ? [`not taken: ${missed.join(", ")}`] : []), ...(unread.length ? [`not read whole: ${unread.join(", ")}`] : [])];
+  const gaps = [...(missed.length ? [`not taken: ${missed.map(answered).join(", ")}`] : []), ...(unread.length ? [`not read whole: ${unread.join(", ")}`] : [])];
   const says = red ? `RED at ${red.name}. After the repair a new round begins, with a new record.`
     : next ? `RUNNING, next ${next.name} at ${new Date(+new Date(record.start) + next.after * MINUTE).toISOString()}${gaps.length ? `; ${gaps.join("; ")}` : ""}`
       : gaps.length ? `NOT COMPLETE, ${gaps.join("; ")}` : "72 CLEAN HOURS, as far as an address can say";
@@ -55,7 +58,7 @@ export function roundReport(record, now) {
     ["| Reading | Taken | Result | Asked | What |", "| --- | --- | --- | --- | --- |", ...READINGS.map(({ name }) => {
       const one = record.readings.find((reading) => reading.name === name);
       const what = one && [...one.red, ...one.notRead.map((id) => `not read: ${GROUPS[/** @type {keyof typeof GROUPS} */ (id)].title}`), ...(one.again ?? []).map((path) => `answered only when asked again: ${path}`)];
-      return one ? `| ${name} | ${one.at} | ${one.result} | ${one.asked} | ${what?.join("; ").replaceAll("|", "\\|") || "-"} |` : `| ${name} | - | - | - | - |`;
+      return one ? `| ${name} | ${one.at} | ${one.result} | ${one.asked} | ${what?.join("; ").replaceAll("|", "\\|") || "-"} |` : `| ${name} | - | - | - | ${record.oldHost?.filter((old) => old.name === name).map(({ at, rows }) => `${at}: ${rows} answers of the old host`).join("; ") || "-"} |`;
     })].join("\n"),
     `## At every reading, by a person\n\n${BY_HAND.map((one) => `- ${one}`).join("\n")}`,
   ].join("\n\n") + "\n";
@@ -91,24 +94,27 @@ export async function runRound({ origin, commit, file, from, once = false, secre
     }
     const begun = now();
     const ask = () => read(origin, { expectSha: commit, secret, fetchImpl });
+    const { name } = /** @type {{ name: string }} */ (state.next);
     let groups = await ask();
     /** @type {string[]} */
     let again = [];
-    const silent = verdict(groups).red.filter(({ got }) => got === "ERR");
-    if (silent.length) {
-      // A broken line is asked once more. What had a wrong answer stays red, whatever the second walk says.
-      const wrong = verdict(groups).red.filter(({ got }) => got !== "ERR");
+    const first = verdict(groups);
+    // Only broken lines are asked once more: with one wrong answer beside them the reading is red already.
+    if (first.result === "red" && first.red.every(({ got }) => got === "ERR")) {
       await sleep(AGAIN_MINUTES * MINUTE);
-      const second = await ask();
-      again = silent.map(({ path }) => path);
-      groups = second.map((group) => {
-        const before = wrong.filter((one) => one.group === group.id);
-        const same = (/** @type {{ path: string }} */ row) => before.some(({ path }) => path === row.path);
-        return { ...group, rows: [...group.rows.filter((row) => row.problems.length || !same(row)), ...before.filter(({ path }) => !group.rows.some((row) => row.path === path && row.problems.length))] };
-      });
+      groups = await ask();
+      again = first.red.map(({ path }) => path);
     }
-    const { result, red, notRead } = verdict(groups);
-    const name = /** @type {{ name: string }} */ (state.next).name;
+    const { result, red, notRead, oldHost } = verdict(groups);
+    if (result === "old host") {
+      // No reading: it stays open, and is missed only when its time is over.
+      (record.oldHost ??= []).push({ name, at: begun.toISOString(), rows: oldHost.length });
+      keep();
+      say(`${name}: NOT DECIDED, ${oldHost.length} answers of the old host. No reason for a way back${red.length ? `; differs at the new one: ${red.slice(0, 5).map(({ path }) => path).join(", ")}` : ""}`);
+      if (once) return EXIT[result];
+      await sleep(OLD_HOST_MINUTES * MINUTE);
+      continue;
+    }
     record.readings.push({ name, at: begun.toISOString(), result, asked: groups.reduce((sum, { rows }) => sum + rows.length, 0), red: red.map(({ path, problems }) => `${path}: ${problems.join(", ")}`), notRead, ...(again.length ? { again } : {}) });
     keep();
     say(`${name}: ${result}${red.length ? `, ${red.length} rows: ${red.slice(0, 5).map(({ path, problems }) => `${path}: ${problems.join(", ")}`).join("; ")}` : ""}`);
