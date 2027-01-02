@@ -33,7 +33,7 @@ import { makePrivatePages, PRIVATE_CALL, PRIVATE_FROM_FILE, PRIVATE_IMPORTS, wri
 import { copyStaticAnswers, listStaticAnswers, staticAnswerRules } from "./cloudflare-static-answers.mjs";
 import { heldBack, listRootAddresses } from "./cloudflare-root-address.mjs";
 import { READY_DIR, ROOT_STATIC_PAGES, rootListProblems, rootPageProblems, withLanguageLinks } from "./cloudflare-root-pages.mjs";
-import { listUnknownPages, UNKNOWN_FROM_FILE, writeUnknownPages } from "./cloudflare-unknown-address.mjs";
+import { listUnknownPages, namesOfBuild, UNKNOWN_FROM_FILE, writeUnknownPages } from "./cloudflare-unknown-address.mjs";
 import { UNKNOWN_DIR } from "./cloudflare-unknown-answer.mjs";
 import { DEFAULT_LOCALE, ENGLISH_PREFIX_STATUS, LOCALE_LABELS, SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 
@@ -533,7 +533,7 @@ async function main() {
       const privatePages = PRIVATE_FROM_FILE[argv.includes("--preview") ? "preview" : "production"];
       if (privatePages) writePrivatePages(path.dirname(out), out, await makePrivatePages(SUPPORTED_LOCALES), SUPPORTED_LOCALES);
       wrapWorker(path.dirname(out), siteWideHeaders(generated.headers, { preview: argv.includes("--preview") }), { privatePages });
-      if (unknown.length) writeUnknownPages(path.dirname(out), out, unknown);
+      if (unknown.length) writeUnknownPages(path.dirname(out), out, unknown, namesOfBuild(path.resolve(appDir, "../..")));
       console.log(`private pages from a ready file (YL-092): ${privatePages ? "yes" : "no, switch off"}`);
     }
     console.log(`copied ${pages.length} prerendered pages of ${SUPPORTED_LOCALES.length} languages into ${out}`);
