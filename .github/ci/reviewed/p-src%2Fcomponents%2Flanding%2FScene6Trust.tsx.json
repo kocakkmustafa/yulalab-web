@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/landing/Scene6Trust.tsx",
   "publishedSha256": null,
-  "candidateSha256": "f5a479d2ff3a42774e0f1fcb5f357f41ce0cbe5fd006c51f8917ed61b8652427",
+  "candidateSha256": "5a1050fee9a3ec3e89317916ea70e7d002c513f7bc264a1c6d4d50d8b0d9d32a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-024b6 research wording YL-041 (2026-12-23): what the home page carries only once, message parser off the browser files, lower script limits"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-024b6 research wording YL-041 (2026-12-23): what the home page carries only once, message parser off the browser files, lower script limits ORD-WEBSITE-104 (2027-01-02): founder-approved removal of sentences on two design boards and one Indonesian phrase; English names in Turkish capitals marked as English (no text change)"
 }
