@@ -208,9 +208,10 @@ export function ProductPrice({
         ))}
         {BILLING_NOTES_LIVE && slug === "braavolabs" ? (
           <>
-            <p data-testid="own-key-model-cost" className="w-full max-w-[66ch] text-[13px] leading-[1.7] text-ink-300">
-              {localized(OWN_KEY_MODEL_COST, locale)}
-            </p>
+            {/* The row of its own comes from the outer box: a width limit on the paragraph itself would let it sit beside the amount. */}
+            <div data-testid="own-key-model-cost" className="w-full">
+              <p className="max-w-[66ch] text-[13px] leading-[1.7] text-ink-300">{localized(OWN_KEY_MODEL_COST, locale)}</p>
+            </div>
             {priceNote}
           </>
         ) : priceNote}

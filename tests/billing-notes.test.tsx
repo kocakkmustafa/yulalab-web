@@ -56,6 +56,8 @@ describe.each(SUPPORTED_LOCALES)("%s", (locale) => {
     const line = queryByTestId("own-key-model-cost");
     if (slug !== "braavolabs") return expect(line).toBeNull();
     expect(line!.textContent).toBe(cost);
+    // A row of its own: nothing narrower than the card, or a wide screen puts it beside the amount.
+    expect(line!.className).toBe("w-full");
     // Under the amounts, before the store's price note.
     expect(line!.nextElementSibling?.tagName).toBe("P");
     expect(line!.previousElementSibling?.textContent).toMatch(/\d/);
