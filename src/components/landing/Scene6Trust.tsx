@@ -96,7 +96,7 @@ function LineItem({ t, row, line, locale }: { t: Translate; row: string; line: L
           <a
             href={localePath(locale, line.privacy.href)}
             data-scene6-privacy={line.privacy.href}
-            className="focusable underline underline-offset-4 hover:text-ink-50"
+            className="focusable home-under"
           >
             {t("scene6.srcPrivacy", { product: line.privacy.product })}
           </a>
@@ -154,7 +154,7 @@ export function Scene6Trust({ t, ts, locale }: { t: Translate; ts: Translate; lo
           <h3 className="font-display text-xl font-semibold text-ink-50">
             {t("scene6.rows.result.title")}
           </h3>
-          <p data-scene6-result="none" className="mt-3 text-base text-ink-50">
+          <p data-scene6-result="none" className="home-lead">
             {t("scene6.rows.result.body")}
           </p>
           <p className="mt-2 text-sm text-ink-300">{t("scene6.rows.result.detail")}</p>

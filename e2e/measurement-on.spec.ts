@@ -75,6 +75,13 @@ test("this build can measure at all, or the checks for silence below would say n
   expect(await (await request.get("/")).text()).toContain("/api/field-speed");
 });
 
+test("the speed script is in the HTML only, in none of the script files", async ({ request }) => {
+  const html = await (await request.get("/")).text();
+  const files = [...new Set([...html.matchAll(/\/_next\/static\/[^"'\\]+\.js/g)].map((match) => match[0]))];
+  expect(files.length).toBeGreaterThan(0);
+  for (const file of files) expect(await (await request.get(file)).text(), file).not.toContain("api/field-speed");
+});
+
 test("yes: 12 months, the open page is counted, the speed from the next page on", async ({ page }) => {
   await page.goto("/?utm_source=links");
   await panel(page).getByRole("button", { name: en.yesBoth }).click();

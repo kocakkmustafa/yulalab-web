@@ -16,7 +16,7 @@ export function Scene7Start({ t, locale }: { t: Translate; locale: Locale }) {
   return (
     <div className="mt-12" data-home-doors="true">
       <h3 className="font-display text-xl font-semibold text-ink-50">{t("doors.label")}</h3>
-      <ul role="list" className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <ul role="list" className="home-steps">
         {HOME_DOORS.map((door) => (
           <li
             key={door.key}
@@ -33,7 +33,7 @@ export function Scene7Start({ t, locale }: { t: Translate; locale: Locale }) {
                   <a
                     href={localePath(locale, link.href)}
                     data-home-door-link={link.key}
-                    className="scene7-cta focusable inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-ink-50/30 px-6 py-2 text-center text-sm font-semibold text-ink-50 transition-colors hover:border-ink-50/60"
+                    className="scene7-cta focusable transition-colors home-start"
                   >
                     {t(`doors.${door.key}.${link.key}`)}
                   </a>

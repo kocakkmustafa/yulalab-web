@@ -204,15 +204,21 @@ describe("the switch", () => {
     const layout = readFileSync(path.join(ROOT, "src/app/[locale]/layout.tsx"), "utf8");
     expect(layout.match(/fieldSpeedScript\(/g)).toHaveLength(1);
     expect(layout).toContain("const speedScript = fieldSpeedScript();");
-    expect(layout).toContain("{speedScript ? <script dangerouslySetInnerHTML={{ __html: speedScript }} /> : null}");
+    expect(layout).toContain("{speedScript ? <SpeedScript /> : null}");
+    expect(layout.match(/<SpeedScript\b/g)).toHaveLength(1);
     const sources = new Map(readdirSync(path.join(ROOT, "src"), { recursive: true, encoding: "utf8" })
       .filter((file) => /\.tsx?$/.test(file)).map((file) => [file, readFileSync(path.join(ROOT, "src", file), "utf8")]));
     const users = [...sources.keys()].filter((file) => sources.get(file)?.includes("@/lib/field-speed"));
     // YL-073: the privacy page asks for the switch while it is built, so that its text follows the switch.
     const privacyPage = "app/[locale]/privacy/page.tsx";
-    expect(users.sort()).toEqual(["app/[locale]/layout.tsx", privacyPage, "app/api/field-speed/route.ts", "server/field-speed.ts"]);
-    // None of them is a browser file, and nothing imports the page, so no browser file can bring it along.
-    for (const file of users) expect(sources.get(file), file).not.toMatch(/^\s*["']use client["']/m);
+    const writer = "components/common/SpeedScript.tsx";
+    expect(users.sort()).toEqual(["app/[locale]/layout.tsx", privacyPage, "app/api/field-speed/route.ts", writer, "server/field-speed.ts"]);
+    // The writer is a browser component so that the text is in the HTML once; it asks for the text only where there is
+    // no window, and the build drops that branch from the browser file (e2e/measurement-on.spec.ts reads the files).
+    for (const file of users) if (file !== writer) expect(sources.get(file), file).not.toMatch(/^\s*["']use client["']/m);
+    expect(sources.get(writer)?.match(/fieldSpeedScript\(\)/g)).toHaveLength(1);
+    expect(sources.get(writer)).toMatch(/typeof window === "undefined"\s*\? \{ __html: fieldSpeedScript\(\) \}\s*: AS_FOUND/);
+    // Nothing imports the page, so no browser file can bring the text along with it.
     for (const [file, source] of sources) expect(source, file).not.toMatch(/["'][^"']*privacy\/page["']/);
     const serverUsers = [...sources.keys()].filter((file) => /server\/field-speed["']/.test(sources.get(file) ?? ""));
     // The daily clean-up deletes old weeks; it is a server route like the first one.
