@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "e2e/helpers/large-letters.ts",
   "publishedSha256": null,
-  "candidateSha256": "0c168d8e11b6e5a1dca70e331aa9c726fadeb82c3201b79715ef204010119ac9",
+  "candidateSha256": "906f5dda3a7f15af7027e24d68abebda264b34f50be86175acd9976d847f1717",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "Large letters on phones: a repair without any visitor text change narrow phone and large text layout repair (YL-085): wrapping only, no visible words changed"
+  "reason": "Large letters on phones: a repair without any visitor text change narrow phone and large text layout repair (YL-085): wrapping only, no visible words changed reading repairs of the narrow phone layout: long words break and label rows restack only in very narrow blocks; the test sees a short word cut apart"
 }
