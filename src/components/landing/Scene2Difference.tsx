@@ -1,3 +1,4 @@
+import { KeptNames } from "@/components/common/KeptNames";
 import type { getTranslations } from "next-intl/server";
 import { lifeos } from "@/data/projects/lifeos";
 
@@ -83,10 +84,12 @@ export function Scene2Difference({ t, ts }: { t: Translate; ts: Translate }) {
                     data-scene2-source={`projects/${record.slug}`}
                     className="mt-3 home-tag"
                   >
-                    {t("scene2.sourceLabel", {
-                      product: record.name,
-                      status: ts(STATUS_KEY[record.status as keyof typeof STATUS_KEY]),
-                    })}
+                    <KeptNames>
+                      {t("scene2.sourceLabel", {
+                        product: record.name,
+                        status: ts(STATUS_KEY[record.status as keyof typeof STATUS_KEY]),
+                      })}
+                    </KeptNames>
                   </p>
                 ) : null}
               </div>

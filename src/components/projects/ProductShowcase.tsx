@@ -185,7 +185,7 @@ export function ProductPrice({
         </div>
         <div className="glass p-7 lg:p-11 flex flex-wrap items-baseline gap-x-12 gap-y-6">
           {price.plan ? (
-            <p className="w-full font-mono text-[11px] tracking-[0.16em] uppercase text-ink-300">{price.plan}</p>
+            <p lang="en" className="w-full font-mono text-[11px] tracking-[0.16em] uppercase text-ink-300">{price.plan}</p>
           ) : null}
           {([
             [price.monthly, SHOWCASE_LABELS.perMonth],
