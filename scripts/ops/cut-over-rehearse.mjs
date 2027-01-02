@@ -42,7 +42,7 @@ const PARTS = ["src", "messages", "public/manifest.webmanifest", "public/portfol
 /**
  * A copy of this checkout as it has to be on the day. The privacy text itself is not written: only its switch. What the checkout
  * already holds of the day is written over, so the rehearsal is the same before and on it.
- * @param {"sendgrid" | "google"} [sender] the faults below are those of a candidate with the first
+ * @param {"sendgrid" | "google" | "ses"} [sender] the faults below are those of a candidate with the first
  * @param {"full" | "first move"} [kind]
  */
 export function makeCandidate(sender = "sendgrid", kind = "full") {
@@ -255,6 +255,7 @@ export const FAULTS = {
   "studio on, the other forms off": setting("LEADS_ENABLED", "0", /studio form on while/),
   "forms on without mail": onSheet("site", "SENDGRID_API_KEY", "missing", /forms on without mail/),
   "mail sent by Google, its key not entered": { ...onSheet("site", "MAIL_GOOGLE_KEY", "missing", /forms on without mail/), file: SENDER, change: swap('MailProvider = "sendgrid";', 'MailProvider = "google";') },
+  "mail sent by Amazon, its secret key not entered": { ...onSheet("site", "MAIL_SES_SECRET_KEY", "missing", /forms on without mail/), file: SENDER, change: swap('MailProvider = "sendgrid";', 'MailProvider = "ses";') },
   "mail sender nobody knows": inFile(SENDER, swap('MailProvider = "sendgrid";', 'MailProvider = "pigeon";'), /switch of the mail sender names none/),
   "visit count on": setting("NEXT_PUBLIC_ATTRIBUTION_ENABLED", "1"),
   "speed measurement on": setting("NEXT_PUBLIC_FIELD_SPEED_ENABLED", "1"),
@@ -406,12 +407,14 @@ function main() {
       const { red } = checkCandidate(root, JSON.stringify(goodSheet(root, moment)), { commit: headOf(root) });
       say(!red.length, `complete candidate, ${moment} the move: ${red.length ? "RED" : "GREEN"}`, red);
     }
-    const google = makeCandidate("google");
-    try {
-      const { red } = checkCandidate(google, JSON.stringify(goodSheet(google)), { commit: headOf(google) });
-      say(!red.length, `complete candidate, mail sent by Google: ${red.length ? "RED" : "GREEN"}`, red);
-    } finally {
-      rmSync(google, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    for (const [sender, name] of [["google", "Google"], ["ses", "Amazon"]]) {
+      const other = makeCandidate(sender);
+      try {
+        const { red } = checkCandidate(other, JSON.stringify(goodSheet(other)), { commit: headOf(other) });
+        say(!red.length, `complete candidate, mail sent by ${name}: ${red.length ? "RED" : "GREEN"}`, red);
+      } finally {
+        rmSync(other, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      }
     }
     const faults = (at, list, kind) => {
       for (const [name, fault] of Object.entries(list)) {

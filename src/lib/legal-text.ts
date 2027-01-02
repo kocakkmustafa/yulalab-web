@@ -1,12 +1,13 @@
 import { LEGAL_PLACES } from "@/data/legal-places";
-import { LEGAL_COMPANIES, LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, LEGAL_RECIPIENT_NAMES, LEGAL_RECIPIENTS, type LegalCompanies, type LegalRecipients } from "@/data/legal-recipients";
+import { LEGAL_COMPANIES, LEGAL_COMPANY_NAMES, LEGAL_RECIPIENT_NAMES, LEGAL_RECIPIENTS, type LegalCompanies, type LegalRecipients } from "@/data/legal-recipients";
 import { LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, LEGAL_STEPS, LEGAL_TEXT_DAY, type LegalStep, type LegalSteps } from "@/data/legal-steps";
 import { MAIL_PROVIDER, type MailProvider } from "@/data/mail-provider-switch";
 import google from "@/data/mail-sender-google.json";
+import ses from "@/data/mail-sender-ses.json";
 import source from "@/data/legal-text.json";
 import wording from "@/data/legal-wording.json";
 import { LEGAL_VERSIONS, type LegalChange, type LegalDoc, type LegalDocKey } from "@/data/legal-versions";
-import { PRIVACY_NOTICE, type PrivacyNotice } from "@/data/privacy-notice";
+import { companyChoices, PRIVACY_NOTICE, type PrivacyNotice } from "@/data/privacy-notice";
 import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { TERMS_NOTICE_DAYS, TERMS_STARTS, type TermsStart } from "@/data/terms-starts";
 import type { Locale } from "@/i18n/locales";
@@ -55,7 +56,9 @@ export interface LegalText {
 /** One paragraph names the sender of the mails (YL-094). */
 export function legalTextFor(provider: MailProvider): LegalText {
   const legal = source as unknown as LegalText;
-  return provider === "google" ? { ...legal, paragraphs: { ...legal.paragraphs, "motion.webForm": [{ text: google.webForm }] } } : legal;
+  if (provider === "sendgrid") return legal;
+  const { webForm } = { google, ses }[provider];
+  return { ...legal, paragraphs: { ...legal.paragraphs, "motion.webForm": [{ text: webForm }] } };
 }
 export const LEGAL_TEXT = legalTextFor(MAIL_PROVIDER);
 
@@ -186,7 +189,7 @@ export function legalDayProblems(
     else day(`recipient ${name}`, checked);
   }
   for (const name of LEGAL_COMPANY_NAMES) {
-    if (!(LEGAL_COMPANY_CHOICES as readonly unknown[]).includes(companies[name])) problems.push(`company ${name}: not chosen`);
+    if (!PRIVACY_NOTICE || !(companyChoices(PRIVACY_NOTICE, name) as readonly unknown[]).includes(companies[name])) problems.push(`company ${name}: not chosen`);
   }
   if (MAIL_PROVIDER === "google" && companies.mailSender !== companies.mailbox) problems.push("company mailSender: Google sends from our mailbox, so both are the same company");
   return problems;

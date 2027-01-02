@@ -10,6 +10,7 @@ have taken the mail, and then the person would get it twice. Until then mails wa
 |---|---|
 | mails leave through the SES API, version 2, in Frankfurt (`eu-central-1`, fixed in the code) | `src/server/mail-ses.ts`, `src/server/mail-ses-auth.ts` |
 | the same mails as with Google: our own text, plain, in the language of the page; `MAIL_SITE_TEXT_ENABLED` and the template ids are not read | `src/server/mail-content.ts` |
+| the texts name Amazon, where the data lies (Frankfurt) and the list of addresses it no longer writes to | `src/data/mail-sender-ses.json` |
 | tracking of opening and clicks is refused with every mail | `src/server/mail-ses.ts` |
 | same queue, same limits, same rule "never twice"; `MAIL_EVENTS_PUBLIC_KEY` is not used | `tests/mail-ses-queue.test.ts` |
 
@@ -55,14 +56,15 @@ unless it was the reason for the change: then delete it there first ([`cards/key
 ## Switching on
 
 1. The account is out of the sandbox, the domain is "Verified", both settings stand at the host.
-2. The privacy texts name this sender. **They do not yet:** until they do, `"ses"` is not ready for a release, and the check of the opening day (`cut-over-check.mjs`) is red for it.
-3. `"ses"` in `mail-provider-switch.ts`, a commit of its own, with a new day of `mailSender` in `legal-recipients.ts`.
+2. The sentences of `mail-sender-ses.json` have their approval.
+3. `"ses"` in `mail-provider-switch.ts`, a commit of its own, with a new day and a company of Amazon for `mailSender` in `legal-recipients.ts`: the one the contract is with (it stands on the bill).
+   The company of the sender before is refused, and the texts do not build with it.
 4. Build and deploy. `GET /api/mail` names nothing in `missingConfig`.
 5. One request of our own on the deletion page, one mail: sender, address, language, link, and in its header SPF, DKIM and DMARC "pass". One contact message of our own: the note is in the inbox.
 
 Mails that waited leave now, by themselves and once. Requests from before keep their links.
 
-**Way back:** the former name in the switch, its day, a new build; then step 5 again. Both settings may stay. Quickly and without a build: take `MAIL_SES_SECRET_KEY` out at
+**Way back:** the former name in the switch, its day and company, a new build; then step 5 again. Both settings may stay. Quickly and without a build: take `MAIL_SES_SECRET_KEY` out at
 the host, or switch the key off in IAM. Mails then wait, and the deletion form is closed meanwhile.
 
 The version that runs before the change is a safe way back only if its own sender works again ([`cloudflare-rollback.md`](cloudflare-rollback.md)).

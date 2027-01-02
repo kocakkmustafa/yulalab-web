@@ -448,6 +448,9 @@ export function readSheet(text, rows) {
   return { states, moment, problems };
 }
 
+/** What each mail sender cannot do without. A name that is not here is no sender. */
+const SENDER_KEYS = { sendgrid: ["SENDGRID_API_KEY"], google: ["MAIL_GOOGLE_KEY", "MAIL_GOOGLE_USER"], ses: ["MAIL_SES_KEY_ID", "MAIL_SES_SECRET_KEY"] };
+
 /** Combinations that must never be. Said on top of the row that is off, and also when a row of the list was changed. */
 export function contradictions(is) {
   const out = [];
@@ -460,7 +463,7 @@ export function contradictions(is) {
   for (const k of ["ALTCHA_ENABLED", "REQUEST_GATE_ENABLED"]) say(forms.length && !is.on(k), `forms on without ${k}`);
   say(is.on("STUDIO_ENABLED") && !is.on("LEADS_ENABLED"), "studio form on while the route that takes its message is closed");
   say(is.on("ALTCHA_ENABLED") && is.state("site ALTCHA_HMAC_KEY") !== "there", "check against robots on without its key: every form answers with an error");
-  const mail = (is.provider === "google" ? ["MAIL_GOOGLE_KEY", "MAIL_GOOGLE_USER"] : ["SENDGRID_API_KEY"]).every((k) => is.state(`site ${k}`) === "there");
+  const mail = (SENDER_KEYS[is.provider] ?? SENDER_KEYS.sendgrid).every((k) => is.state(`site ${k}`) === "there");
   say(mail && !is.senderName, "mail on without the sender name the code expects: no mail leaves");
   say(forms.length && !mail, "forms on without mail: nobody gets the link of a data request");
   say(is.on("YULA_PURGE_ENABLED"), "automatic deletion on");
@@ -539,7 +542,7 @@ export function checkCandidate(root, sheetText, { build = true, commit, kind = "
   }
   const sender = read(root, "src/data/mail-provider-switch.ts");
   const provider = sender === null ? "sendgrid" : constant(sender, "MAIL_PROVIDER");
-  if (!first && !["sendgrid", "google"].includes(provider)) red.push("code: the switch of the mail sender names none that is known");
+  if (!first && !Object.hasOwn(SENDER_KEYS, provider)) red.push("code: the switch of the mail sender names none that is known");
   // Without a sheet the panels count as filled in rightly, so that only the candidate itself can be red.
   const sheet = sheetText !== null ? readSheet(sheetText, rows)
     : { moment: "before", problems: [], states: new Map(all.filter((r) => r.place !== "file").map((r) => [`${r.place} ${r.name}`, wanted(r, "before", provider, kind)])) };
