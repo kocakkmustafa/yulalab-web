@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/landing/Scene5Lab.tsx",
   "publishedSha256": null,
-  "candidateSha256": "3960e491fa1dc94009451276d8374b552249a1a0d348b603d89883bef0a0afad",
+  "candidateSha256": "68e1609c756217f8aa232d016bc01e3e5dafda756913f92dd738aa42fd565c12",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-041 (2026-12-23): what the home page carries only once, message parser off the browser files, lower script limits Arabic date order and large letters, YL-REST two ORD-WEBSITE-079: speed script is written into the page once; long class lists named in globals.css; no visitor text changed; not a founder or legal approval ORD-WEBSITE-104 (2027-01-02): founder-approved removal of sentences on two design boards and one Indonesian phrase; English names in Turkish capitals marked as English (no text change)"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-041 (2026-12-23): what the home page carries only once, message parser off the browser files, lower script limits Arabic date order and large letters, YL-REST two ORD-WEBSITE-079: speed script is written into the page once; long class lists named in globals.css; no visitor text changed; not a founder or legal approval ORD-WEBSITE-104 (2027-01-02): founder-approved removal of sentences on two design boards and one Indonesian phrase; English names in Turkish capitals marked as English (no text change) pre-release join of the common branch with the second round of the four corrections; no new text; not a founder or legal approval"
 }
