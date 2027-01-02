@@ -269,6 +269,7 @@
     "studioLink": "Candidatura allo Studio",
     "studioTitle": "Ci scrivi per un lavoro?",
     "intakeLanguageNotice": "Il modulo online non è ancora disponibile in questa lingua. Puoi scrivere all'indirizzo e-mail qui sotto; la lingua dell'interfaccia non garantisce la lingua o i tempi della risposta.",
+    "intakeLanguageNoticeReplyTime": "Il modulo online non è ancora disponibile in questa lingua. Puoi scrivere all'indirizzo e-mail qui sotto.",
     "pathsTitle": "A chi è rivolto?",
     "pathsUserLabel": "Utenti dei prodotti",
     "pathsUserBody": "Per l'assistenza sui prodotti e le domande sull'account scrivi all'indirizzo di assistenza.",
@@ -785,7 +786,8 @@
           }
         }
       },
-      "intakeLanguageNotice": "Il modulo online non è ancora disponibile in questa lingua. Puoi scrivere all'indirizzo e-mail qui sotto; la lingua dell'interfaccia non garantisce la lingua o i tempi della risposta."
+      "intakeLanguageNotice": "Il modulo online non è ancora disponibile in questa lingua. Puoi scrivere all'indirizzo e-mail qui sotto; la lingua dell'interfaccia non garantisce la lingua o i tempi della risposta.",
+      "intakeLanguageNoticeReplyTime": "Il modulo online non è ancora disponibile in questa lingua. Puoi scrivere all'indirizzo e-mail qui sotto."
     },
     "intro": "La disciplina che applichiamo ai nostri prodotti, al servizio dei tuoi: una fonte per ogni affermazione, una data per ogni cifra, ogni informazione scaduta segnalata come tale.",
     "noPromiseBody": "Non promettiamo risultati; misuriamo e diciamo cosa ne esce. Non offriamo investimenti.",

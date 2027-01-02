@@ -269,6 +269,7 @@
     "studioLink": "Studio application",
     "studioTitle": "Writing about a piece of work?",
     "intakeLanguageNotice": "The online form is not available in this language yet. You can email the address below; the interface language does not promise a reply language or delivery time.",
+    "intakeLanguageNoticeReplyTime": "The online form is not available in this language yet. You can email the address below.",
     "pathsTitle": "Who is this for?",
     "pathsUserLabel": "Product user",
     "pathsUserBody": "Product support and account questions go to the support address.",
@@ -785,7 +786,8 @@
           }
         }
       },
-      "intakeLanguageNotice": "The online form is not available in this language yet. You can email the address below; the interface language does not promise a reply language or delivery time."
+      "intakeLanguageNotice": "The online form is not available in this language yet. You can email the address below; the interface language does not promise a reply language or delivery time.",
+      "intakeLanguageNoticeReplyTime": "The online form is not available in this language yet. You can email the address below."
     },
     "intro": "The discipline we hold our own products to, applied to yours: every claim sourced, every figure dated, everything stale visibly stale.",
     "noPromiseBody": "We do not promise results; we measure and tell you what comes out. We do not provide funding.",

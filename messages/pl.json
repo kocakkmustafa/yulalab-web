@@ -269,6 +269,7 @@
     "studioLink": "Zgłoszenie do studia",
     "studioTitle": "Piszesz w sprawie projektu?",
     "intakeLanguageNotice": "Formularz online nie jest jeszcze dostępny w tym języku. Możesz napisać na poniższy adres e-mail; język interfejsu nie stanowi obietnicy języka odpowiedzi ani terminu dostarczenia.",
+    "intakeLanguageNoticeReplyTime": "Formularz online nie jest jeszcze dostępny w tym języku. Możesz napisać na poniższy adres e-mail.",
     "pathsTitle": "Dla kogo to jest?",
     "pathsUserLabel": "Użytkownicy produktów",
     "pathsUserBody": "Pomoc w sprawie produktów i pytania o konto kieruj na adres pomocy.",
@@ -785,7 +786,8 @@
           }
         }
       },
-      "intakeLanguageNotice": "Formularz online nie jest jeszcze dostępny w tym języku. Możesz napisać na poniższy adres e-mail; język interfejsu nie stanowi obietnicy języka odpowiedzi ani terminu dostarczenia."
+      "intakeLanguageNotice": "Formularz online nie jest jeszcze dostępny w tym języku. Możesz napisać na poniższy adres e-mail; język interfejsu nie stanowi obietnicy języka odpowiedzi ani terminu dostarczenia.",
+      "intakeLanguageNoticeReplyTime": "Formularz online nie jest jeszcze dostępny w tym języku. Możesz napisać na poniższy adres e-mail."
     },
     "intro": "Stosujemy do Twojego produktu tę samą dyscyplinę co do własnych: źródło każdej deklaracji, data każdej liczby i wyraźne oznaczenie nieaktualnych informacji.",
     "noPromiseBody": "Nie obiecujemy wyników; mierzymy i mówimy, co z tego wychodzi. Nie inwestujemy.",

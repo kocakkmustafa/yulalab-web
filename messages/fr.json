@@ -269,6 +269,7 @@
     "studioLink": "Candidature au Studio",
     "studioTitle": "Vous souhaitez nous parler d’un travail ?",
     "intakeLanguageNotice": "Le formulaire en ligne n’est pas encore disponible dans cette langue. Vous pouvez écrire à l’adresse e-mail ci-dessous ; la langue de l’interface ne garantit ni la langue de réponse ni un délai de livraison.",
+    "intakeLanguageNoticeReplyTime": "Le formulaire en ligne n’est pas encore disponible dans cette langue. Vous pouvez écrire à l’adresse e-mail ci-dessous.",
     "pathsTitle": "À qui s’adresse cette page ?",
     "pathsUserLabel": "Utilisateur d’un produit",
     "pathsUserBody": "Les questions d’assistance sur les produits et les comptes vont à l’adresse d’assistance.",
@@ -754,6 +755,7 @@
       "sentTitle": "Votre candidature a été reçue.",
       "submit": "Candidater",
       "intakeLanguageNotice": "Le formulaire en ligne n’est pas encore disponible dans cette langue. Vous pouvez écrire à l’adresse e-mail ci-dessous ; la langue de l’interface ne garantit ni la langue de réponse ni un délai de livraison.",
+      "intakeLanguageNoticeReplyTime": "Le formulaire en ligne n’est pas encore disponible dans cette langue. Vous pouvez écrire à l’adresse e-mail ci-dessous.",
       "website": "Site web",
       "qualifiers": {
         "budgetBand": {

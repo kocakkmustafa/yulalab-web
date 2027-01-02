@@ -269,6 +269,7 @@
     "studioLink": "Studio-Anfrage",
     "studioTitle": "Geht es um einen konkreten Auftrag?",
     "intakeLanguageNotice": "Das Onlineformular ist in dieser Sprache noch nicht verfügbar. Sie können an die unten angegebene Adresse schreiben. Die Sprache der Oberfläche ist keine Zusage zur Antwortsprache oder Bearbeitungszeit.",
+    "intakeLanguageNoticeReplyTime": "Das Onlineformular ist in dieser Sprache noch nicht verfügbar. Sie können an die unten angegebene Adresse schreiben.",
     "pathsTitle": "Wofür sind Sie hier?",
     "pathsUserLabel": "Produktnutzer",
     "pathsUserBody": "Produktsupport und Kontofragen gehen an die Support-Adresse.",
@@ -785,7 +786,8 @@
           }
         }
       },
-      "intakeLanguageNotice": "Das Onlineformular ist in dieser Sprache noch nicht verfügbar. Sie können an die unten angegebene Adresse schreiben. Die Sprache der Oberfläche ist keine Zusage zur Antwortsprache oder Bearbeitungszeit."
+      "intakeLanguageNotice": "Das Onlineformular ist in dieser Sprache noch nicht verfügbar. Sie können an die unten angegebene Adresse schreiben. Die Sprache der Oberfläche ist keine Zusage zur Antwortsprache oder Bearbeitungszeit.",
+      "intakeLanguageNoticeReplyTime": "Das Onlineformular ist in dieser Sprache noch nicht verfügbar. Sie können an die unten angegebene Adresse schreiben."
     },
     "intro": "Die Disziplin, die wir an unsere eigenen Produkte anlegen, gilt auch für Ihres: jede Aussage mit Quelle, jede Zahl mit Datum, jede veraltete Angabe sichtbar als veraltet.",
     "noPromiseBody": "Wir versprechen keine Ergebnisse; wir messen und sagen, was dabei herauskommt. Wir investieren nicht.",
