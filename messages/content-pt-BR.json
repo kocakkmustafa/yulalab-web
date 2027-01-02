@@ -617,7 +617,7 @@
   "Automations from building blocks.": "Automações com blocos de construção.",
   "Building blocks that each do one job instead of canned templates; the flow comes from how you arrange them and stays readable.": "Blocos de construção que fazem uma única tarefa cada, em vez de modelos prontos; o fluxo nasce da forma como você os organiza e continua legível.",
   "Visible costs, managed from the web and the iOS app.": "Custos visíveis, gerenciados pela web e pelo aplicativo para iOS.",
-  "The ledger shows what each run cost and with which provider. Follow and manage it from the iOS app.": "O registro mostra quanto custou cada execução e em qual provedor. Acompanhe e gerencie tudo pelo aplicativo para iOS.",
+  "With known cloud providers you see the estimated cost of each run. Follow and manage it from the iOS app.": "Com provedores de nuvem conhecidos, você vê o custo estimado de cada execução. Acompanhe e gerencie tudo pelo aplicativo para iOS.",
   "Which AI models does it use?": "Quais modelos de IA ele usa?",
   "The providers you connect with your own keys; the provider can be chosen for each step.": "Os provedores que você conecta com suas próprias chaves; o provedor pode ser escolhido para cada etapa.",
   "Which platforms is it on?": "Em quais plataformas ele está disponível?",

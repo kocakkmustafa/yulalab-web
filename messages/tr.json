@@ -217,7 +217,7 @@
         "claim": "Her iş akışı çalıştırması; hangi ajanın hangi aracı çağırdığını, kaç token harcadığını ve bunları hangi karar için harcadığını açık panelde gösterir. Maliyet kaydı kullanımı izlemenize yardımcı olur; gerçek ücretler sağlayıcınıza bağlıdır.",
         "proof": "→ Primitifler · sağlayıcılar · ürün sayfasında tarihli kanıtlar",
         "detailLabel": "Denetim izi",
-        "detailBody": "Araç çağrıları ve kararlar kayda geçer. Çalıştırmanın tamamını CSV / JSON olarak indirip kendi muhasebenizle eşleştirebilirsiniz."
+        "detailBody": "Araç çağrıları ve kararlar kayda geçer."
       },
       "lifeos": {
         "label": "Cihaz üstü gizlilik",
@@ -390,7 +390,7 @@
       "a1Title": "Okunur kalan otomasyonlar.",
       "a1Body": "Otomasyonlar hazır şablonlardan değil, her biri tek iş yapan yapı taşlarından kurulur; akış, onları nasıl dizdiğinden doğar.",
       "a2Title": "Çalıştırma maliyetlerini izle.",
-      "a2Body": "Bulut modellerinde çalıştırmanın tahmini maliyetini görürsün. Sağlayıcı değiştirmek bir ayar; yeniden yazım gerekmez.",
+      "a2Body": "Bilinen bulut sağlayıcılarında çalıştırmanın tahmini maliyetini görürsün. Sağlayıcı değiştirmek bir ayar; yeniden yazım gerekmez.",
       "s2Kicker": "02 — Çalışma biçimi",
       "r1k": "Çalıştırma",
       "r1v": "Araç çağrıları ve kararlar kayda geçer.",
@@ -403,7 +403,7 @@
       "note": "",
       "interfaceNote": "Gerçek ekran görüntüsü beta yapısından alınır.",
       "ctaTitle": "Braavolabs ile başla.",
-      "ctaBody": "Kayıt braavolabs.com üzerinden; iOS uygulaması ve abonelik App Store'da. Kurulum ve kullanım için e-postayla sorabilirsin.",
+      "ctaBody": "Kayıt braavolabs.com'da ya da iOS uygulamasında; abonelik App Store'da. Kurulum ve kullanım için e-postayla sorabilirsin.",
       "ctaPrimary": "Braavolabs’ı aç",
       "ctaSecondary": "E-posta ile sor",
       "disclaimer": ""
@@ -905,7 +905,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Bir işi tarif et.",
-          "result": "Sohbet ajanı işi üstlenir; her çalıştırmanın maliyetini görürsün."
+          "result": "Sohbet ajanı işi üstlenir; bilinen bulut sağlayıcılarında tahmini maliyeti görürsün."
         },
         "s2": {
           "product": "LifeOS",

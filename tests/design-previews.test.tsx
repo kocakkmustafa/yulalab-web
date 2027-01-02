@@ -22,7 +22,7 @@ const SHA: Record<string, string> = {
   "/projects/braavolabs/design-board-02-runs.png": "1fcc89f9636c4867133ad32513905fbf3bb6b6a5bb11f8b53f87eaf84abedb76",
   "/projects/braavolabs/design-board-03-run-audit.png": "01bb087c4be1ffbf98126b326e32c3cc8a9e8aebbd0d8198066374369838a501",
   "/projects/braavolabs/design-board-04-risk-monitor.png": "b758c0c6db71083cb4f47cdbda201154aa64aeb3280af79b6ad0a9028667537b",
-  "/projects/braavolabs/design-board-05-agent-autonomy.png": "2f42d9b00187204fb3a82ef4f007510da25cc17c8cec4cc9d7143a3abd8f0bb8",
+  "/projects/braavolabs/design-board-05-agent-autonomy.png": "1e273a5e35e2027726ba44ba4134e4d85712c11e22e527fa0c340f94b6237793",
 };
 
 /** Where each product's boards come from: LifeOS from exported design files, Braavolabs drawn by our own script (YL-082). */

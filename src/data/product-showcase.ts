@@ -205,8 +205,8 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         title: { tr: "Görünür maliyet, web'den ve iOS uygulamasından yönetim.", en: "Visible costs, managed from the web and the iOS app." },
         body: {
-          tr: "Her çalıştırmanın hangi sağlayıcıda ne kadar tuttuğu defterde. iOS uygulamasından izler ve yönetirsin.",
-          en: "The ledger shows what each run cost and with which provider. Follow and manage it from the iOS app.",
+          tr: "Bilinen bulut sağlayıcılarında her çalıştırmanın tahmini maliyetini görürsün. iOS uygulamasından izler ve yönetirsin.",
+          en: "With known cloud providers you see the estimated cost of each run. Follow and manage it from the iOS app.",
         },
       },
     ],

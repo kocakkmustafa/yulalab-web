@@ -617,7 +617,7 @@
   "Automations from building blocks.": "Otomatisasi dari blok penyusun.",
   "Building blocks that each do one job instead of canned templates; the flow comes from how you arrange them and stays readable.": "Blok penyusun yang masing-masing mengerjakan satu tugas, bukan templat siap pakai; alurnya terbentuk dari cara Anda menyusunnya dan tetap mudah dibaca.",
   "Visible costs, managed from the web and the iOS app.": "Biaya terlihat, dikelola dari web dan aplikasi iOS.",
-  "The ledger shows what each run cost and with which provider. Follow and manage it from the iOS app.": "Buku besar menunjukkan berapa biaya setiap eksekusi dan di penyedia mana. Pantau dan kelola dari aplikasi iOS.",
+  "With known cloud providers you see the estimated cost of each run. Follow and manage it from the iOS app.": "Pada penyedia cloud yang dikenal, Anda melihat perkiraan biaya setiap eksekusi. Pantau dan kelola dari aplikasi iOS.",
   "Which AI models does it use?": "Model AI apa yang digunakan?",
   "The providers you connect with your own keys; the provider can be chosen for each step.": "Penyedia yang Anda hubungkan dengan kunci Anda sendiri; penyedia dapat dipilih untuk setiap langkah.",
   "Which platforms is it on?": "Tersedia di platform apa saja?",

@@ -217,7 +217,7 @@
         "claim": "Jeder Pipeline-Durchlauf zeigt offen, welcher Agent welches Werkzeug aufgerufen, wie viele Tokens er verbraucht und was die jeweilige Entscheidung gekostet hat. Die Kostenaufzeichnung hilft Ihnen, den Verbrauch nachzuverfolgen. Die tatsächlichen Gebühren hängen von Ihrem Anbieter ab.",
         "proof": "→ Primitive · Anbieter · datierte Belege auf der Produktseite",
         "detailLabel": "Prüfprotokoll",
-        "detailBody": "Werkzeugaufrufe und Entscheidungen werden protokolliert. Der vollständige Durchlauf lässt sich als CSV / JSON exportieren und mit der eigenen Buchhaltung abgleichen."
+        "detailBody": "Werkzeugaufrufe und Entscheidungen werden protokolliert."
       },
       "lifeos": {
         "label": "Datenschutz auf dem Gerät",
@@ -390,7 +390,7 @@
       "a1Title": "Automatisierungen, die lesbar bleiben.",
       "a1Body": "Automatisierungen entstehen aus Bausteinen, die jeweils eine Aufgabe übernehmen, statt aus starren Vorlagen; der Ablauf ergibt sich aus ihrer Anordnung.",
       "a2Title": "Ausführungskosten im Blick.",
-      "a2Body": "Bei Cloud-Modellen sehen Sie die geschätzten Kosten einer Ausführung. Der Anbieterwechsel ist eine Einstellung, kein Neuaufbau.",
+      "a2Body": "Bei bekannten Cloud-Anbietern sehen Sie die geschätzten Kosten einer Ausführung. Der Anbieterwechsel ist eine Einstellung, kein Neuaufbau.",
       "s2Kicker": "02 — So läuft es",
       "r1k": "Ausführung",
       "r1v": "Werkzeugaufrufe und Entscheidungen werden protokolliert.",
@@ -403,7 +403,7 @@
       "note": "",
       "interfaceNote": "Echte Screenshots werden aus dem Beta-Build aufgenommen.",
       "ctaTitle": "Starten Sie mit Braavolabs.",
-      "ctaBody": "Registrierung über braavolabs.com; die iOS-App und das Abo gibt es im App Store. Fragen zu Einrichtung und Nutzung stellen Sie gern per E-Mail.",
+      "ctaBody": "Registrierung auf braavolabs.com oder in der iOS-App; das Abo gibt es im App Store. Fragen zu Einrichtung und Nutzung stellen Sie gern per E-Mail.",
       "ctaPrimary": "Braavolabs öffnen",
       "ctaSecondary": "Per E-Mail fragen",
       "disclaimer": ""
@@ -905,7 +905,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Beschreiben Sie eine Aufgabe.",
-          "result": "Ein Chat-Agent übernimmt sie; die Kosten jedes Laufs sehen Sie."
+          "result": "Ein Chat-Agent übernimmt sie; bei bekannten Cloud-Anbietern sehen Sie die geschätzten Kosten."
         },
         "s2": {
           "product": "LifeOS",

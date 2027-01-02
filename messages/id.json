@@ -217,7 +217,7 @@
         "claim": "Setiap eksekusi alur menampilkan agen yang memanggil alat, jumlah token yang dipakai, dan biaya keputusannya secara terbuka. Catatan biaya membantu memantau pemakaian; tagihan sebenarnya bergantung pada penyedia Anda.",
         "proof": "→ Primitif · penyedia · bukti bertanggal pada halaman produk",
         "detailLabel": "Jejak audit",
-        "detailBody": "Pemanggilan alat dan keputusan dicatat. Ekspor seluruh eksekusi sebagai CSV / JSON dan cocokkan dengan pembukuan Anda."
+        "detailBody": "Pemanggilan alat dan keputusan dicatat."
       },
       "lifeos": {
         "label": "Privasi di perangkat",
@@ -390,7 +390,7 @@
       "a1Title": "Otomatisasi yang tetap mudah dibaca.",
       "a1Body": "Otomatisasi dibangun dari blok-blok yang masing-masing menjalankan satu tugas, bukan dari templat siap pakai; alurnya terbentuk dari cara Anda menyusunnya.",
       "a2Title": "Pantau biaya eksekusi.",
-      "a2Body": "Pada model cloud, Anda melihat perkiraan biaya sebuah eksekusi. Mengganti penyedia cukup lewat pengaturan, tanpa menulis ulang.",
+      "a2Body": "Pada penyedia cloud yang dikenal, Anda melihat perkiraan biaya sebuah eksekusi. Mengganti penyedia cukup lewat pengaturan, tanpa menulis ulang.",
       "s2Kicker": "02 — Cara kerjanya",
       "r1k": "Eksekusi",
       "r1v": "Pemanggilan alat dan keputusan dicatat.",
@@ -403,7 +403,7 @@
       "note": "",
       "interfaceNote": "Tangkapan layar asli diambil dari versi beta.",
       "ctaTitle": "Mulai dengan Braavolabs.",
-      "ctaBody": "Pendaftaran melalui braavolabs.com; aplikasi iOS dan langganan ada di App Store. Tanyakan soal pemasangan dan penggunaan lewat email.",
+      "ctaBody": "Pendaftaran melalui braavolabs.com atau aplikasi iOS; langganan ada di App Store. Tanyakan soal pemasangan dan penggunaan lewat email.",
       "ctaPrimary": "Buka Braavolabs",
       "ctaSecondary": "Tanyakan lewat email",
       "disclaimer": ""
@@ -905,7 +905,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Jelaskan sebuah tugas.",
-          "result": "Agen obrolan mengerjakannya; Anda melihat biaya setiap proses."
+          "result": "Agen obrolan mengerjakannya; pada penyedia cloud yang dikenal, Anda melihat perkiraan biayanya."
         },
         "s2": {
           "product": "LifeOS",

@@ -217,7 +217,7 @@
         "claim": "Każde uruchomienie procesu jawnie pokazuje, który agent wywołał jakie narzędzie, ile zużył tokenów i jaki był koszt decyzji. Rejestr kosztów pomaga śledzić użycie; rzeczywiste opłaty zależą od dostawcy.",
         "proof": "→ Elementy składowe · dostawcy · datowane dowody na stronie produktu",
         "detailLabel": "Ścieżka audytu",
-        "detailBody": "Wywołania narzędzi i decyzje są zapisywane. Wyeksportuj cały przebieg jako CSV / JSON i uzgodnij go z własną księgowością."
+        "detailBody": "Wywołania narzędzi i decyzje są zapisywane."
       },
       "lifeos": {
         "label": "Prywatność na urządzeniu",
@@ -390,7 +390,7 @@
       "a1Title": "Automatyzacje, które pozostają czytelne.",
       "a1Body": "Automatyzacje powstają z elementów, z których każdy wykonuje jedno zadanie, zamiast z gotowych szablonów; przepływ wynika ze sposobu, w jaki je ułożysz.",
       "a2Title": "Śledź koszty uruchomień.",
-      "a2Body": "Przy modelach w chmurze widzisz szacowany koszt uruchomienia. Zmiana dostawcy to ustawienie, nie przepisywanie.",
+      "a2Body": "U znanych dostawców chmurowych widzisz szacowany koszt uruchomienia. Zmiana dostawcy to ustawienie, nie przepisywanie.",
       "s2Kicker": "02 — Jak działa",
       "r1k": "Uruchomienie",
       "r1v": "Wywołania narzędzi i decyzje są zapisywane.",
@@ -403,7 +403,7 @@
       "note": "",
       "interfaceNote": "Prawdziwe zrzuty pochodzą z wersji beta.",
       "ctaTitle": "Zacznij z Braavolabs.",
-      "ctaBody": "Rejestracja na braavolabs.com; aplikacja na iOS i subskrypcja są w App Store. O konfigurację i użytkowanie możesz zapytać e-mailem.",
+      "ctaBody": "Rejestracja na braavolabs.com lub w aplikacji na iOS; subskrypcja jest w App Store. O konfigurację i użytkowanie możesz zapytać e-mailem.",
       "ctaPrimary": "Otwórz Braavolabs",
       "ctaSecondary": "Zapytaj e-mailem",
       "disclaimer": ""
@@ -905,7 +905,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Opisz zadanie.",
-          "result": "Zajmuje się nim agent czatu; widzisz koszt każdego uruchomienia."
+          "result": "Zajmuje się nim agent czatu; u znanych dostawców chmurowych widzisz szacowany koszt."
         },
         "s2": {
           "product": "LifeOS",
