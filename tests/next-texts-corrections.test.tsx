@@ -4,18 +4,22 @@ import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import legal from "@/data/legal-text.json";
 import { PRIVACY_NOTICE, type NoticeParagraph } from "@/data/privacy-notice";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
+import { nextTextsOn, nextTextsReset } from "./helpers/next-texts-on";
 
 vi.mock("next-intl/server", () => ({ setRequestLocale: vi.fn() }));
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 const redirect = vi.hoisted(() => vi.fn((to: string) => { throw new Error(`redirect ${to}`); }));
 vi.mock("next/navigation", async (original) => ({ ...(await original<object>()), redirect }));
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  nextTextsReset();
+});
+const escaped = (value: string) => renderToStaticMarkup(<>{value}</>);
 
-/** WEBSITE-M08: the corrected words of the next legal texts, and of the forms. All of them are switched off. */
+/** WEBSITE-M08: the corrected words of the next legal texts, and of the forms. Each stands behind a switch. */
 const FORM: Record<Locale, string> = {
   tr: "Sitede bir iletişim formu var ve gönderdiğiniz bilgiler aşağıda anlatılan kayda girer.",
   en: "The site has a contact form, and what you send through it enters the record described below.",
@@ -71,28 +75,45 @@ describe("the corrected words", () => {
   });
 });
 
-describe("no visitor sees them yet", () => {
+describe("with its switch off nobody sees them, with it on they are shown", () => {
   async function render(page: "privacy" | "motion", locale: Locale) {
     const { default: Page } = (await (page === "privacy" ? import("@/app/[locale]/privacy/page") : import("@/app/[locale]/privacy/motion/page"))) as {
       default: (props: { params: Promise<{ locale: string }> }) => Promise<ReactElement>;
     };
     return renderToStaticMarkup(<NextIntlClientProvider locale={locale} messages={{}}>{await Page({ params: Promise.resolve({ locale }) })}</NextIntlClientProvider>);
   }
+  const recordingWords = (locale: Locale) => RECORDING.filter(([language]) => language === locale).map(([, , now]) => escaped(now));
 
-  it("the next texts are off, and the privacy pages hold none of the new sentences", async () => {
-    expect(PRIVACY_NOTICE_LIVE).toBe(false);
+  it("the privacy pages, next texts off", async () => {
+    nextTextsOn();
+    // The state is set here and not read from the site, so this holds also after the day of the next texts.
+    vi.doMock("@/data/privacy-notice-switch", () => ({ PRIVACY_NOTICE_LIVE: false, NEXT_NOTICE_VERSION: null }));
+    vi.stubEnv("LEADS_ENABLED", "0");
     for (const locale of SUPPORTED_LOCALES) {
-      expect(await render("privacy", locale), locale).not.toContain(renderToStaticMarkup(<>{FORM[locale]}</>));
+      expect(await render("privacy", locale), locale).not.toContain(escaped(FORM[locale]));
       const motion = await render("motion", locale);
-      for (const [language, , now] of RECORDING) if (language === locale) expect(motion, locale).not.toContain(now);
+      for (const now of recordingWords(locale)) expect(motion, locale).not.toContain(now);
     }
   }, 60_000);
 
-  it("the studio page sends its reader to the contact page while it is closed", async () => {
-    vi.stubEnv("STUDIO_ENABLED", "false");
-    const { default: Studio } = await import("@/app/[locale]/studio/page");
-    for (const locale of ["ja", "zh-Hans"]) {
-      await expect(Studio({ params: Promise.resolve({ locale }) })).rejects.toThrow(`redirect /${locale}/contact`);
+  it("the privacy pages, next texts on: the form sentence only while the form is open", async () => {
+    nextTextsOn();
+    for (const locale of SUPPORTED_LOCALES) {
+      vi.stubEnv("LEADS_ENABLED", "1");
+      expect(await render("privacy", locale), locale).toContain(escaped(FORM[locale]));
+      vi.stubEnv("LEADS_ENABLED", "0");
+      expect(await render("privacy", locale), locale).not.toContain(escaped(FORM[locale]));
+      const motion = await render("motion", locale);
+      for (const now of recordingWords(locale)) expect(motion, locale).toContain(now);
     }
+  }, 60_000);
+
+  it.each([["ja", CATALOGUE[2][3]], ["zh-Hans", CATALOGUE[1][3]]])("the studio page, %s: closed it sends its reader to the contact page, open it shows the words", async (locale, now) => {
+    const { default: Studio } = await import("@/app/[locale]/studio/page");
+    const page = () => Studio({ params: Promise.resolve({ locale }) });
+    vi.stubEnv("STUDIO_ENABLED", "false");
+    await expect(page()).rejects.toThrow(`redirect /${locale}/contact`);
+    vi.stubEnv("STUDIO_ENABLED", "true");
+    expect(renderToStaticMarkup(<NextIntlClientProvider locale={locale} messages={messages(locale)}>{await page()}</NextIntlClientProvider>)).toContain(now);
   });
 });
