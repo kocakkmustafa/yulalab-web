@@ -17,7 +17,7 @@ import { STATIC_ANSWERS } from "../cloudflare-static-answers.mjs";
 import { buildRecord, PROFILES, readProfile, RECORD } from "../cloudflare-profile.mjs";
 import { LOCALE_LABELS, SUPPORTED_LOCALES } from "../../src/i18n/locales.ts";
 import { copyStaticPages, listRootPages, plainPrerender, writeReadyFiles } from "../cloudflare-static-config.mjs";
-import { SOURCE_PAGE, writeUnknownPages } from "../cloudflare-unknown-address.mjs";
+import { namesWithPage, SOURCE_PAGE, writeUnknownPages } from "../cloudflare-unknown-address.mjs";
 import { listRootAddresses, OTHER_LOCALES, rootAddresses } from "../cloudflare-root-address.mjs";
 import { CONTACT_PAGE, DELETION_FORMS, EMPTY_CONTACT_FORM, ROOT_STATIC_PAGES } from "../cloudflare-root-pages.mjs";
 import { checkCandidate, FORM_PAGES, languages, namesRead, rowsFor } from "./cut-over-check.mjs";
@@ -168,7 +168,7 @@ function writeBuild(root, write, head, first) {
     write(`${file}.html`, html);
     return { locale, source: path.join(root, `${file}.html`) };
   });
-  writeUnknownPages(path.join(root, ".open-next"), path.join(root, ".open-next/assets"), unknown);
+  writeUnknownPages(path.join(root, ".open-next"), path.join(root, ".open-next/assets"), unknown, namesWithPage(english.map((page) => `/en${page.url}`)));
   const robots = "User-Agent: *\nAllow: /\nSitemap: https://yulalab.com/sitemap.xml\n";
   write(`${cache}/APP_ROUTE/h1/$/robots.txt.cache`, JSON.stringify({ type: "route", body: robots }));
   for (const url of STATIC_ANSWERS) write(`.open-next/assets${url}`, url === "/robots.txt" ? robots : "x");
