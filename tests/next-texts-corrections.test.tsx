@@ -19,6 +19,12 @@ afterEach(() => {
 });
 const escaped = (value: string) => renderToStaticMarkup(<>{value}</>);
 
+const messages = (locale: string) => JSON.parse(readFileSync(path.resolve(import.meta.dirname, `../messages/${locale}.json`), "utf8"));
+/** Every text of one language in a file of the next texts. */
+const textsOf = (value: unknown, locale: Locale): string[] =>
+  typeof value !== "object" || value === null ? []
+    : "tr" in value && "en" in value ? [(value as unknown as Record<Locale, string>)[locale]]
+      : Object.values(value).flatMap((inner) => textsOf(inner, locale));
 /** WEBSITE-M08: the corrected words of the next legal texts, and of the forms. Each stands behind a switch. */
 const FORM: Record<Locale, string> = {
   tr: "Sitede bir iletişim formu var ve gönderdiğiniz bilgiler aşağıda anlatılan kayda girer.",
@@ -45,12 +51,35 @@ const RECORDING: [Locale, string, string][] = [
   ["zh-Hans", "课时的时候", "它会在您下次打开课时时删除"],
   ["ko", "직접 진행 기록", "직접 기록한 진행 상황"],
 ];
+/** What the consent page gets back from its service (`src/lib/private-pages/consent.ts`): Turkish and English word for word. */
+const CONSENT = {
+  tr: "Hizmet IP adresinizi ve tarayıcı bilgilerinizi de görür ve gencin maskelenmiş e-posta adresini, talebin durumunu ve bitiş zamanını, karar verildiyse kararın gününü ve cihaz için verilip verilmediğini sayfaya gönderir.",
+  en: "The service also sees your IP address and browser details and returns to the page the teen's masked email address, the state of the request and when it ends and, if a decision was made, its day and whether it was made for a device.",
+};
+const DEVICE: Record<Locale, string> = { tr: "cihaz", en: "device", "es-419": "dispositivo", "pt-BR": "dispositivo", de: "Gerät", fr: "appareil", ja: "端末", ar: "لجهاز", it: "dispositivo", ko: "기기", id: "perangkat", pl: "urządzenia", hi: "डिवाइस", "zh-Hans": "设备" };
+/** Small corrections: language, words that went, words that came (`null`: nothing in their place). `legal` and `notice` are the two files of the next texts. */
+const SMALL: [Locale, "legal" | "notice", string, string | null][] = [
+  ["ja", "notice", "データのご依頼", messages("ja").leadForm.intents.privacy],
+  ["tr", "notice", "tarayıcı site verilerini temizleyerek", "tarayıcınızdaki site verilerini temizleyerek bu tercihi silebilirsiniz."],
+  ["tr", "notice", "mağazaya kaç kez", "Hangi sayfa ve düğmelerin insanları bir ürüne ya da mağazaya götürdüğünü sayarız."],
+  ["hi", "notice", "देर से देर", "यह अधिक से अधिक टैब बंद होने तक रहता है, फिर हट जाता है।"],
+  ["pl", "legal", "nie osiągnąłeś wieku", "Jeśli nie osiągnąłeś lub nie osiągnęłaś wieku zgody cyfrowej"],
+  ["hi", "notice", "और, अगर आपको यहाँ", "और, अगर वे आपको यहाँ लाने वाले लिंक में थे, तो yula.utm"],
+  ["zh-Hans", "legal", "30天", "最迟在 30 天内"],
+  ["es-419", "legal", "Türkiye", "Turquía"],
+  ["pt-BR", "legal", "Türkiye", "Turquia"],
+  ["fr", "legal", "Türkiye", "Turquie"],
+  ["it", "legal", "Türkiye", "Turchia"],
+  ["pt-BR", "legal", "agente de usuário", "agente do usuário"],
+  ["id", "legal", "browser", "peramban"],
+  ["ja", "legal", "、米国", null],
+  ["ja", "legal", "（米国）", "（アメリカ合衆国）"],
+];
 const CATALOGUE = [
   ["it", "accountDeletion", "aprendolo e confermando", "Finché il link è valido, se lo apri e confermi, la richiesta conta come verificata."],
   ["zh-Hans", "studio", "提供实际工作", "YULA 负责动手做事，不提供资金"],
   ["ja", "studio", "その状態を表示", "期限を過ぎた主張は期限切れと表示します。"],
 ] as const;
-const messages = (locale: string) => JSON.parse(readFileSync(path.resolve(import.meta.dirname, `../messages/${locale}.json`), "utf8"));
 const recording = legal.paragraphs["motion.recording"];
 
 describe("the corrected words", () => {
@@ -66,6 +95,30 @@ describe("the corrected words", () => {
       expect(text[locale]).not.toContain(old);
       expect(text[locale]).toContain(now);
     }
+  });
+
+  it("the consent page: all that its service returns is told", () => {
+    const paragraph = PRIVACY_NOTICE!.sections.flatMap(({ paragraphs }) => paragraphs).find(({ text }) => text.en.includes("{consentService}"))!;
+    expect(paragraph.text.tr).toContain(CONSENT.tr);
+    expect(paragraph.text.en).toContain(CONSENT.en);
+    for (const locale of SUPPORTED_LOCALES) expect(paragraph.text[locale], locale).toContain(DEVICE[locale]);
+  });
+
+  it.each(SMALL)("%s, %s: %s", (locale, file, old, now) => {
+    const text = textsOf(file === "legal" ? legal : PRIVACY_NOTICE, locale).join("\n");
+    expect(text).not.toContain(old);
+    if (now !== null) expect(text).toContain(now);
+  });
+
+  it("zh-Hans: the notes use the full-width marks", () => {
+    for (const note of textsOf(legal.notes, "zh-Hans")) expect(note).not.toMatch(/[\u4e00-\u9fff][,:;]|[,:;][\u4e00-\u9fff]/);
+  });
+
+  it("the change note on the deletion page is the short one, and the long one stays on the privacy page", () => {
+    const at = (doc: string) => legal.notes.filter(({ docs, step }) => step === "approvalRecords" && docs.includes(doc)).map(({ text }) => text);
+    expect(at("delete-motion").map(({ tr, en }) => [tr, en])).toEqual([["Bazı kayıtların ne zaman silindiğini ekledik.", "We added when some records are deleted."]]);
+    expect(at("privacy-motion").map(({ tr }) => tr)).toEqual(["Veli e-posta adresinin özetinin ne zaman kaldırıldığı ve istek sayaçları ile kullanım günü kayıtları açıklandı."]);
+    expect(new Set(Object.values(at("delete-motion")[0])).size).toBe(SUPPORTED_LOCALES.length);
   });
 
   it.each(CATALOGUE)("%s, %s: %s", (locale, part, old, now) => {
