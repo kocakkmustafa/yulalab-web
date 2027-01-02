@@ -37,7 +37,7 @@ export type Machine = { load: number; freePercent: number };
 export type RawReport = {
   scenario: string;
   /** Who sends the mails of this build. */
-  sender?: "google" | "sendgrid";
+  sender?: "google" | "ses" | "sendgrid";
   /** 1: the whole scenario. Anything smaller was a rehearsal and proves nothing. */
   scale: number;
   stopped: string | null;
@@ -217,7 +217,7 @@ export function evaluate(scenario: Scenario, raw: RawReport): Verdict {
   if (during?.noneSent) add("mails accepted by the provider during the fault", "0", raw.during?.mailsSent, (v) => v === 0);
   if (during?.noneSpent) add("attempts spent during the fault", "0", raw.during?.attemptsSpent, (v) => v === 0);
   // Google's 503 says nothing about the mail (src/server/mail-google.ts). Without an open one the fault was not there.
-  if (scenario.fault === "mail-503" && raw.sender === "google") add("mails left open during the fault", "> 0", raw.during?.mailsOpen, (v) => v > 0);
+  if (scenario.fault === "mail-503" && (raw.sender === "google" || raw.sender === "ses")) add("mails left open during the fault", "> 0", raw.during?.mailsOpen, (v) => v > 0);
 
   const why: string[] = [];
   let weak = false; // The computer, not the site, may have made the times.

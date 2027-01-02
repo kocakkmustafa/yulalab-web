@@ -10,10 +10,12 @@ export const LEGAL_RECIPIENTS: LegalRecipients = { host: null, database: null, m
 
 /**
  * The company of a group that the notice names, one of the two under `companies` in `privacy-notice-text.json`: "usa" or
- * "ireland". `PRIVACY_NOTICE_LIVE` cannot be on while one is `null`. With Google as the sender both must be the same.
+ * "ireland". `PRIVACY_NOTICE_LIVE` cannot be on while one is `null`. With Google as the sender both must be the same. With
+ * Amazon as the sender `mailSender` is one of the two in `mail-sender-ses.json`, the one our contract is with.
  */
 export const LEGAL_COMPANY_CHOICES = ["usa", "ireland"] as const;
-export type LegalCompanyChoice = (typeof LEGAL_COMPANY_CHOICES)[number];
+export type SesCompanyChoice = "turkiye" | "luxembourg";
+export type LegalCompanyChoice = (typeof LEGAL_COMPANY_CHOICES)[number] | SesCompanyChoice;
 export const LEGAL_COMPANY_NAMES = ["mailSender", "mailbox"] as const;
 export type LegalCompanyName = (typeof LEGAL_COMPANY_NAMES)[number];
 export type LegalCompanies = Readonly<Record<LegalCompanyName, LegalCompanyChoice | null>>;

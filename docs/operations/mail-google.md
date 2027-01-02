@@ -1,6 +1,7 @@
 # Mail through Google Workspace (YL-094)
 
 A second sender beside SendGrid, switched off. No mail has been sent through it: the tests answer in Google's place.
+If Google cannot send for longer, a person changes over to Amazon SES: [`mail-ses.md`](mail-ses.md).
 
 One switch: `MAIL_PROVIDER` in `src/data/mail-provider-switch.ts`, `"sendgrid"` today. It is a constant and not a setting of the
 host, because the pages are built ahead: what the privacy texts say about the sender, and what the sender does, come from the same build.

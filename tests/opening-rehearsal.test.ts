@@ -3,15 +3,17 @@ import { readFileSync } from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { SETTINGS } from "../scripts/ops/cut-over-list.mjs";
 import { MAIL_PROVIDER } from "@/data/mail-provider-switch";
 import { googleTransport } from "@/server/mail-google";
 import { forgetGoogleToken, googleMailSetup } from "@/server/mail-google-auth";
+import { sesTransport } from "@/server/mail-ses";
+import { sesMailSetup } from "@/server/mail-ses-auth";
 import { answerOf, neither, reason, solvedBefore, staysHeld, traffic } from "../scripts/ops/rehearsal/acts";
 import { FAULTS } from "../scripts/ops/rehearsal/mail-acts";
-import { type Mail, readMail, startBoxes } from "../scripts/ops/rehearsal/mailbox";
+import { type Mail, readMail, startBoxes, stopBoxes } from "../scripts/ops/rehearsal/mailbox";
 import { senderIn, withSender } from "../scripts/ops/rehearsal/run";
 import {
   ACTS, type Count, countRecords, emptyRow, joinReports, judgeCount, judgePaths, type Kept, OWN_SITE, PATHS, pathsCsv, type PathRow, type Report, resultOf, type Told, toMarkdown, verdict,
@@ -156,7 +158,7 @@ describe("the report", () => {
   });
 });
 
-describe.each(["sendgrid", "google"] as const)("the switches, mail sender %s", (sender) => {
+describe.each(["sendgrid", "google", "ses"] as const)("the switches, mail sender %s", (sender) => {
   const ORDER = orderOf(sender);
   const HALF_SETS = halfSetsOf(sender);
   const known = new Set(SETTINGS.map(({ name }: { name: string }) => name));
@@ -169,7 +171,8 @@ describe.each(["sendgrid", "google"] as const)("the switches, mail sender %s", (
     expect(Object.keys(STAY_OFF).filter((name) => ORDER.some((step) => step.name === name))).toEqual([]);
   });
   it("asks for the settings of this sender and of no other, and takes each away once", () => {
-    const [own, foreign] = [SENDER_SETTINGS[sender], SENDER_SETTINGS[sender === "google" ? "sendgrid" : "google"]];
+    const own = SENDER_SETTINGS[sender];
+    const foreign = Object.entries(SENDER_SETTINGS).flatMap(([name, settings]) => (name === sender ? [] : settings));
     const needs = ORDER.flatMap((step) => step.needs);
     expect(own.filter((name) => !needs.includes(name))).toEqual([]);
     expect(foreign.filter((name) => needs.includes(name))).toEqual([]);
@@ -265,7 +268,7 @@ describe("the pretended Google", () => {
     const at = boxes.google.settings.LOAD_GOOGLE_URL;
     const lead = (input: string | URL | Request, init?: RequestInit) => fetch(new URL(new URL(String(input)).pathname, at), init);
     const send = (value = setup.value) => googleTransport(value, identity as never, lead as typeof fetch).send(proof as never);
-    return { mails, box: boxes.google, send, value: setup.value, stop: () => Promise.all([boxes.sendgrid.stop(), boxes.google.stop()]) };
+    return { mails, box: boxes.google, send, value: setup.value, stop: () => stopBoxes(boxes) };
   }
   it("takes a mail of the site's own sender, reads it as a person would, and refuses another key, user or token", async () => {
     const one = await open();
@@ -304,10 +307,64 @@ describe("the pretended Google", () => {
       await one.stop();
     }
   });
-  it("has every fault for Google, and says for SendGrid which one has no counterpart", () => {
+  it("has every fault for Google, and says for the others which one has no counterpart", () => {
     expect(new Set(FAULTS.map(({ fault }) => fault)).size).toBe(FAULTS.length);
     expect(FAULTS.filter(({ google }) => typeof google !== "string")).toEqual([]);
     expect(FAULTS.filter(({ sendgrid }) => typeof sendgrid !== "string").map(({ fault }) => fault)).toEqual(["token-refused", "token-silent", "limit"]);
+    expect(FAULTS.filter(({ ses }) => typeof ses !== "string").map(({ fault }) => fault)).toEqual(["token-refused", "token-silent"]);
+  });
+});
+
+describe("the pretended Amazon", () => {
+  const identity = { fromEmail: "yula@yulalab.com", fromName: "Yula Läb", replyToEmail: "reply@yulalab.com" };
+  const link = `https://yulalab.com/ar/data-request/verify#token=${"a".repeat(104)}`;
+  const proof = { eventType: "data_request_verification", to: "a@example.com", locale: "en", displayLocale: "ar", data: { requestType: "delete", verificationUrl: link.replace("/ar/", "/en/") } };
+  async function open() {
+    const mails: Mail[] = [];
+    const boxes = await startBoxes((mail) => mails.push(mail));
+    const setup = sesMailSetup(boxes.ses.settings);
+    if (!setup.ready) throw new Error("not set up");
+    /** `change`: what reaches Amazon is not what was signed. */
+    const send = (value = setup.value, change: (body: string) => string = (body) => body) => {
+      const lead = (input: string | URL | Request, init?: RequestInit) => fetch(new URL(new URL(String(input)).pathname, boxes.ses.settings.LOAD_SES_URL), { ...init, body: change(String(init?.body)) });
+      return sesTransport(value, identity as never, lead as typeof fetch).send(proof as never);
+    };
+    return { mails, box: boxes.ses, send, value: setup.value, stop: () => stopBoxes(boxes) };
+  }
+  it("takes a mail of the site's own sender, reads it as a person would, and refuses another key, a changed mail and an old signature", async () => {
+    const one = await open();
+    try {
+      await one.send();
+      expect(one.mails).toMatchObject([{ via: "ses", id: "", about: "request a@example.com", to: "a@example.com", from: "Yula Läb <yula@yulalab.com>", html: "" }]);
+      expect(linkIn(one.mails[0])).toBe(link);
+      const other = [...one.value.secret].reverse().join("");
+      await expect(one.send({ ...one.value, secret: other })).rejects.toMatchObject({ status: 403 });
+      await expect(one.send({ ...one.value, keyId: `${one.value.keyId}A` })).rejects.toMatchObject({ status: 403 });
+      await expect(one.send(one.value, (body) => `${body} `)).rejects.toMatchObject({ status: 403 });
+      vi.useFakeTimers({ toFake: ["Date"], now: Date.now() - 600_000 });
+      const late = one.send(one.value, (body) => { vi.useRealTimers(); return body; });
+      await expect(late).rejects.toMatchObject({ status: 403 });
+      expect(one.mails).toHaveLength(1);
+      await one.box.away(true);
+      await expect(one.send()).rejects.toMatchObject({ status: 503 });
+      await one.box.away(false);
+      await one.send();
+      expect(one.mails).toHaveLength(2);
+      expect(one.box.unread()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+      await one.stop();
+    }
+  });
+  it("shows no line of the site that holds a piece of the key or its name", async () => {
+    const one = await open();
+    try {
+      const { secret, keyId } = one.value;
+      for (const line of [`x ${secret}`, `x ${secret.slice(0, 25)}`, `x ${secret.slice(15)}`, `Credential=${keyId}/x`]) expect(hideIn(line, one.box.secrets()) === HIDDEN).toBe(true);
+      expect(hideIn("mail drain aborted", one.box.secrets())).toBe("mail drain aborted");
+    } finally {
+      await one.stop();
+    }
   });
 });
 
@@ -315,7 +372,7 @@ describe("the mail switch of a checkout", () => {
   const file = readFileSync(path.resolve(import.meta.dirname, "../src/data/mail-provider-switch.ts"), "utf8");
   it("is read and written in the file as it stands, and nowhere else in it", () => {
     expect(senderIn(file)).toBe(MAIL_PROVIDER);
-    for (const sender of ["google", "sendgrid"] as const) {
+    for (const sender of ["google", "ses", "sendgrid"] as const) {
       const text = withSender(file, sender);
       expect(senderIn(text)).toBe(sender);
       expect(withSender(text, MAIL_PROVIDER)).toBe(file);
@@ -397,7 +454,7 @@ describe("the command, started as the workflow starts it", { timeout: 60_000 }, 
     expect(run(...words)).toMatchObject({ status: 1, stderr: expect.stringContaining(`usage: run.ts ${words[0] === "sender" ? "sender" : "build"}`) });
   });
   it("names the sender and leaves the switch of the commit alone", () => {
-    expect(run("sender", "commit")).toMatchObject({ status: 0, stdout: expect.stringMatching(new RegExp(`^mail sender ${MAIL_PROVIDER}, the commit says (?:google|sendgrid)\n$`)) });
+    expect(run("sender", "commit")).toMatchObject({ status: 0, stdout: expect.stringMatching(new RegExp(`^mail sender ${MAIL_PROVIDER}, the commit says (?:google|ses|sendgrid)\n$`)) });
   });
 });
 

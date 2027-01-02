@@ -31,10 +31,10 @@ async function walk(id: string, sender: Sender, built = sender, holdSeconds = 6)
 }
 
 describe("a scenario from start to verdict", { timeout: 180_000 }, () => {
-  it.each(["google", "sendgrid"] as const)("mail-503 with %s: every mail leaves once in the end", async (sender) => {
+  it.each(["google", "ses", "sendgrid"] as const)("mail-503 with %s: every mail leaves once in the end", async (sender) => {
     const { raw, red } = await walk("mail-503", sender);
     expect([raw.stopped, red]).toEqual([null, []]);
-    expect(raw.during!.mailsOpen > 0).toBe(sender === "google"); // Only Google's 503 leaves it open.
+    expect(raw.during!.mailsOpen > 0).toBe(sender !== "sendgrid"); // SendGrid's 503 is a clear "not taken".
     expect(raw.legal!.answers).toBeGreaterThanOrEqual(2);
   });
   it("quota-day: the day is filled and not passed", async () => {

@@ -146,7 +146,7 @@ Before the way back, read of the version that is to serve:
 2. it was uploaded with the forms open. A version with closed forms loses nothing, but it takes nothing either;
 3. it sends through the same mail sender: `git show <commit>:src/data/mail-provider-switch.ts`. With the other one, follow
    [`opening-rehearsal.md`](opening-rehearsal.md), "Changing the mail sender in the middle of the day". The commit above sends through SendGrid as committed: once
-   the site sends through Google, the oldest version that may go back is the first one uploaded with Google;
+   the site sends through Google, the oldest version that may go back is the first one uploaded with Google (with Amazon likewise);
 4. nothing it needs was changed since its upload: secrets (above all the key of the links), variables, bindings, legal texts. Section 1,
    steps 0 and 3, but with `wrangler.production.jsonc`.
 

@@ -32,16 +32,16 @@ describe("the rehearsal", () => {
     expect(checkCandidate(candidate, JSON.stringify(goodSheet(candidate, moment)), { commit: headOf(candidate) }).red).toEqual([]);
   }, 60_000);
 
-  it("a complete candidate is green with the mail sent by Google, and red without its key", () => {
-    const google = makeCandidate("google");
+  it.each([["google", "MAIL_GOOGLE_KEY"], ["ses", "MAIL_SES_SECRET_KEY"], ["ses", "MAIL_SES_KEY_ID"]] as const)("a complete candidate is green with the mail sent by %s, and red without %s", (sender, key) => {
+    const other = makeCandidate(sender);
     try {
-      const sheet = goodSheet(google) as unknown as Record<string, Record<string, string>>;
-      const red = () => checkCandidate(google, JSON.stringify(sheet), { commit: headOf(google) }).red;
+      const sheet = goodSheet(other) as unknown as Record<string, Record<string, string>>;
+      const red = () => checkCandidate(other, JSON.stringify(sheet), { commit: headOf(other) }).red;
       expect(red()).toEqual([]);
-      sheet.site.MAIL_GOOGLE_KEY = "missing";
+      sheet.site[key] = "missing";
       expect(red().join("\n")).toMatch(/forms on without mail/);
     } finally {
-      rmSync(google, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      rmSync(other, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }
   }, 120_000);
 

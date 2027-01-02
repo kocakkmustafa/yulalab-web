@@ -41,7 +41,7 @@ export const PRIVACY_PERIODS = {
 type Recipient = "host" | "mailSender" | "mailbox" | "consentService" | "backup" | "database";
 
 /** The service of the sender that the switch chooses (YL-094), so that a page and the sender always agree. */
-export const MAIL_SENDER_NAMES: Readonly<Record<MailProvider, string>> = { sendgrid: "Twilio SendGrid", google: "Google Workspace" };
+export const MAIL_SENDER_NAMES: Readonly<Record<MailProvider, string>> = { sendgrid: "Twilio SendGrid", google: "Google Workspace", ses: "Amazon SES" };
 
 /** With the switch off. `null`: the code does not name this recipient. */
 export const PUBLISHED_RECIPIENTS: Readonly<Record<Recipient, string | null>> = {

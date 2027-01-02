@@ -1,7 +1,8 @@
 /**
  * YL-110: the two acts about the mail sender. Act 6: every fault the sender can have, one after the other, with somebody
  * sending both forms meanwhile. Act 7: the other sender takes over in the middle of traffic with mails in every state in
- * the queue, and hands back. What has to happen is docs/operations/mail-google.md and mail-recovery.md.
+ * the queue, and hands back. What has to happen is docs/operations/mail-google.md,
+ * mail-ses.md and mail-recovery.md.
  */
 import { wait } from "../load/driver";
 import { byHand, counted, finished, mailTimer, minutesPass, noteAbout, type Notes, quiet, run, says, someoneAccepted, STAND_IN, theRequest, traffic } from "./acts";
@@ -16,19 +17,20 @@ import { type Day, linkIn, STAFF, tokenIn } from "./stage";
  */
 type Outcome = "waits" | "leaves" | "spent" | "open";
 type Row = { fault: Fault; says: string; arrived?: true } & Record<Sender, Outcome | { none: string }>;
+const NO_TOKEN_SES = { none: "every request to Amazon is signed by itself; a key it refuses is the fault \"account\"" };
 const NO_TOKEN = { none: "SendGrid gives no access token; a key it refuses is the fault \"account\"" };
 export const FAULTS: readonly Row[] = [
-  { fault: "token-refused", says: "the key is refused when the token is asked for", google: "waits", sendgrid: NO_TOKEN },
-  { fault: "token-silent", says: "the token address does not answer", google: "waits", sendgrid: NO_TOKEN },
-  { fault: "limit", says: "the limit of the day is reached (403)", google: "waits", sendgrid: { none: "SendGrid says it with 429, the fault \"too-fast\"" } },
-  { fault: "too-fast", says: "too many mails (429)", google: "waits", sendgrid: "waits" },
-  { fault: "account", says: "the account may not send (401 or 403)", google: "waits", sendgrid: "waits" },
-  { fault: "refused", says: "one mail is refused (400)", google: "spent", sendgrid: "spent" },
-  { fault: "slow", says: "the send address is slow, within the time", google: "leaves", sendgrid: "leaves" },
-  { fault: "late", says: "the mail is taken, the answer comes too late", arrived: true, google: "open", sendgrid: "open" },
-  { fault: "cut-off", says: "the mail is taken, the connection breaks before the answer", arrived: true, google: "open", sendgrid: "open" },
-  // SendGrid's 503 is a clear "not taken"; Google's leaves it open (src/server/mail-google.ts).
-  { fault: "broken", says: "the send address answers 503", google: "open", sendgrid: "waits" },
+  { fault: "token-refused", says: "the key is refused when the token is asked for", google: "waits", ses: NO_TOKEN_SES, sendgrid: NO_TOKEN },
+  { fault: "token-silent", says: "the token address does not answer", google: "waits", ses: NO_TOKEN_SES, sendgrid: NO_TOKEN },
+  { fault: "limit", says: "the limit of the day is reached (403, with Amazon 400)", google: "waits", ses: "waits", sendgrid: { none: "SendGrid says it with 429, the fault \"too-fast\"" } },
+  { fault: "too-fast", says: "too many mails (429)", google: "waits", ses: "waits", sendgrid: "waits" },
+  { fault: "account", says: "the account may not send (401 or 403, with Amazon 400)", google: "waits", ses: "waits", sendgrid: "waits" },
+  { fault: "refused", says: "one mail is refused (400)", google: "spent", ses: "spent", sendgrid: "spent" },
+  { fault: "slow", says: "the send address is slow, within the time", google: "leaves", ses: "leaves", sendgrid: "leaves" },
+  { fault: "late", says: "the mail is taken, the answer comes too late", arrived: true, google: "open", ses: "open", sendgrid: "open" },
+  { fault: "cut-off", says: "the mail is taken, the connection breaks before the answer", arrived: true, google: "open", ses: "open", sendgrid: "open" },
+  // SendGrid's 503 is a clear "not taken"; Google's and Amazon's leave it open (src/server/mail-google.ts, mail-ses.ts).
+  { fault: "broken", says: "the send address answers 503", google: "open", ses: "open", sendgrid: "waits" },
 ];
 
 /** What the site says to a link whose mail is not recorded as sent yet (mail-recovery.md). */
