@@ -12,7 +12,7 @@ import { PRIVACY_PERIODS } from "@/data/privacy-facts";
 import { PRIVACY_NOTICE } from "@/data/privacy-notice";
 import { LEGAL_VERSIONS, type LegalDocKey } from "@/data/legal-versions";
 import { LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, LEGAL_RECIPIENT_NAMES, type LegalCompanies, type LegalRecipients } from "@/data/legal-recipients";
-import { LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, type LegalStep, type LegalSteps } from "@/data/legal-steps";
+import { LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, LEGAL_STEP_PARTS, type LegalStep, type LegalSteps } from "@/data/legal-steps";
 import inForce from "@/data/terms-in-force.json";
 import { TERMS_NOTICE_DAYS, type TermsStart } from "@/data/terms-starts";
 import { localeAlternates, localePath, SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
@@ -24,6 +24,7 @@ import { text as publishedText } from "@/lib/localized";
 import { CHOICE_COOKIES, CHOICE_PATH, CHOICE_SECONDS, PURPOSES } from "@/lib/measurement-choice";
 import { noticeParagraph, noticeText, OPENING_KEYS } from "@/lib/privacy-notice";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
+import { partsOf } from "./helpers/next-texts-on";
 
 vi.mock("next-intl/server", async () => {
   const { createTranslator } = await import("next-intl");
@@ -135,13 +136,13 @@ async function render(names: readonly PageName[] = NAMES) {
  * Each module is mocked once here, also with the switch off (`live`): two `vi.doMock` of one module before the next import are
  * worked through at the same time, and the slower one stays.
  */
-function switchOn(steps: LegalSteps, version: string | null = FIRST, places: { line1: Record<Locale, string> | null } = { line1: PLACE }, starts = startsOf(steps), live = true, recipients = RECIPIENTS, companies: LegalCompanies = COMPANIES) {
+function switchOn(steps: LegalSteps, version: string | null = FIRST, places: { line1: Record<Locale, string> | null } = { line1: PLACE }, starts = startsOf(steps), live = true, recipients = RECIPIENTS, companies: LegalCompanies = COMPANIES, stepParts = partsOf(steps)) {
   vi.resetModules();
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${TODAY}T12:00:00Z`) });
   vi.doMock("@/data/privacy-notice-switch", () => ({ PRIVACY_NOTICE_LIVE: live, NEXT_NOTICE_VERSION: version }));
   vi.doMock("@/data/legal-recipients", () => ({ LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, LEGAL_COMPANIES: companies, LEGAL_RECIPIENT_NAMES, LEGAL_RECIPIENTS: recipients }));
   vi.doMock("@/data/legal-places", () => ({ LEGAL_PLACES: places }));
-  vi.doMock("@/data/legal-steps", () => ({ LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, LEGAL_STEPS: steps, LEGAL_TEXT_DAY: FIRST }));
+  vi.doMock("@/data/legal-steps", () => ({ LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, LEGAL_STEP_PARTS: stepParts, LEGAL_STEPS: steps, LEGAL_TEXT_DAY: FIRST }));
   vi.doMock("@/data/terms-starts", () => ({ TERMS_NOTICE_DAYS, TERMS_STARTS: starts }));
 }
 /** The switch off, whatever it is today. The other facts stay the real ones: with the switch off they must not show. */
@@ -290,7 +291,7 @@ describe("the texts, whether they are shown or not", () => {
 describe("the day", () => {
   const places = { line1: PLACE };
   const problems = (version: string | null, steps: Partial<LegalSteps> = {}, filled: { line1: Record<Locale, string> | null } = places) =>
-    legalDayProblems(version, { ...NO_STEPS, ...steps }, filled, TODAY, startsOf({ ...NO_STEPS, ...steps }), FIRST, RECIPIENTS, COMPANIES);
+    legalDayProblems(version, { ...NO_STEPS, ...steps }, filled, TODAY, startsOf({ ...NO_STEPS, ...steps }), FIRST, RECIPIENTS, COMPANIES, partsOf(steps));
 
   it("is accepted when it has come and the place is filled", () => {
     expect(problems(FIRST)).toEqual([]);
@@ -393,6 +394,36 @@ describe("the day", () => {
     expect(problems(FIRST, { ...ready, [earlier]: LATER, [step]: "2099-02-04" })).toEqual([`${step}: not before ${earlier}; give ${earlier} the same day or an earlier one`]);
     expect(problems(FIRST, { ...ready, [earlier]: LATER, [step]: LATER })).toEqual([]);
   });
+
+  it("has a part for each thing that the texts of a step tell of", () => {
+    expect(Object.fromEntries(Object.entries(LEGAL_STEP_PARTS).map(([step, days]) => [step, Object.keys(days)]))).toEqual({ approvalRecords: ["approvalAnswers", "daysOfUse"] });
+  });
+
+  // [the step, its parts `approvalAnswers` and `daysOfUse`, what is wrong]
+  const EARLY = "2099-01-02";
+  it.each<[string | null, string | null, string | null, string[]]>([
+    [null, null, null, []],
+    [LATER, LATER, LATER, []],
+    // So before the first day of the texts, on one day or on two: the texts tell of it from their first day.
+    [FIRST, EARLY, EARLY, []],
+    [FIRST, EARLY, FIRST, []],
+    [null, EARLY, EARLY, [`approvalRecords: no day, but its parts are so from ${FIRST}`]],
+    [LATER, EARLY, EARLY, [`approvalRecords: ${LATER}, but its parts are so from ${FIRST}`]],
+    [FIRST, null, null, [`approvalRecords: ${FIRST}, but its parts are so from no day`]],
+    [FIRST, LATER, LATER, [`approvalRecords: ${FIRST}, but its parts are so from ${LATER}`]],
+    [null, null, FIRST, [`approvalRecords: one day for all its parts: approvalAnswers no day, daysOfUse ${FIRST}`]],
+    [LATER, LATER, FIRST, [`approvalRecords: one day for all its parts: approvalAnswers ${LATER}, daysOfUse ${FIRST}`]],
+    [FIRST, FIRST, "2099-02-30", ["approvalRecords daysOfUse: not a day: 2099-02-30"]],
+    [FIRST, "2099-02-11", FIRST, ["approvalRecords approvalAnswers: still to come: 2099-02-11"]],
+  ])("the step %s with the parts %s and %s", (approvalRecords, approvalAnswers, daysOfUse, expected) => {
+    const steps = { ...NO_STEPS, approvalRecords };
+    expect(legalDayProblems(FIRST, steps, places, TODAY, startsOf(steps), FIRST, RECIPIENTS, COMPANIES, { approvalRecords: { approvalAnswers, daysOfUse } })).toEqual(expected);
+  });
+
+  it("a part without the step stops the page", async () => {
+    switchOn(NO_STEPS, FIRST, places, startsOf(NO_STEPS), true, RECIPIENTS, COMPANIES, { approvalRecords: { approvalAnswers: FIRST, daysOfUse: FIRST } });
+    await expect(render(["motion"])).rejects.toThrow(`approvalRecords: no day, but its parts are so from ${FIRST}`);
+  }, 60_000);
 
   it("accepts the ages without the new name of the account, before it and after it", () => {
     for (const step of ["ageBraavolabs", "ageLifeos"] as const) {
