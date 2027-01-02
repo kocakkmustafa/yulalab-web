@@ -26,7 +26,7 @@ export async function GatesPage({ locale }: { locale: Locale }) {
           <li
             key={door.key}
             data-gate={door.key}
-            className="border-t border-ink-50/15 py-6 last:border-b md:rounded-2xl md:border md:bg-ink-50/[0.04] md:p-6 md:last:border-b"
+            className="min-w-0 wrap-long border-t border-ink-50/15 py-6 last:border-b md:rounded-2xl md:border md:bg-ink-50/[0.04] md:p-6 md:last:border-b"
           >
             <h2 className="font-display text-xl font-semibold text-ink-50">{t(`doors.${door.key}.title`)}</h2>
             <p className="mt-2 text-sm text-ink-300">

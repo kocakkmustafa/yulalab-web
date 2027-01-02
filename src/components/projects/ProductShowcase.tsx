@@ -191,7 +191,7 @@ export function ProductPrice({
             [price.monthly, SHOWCASE_LABELS.perMonth],
             ...(price.yearly ? [[price.yearly, SHOWCASE_LABELS.perYear] as const] : []),
           ] as const).map(([amount, period]) => (
-            <p key={period.en} className="flex items-baseline gap-3">
+            <p key={period.en} className="flex flex-wrap items-baseline gap-x-3 wrap-long">
               <span className="font-grotesk font-semibold text-[clamp(32px,4vw,56px)] tracking-tight text-ink-50" dir="ltr">
                 {formatPrice(amount, locale)}
               </span>

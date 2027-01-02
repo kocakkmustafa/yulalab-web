@@ -50,7 +50,7 @@ const STORE_NAME = { appstore: "App Store", playstore: "Google Play" } as const;
 
 const KICKER = "font-mono text-[11px] tracking-[0.22em] uppercase text-ink-400";
 const ROW =
-  "flex items-baseline justify-between gap-5 py-4 border-t border-white/10";
+  "flex items-baseline justify-between gap-5 py-4 border-t border-white/10 wrap-long";
 const ROW_KEY =
   "font-mono text-[10.5px] tracking-[0.16em] uppercase text-ink-400";
 const ROW_VAL = "font-grotesk text-[15.5px] text-end";
@@ -142,7 +142,7 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
           >
             {project.name}
           </span>
-          <Reveal className="flex items-center gap-3 mb-8">
+          <Reveal className="flex flex-wrap items-center gap-3 mb-8">
             <span
               aria-hidden
               className="w-1.5 h-1.5 rounded-full"

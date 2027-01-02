@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { localePath, SUPPORTED_LOCALES } from "../src/i18n/locales";
-import { doubleEveryLetter, titlesOutside } from "./helpers/large-letters";
+import { doubleEveryLetter, textOutside, titlesOutside } from "./helpers/large-letters";
 
 /** Pages in Arabic with a date behind Arabic letters: the year stands left of the day, as everywhere else. */
 const DATED = ["/ar/transparency", "/ar/lab", "/ar/accessibility", "/ar/notes/how-we-verify-claims", "/ar/notes/lifeos-on-device-encryption", "/ar/notes/braavolabs-primitives-and-providers", "/ar/privacy"];
@@ -87,3 +87,30 @@ test("on a phone with every letter twice as large the home page stays inside the
     }
   }
 });
+
+/** Pages that slid sideways or cut text on a narrow phone (row YL-085). /studio is a redirect unless the build has it on. */
+const NARROW = ["/consulting", "/transparency", "/operating-system", "/start", "/studio", "/projects/lifeos", "/projects/ostinato", "/projects/braavolabs"];
+
+for (const path of NARROW) {
+  test(`${path} stays inside a 320 px window at normal and doubled text size, in every language`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.route("**/*", (route) => (["document", "stylesheet", "font"].includes(route.request().resourceType()) ? route.continue() : route.abort()));
+    // 768 px with large text is where the Portuguese consulting buttons slid too.
+    for (const width of path === "/consulting" ? [320, 768] : [320]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const locale of SUPPORTED_LOCALES) {
+        await page.goto(localePath(locale, path));
+        await page.evaluate(() => document.fonts.ready);
+        for (const size of ["", "200%"]) {
+          const wider = await page.evaluate((now) => {
+            document.documentElement.style.fontSize = now;
+            return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+          }, size);
+          const at = `${locale} at ${width} px, letters ${size || "100%"}`;
+          expect.soft(wider, at).toBe(0);
+          expect.soft(await textOutside(page), at).toEqual([]);
+        }
+      }
+    }
+  });
+}

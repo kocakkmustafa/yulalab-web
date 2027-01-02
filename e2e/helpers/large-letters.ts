@@ -25,3 +25,30 @@ export const titlesOutside = (page: Page) =>
     }
     return found;
   });
+
+/** Any drawn letters in `main` or the footer that stand outside the window. Skips screen-reader text, hidden text and rows that scroll on their own. */
+export const textOutside = (page: Page) =>
+  page.evaluate(() => {
+    const found: string[] = [];
+    const width = document.documentElement.clientWidth;
+    for (const part of document.querySelectorAll("main, footer")) {
+      const texts = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+      walk: while (texts.nextNode()) {
+        const node = texts.currentNode as Text;
+        const parent = node.parentElement!;
+        if (!node.data.trim() || !parent.checkVisibility({ visibilityProperty: true, opacityProperty: false })) continue;
+        for (let el: Element | null = parent; el && el !== document.body; el = el.parentElement) {
+          const style = getComputedStyle(el);
+          // Clipped, fixed and pointer-less layers are screen-reader text, overlays and decoration.
+          if (style.clipPath !== "none" || style.position === "fixed" || style.pointerEvents === "none") continue walk;
+          if (style.position === "absolute" && el.getAttribute("aria-hidden") === "true") continue walk;
+          if (/auto|scroll/.test(style.overflowX) && el.scrollWidth > el.clientWidth) continue walk;
+        }
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        if ([...range.getClientRects()].some((box) => box.width > 1 && box.right > 0 && (box.left < -0.5 || box.right > width + 0.5)))
+          found.push(node.data.trim().slice(0, 40));
+      }
+    }
+    return found;
+  });

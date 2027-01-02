@@ -1116,6 +1116,16 @@ html:is([lang="ar"], [lang="hi"]) :is(h1[class], h2[class*="leading-[1.0"]) { li
   transform: translateY(-100%);
 }
 
+/* A word wider than a narrow window breaks, and the column around it may shrink (`break-word` does not allow that). */
+.wrap-long,
+.wrap-long :is(h1, h2, h3, h4, p, li, span, a, div) { overflow-wrap: anywhere; }
+@media (width < 40rem) { .wrap-long { hyphens: auto; } }
+
+/* A button label wider than a narrow window wraps; with room it stays on one line. */
+.slot-wraps .slot > span,
+.slot-wraps .slot::after { white-space: normal; }
+.slot-wraps .slot::after { inset-inline-end: 0; }
+
 /* Mobile menu: links arrive one after another, a dash marks
    the current page and grows under the finger/pointer. */
 [data-site-mobile-panel="true"] {

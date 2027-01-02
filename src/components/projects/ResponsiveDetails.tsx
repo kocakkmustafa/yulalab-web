@@ -76,7 +76,7 @@ export function ResponsiveDetails({
         onClick={(e) => {
           if (wide) e.preventDefault();
         }}
-        className="flex cursor-pointer list-none items-baseline justify-between gap-5 pb-6 focusable lg:cursor-default"
+        className="flex cursor-pointer list-none items-baseline justify-between gap-5 pb-6 wrap-long focusable lg:cursor-default"
       >
         <h2 className="font-mono text-[11px] tracking-[0.22em] uppercase text-ink-400">{title}</h2>
         <span aria-hidden className="font-mono text-ink-400 transition-transform group-open:rotate-45 lg:hidden">

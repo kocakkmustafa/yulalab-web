@@ -68,7 +68,7 @@ function OperatingSystem() {
   const lifecycleCount = lifecycles.length;
 
   return (
-    <div className="page-enter relative">
+    <div className="page-enter relative wrap-long">
       <GlassSheen />
       <div className="ambient" aria-hidden />
 
@@ -138,7 +138,7 @@ function OperatingSystem() {
         <div className="space-y-3">
           {lifecycles.map((row) => (
             <div key={row.key} className="rounded-2xl border border-hairline bg-surface p-5">
-              <div className="flex items-baseline justify-between gap-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <span className="font-display text-lg font-semibold text-ink-50">
                   {text(locale, row.labelTr, row.labelEn)}
                 </span>

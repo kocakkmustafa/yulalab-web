@@ -358,7 +358,7 @@ function Transparency() {
 
       {/* CTA */}
       <section className="relative max-w-3xl mx-auto px-6 lg:px-10 pt-20 pb-32">
-        <div className="glass p-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5 [overflow-wrap:anywhere]">
+        <div className="glass p-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5 wrap-long">
           <div className="min-w-0">
             <div className="font-mono text-[11px] tracking-widest uppercase text-ink-400 mb-2">
               {t("ctaEyebrow")}
