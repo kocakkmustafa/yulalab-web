@@ -114,8 +114,12 @@ describe.each(PRIVACY_BRIEF_PAGES)("the page %s", (page) => {
     }
   }, 60_000);
 
-  it("with a day after its version: no page", async () => {
-    switchOn(page, "2026-12-31");
-    await expect(render(page, "en")).rejects.toThrow(`${page}: the page needs a version of 2026-12-31 or later`);
+  it("from the day of its version on, whatever that is: the block on that day, no page on the day after it", async () => {
+    const version = /<time dateTime="(\d{4}-\d{2}-\d{2})"/.exec(await render(page, "en"))![1];
+    const after = new Date(Date.parse(`${version}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+    switchOn(page, version);
+    expect(await render(page, "en")).toContain(`data-privacy-brief="${page}"`);
+    switchOn(page, after);
+    await expect(render(page, "en")).rejects.toThrow(`${page}: the page needs a version of ${after} or later, it has ${version}`);
   }, 60_000);
 });
