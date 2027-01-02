@@ -8,8 +8,8 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const isDev = process.env.NODE_ENV === "development";
 // Exact public UI locales only. Capability pages own a nonce policy, while
 // unrelated and unsupported paths continue to receive the general policy.
-// The former English address goes straight to its target. Temporary, like ENGLISH_PREFIX_STATUS (src/i18n/locales.ts).
-const fromEnglish = (source, destination) => ({ source: `/en${source}`, destination, permanent: false });
+// The former English address goes straight to its target. Permanent, like ENGLISH_PREFIX_STATUS (src/i18n/locales.ts).
+const fromEnglish = (source, destination) => ({ source: `/en${source}`, destination, permanent: true });
 const verificationLocales = ["tr", "en", "es-419", "pt-BR", "de", "fr", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"];
 // Kept in step with src/i18n (tests/static-contract.test.ts): English is the language of an address without one.
 const prefixedLocales = verificationLocales.filter((locale) => locale !== "en");
@@ -231,7 +231,8 @@ const nextConfig = {
       // list and every detail path answer a TEMPORARY redirect (307, not 308:
       // the pages may come back) to the Lab hub, in every locale, English unprefixed.
       { source: "/case-studies/:path*", destination: "/lab", permanent: false },
-      fromEnglish("/case-studies/:path*", "/lab"),
+      // Temporary also under the former /en spelling: this wins over the permanent status of the other /en addresses.
+      { source: "/en/case-studies/:path*", destination: "/lab", permanent: false },
       // WEB-180-D: social cards are static files written at build time. The two
       // former runtime addresses answer a permanent redirect (308) to them.
       { source: "/opengraph-image", destination: "/opengraph-image/en.png", permanent: true },

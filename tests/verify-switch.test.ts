@@ -73,7 +73,7 @@ describe("expectations come from the existing pins", () => {
     const page = (path: string, rows = old) => rows.find((c) => c.path === path);
     expect([page("/"), page("/en"), page("/tr"), page("/accessibility")]).toMatchObject([{ status: 200, lang: "tr" }, { status: 200, lang: "en" }, undefined, { lang: "tr" }].map((x) => x ?? undefined));
     const now = buildChecks();
-    expect([page("/", now), page("/en", now), page("/tr", now), page("/accessibility", now)]).toMatchObject([{ status: 200, lang: "en" }, { status: 307, location: "/" }, { status: 200, lang: "tr" }, { lang: "en" }]);
+    expect([page("/", now), page("/en", now), page("/tr", now), page("/accessibility", now)]).toMatchObject([{ status: 200, lang: "en" }, { status: 308, location: "/" }, { status: 200, lang: "tr" }, { lang: "en" }]);
     expect(FORMER_ENGLISH.every((r) => r.status === ENGLISH_PREFIX_STATUS)).toBe(true);
     expect(parseArgs([BASE, "--turkish-root"])).toMatchObject({ turkishRoot: true });
   });
